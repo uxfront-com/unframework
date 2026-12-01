@@ -262,9 +262,7 @@ export function projectedFill(fill: SlotFill, module: UfModule, child: string): 
 	}
 	const api = importedApi(module, child);
 	const slots =
-		api === null
-			? module.components.find((each) => each.name === child)?.slots?.slots
-			: api?.slots;
+		api === null ? module.components.find((each) => each.name === child)?.slots?.slots : api?.slots;
 	const slot = slots?.find((each) => each.name === "default");
 	return !(slot && projectsOnce(slot));
 }

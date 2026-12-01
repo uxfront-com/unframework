@@ -332,22 +332,25 @@ describe("slots in a fill a child renders (ADR-0128)", () => {
 
 	it("sets it in a named fill", () => {
 		expect(
-			inFill(parent("{{ title: () => <b>{slots.default?.()}{slots.title?.()}</b> }}"), imports(ONCE)),
+			inFill(
+				parent("{{ title: () => <b>{slots.default?.()}{slots.title?.()}</b> }}"),
+				imports(ONCE),
+			),
 		).toEqual(["default", "title"]);
 	});
 
 	it("leaves a plain default fill of a child alone, written as children or as a member", () => {
 		expect(inFill(parent("{slots.default?.()}"), imports(ONCE))).toEqual([]);
-		expect(inFill(parent("{{ default: () => <b>{slots.default?.()}</b> }}"), imports(ONCE))).toEqual(
-			[],
-		);
+		expect(
+			inFill(parent("{{ default: () => <b>{slots.default?.()}</b> }}"), imports(ONCE)),
+		).toEqual([]);
 	});
 
 	it("sets it in the default fill of a child whose default slot is `inFill`", () => {
 		expect(inFill(parent("{slots.default?.()}"), imports(IN_FILL))).toEqual(["default"]);
-		expect(inFill(parent("{{ default: () => <b>{slots.title?.()}</b> }}"), imports(IN_FILL))).toEqual(
-			["title"],
-		);
+		expect(
+			inFill(parent("{{ default: () => <b>{slots.title?.()}</b> }}"), imports(IN_FILL)),
+		).toEqual(["title"]);
 	});
 
 	it("leaves the default fill of a child whose API can't be read alone", () => {
