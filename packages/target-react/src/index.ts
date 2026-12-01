@@ -1,4 +1,5 @@
 import {
+	requiredSetOn,
 	addTypeImports,
 	bindingOf,
 	componentTypes,
@@ -809,16 +810,24 @@ function compositionInterfaces(plan: ReactPlan): Array<TypeDeclaration> {
 		const props = type(own ? "ComponentPropsWithRef" : "ComponentPropsWithoutRef");
 		const { target } = passing;
 		const rootComponent = target.kind === "Component" && !passing.inner;
-		const omitted = [
+		// A prop it passes on that its root component requires and that it sets itself is optional
+		// to its consumer (ADR-0130).
+		const optional = rootComponent ? requiredSetOn(component, target) : [];
+		const quoted = (names: ReadonlyArray<string>) =>
+			names.map((name) => JSON.stringify(name)).join(" | ");
+		const omitted = quoted([
 			...new Set([
 				...passing.declared,
 				...(rootComponent
-					? rootComponentProps(target, (child, slot) => composition.scoped(child, slot))
+					? rootComponentProps(
+							target,
+							(child, slot) => composition.scoped(child, slot),
+							component.forwards,
+						)
 					: []),
+				...optional,
 			]),
-		]
-			.map((name) => JSON.stringify(name))
-			.join(" | ");
+		]);
 		const ref =
 			handle ?? (passing.refTags === undefined || own ? undefined : elementUnion(passing.refTags));
 		// A `<component is>` root's are what every tag takes, and its listeners take the event of
@@ -834,6 +843,7 @@ function compositionInterfaces(plan: ReactPlan): Array<TypeDeclaration> {
 				? `Omit<${bases.map((base) => `${props}<${base}>`).join(" & ")}, ${omitted} | keyof ${dom}<${element}>>`
 				: `Omit<${bases.map((base) => `${props}<${base}>`).join(" & ")}, ${omitted}>`,
 			...(dom ? [`Omit<${dom}<${element}>, ${domOmitted(passing.declared)}>`] : []),
+			...(optional.length ? [`Partial<Pick<${props}<${bases[0]!}>, ${quoted(optional)}>>`] : []),
 			...(ref === undefined ? [] : [`{ ref?: ${type("Ref")}<${ref}> }`]),
 		];
 		const parameters = generic.expose?.declared ?? "";

@@ -2,12 +2,14 @@ import Panel from "./Panel";
 import { type ComponentProps, splitProps } from "solid-js";
 
 export default function Greeting(
-  props: { name: string } & Omit<ComponentProps<typeof Panel>, "name" | "children" | "title">,
+  props: { name: string } & Omit<ComponentProps<typeof Panel>, "name" | "title" | "children"> & {
+      title?: ComponentProps<typeof Panel>["title"];
+    },
 ) {
-  const [, others] = splitProps(props, ["name"]);
+  const [, others] = splitProps(props, ["name", "title"]);
 
   return (
-    <Panel title="Welcome" {...others}>
+    <Panel title={props.title ?? "Welcome"} {...others}>
       <p>
         Hello, <strong>{props.name}</strong>!
       </p>

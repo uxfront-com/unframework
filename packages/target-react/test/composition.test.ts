@@ -655,12 +655,15 @@ describe("react composition beyond the corpus", () => {
 
 	it("types what passes to a root component by its props, but those the root sets itself", () => {
 		const probe = emitted.get("rootComponentProps")!;
+		// Base's `value`, `type` and `pick`, which the root sets itself, pass on (ADR-0130): optional,
+		// since Base requires them and the root sets them.
 		expect(probe.get("Primary")).toContain(
-			'Omit<\n  ComponentPropsWithRef<typeof Base>,\n  "text" | "children" | "value" | "type"\n>',
+			'Omit<\n  ComponentPropsWithRef<typeof Base>,\n  "text" | "children" | "value" | "type"\n> &\n  Partial<Pick<ComponentPropsWithRef<typeof Base>, "value" | "type">>',
 		);
 		expect(probe.get("Secondary")).toContain(
-			'Omit<\n  ComponentPropsWithRef<typeof Base>,\n  "text" | "children" | "value" | "type" | "onPick" | "icon"\n>',
+			'Omit<\n  ComponentPropsWithRef<typeof Base>,\n  "text" | "children" | "icon" | "value" | "type"\n> &\n  Partial<Pick<ComponentPropsWithRef<typeof Base>, "value" | "type">>',
 		);
+		expect(probe.get("Secondary")).toMatch(/onPick\?\.\(value\);/);
 	});
 
 	it("calls the consumer's listener with the event React gives the prop, whatever the source annotates", () => {

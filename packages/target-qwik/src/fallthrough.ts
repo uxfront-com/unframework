@@ -118,15 +118,19 @@ export class Passed {
 	}
 
 	/**
-	 * The local of the consumer's listener of `event`, where `element` spreads the rest and the
-	 * consumer's prop is no prop the component declares (an emit named like the event): the
-	 * element runs it after its own.
+	 * The local of the consumer's listener of `event`, by its `prop`, where `element` spreads the
+	 * rest and the consumer's prop is no prop the component declares (an emit named like the
+	 * event): the element runs it after its own. A root component's event the component passes on
+	 * takes its own prop (ADR-0130).
 	 */
-	listener(element: { span: Span }, event: string): string | undefined {
+	listener(
+		element: { span: Span },
+		event: string,
+		prop: string = qwikListenerProp(event),
+	): string | undefined {
 		if (!this.isTarget(element)) {
 			return undefined;
 		}
-		const prop = qwikListenerProp(event);
 		if (this.declared.has(prop)) {
 			return undefined;
 		}

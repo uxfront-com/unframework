@@ -305,7 +305,8 @@
               {
                 "name": "open",
                 "optional": true,
-                "type": "boolean"
+                "type": "boolean",
+                "default": "false"
               }
             ],
             "slots": [],

@@ -2,31 +2,19 @@
 
 <script lang="ts">
   import Base from "./Base.svelte";
-  import type {
-    ClassValue,
-    DOMAttributes,
-    HTMLAnchorAttributes,
-    HTMLButtonAttributes,
-  } from "svelte/elements";
+  import type { ComponentProps } from "svelte";
+  import type { ClassValue } from "svelte/elements";
 
   type Props = Omit<
-    HTMLAnchorAttributes & HTMLButtonAttributes,
-    | "href"
-    | "text"
-    | "children"
-    | "class"
-    | "style"
-    | "ref"
-    | "disabled"
-    | keyof DOMAttributes<HTMLElementTagNameMap["a" | "button"]>
-  > &
-    Omit<DOMAttributes<HTMLElementTagNameMap["a" | "button"]>, "children"> & {
-      href?: string;
-      text: string;
-      class?: ClassValue;
-      style?: string;
-      ref?: HTMLElementTagNameMap["a" | "button"] | null;
-    };
+    ComponentProps<typeof Base>,
+    "href" | "text" | "children" | "class" | "style" | "ref"
+  > & {
+    href?: string;
+    text: string;
+    class?: ClassValue;
+    style?: string;
+    ref?: HTMLElementTagNameMap["a" | "button"] | null;
+  };
 
   let {
     href,

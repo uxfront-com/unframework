@@ -2,12 +2,18 @@
 
 <script lang="ts">
   import Level from "./Level.svelte";
-  import type { ClassValue, SvelteHTMLElements } from "svelte/elements";
+  import type { ComponentProps } from "svelte";
+  import type { ClassValue } from "svelte/elements";
 
   type Props = Omit<
-    SvelteHTMLElements["section"],
+    ComponentProps<typeof Level>,
     "children" | "class" | "style" | "ref" | "title"
-  > & { class?: ClassValue; style?: string; ref?: HTMLElementTagNameMap["section"] | null };
+  > &
+    Partial<Pick<ComponentProps<typeof Level>, "title">> & {
+      class?: ClassValue;
+      style?: string;
+      ref?: HTMLElementTagNameMap["section"] | null;
+    };
 
   let { class: className, style, ref = $bindable(null), ...attributes }: Props = $props();
 </script>

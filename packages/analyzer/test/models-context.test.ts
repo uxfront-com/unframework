@@ -80,7 +80,8 @@ describe("defineModel", () => {
 		expect(api!.components[0]!.models).toEqual([
 			{ name: "open", optional: false, type: "boolean" },
 			{ name: "size", optional: true, type: "number | undefined" },
-			{ name: "step", optional: true, type: "number" },
+			// Its default, which a component that passes the model on copies (ADR-0130).
+			{ name: "step", optional: true, type: "number", default: "1" },
 		]);
 	});
 

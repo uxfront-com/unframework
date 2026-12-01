@@ -377,7 +377,20 @@ export function solidJsx(
 		// The props' rest is spread after the element's own attributes, so the consumer's wins as
 		// it does on a root (ADR-0118): see `scopeRootAttributes`.
 		restAttribute: () => [],
-		componentEvent: (attribute) => listeners.componentEvent(attribute),
+		// On the root component, a consumer's listener of an event the component passes on runs
+		// after the component's own (ADR-0130).
+		componentEvent: (attribute, node) =>
+			listeners.componentEvent(
+				attribute,
+				plan?.passedOn?.events.has(attribute.event) && isSpan(plan.target?.span, node.span)
+					? {
+							passed: `${object!}.${eventProp(attribute.event)}`,
+							payload: code.component
+								.forwards!.events.find(({ name }) => name === attribute.event)!
+								.parameters.map(({ name }) => name),
+						}
+					: undefined,
+			),
 		// A slot's fill is a prop named like it: the default slot's is `children`, which a scoped or
 		// forwarded fill passes as a prop too.
 		fillAttribute: (fill, _node, context) => [

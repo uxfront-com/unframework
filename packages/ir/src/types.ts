@@ -510,10 +510,18 @@ export interface ComponentApi {
 	 */
 	fallthroughOwn?: ApiFallthroughOwn;
 	/**
-	 * What the components the root renders declare, through a chain of root components, nearest
-	 * first (ADR-0118): a name a consumer passes that would fall through reaches that component's
-	 * own prop, model or event instead, which the targets do not pass alike, so a parent reports
-	 * it (UF1002). Absent where the root is no component, or nothing falls through to it.
+	 * What the component passes on to its root component's own declarations (ADR-0130): the
+	 * props, models and events the root component declares, through a chain of root components,
+	 * that this component does not declare itself. Each is also in `props`, `models` or `events`,
+	 * after the component's own, so a parent checks and lowers it as declared. Absent where it
+	 * passes on nothing.
+	 */
+	forwards?: ApiForwards;
+	/**
+	 * What the components the root renders declare that does not pass on to them, through a chain
+	 * of root components, nearest first (ADR-0130): a model this component or one in the chain
+	 * binds on its root itself, and every name of a root component with type parameters. A name a
+	 * consumer passes that would reach one is reported (UF1002). Absent where there is none.
 	 */
 	rootDeclarations?: Array<ApiRootDeclaration>;
 	/**
@@ -584,13 +592,34 @@ export interface ApiFallthroughOwn {
 	listeners: Array<string>;
 }
 
-/** A prop, a model or an event that a component's root component declares (ADR-0118). */
+/**
+ * A prop, a model or an event that a component's root component declares, and that does not pass
+ * on to it (ADR-0130).
+ */
 export interface ApiRootDeclaration {
 	/** The prop's or the model's name, or the event's, as `defineEmits` declares it (`click`). */
 	name: string;
 	kind: "prop" | "model" | "event";
 	/** The root component that declares it. */
 	component: string;
+	/** The component whose root `component` is. */
+	through: string;
+	/**
+	 * Why it does not pass on: `bound`, a model `through` binds on its root itself, which two
+	 * owners would drift apart on; `generic`, a root component with type parameters, whose types
+	 * the targets cannot give a consumer alike.
+	 */
+	reason: "bound" | "generic";
+}
+
+/**
+ * What a component passes on to its root component's own declarations (ADR-0130), each as the
+ * root component's API writes it, in its order.
+ */
+export interface ApiForwards {
+	props: Array<ApiMember>;
+	models: Array<ApiMember>;
+	events: Array<ApiEvent>;
 }
 
 /** A prop or a model of a child's API: its name, its optionality and its type as written. */
@@ -609,6 +638,18 @@ export interface ApiMember {
 	 * `2`, `true`), so a parent checks a literal it passes against them (UF3039). Absent otherwise.
 	 */
 	literals?: Array<string>;
+	/**
+	 * A model's `default`, as written: a static value (UF2028), which a component that passes the
+	 * model on copies (ADR-0130). Absent without one, and on a prop.
+	 */
+	default?: string;
+	/**
+	 * Set on a prop a component passes on where it, or a root component further down its chain,
+	 * sets the prop on its own root itself (ADR-0130): there, whether a consumer passes it at all
+	 * decides the value, which a target that can't leave a binding out carries apart. Absent
+	 * otherwise.
+	 */
+	held?: true;
 }
 
 /**
@@ -721,6 +762,14 @@ export interface UfComponent {
 	 * consumer passes reaches the element that spreads the props' rest, if one does (ADR-0118).
 	 */
 	inheritAttrs?: false;
+	/**
+	 * What the component passes on to its root component's own props, models and events
+	 * (ADR-0130), as its API's `forwards`: none of them is in `props`, `emits` or the setup's
+	 * models. A name the component also sets on its root component is passed on too, the
+	 * consumer's value winning and both listeners running, the component's own first. Absent
+	 * where it passes on nothing.
+	 */
+	forwards?: ApiForwards;
 	/**
 	 * Every binding the component declares, by the start of its span: the props (each
 	 * destructured prop, or every prop in the object form), the setup's declarations, the `emit`

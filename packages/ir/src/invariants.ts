@@ -403,12 +403,17 @@ function componentApis(
 ): ReadonlyMap<string, Declared> {
 	const apis = new Map<string, Declared>();
 	for (const component of module.components) {
+		// What it passes on to its root component is declared too (ADR-0130).
+		const { forwards } = component;
 		apis.set(component.name, {
-			props: new Set(component.props.map(({ name }) => name)),
-			events: new Set(component.emits?.events.map(({ name }) => name)),
-			models: new Set(
-				component.setup.flatMap((item) => (item.kind === "Model" ? [item.name] : [])),
+			props: new Set([...component.props, ...(forwards?.props ?? [])].map(({ name }) => name)),
+			events: new Set(
+				[...(component.emits?.events ?? []), ...(forwards?.events ?? [])].map(({ name }) => name),
 			),
+			models: new Set([
+				...component.setup.flatMap((item) => (item.kind === "Model" ? [item.name] : [])),
+				...(forwards?.models ?? []).map(({ name }) => name),
+			]),
 			slots: new Set(component.slots?.slots.map(({ name }) => name)),
 		});
 	}
@@ -1285,6 +1290,7 @@ function checkComponent(
 	checkEmits(component, path, walk);
 	checkSlots(component, path, walk);
 	checkExposes(component, path, walk);
+	checkForwards(component, path, walk);
 	const root: Place = {
 		path: `${path}/render`,
 		element: undefined,
@@ -1923,6 +1929,38 @@ function checkExposes(component: UfComponent, path: string, walk: Walk): void {
 			walk.errors.push({ path: at, message: `must expose "${id}" once` });
 		}
 		seen.add(id);
+	}
+}
+
+/**
+ * Checks what a component passes on to its root component (ADR-0130): each name once, and none
+ * the component declares itself, which the targets would then declare twice.
+ */
+function checkForwards(component: UfComponent, path: string, walk: Walk): void {
+	const { forwards } = component;
+	if (!forwards) {
+		return;
+	}
+	const own = new Set([
+		...component.props.map((prop) => prop.name),
+		...component.setup.flatMap((item) => (item.kind === "Model" ? [item.name] : [])),
+	]);
+	const events = new Set(component.emits?.events.map((event) => event.name));
+	const seen = { props: new Set<string>(), events: new Set<string>() };
+	const members = [
+		...forwards.props.map((member, index) => ({ member, at: `props/${index}`, event: false })),
+		...forwards.models.map((member, index) => ({ member, at: `models/${index}`, event: false })),
+		...forwards.events.map((member, index) => ({ member, at: `events/${index}`, event: true })),
+	];
+	for (const { member, at, event } of members) {
+		const names = event ? seen.events : seen.props;
+		if ((event ? events : own).has(member.name) || names.has(member.name)) {
+			walk.errors.push({
+				path: `${path}/forwards/${at}`,
+				message: `must name "${member.name}" once, and not as the component's own`,
+			});
+		}
+		names.add(member.name);
 	}
 }
 

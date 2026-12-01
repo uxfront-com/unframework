@@ -10,6 +10,18 @@
       },
       "props": [],
       "types": [],
+      "forwards": {
+        "props": [
+          {
+            "name": "title",
+            "optional": false,
+            "type": "string",
+            "held": true
+          }
+        ],
+        "models": [],
+        "events": []
+      },
       "bindings": [],
       "setup": [],
       "render": {

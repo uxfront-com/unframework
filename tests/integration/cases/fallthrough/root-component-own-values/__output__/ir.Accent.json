@@ -1,0 +1,399 @@
+{
+  "irVersion": 1,
+  "file": "fallthrough/root-component-own-values/Accent.uf.tsx",
+  "components": [
+    {
+      "name": "Accent",
+      "span": {
+        "start": 280,
+        "end": 504
+      },
+      "props": [
+        {
+          "name": "text",
+          "optional": false,
+          "type": {
+            "code": "string",
+            "span": {
+              "start": 329,
+              "end": 335
+            }
+          },
+          "binding": "text@313",
+          "span": {
+            "start": 323,
+            "end": 335
+          }
+        }
+      ],
+      "propsParameter": {
+        "form": "destructured",
+        "type": {
+          "code": "{ text: string }",
+          "span": {
+            "start": 321,
+            "end": 337
+          }
+        },
+        "span": {
+          "start": 311,
+          "end": 337
+        }
+      },
+      "types": [],
+      "emits": {
+        "binding": "emit@349",
+        "type": {
+          "code": "{ pressed: [] }",
+          "span": {
+            "start": 368,
+            "end": 383
+          }
+        },
+        "events": [
+          {
+            "name": "pressed",
+            "parameters": [],
+            "span": {
+              "start": 370,
+              "end": 381
+            }
+          }
+        ],
+        "span": {
+          "start": 343,
+          "end": 387
+        }
+      },
+      "forwards": {
+        "props": [
+          {
+            "name": "tone",
+            "optional": true,
+            "type": "Tone",
+            "references": [
+              "Tone"
+            ],
+            "literals": [
+              "\"plain\"",
+              "\"loud\"",
+              "\"soft\""
+            ],
+            "held": true
+          }
+        ],
+        "models": [
+          {
+            "name": "value",
+            "optional": true,
+            "type": "string",
+            "default": "\"idle\""
+          }
+        ],
+        "events": [
+          {
+            "name": "click",
+            "parameters": [
+              {
+                "name": "count",
+                "type": "number"
+              }
+            ]
+          }
+        ]
+      },
+      "bindings": [
+        {
+          "id": "text@313",
+          "name": "text",
+          "kind": "prop",
+          "span": {
+            "start": 313,
+            "end": 317
+          }
+        },
+        {
+          "id": "emit@349",
+          "name": "emit",
+          "kind": "emit",
+          "span": {
+            "start": 349,
+            "end": 353
+          }
+        },
+        {
+          "id": "mood@396",
+          "name": "mood",
+          "kind": "state",
+          "span": {
+            "start": 396,
+            "end": 400
+          }
+        }
+      ],
+      "setup": [
+        {
+          "kind": "State",
+          "binding": "mood@396",
+          "type": {
+            "code": "Tone",
+            "span": {
+              "start": 407,
+              "end": 411
+            }
+          },
+          "initial": {
+            "code": "\"loud\"",
+            "span": {
+              "start": 413,
+              "end": 419
+            },
+            "refs": []
+          },
+          "span": {
+            "start": 390,
+            "end": 421
+          }
+        }
+      ],
+      "render": {
+        "kind": "Fragment",
+        "children": [
+          {
+            "kind": "Component",
+            "component": "Base",
+            "attributes": [
+              {
+                "kind": "Prop",
+                "name": "text",
+                "value": {
+                  "code": "text",
+                  "span": {
+                    "start": 443,
+                    "end": 447
+                  },
+                  "refs": [
+                    {
+                      "kind": "Binding",
+                      "binding": "text@313",
+                      "span": {
+                        "start": 443,
+                        "end": 447
+                      }
+                    }
+                  ]
+                },
+                "span": {
+                  "start": 437,
+                  "end": 448
+                }
+              },
+              {
+                "kind": "Prop",
+                "name": "tone",
+                "value": {
+                  "code": "mood.value",
+                  "span": {
+                    "start": 455,
+                    "end": 465
+                  },
+                  "refs": [
+                    {
+                      "kind": "Binding",
+                      "binding": "mood@396",
+                      "span": {
+                        "start": 455,
+                        "end": 465
+                      }
+                    }
+                  ]
+                },
+                "span": {
+                  "start": 449,
+                  "end": 466
+                }
+              },
+              {
+                "kind": "Listener",
+                "event": "click",
+                "handler": {
+                  "kind": "Inline",
+                  "function": {
+                    "parameters": [],
+                    "body": {
+                      "code": "emit(\"pressed\")",
+                      "span": {
+                        "start": 482,
+                        "end": 497
+                      },
+                      "refs": [
+                        {
+                          "kind": "Emit",
+                          "binding": "emit@349",
+                          "event": "pressed",
+                          "span": {
+                            "start": 482,
+                            "end": 497
+                          },
+                          "arguments": []
+                        }
+                      ]
+                    },
+                    "expression": true,
+                    "span": {
+                      "start": 476,
+                      "end": 497
+                    }
+                  },
+                  "span": {
+                    "start": 476,
+                    "end": 497
+                  }
+                },
+                "span": {
+                  "start": 467,
+                  "end": 498
+                }
+              }
+            ],
+            "fills": [],
+            "span": {
+              "start": 431,
+              "end": 501
+            }
+          }
+        ],
+        "span": {
+          "start": 431,
+          "end": 501
+        }
+      }
+    }
+  ],
+  "exports": [
+    {
+      "kind": "default",
+      "name": "default",
+      "local": "Accent",
+      "span": {
+        "start": 280,
+        "end": 504
+      }
+    }
+  ],
+  "types": [],
+  "imports": [
+    {
+      "specifier": "./Base.uf.tsx",
+      "file": "Base.uf.tsx",
+      "api": {
+        "file": "Base.uf.tsx",
+        "components": [
+          {
+            "name": "Base",
+            "export": "default",
+            "props": [
+              {
+                "name": "text",
+                "optional": false,
+                "type": "string"
+              },
+              {
+                "name": "tone",
+                "optional": true,
+                "type": "Tone",
+                "references": [
+                  "Tone"
+                ],
+                "literals": [
+                  "\"plain\"",
+                  "\"loud\"",
+                  "\"soft\""
+                ]
+              }
+            ],
+            "events": [
+              {
+                "name": "click",
+                "parameters": [
+                  {
+                    "name": "count",
+                    "type": "number"
+                  }
+                ]
+              }
+            ],
+            "models": [
+              {
+                "name": "value",
+                "optional": true,
+                "type": "string",
+                "default": "\"idle\""
+              }
+            ],
+            "slots": [],
+            "exposes": [],
+            "inheritAttrs": true,
+            "root": "element",
+            "rootTag": "button",
+            "fallthroughTag": "button",
+            "fallthroughOwn": {
+              "attributes": [
+                {
+                  "name": "type",
+                  "value": "button"
+                },
+                {
+                  "name": "class",
+                  "value": "base own"
+                },
+                {
+                  "name": "data-tone"
+                }
+              ],
+              "listeners": [
+                "click"
+              ]
+            },
+            "refTag": "button"
+          }
+        ],
+        "keys": []
+      },
+      "names": [
+        {
+          "kind": "Component",
+          "imported": "default",
+          "local": "Base",
+          "span": {
+            "start": 65,
+            "end": 69
+          }
+        }
+      ],
+      "span": {
+        "start": 58,
+        "end": 91
+      }
+    }
+  ],
+  "typeImports": [
+    {
+      "specifier": "./tone",
+      "names": [
+        {
+          "imported": "Tone",
+          "local": "Tone",
+          "span": {
+            "start": 106,
+            "end": 110
+          }
+        }
+      ],
+      "span": {
+        "start": 92,
+        "end": 127
+      }
+    }
+  ]
+}

@@ -3,6 +3,7 @@
 // JSON round trip would drop (ADR-0032).
 
 import type {
+	ApiForwards,
 	ApiReference,
 	DevCheckItem,
 	DevReference,
@@ -407,6 +408,7 @@ export interface ComponentOptions {
 	slots?: Slots;
 	exposes?: Exposes;
 	inheritAttrs?: false;
+	forwards?: ApiForwards;
 	styles?: { sheets: Array<StyleSheet>; scopeId: string };
 }
 
@@ -435,6 +437,7 @@ export function createComponent(
 		...(slots ? { slots } : {}),
 		...(exposes ? { exposes } : {}),
 		...(options.inheritAttrs === false ? { inheritAttrs: false as const } : {}),
+		...(options.forwards ? { forwards: options.forwards } : {}),
 		bindings,
 		setup,
 		render,

@@ -4,7 +4,8 @@ import type { ComponentPropsWithRef } from "react";
 export type GreetingAttributes = Omit<
   ComponentPropsWithRef<typeof Panel>,
   "name" | "children" | "title"
->;
+> &
+  Partial<Pick<ComponentPropsWithRef<typeof Panel>, "title">>;
 
 export default function Greeting({
   name,

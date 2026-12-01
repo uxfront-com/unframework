@@ -355,14 +355,7 @@
               ],
               "listeners": []
             },
-            "refTag": "button",
-            "rootDeclarations": [
-              {
-                "name": "text",
-                "kind": "prop",
-                "component": "Pressable"
-              }
-            ]
+            "refTag": "button"
           }
         ],
         "keys": []

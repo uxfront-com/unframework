@@ -1,0 +1,30 @@
+---
+import Accent from "./Accent.astro";
+import Wrap from "./Wrap.astro";
+import type { Tone } from "./tone";
+import type { HTMLAttributes } from "astro/types";
+
+interface Props extends HTMLAttributes<"section"> {
+  class?: string;
+  style?: Record<string, string | number | undefined>;
+}
+
+const { class: className, style, "aria-label": ariaLabel, ...attrs } = Astro.props;
+
+const override = undefined as Tone | undefined;
+const log = "" as string;
+---
+
+<section
+  aria-label={"aria-label" in Astro.props ? ariaLabel : "Panel"}
+  class:list={[className]}
+  style={style}
+  {...attrs}
+>
+  <Accent text="Four" tone={override} />
+  <Accent text="Five" />
+  <Wrap text="Six" />
+  <Wrap text="Seven" tone={override} />
+  <button type="button">Soften</button>
+  <p>Log: {log}</p>
+</section>

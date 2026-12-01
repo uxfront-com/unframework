@@ -93,9 +93,13 @@ describe("composition (ADR-0054)", () => {
 				[
 					"---",
 					'import List from "./List.astro";',
-					'import type { HTMLAttributes } from "astro/types";',
+					'import type { ComponentProps } from "astro/types";',
 					"",
-					'interface Props extends Omit<HTMLAttributes<"section">, "item" | "items"> {',
+					// List's `items`, which Frame sets itself, passes on (ADR-0130).
+					"interface Props",
+					"  extends",
+					'    Omit<ComponentProps<typeof List>, "item" | "items">,',
+					'    Partial<Pick<ComponentProps<typeof List>, "items">> {',
 					"  item?: (props: { item: string }) => unknown;",
 					"  class?: string;",
 					"  style?: Record<string, string | number | undefined>;",

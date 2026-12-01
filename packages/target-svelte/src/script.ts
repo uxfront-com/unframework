@@ -7,6 +7,7 @@
 // `computed` a `$derived`, a template ref a variable `bind:this` sets, and an event a callback
 // prop, `onchange` for `change` (ADR-0012, D8).
 import {
+	requiredSetOn,
 	addTypeImports,
 	bindingForms,
 	childImports,
@@ -51,6 +52,7 @@ import type {
 	DynamicNode,
 	ElementNode,
 	EventAttribute,
+	ListenerAttribute,
 	FragmentNode,
 	FunctionCode,
 	FunctionItem,
@@ -162,8 +164,11 @@ export interface FallthroughMarkup {
 	rootAttributes: Array<string>;
 	/** The text of each template ref the markup writes otherwise: `bind:ref={save}`. */
 	refs: ReadonlyMap<RefAttribute, string>;
-	/** The text of each own listener of the fallthrough element that calls the consumer's. */
-	listeners: ReadonlyMap<EventAttribute, string>;
+	/**
+	 * The text of each own listener of the fallthrough element that calls the consumer's, and of
+	 * each own listener of the root component that does (ADR-0130).
+	 */
+	listeners: ReadonlyMap<EventAttribute | ListenerAttribute, string>;
 	/** What the element that spreads the props' rest spreads: `rest`, `restAttributes(rest)`. */
 	rest?: string;
 }
@@ -626,8 +631,13 @@ class ScriptWriter {
 	#propsType: string | undefined;
 	/** The local of each consumer listener the fallthrough element's own handler calls, by key. */
 	readonly #consumers = new Map<string, string>();
-	/** Each own listener of the fallthrough element, with the consumer's listener it calls. */
-	readonly #listeners = new Map<EventAttribute, string>();
+	/**
+	 * Each own listener of the fallthrough element, with the consumer's listener it calls, and each
+	 * own listener of the root component of an event the component passes on (ADR-0130).
+	 */
+	readonly #listeners = new Map<EventAttribute | ListenerAttribute, string>();
+	/** What the root component binds of the models the component passes on (ADR-0130). */
+	readonly #forwardedModels: Array<string> = [];
 	/** The event parameter of the handlers that call a consumer's listener (`#composedListener`). */
 	#eventParameter: string | undefined;
 	/** The variable of each `<component is>` over components (`$derived`), by its node. */
@@ -1605,6 +1615,32 @@ class ScriptWriter {
 			members.push(`ref?: ${elementType(element)} | null;`);
 			extras.push(`${local === "ref" ? "ref" : `ref: ${local}`} = $bindable(null)`);
 		}
+		// What the component passes on to its root component (ADR-0130): a model is a `$bindable`
+		// of the root component's default, which the root component binds, and the consumer's
+		// listener of an event the root component listens to itself is called after its own.
+		const root = spread ? rootComponentNode(component) : undefined;
+		const forwards = root && component.forwards;
+		if (forwards) {
+			for (const model of forwards.models) {
+				const local = scope.claim(model.name);
+				const bindable = `$bindable(${model.default ?? ""})`;
+				extras.push(
+					`${local === model.name ? model.name : `${model.name}: ${local}`} = ${bindable}`,
+				);
+				this.#forwardedModels.push(bind(model.name, local));
+			}
+			const events = new Set(forwards.events.map(({ name }) => name));
+			for (const attribute of root.attributes) {
+				if (attribute.kind !== "Listener" || !events.has(attribute.event)) {
+					continue;
+				}
+				const key = `on${attribute.event.toLowerCase()}`;
+				const local = scope.claim(key);
+				this.#consumers.set(key, local);
+				extras.push(local === key ? key : `${key}: ${local}`);
+				this.#listeners.set(attribute, local);
+			}
+		}
 		// The consumer's listener of an event the fallthrough element listens to itself, which the
 		// element's own handler calls after its own code: a spread `onclick` would replace it.
 		if (spread) {
@@ -1645,9 +1681,26 @@ class ScriptWriter {
 					...(this.#ref ? ["ref"] : []),
 					...rootComponentNames(component, this.#module),
 				];
-				const passed = passedType(tags, declared, (each) =>
-					scope.import("svelte/elements", each, { type: true }),
-				);
+				// A root component's props type what the component passes on to it, with their own
+				// types (ADR-0130).
+				const passedOn = new Set([
+					...(forwards?.props ?? []).map(({ name }) => name),
+					...(forwards?.models ?? []).map(({ name }) => name),
+					...(forwards?.events ?? []).map(({ name }) => `on${name.toLowerCase()}`),
+				]);
+				// One it sets itself that the root component requires is optional to its consumer.
+				const optional = root ? requiredSetOn(component, root) : [];
+				const quoted = (names: ReadonlyArray<string>) =>
+					[...new Set(names)].map((name) => JSON.stringify(name)).join(" | ");
+				const base = forwards
+					? `${scope.import("svelte", "ComponentProps", { type: true })}<typeof ${root.component}>`
+					: undefined;
+				const passed =
+					base === undefined
+						? passedType(tags, declared, (each) =>
+								scope.import("svelte/elements", each, { type: true }),
+							)
+						: `Omit<${base}, ${quoted([...declared.filter((name) => !passedOn.has(name)), ...optional])}>${optional.length ? ` & Partial<Pick<${base}, ${quoted(optional)}>>` : ""}`;
 				pieces.push(`type ${name} = ${passed} & ${joined};`);
 			} else {
 				pieces.push(`type ${name} = ${joined};`);
@@ -2291,9 +2344,23 @@ class ScriptWriter {
 				rootAttributes.push(bind(property, ref.local));
 			}
 		}
-		const listeners = new Map<EventAttribute, string>();
+		if (rootNode) {
+			rootAttributes.push(...this.#forwardedModels);
+		}
+		const listeners = new Map<EventAttribute | ListenerAttribute, string>();
 		for (const [attribute, consumer] of this.#listeners) {
-			listeners.set(attribute, this.#composedListener(attribute, consumer));
+			const event =
+				attribute.kind === "Listener"
+					? this.#component.forwards!.events.find(({ name }) => name === attribute.event)!
+					: undefined;
+			listeners.set(
+				attribute,
+				this.#composedListener(
+					attribute,
+					consumer,
+					event?.parameters.map(({ name }) => name),
+				),
+			);
 		}
 		const spread = this.#spread;
 		const restAt = restElement(component);
@@ -2315,53 +2382,63 @@ class ScriptWriter {
 	 * calls the consumer's after its own code, as Vue runs a root's own listener first (ADR-0118):
 	 * `(event) => { onpick?.(label); onclick?.(event); }`. A handler whose code cannot take the
 	 * call at its end (one that returns early, awaits, or names its event parameter's type or
-	 * pattern) is called with the event first.
+	 * pattern) is called with the event first. A root component's own listener of an event the
+	 * component passes on takes the event's payload, whose names `payload` gives (ADR-0130).
 	 */
-	#composedListener(attribute: EventAttribute, consumer: string): string {
-		const name = `on${attribute.event}`;
+	#composedListener(
+		attribute: EventAttribute | ListenerAttribute,
+		consumer: string,
+		payload?: ReadonlyArray<string>,
+	): string {
+		const name = `on${attribute.event.toLowerCase()}`;
 		const { handler } = attribute;
 		// The parameter hides only a binding of the component named like it, which the handler's
 		// code may read: then it takes a name of its own.
-		const event = (this.#eventParameter ??= this.#component.bindings.some(
-			(binding) => binding.name === "event",
-		)
-			? this.#names.claim("event")
-			: "event");
+		const fresh = (base: string) =>
+			this.#component.bindings.some((binding) => binding.name === base)
+				? this.#names.claim(base)
+				: base;
+		const parameters = payload?.map(fresh) ?? [(this.#eventParameter ??= fresh("event"))];
 		// On a `<component is>` root, Svelte types the listener as each tag's, which no one
 		// parameter type fits: it is checked as the consumer's, which takes the event of whichever
 		// tag renders (ADR-0122).
-		const tags = rootDynamicNode(this.#component)
-			? fallthroughTags(this.#component, this.#module)
-			: undefined;
+		const tags =
+			attribute.kind === "Event" && rootDynamicNode(this.#component)
+				? fallthroughTags(this.#component, this.#module)
+				: undefined;
 		const typed = tags && tags.length > 1 ? this.#propsType : undefined;
-		const lines = (parameter: string, statements: string) => {
-			const arrow = block(`(${parameter}) => {`, [statements, `${consumer}?.(${parameter});`], "}");
+		const lines = (names: ReadonlyArray<string>, statements: string) => {
+			const list = names.join(", ");
+			const arrow = block(`(${list}) => {`, [statements, `${consumer}?.(${list});`], "}");
 			return `${name}={${typed ? `(${arrow}) satisfies ${typed}[${JSON.stringify(name)}]` : arrow}}`;
 		};
+		const list = parameters.join(", ");
 		if (handler.kind === "Function") {
 			const fn = this.#component.setup.find(
 				(item): item is FunctionItem =>
 					item.kind === "Function" && item.binding === handler.binding,
 			)?.function;
 			const local = this.#name(handler.binding);
-			return lines(event, `${local}(${fn?.parameters.length === 0 ? "" : event});`);
+			return lines(parameters, `${local}(${fn?.parameters.length === 0 ? "" : list});`);
 		}
 		const fn = this.#functions.get(handler.function) ?? handler.function;
-		const [first, ...others] = fn.parameters;
 		const simple =
 			!fn.async &&
 			!fn.returnType &&
-			others.length === 0 &&
-			(first === undefined ||
-				(first.name !== undefined && !first.type && !first.default && !first.rest));
+			fn.parameters.length <= parameters.length &&
+			fn.parameters.every(
+				(parameter) =>
+					parameter.name !== undefined && !parameter.type && !parameter.default && !parameter.rest,
+			);
 		const body = simple
 			? functionBodyText(fn, this.#component, this.rules, "client", { discard: true })
 			: undefined;
 		if (body !== undefined && !(!fn.expression && /\breturn\b/.test(body))) {
-			return lines(first?.name ?? event, fn.expression ? statementOf(body) : body);
+			const names = parameters.map((each, index) => fn.parameters[index]?.name ?? each);
+			return lines(names, fn.expression ? statementOf(body) : body);
 		}
 		const own = functionText(fn, this.#component, this.rules, "client");
-		return lines(event, `(${own})(${fn.parameters.length ? event : ""});`);
+		return lines(parameters, `(${own})(${fn.parameters.length ? list : ""});`);
 	}
 
 	/** An inline handler whose parameter's type Svelte's event types need changed, or `undefined`. */

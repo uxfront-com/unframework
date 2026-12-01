@@ -19,6 +19,7 @@ import {
 	jsxDynamic,
 	jsxElement,
 	jsxExpression,
+	propJsxAttribute,
 	jsxFillValue,
 	parseExpression,
 	spreadClassReads,
@@ -345,7 +346,42 @@ export function solidJsx(
 		// The props' rest is spread after the element's own attributes, so the consumer's wins as
 		// it does on a root (ADR-0118): see `scopeRootAttributes`.
 		restAttribute: () => [],
-		componentEvent: (attribute) => listeners.componentEvent(attribute),
+		// On the root component, a consumer's listener of an event the component passes on runs
+		// after the component's own (ADR-0130).
+		componentEvent: (attribute, node) =>
+			listeners.componentEvent(
+				attribute,
+				plan?.passedOn?.events.has(attribute.event) && isSpan(plan.target?.span, node.span)
+					? {
+							passed: `${object!}.${eventProp(attribute.event)}`,
+							payload: code.component
+								.forwards!.events.find(({ name }) => name === attribute.event)!
+								.parameters.map(({ name }) => name),
+						}
+					: undefined,
+			),
+		// A prop the root component sets itself that the component passes on takes the consumer's
+		// value wherever the consumer passes it, \`undefined\` included, which \`mergeProps\` would
+		// skip (ADR-0130).
+		propAttribute: (attribute, node, context) => {
+			if (!plan?.passedOn?.props.has(attribute.name) || !isSpan(plan.target?.span, node.span)) {
+				return propJsxAttribute(attribute, node, context);
+			}
+			const own = jsxExpression(attribute.value, context);
+			const passed = js.memberExpression(js.identifier(object!), attribute.name);
+			// A consumer passes no `undefined` for a prop the root component requires.
+			const required = code.component.forwards!.props.some(
+				({ name, optional }) => name === attribute.name && !optional,
+			);
+			const value = required
+				? js.logicalExpression("??", passed, own)
+				: js.conditionalExpression(
+						js.binaryExpression("in", js.stringLiteral(attribute.name), js.identifier(object!)),
+						passed,
+						own,
+					);
+			return [js.jsxAttribute(attribute.name, js.jsxExpressionContainer(value))];
+		},
 		// A slot's fill is a prop named like it: the default slot's is `children`, which a scoped or
 		// forwarded fill passes as a prop too.
 		fillAttribute: (fill, _node, context) => [

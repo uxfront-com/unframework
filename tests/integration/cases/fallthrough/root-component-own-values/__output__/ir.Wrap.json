@@ -1,0 +1,292 @@
+{
+  "irVersion": 1,
+  "file": "fallthrough/root-component-own-values/Wrap.uf.tsx",
+  "components": [
+    {
+      "name": "Wrap",
+      "span": {
+        "start": 182,
+        "end": 275
+      },
+      "props": [
+        {
+          "name": "text",
+          "optional": false,
+          "type": {
+            "code": "string",
+            "span": {
+              "start": 229,
+              "end": 235
+            }
+          },
+          "binding": "text@213",
+          "span": {
+            "start": 223,
+            "end": 235
+          }
+        }
+      ],
+      "propsParameter": {
+        "form": "destructured",
+        "type": {
+          "code": "{ text: string }",
+          "span": {
+            "start": 221,
+            "end": 237
+          }
+        },
+        "span": {
+          "start": 211,
+          "end": 237
+        }
+      },
+      "types": [],
+      "forwards": {
+        "props": [
+          {
+            "name": "tone",
+            "optional": true,
+            "type": "Tone",
+            "references": [
+              "Tone"
+            ],
+            "literals": [
+              "\"plain\"",
+              "\"loud\"",
+              "\"soft\""
+            ],
+            "held": true
+          }
+        ],
+        "models": [
+          {
+            "name": "value",
+            "optional": true,
+            "type": "string",
+            "default": "\"idle\""
+          }
+        ],
+        "events": [
+          {
+            "name": "pressed",
+            "parameters": []
+          },
+          {
+            "name": "click",
+            "parameters": [
+              {
+                "name": "count",
+                "type": "number"
+              }
+            ]
+          }
+        ]
+      },
+      "bindings": [
+        {
+          "id": "text@213",
+          "name": "text",
+          "kind": "prop",
+          "span": {
+            "start": 213,
+            "end": 217
+          }
+        }
+      ],
+      "setup": [],
+      "render": {
+        "kind": "Fragment",
+        "children": [
+          {
+            "kind": "Component",
+            "component": "Accent",
+            "attributes": [
+              {
+                "kind": "Prop",
+                "name": "text",
+                "value": {
+                  "code": "text",
+                  "span": {
+                    "start": 264,
+                    "end": 268
+                  },
+                  "refs": [
+                    {
+                      "kind": "Binding",
+                      "binding": "text@213",
+                      "span": {
+                        "start": 264,
+                        "end": 268
+                      }
+                    }
+                  ]
+                },
+                "span": {
+                  "start": 258,
+                  "end": 269
+                }
+              }
+            ],
+            "fills": [],
+            "span": {
+              "start": 250,
+              "end": 272
+            }
+          }
+        ],
+        "span": {
+          "start": 250,
+          "end": 272
+        }
+      }
+    }
+  ],
+  "exports": [
+    {
+      "kind": "default",
+      "name": "default",
+      "local": "Wrap",
+      "span": {
+        "start": 182,
+        "end": 275
+      }
+    }
+  ],
+  "types": [],
+  "imports": [
+    {
+      "specifier": "./Accent.uf.tsx",
+      "file": "Accent.uf.tsx",
+      "api": {
+        "file": "Accent.uf.tsx",
+        "components": [
+          {
+            "name": "Accent",
+            "export": "default",
+            "props": [
+              {
+                "name": "text",
+                "optional": false,
+                "type": "string"
+              },
+              {
+                "name": "tone",
+                "optional": true,
+                "type": "Tone",
+                "references": [
+                  "Tone"
+                ],
+                "literals": [
+                  "\"plain\"",
+                  "\"loud\"",
+                  "\"soft\""
+                ],
+                "held": true
+              }
+            ],
+            "events": [
+              {
+                "name": "pressed",
+                "parameters": []
+              },
+              {
+                "name": "click",
+                "parameters": [
+                  {
+                    "name": "count",
+                    "type": "number"
+                  }
+                ]
+              }
+            ],
+            "models": [
+              {
+                "name": "value",
+                "optional": true,
+                "type": "string",
+                "default": "\"idle\""
+              }
+            ],
+            "slots": [],
+            "exposes": [],
+            "inheritAttrs": true,
+            "root": "component",
+            "fallthroughTag": "button",
+            "fallthroughOwn": {
+              "attributes": [
+                {
+                  "name": "type",
+                  "value": "button"
+                },
+                {
+                  "name": "class",
+                  "value": "base own"
+                },
+                {
+                  "name": "data-tone"
+                }
+              ],
+              "listeners": [
+                "click"
+              ]
+            },
+            "refTag": "button",
+            "forwards": {
+              "props": [
+                {
+                  "name": "tone",
+                  "optional": true,
+                  "type": "Tone",
+                  "references": [
+                    "Tone"
+                  ],
+                  "literals": [
+                    "\"plain\"",
+                    "\"loud\"",
+                    "\"soft\""
+                  ],
+                  "held": true
+                }
+              ],
+              "models": [
+                {
+                  "name": "value",
+                  "optional": true,
+                  "type": "string",
+                  "default": "\"idle\""
+                }
+              ],
+              "events": [
+                {
+                  "name": "click",
+                  "parameters": [
+                    {
+                      "name": "count",
+                      "type": "number"
+                    }
+                  ]
+                }
+              ]
+            }
+          }
+        ],
+        "keys": []
+      },
+      "names": [
+        {
+          "kind": "Component",
+          "imported": "default",
+          "local": "Accent",
+          "span": {
+            "start": 7,
+            "end": 13
+          }
+        }
+      ],
+      "span": {
+        "start": 0,
+        "end": 37
+      }
+    }
+  ]
+}

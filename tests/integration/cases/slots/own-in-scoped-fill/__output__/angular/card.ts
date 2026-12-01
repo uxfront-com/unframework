@@ -32,8 +32,9 @@ export class CardHint {
   preserveWhitespaces: false,
   template: `
     @let label = this.label();
+    @let text = this.text() ?? this.ufPassed()?.text;
     <uf-caption
-      [text]="label"
+      [text]="text ? text.value : label"
       [class]="this.class()"
       [style]="this.style()"
       [ufAttributes]="this.ufAttributes()"
@@ -61,6 +62,11 @@ export default class Card {
   readonly style = input<Record<string, string | null | undefined>>();
   readonly ufAttributes = input<Record<string, unknown>>();
   readonly ufListeners = input<Listeners>();
+  readonly text = input<
+    { value: ReturnType<Caption["text"]> } | undefined,
+    ReturnType<Caption["text"]>
+  >(undefined, { transform: (value) => ({ value }) });
+  readonly ufPassed = input<{ text?: { value: ReturnType<Caption["text"]> } }>();
   protected readonly hintTemplate = contentChild(CardHint, { read: TemplateRef });
   private readonly rootComponent = viewChild("ufElement", { read: Caption });
   readonly ufElement = computed(() => this.rootComponent()?.ufElement());

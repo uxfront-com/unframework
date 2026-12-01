@@ -210,6 +210,52 @@ describe("what falls through a component (ADR-0118)", () => {
 		expect(await l3Errors(REST)).toEqual([]);
 	}, 120_000);
 
+	// A root component of the same module passes its prop, model and event on (ADR-0130).
+	it("passes on what a root component of the same module declares, under ngtsc", async () => {
+		const source = `import { defineEmits, defineModel, ref } from "@uxfront/unframework";
+function Base({ text, tone = "plain" }: { text: string; tone?: "plain" | "loud" }) {
+  const emit = defineEmits<{ click: [count: number] }>();
+  const value = defineModel<string>("value", { default: "idle" });
+  return <button type="button" data-tone={tone} onClick={() => emit("click", 42)}>{text}: {value.value}</button>;
+}
+function Primary({ text }: { text: string }) {
+  return <Base text={text} />;
+}
+export default function Page() {
+  const one = ref("ready");
+  const got = ref(0);
+  return <div><Primary text="One" tone="loud" v-model:value={one.value} onClick={(count) => (got.value = count)} /><p>{got.value} {one.value}</p></div>;
+}`;
+		expect(filesOf(source).get("page.ts")).toContain('(ufClick)="onClick($event)"');
+		expect(await l3Errors(source)).toEqual([]);
+	}, 120_000);
+
+	// A chain whose middle component sets the prop itself (ADR-0130): Outer binds no `[tone]` on
+	// Loud, which would end Loud's own value, and passes its box in Loud's record instead.
+	it("passes a held prop on through the record of a chain, under ngtsc", async () => {
+		const source = `function Base({ text, tone = "plain" }: { text: string; tone?: "plain" | "loud" | "soft" }) {
+  return <button type="button" data-tone={tone}>{text}</button>;
+}
+function Loud({ text }: { text: string }) {
+  return <Base text={text} tone="loud" />;
+}
+function Outer({ text }: { text: string }) {
+  return <Loud text={text} />;
+}
+export default function Page() {
+  return <div><Outer text="Bare" /><Outer text="Set" tone="soft" /></div>;
+}`;
+		const outer = filesOf(source).get("outer.ts")!;
+		expect(outer).toContain("@let tone = this.tone() ?? this.ufPassed()?.tone;");
+		expect(outer).toContain('[ufPassed]="{ tone: tone }"');
+		expect(outer).not.toContain("[tone]=");
+		expect(outer).toContain(
+			'{ value: NonNullable<ReturnType<Loud["tone"]>>["value"] } | undefined',
+		);
+		expect(filesOf(source).get("loud.ts")).toContain("[tone]=\"tone ? tone.value : 'loud'\"");
+		expect(await l3Errors(source)).toEqual([]);
+	}, 120_000);
+
 	it("puts the props' rest, class and style on the rest's element, and the ref on the root", () => {
 		const field = filesOf(REST).get("field.ts")!;
 		expect(field).toMatch(
@@ -244,5 +290,40 @@ export default function Card() {
 			"UF2003: `ufAttributes` names the input of the consumer's attributes on Angular. Rename the prop.",
 			"UF2003: `ufElement` names the member that holds the root element a ref on the component holds on Angular. Rename the prop.",
 		]);
+	});
+
+	it("reserves `ufPassed` on every component (UF2003)", () => {
+		expect(
+			reportedFor(`export default function Card({ ufPassed }: { ufPassed: string }) {
+  return <p>{ufPassed}</p>;
+}`),
+		).toEqual([
+			"UF2003: `ufPassed` names the input of the props a chain of root components holds on Angular. Rename the prop.",
+		]);
+	});
+
+	it("reports a name passed on to the root component that one of its own takes, and declares it once (UF2003)", () => {
+		const source = `import { defineSlots } from "@uxfront/unframework";
+import type { Element } from "@uxfront/unframework";
+function Base({ titleTemplate, tone }: { titleTemplate?: string; tone?: string }) {
+  const slots = defineSlots<{ default?(): Element }>();
+  return <button type="button" title={titleTemplate} data-tone={tone}>{slots.default?.()}</button>;
+}
+export default function Primary() {
+  const slots = defineSlots<{ title?(): Element }>();
+  return <Base>{slots.title?.()}</Base>;
+}`;
+		expect(reportedFor(source)).toEqual([
+			"UF2003: `titleTemplate`, of the prop `titleTemplate` Primary passes on to Base, names the query of the `title` slot on Angular (ADR-0130).",
+		]);
+		const module = lower(source);
+		const emitted = target.emit(module.components.at(-1)!, {
+			module,
+			options: undefined,
+			report: () => {},
+		});
+		const primary = emitted.find((file) => file.path === "primary.ts")!.contents;
+		expect(primary.match(/readonly titleTemplate = /g)).toHaveLength(1);
+		expect(primary).toContain('readonly tone = input<ReturnType<Base["tone"]> | undefined>();');
 	});
 });

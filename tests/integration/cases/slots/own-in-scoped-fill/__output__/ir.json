@@ -234,6 +234,12 @@
                 "name": "label",
                 "optional": false,
                 "type": "string"
+              },
+              {
+                "name": "text",
+                "optional": true,
+                "type": "string",
+                "held": true
               }
             ],
             "events": [],
@@ -264,13 +270,18 @@
               "listeners": []
             },
             "refTag": "p",
-            "rootDeclarations": [
-              {
-                "name": "text",
-                "kind": "prop",
-                "component": "Caption"
-              }
-            ]
+            "forwards": {
+              "props": [
+                {
+                  "name": "text",
+                  "optional": false,
+                  "type": "string",
+                  "held": true
+                }
+              ],
+              "models": [],
+              "events": []
+            }
           }
         ],
         "keys": []

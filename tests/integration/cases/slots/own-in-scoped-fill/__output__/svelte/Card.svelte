@@ -2,20 +2,21 @@
 
 <script lang="ts">
   import Caption from "./Caption.svelte";
-  import type { Snippet } from "svelte";
-  import type { ClassValue, SvelteHTMLElements } from "svelte/elements";
+  import type { ComponentProps, Snippet } from "svelte";
+  import type { ClassValue } from "svelte/elements";
 
   type Props = Omit<
-    SvelteHTMLElements["p"],
+    ComponentProps<typeof Caption>,
     "label" | "children" | "hint" | "class" | "style" | "ref" | "text"
-  > & {
-    label: string;
-    children?: Snippet;
-    hint?: Snippet;
-    class?: ClassValue;
-    style?: string;
-    ref?: HTMLElementTagNameMap["p"] | null;
-  };
+  > &
+    Partial<Pick<ComponentProps<typeof Caption>, "text">> & {
+      label: string;
+      children?: Snippet;
+      hint?: Snippet;
+      class?: ClassValue;
+      style?: string;
+      ref?: HTMLElementTagNameMap["p"] | null;
+    };
 
   let {
     label,
