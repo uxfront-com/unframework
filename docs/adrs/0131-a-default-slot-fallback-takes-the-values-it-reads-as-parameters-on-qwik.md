@@ -21,7 +21,7 @@ Vitest's timeout runs on the same thread, so it never fires, and the whole brows
 
 The cause is in Qwik 2.0.0-rc.5's render scheduler, not in our output:
 
-1. The optimizer compiles the fallback's `user.name` to a derived signal (`_fnSignal`).
+1. The optimiser compiles the fallback's `user.name` to a derived signal (`_fnSignal`).
 2. When `user` changes, Qwik marks that signal's text node dirty, and the dirty bits climb through
    the slot's projection to `<b>` and `<p>`. In the same flush, the component's own render takes
    the other branch and deletes `<b>`.
@@ -31,8 +31,9 @@ The cause is in Qwik 2.0.0-rc.5's render scheduler, not in our output:
    after a chore, so the loop never yields.
 
 A paused debugger always shows `walkCursor` ← `processCursorQueue`, with the cursor on the deleted
-`<b>` or on `<p>`. Reading `user?.name` freezes too, so the `undefined` read isn't the cause. A
-signal of the component's own state freezes the same way. A fill doesn't, and neither does a static
+`<b>` or on `<p>`. Reading `user?.name` freezes too, so the `undefined` read isn't the cause.
+
+A signal of the component's own state freezes the same way. A fill doesn't, and neither does a static
 fallback, because the projection then holds no dirty signal. Neither does a parent that removes the
 whole component: only a removal by the component's own render triggers it.
 
@@ -81,7 +82,7 @@ calls in place**, so the fallback holds no signal for Qwik to mark dirty:
   holds. A signal is passed as its value, `user.value`, under a name of its own, `userValue`, so a
   listener in the fallback still reads and writes the signal itself.
 - **A plain prop is wrapped too,** as in `((label) => label)(label)`. Under a ternary or a
-  `<component is>`, the component's own render can remove the slot, and Qwik's optimizer makes a
+  `<component is>`, the component's own render can remove the slot, and Qwik's optimiser makes a
   signal of a bare prop read there as well.
 - **The fallback stays reactive.** The call reads the prop while the component renders, so the
   component renders again when it changes, and the fallback's text follows.
@@ -119,7 +120,7 @@ ADR-0054's `<Slot>{label}</Slot>`.
 
 ## Alternatives considered
 
-- **An alias, `const user_ = user`.** The optimizer inlines it back to the props, and it freezes.
+- **An alias, `const user_ = user`.** The optimiser inlines it back to the props, and it freezes.
 - **A body arrow that closes over the props**, `const f = () => <span>{user.name}</span>`. Its JSX
   still compiles to a signal, and it freezes.
 - **Keys on the branches, the `<Slot>` or a fragment around it.** Each freezes.
