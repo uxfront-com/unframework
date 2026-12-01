@@ -232,6 +232,15 @@ export interface ComponentAttributes extends NativeAttributes {
 	[event: `on${Capitalize<string>}`]: ((...payload: Array<any>) => unknown) | undefined;
 }
 
+/**
+ * Any other name a consumer passes a stock component (layer 1): a prop its root component declares,
+ * which passes on to it (ADR-0130), or an attribute. A name the component types keeps its type,
+ * since this is intersected with it; the compiler reports a name nothing takes (UF3035).
+ */
+export interface UndeclaredAttributes {
+	[attribute: string]: unknown;
+}
+
 export declare namespace JSX {
 	/**
 	 * The result of a JSX expression. Opaque: a template fragment the compiler lowers per target (a
@@ -263,11 +272,13 @@ export declare namespace JSX {
 	}
 	/**
 	 * TypeScript checks a component's attributes against `LibraryManagedAttributes<typeof C, P> &
-	 * IntrinsicAttributes`. A stock component gets the open layer-1 surface; one the content mapper has
-	 * branded gets its declared props plus `ref`, `class` and `style` only. (`IntrinsicAttributes`
-	 * could not do this: it is intersected into every component, branded or not.)
+	 * IntrinsicAttributes`. A stock component gets the open layer-1 surface, which takes any other
+	 * name too: a prop its root component declares passes on to it (ADR-0130), and only the compiler
+	 * (layer 2) and the content mapper (layer 3) see that root. One the content mapper has branded
+	 * gets its declared props plus `ref`, `class` and `style` only. (`IntrinsicAttributes` could not
+	 * do this: it is intersected into every component, branded or not.)
 	 */
 	type LibraryManagedAttributes<C, P> = C extends TypedComponent
 		? P & Pick<ComponentAttributes, "ref" | "class" | "style">
-		: P & Omit<ComponentAttributes, keyof P>;
+		: P & Omit<ComponentAttributes, keyof P> & UndeclaredAttributes;
 }

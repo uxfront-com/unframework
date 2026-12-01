@@ -3,9 +3,9 @@
 - **Status:** Accepted
 - **Date:** 2026-12-01
 - **Plan:** §4.3 (Composition), §5.6, §6 (fallthrough attributes), §9 M3; P2, P3, P4, P6, P7;
-  ADR-0015, ADR-0047, ADR-0056, ADR-0118, ADR-0122, ADR-0126; amends ADR-0118 (D1's root
-  declarations, D5's API, and the `fallthrough` cells of Svelte, Angular, Astro, React, Solid and
-  Qwik)
+  ADR-0015, ADR-0047, ADR-0056, ADR-0072, ADR-0118, ADR-0122, ADR-0126; amends ADR-0118 (D1's
+  root declarations, D5's API, and the `fallthrough` cells of Svelte, Angular, Astro, React, Solid
+  and Qwik) and plan §5.6 (layer 1's targeted index signatures)
 
 ## Context
 
@@ -44,6 +44,13 @@ should take `Button`'s `tone`, `v-model:pressed` and `click` without declaring e
   `UfComponent.props`, so the targets that destructure their props keep the names in the rest
   that carries them on. A model's `default` joins `ApiMember`, which a component that passes the
   model on copies. No new capability and no new diagnostic code.
+- **Layer 1 (plan §5.6).** Stock tsgo types a component by its signature and can't see its root,
+  so a prop that passes on would be a false error in an author's editor. A stock component's
+  attributes take any other name too (`UndeclaredAttributes`, `[attribute: string]: unknown`,
+  intersected with the rest), so a name the component or an element types keeps its type. The
+  compiler reports a name nothing takes (UF3035, with "Did you mean…?") and a literal outside a
+  passed-on prop's union (UF3039). The content mapper (layer 3, ADR-0072) is where a passed-on
+  prop gets its exact type in the editor.
 
 Each target's cell:
 
@@ -98,6 +105,10 @@ export default function Primary({ text }: { text: string }) {
 - On Solid, a prop the root component requires and the component sets reads `props.tone ?? …`,
   so a consumer's explicit `undefined` falls back to the own value there, where Vue passes the
   `undefined` on. No consumer may pass `undefined` for a required prop, as its type says.
+- Stock tsgo no longer flags a misspelt prop on a component (`intial`), a listener in Svelte's
+  casing (`onchange`), or a prop an `Omit` leaves out: the three probes move from `caught` to the
+  blind spots, which pin the compiler's UF3035 for each. Until the content mapper lands, an
+  author sees these as the compiler reports them, not as they type.
 - Every `ir*.json` with a model's `default` or a component that passes names on changes, and so
   does the output of a component whose root component declares a name it doesn't.
 
@@ -110,5 +121,7 @@ export default function Primary({ text }: { text: string }) {
   consumer `unknown` where it means its own type, so code type-checks against the wrong types.
 - **Make the outer component generic too.** That writes type parameters the source never
   declared, which is a language change of its own.
+- **Layer 1: keep the targeted index signatures.** Correct code would show a false error in every
+  author's editor until the content mapper lands, which plan §5.6 rules out first.
 - **Angular: a sentinel default for "not bound".** It needs a cast to keep the public type, where
   the box needs none.

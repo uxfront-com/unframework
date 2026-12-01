@@ -415,19 +415,19 @@ export function Page() {
 
 	it("checks a misspelt name against what passes on", () => {
 		const source = module(
-			'function Base({ tone, dataNote }: { tone?: string; dataNote?: string }) {\n  const emit = defineEmits<{ click: [n: number] }>();\n  return <button type="button" title={tone ?? dataNote} onClick={() => emit("click", 1)}>x</button>;\n}\nfunction Primary() {\n  return <Base />;\n}\nexport function Page() {\n  return <div><Primary tnoe="x" /><Primary onClik={() => {}} /><Primary data-note="n" /></div>;\n}\n',
+			'function Base({ tone, dataNote }: { tone?: "plain" | "loud"; dataNote?: string }) {\n  const emit = defineEmits<{ click: [n: number] }>();\n  return <button type="button" title={tone ?? dataNote} onClick={() => emit("click", 1)}>x</button>;\n}\nfunction Primary() {\n  return <Base />;\n}\nexport function Page() {\n  return <div><Primary tnoe="x" /><Primary onClik={() => {}} /><Primary data-note="n" /><Primary tone="quiet" /></div>;\n}\n',
 		);
 		const { diagnostics } = run(source);
+		// The root component's literal union holds for what passes on (UF3039).
 		expect(problems(source, diagnostics)).toEqual([
 			"UF3035 tnoe",
 			"UF3036 onClik",
 			"UF3035 data-note",
+			'UF3039 "quiet"',
 		]);
-		expect(diagnostics.map((each) => each.message.match(/Did you mean `([^`]+)`/)?.[1])).toEqual([
-			"tone",
-			"onClick",
-			undefined,
-		]);
+		expect(
+			diagnostics.slice(0, 3).map((each) => each.message.match(/Did you mean `([^`]+)`/)?.[1]),
+		).toEqual(["tone", "onClick", undefined]);
 		// As for a prop of its own (UF3035's kebab-case rule).
 		expect(diagnostics[2]!.help).toBe("Pass the prop by its own name, `dataNote`.");
 	});

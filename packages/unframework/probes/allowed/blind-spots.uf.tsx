@@ -7,6 +7,7 @@ import { computed, onMounted, ref } from "@uxfront/unframework";
 import "../fixtures/Counter.css";
 // A stylesheet that does not exist: the ambient `*.css` module matches any name. Caught by: compiler.
 import "../fixtures/Missing.css";
+import Chip from "../fixtures/Chip.uf.tsx";
 import Counter from "../fixtures/Counter.uf.tsx";
 import Dialog from "../fixtures/Dialog.uf.tsx";
 import List from "../fixtures/List.uf.tsx";
@@ -58,6 +59,12 @@ export function BlindSpots() {
 			</button>
 			{/* Non-deterministic rendering (plan §4.5). Caught by: compiler (UF3019). */}
 			<span>{Math.random()}</span>
+			{/* A name a component does not declare, which may pass on to its root component's own
+          declaration (ADR-0130): a misspelt prop, Svelte's casing of a listener, and a prop an
+          `Omit` leaves out. Caught by: compiler (UF3035), content mapper (layer 3). */}
+			<Counter intial={1} />
+			<Counter onchange={() => {}} />
+			<Chip label="x" count={1} />
 		</div>
 	);
 }
