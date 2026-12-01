@@ -1,5 +1,55 @@
 # @unframework.dev/codegen
 
+## 0.5.0
+
+### Minor Changes
+
+- 5b03f5d: Render a default slot on Angular in each place where a component renders it more than once at a time: in each row of a list, in two places at once like a header and a footer, in both branches of a `<Transition>` while one leaves, or in a fill its child renders per row. Angular used to render the parent's content in one of those places only, and the others rendered the slot empty.
+
+  The analyser now marks such a slot `repeated`, on `SlotDeclaration` and on `ApiSlot`, so a parent in another file reads it too. On Angular, a `repeated` default slot is a directive the component's file exports, `<Component>Default` with the selector `ng-template[uf<Component>Default]`, as a scoped default slot is, and each place renders the template the parent passes.
+
+  `PrintedFill` and `PrintedSlotOutlet` take a `template` flag, which the Angular dialect reads. ADR-0126 records it. The other six targets' outputs don't change.
+
+  **Breaking:** a hand-written Angular consumer of a component whose default slot is `repeated` now passes its content in `<ng-template uf<Component>Default>`, and imports the directive, since children passed as they are render nothing. A component that renders its default slot one place at a time keeps `<ng-content>`.
+
+- 4d4b2c9: Render a default slot on Qwik in each place where a component renders it: in each row of a list, in two places at once like a header and a footer, in both branches of a `<Transition>` while one leaves, and inside a fill its child renders. Qwik's `<Slot />` projects a parent's content once, so it used to show the fill in one of those places only, and inside a child's fill it showed the child's content instead.
+
+  The analyser now marks a slot the component renders inside a named or scoped fill of a child `inFill`, on `SlotDeclaration` and on `ApiSlot`, beside `repeated`, so a parent in another file reads it too. On Qwik, a `repeated` or `inFill` default slot is the render prop `default$`, as a scoped default slot is, and a parent fills it with `default$={() => …}`. A `<component is>` whose candidates take the default fill differently is one tag per candidate, each with only the fill it takes.
+
+  Codegen's JSX dialect takes an optional `defaultFillAsProp` hook, which the Qwik dialect sets. ADR-0128 records it. The other six targets' outputs don't change.
+
+  A hand-written Qwik consumer of a component whose default slot is `repeated` or `inFill` now passes its content as `default$`, since children passed as they are render nothing. A component that renders its default slot once, outside any fill a child renders, keeps `<Slot />`.
+
+- 6bf7b6f: Pass a prop, a model or an event a root component declares on to that declaration, on every target. `<Primary tone="loud" v-model:value={state.value} onClick={(count) => …} />`, where `Primary`'s root is `Base` and `Base` declares all three, used to be UF1002. Now each reaches `Base`'s own declaration with `Base`'s types, through a chain of root components too.
+
+  A prop or an event `Primary` sets on `Base` itself passes on as well: the consumer's prop wins, `undefined` included, and both listeners run, `Primary`'s own first. A model `Primary` binds on `Base` itself, and every name of a root component with type parameters, stay UF1002, each with a message that says why.
+
+  The analyser adds what passes on to the component's API, after its own props, models and events, and records it in `ComponentApi.forwards` and `UfComponent.forwards`, which ADR-0130 describes. `ComponentApi.rootDeclarations` now holds only what stays UF1002, each `ApiRootDeclaration` with `through` and `reason`, and `ApiMember` takes a model's `default`. Codegen exports `requiredSetOn`.
+
+  React, Solid and Qwik type and spread the names as before, and merge what the component sets itself. Svelte and Astro type the rest with `ComponentProps<typeof Base>`, and Svelte binds a model it passes on as `$bindable`. Angular declares an input, a model and an output for each name, typed through the root component's class. Vue passes them on natively, and its output doesn't change.
+
+  In an author's editor, a component now takes any name beside the ones it types, through `UndeclaredAttributes`, which `@uxfront/unframework/jsx-runtime` exports: TypeScript can't see a component's root, so a passed-on prop would otherwise be a false error. A name nothing takes, like a misspelt prop, is no longer a type error there, and the compiler still reports it (UF3035, with "Did you mean…?").
+
+  On Angular, a component that passes on a prop a component further down sets itself declares a reserved record input, `ufPassed`, which carries whether a consumer passed the prop at all. A hand-written Angular consumer never binds it, and `ufPassed` is now a reserved name on every Angular component (UF2003), as `ufAttributes` is.
+
+### Patch Changes
+
+- 666284a: Update `csstype` to 3.2.4 in `@uxfront/unframework`, `magic-string` to 1.4.5 in `@unframework.dev/codegen` and `@unframework.dev/unplugin`, and `parse5` to 8.1.1 in `@unframework.dev/testing`. The new ranges are `^3.2.4`, `^1.4.5` and `^8.1.1`.
+- 666284a: Update `oxfmt` to 0.80.0 in `@unframework.dev/codegen`. The compiler's formatting step gives the same output as with 0.71.0.
+- 666284a: Update the compiler's toolchain: `vite` 8.3.8, `rolldown` 1.3.3, `unplugin` 3.7.0, `astro` 7.4.13, `oxc-parser`, `oxc-codegen` and `@oxc-project/types` 0.160.0, and `@typescript-eslint/scope-manager` 8.74.0. `@unframework.dev/codegen` takes the oxc packages and the `vite` peer, `@unframework.dev/parser` and `@unframework.dev/type-oracle` take `oxc-parser`, `@unframework.dev/analyzer` takes the scope manager, `@unframework.dev/unplugin` takes `unplugin` and the `vite` and `astro` peers, and `@unframework.dev/visual` takes the `vite` peer. The compiled output doesn't change.
+
+  Since oxc 0.155, oxc's JSX decodes a surrogate reference as Babel and esbuild do, so the analyser now reads them the same way (ADR-0127). A surrogate pair written as two references, like `&#xD83D;&#xDE00;`, reads as 😀 with no diagnostic. A lone one, like `&#xD83D;`, is UF3010, as a raw lone surrogate already was, instead of UF3009.
+
+- 666284a: Update `postcss` to 8.5.33 in `@unframework.dev/codegen`.
+- Updated dependencies [5b03f5d]
+- Updated dependencies [4d4b2c9]
+- Updated dependencies [6bf7b6f]
+- Updated dependencies [666284a]
+- Updated dependencies [1d67ac9]
+  - @unframework.dev/ir@0.5.0
+  - @unframework.dev/diagnostics@0.6.0
+  - @unframework.dev/parser@0.1.2
+
 ## 0.4.0
 
 ### Minor Changes
