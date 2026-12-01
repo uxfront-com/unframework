@@ -1788,7 +1788,14 @@ function qwikDialect(
 			);
 		},
 		slotOutlet: (node, context) =>
-			slotOutlet(node, context, composition, () => plan.names.core("Slot")),
+			slotOutlet(
+				node,
+				context,
+				composition,
+				() => plan.names.core("Slot"),
+				locals,
+				(name) => plan.names.fresh(name),
+			),
 		modelBinding(attribute, _node, context) {
 			return [
 				js.jsxAttribute(

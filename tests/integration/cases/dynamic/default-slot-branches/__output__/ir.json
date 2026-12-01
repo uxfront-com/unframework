@@ -6,7 +6,7 @@
       "name": "Page",
       "span": {
         "start": 364,
-        "end": 2364
+        "end": 2393
       },
       "props": [],
       "types": [],
@@ -901,32 +901,48 @@
                 "kind": "Prop",
                 "name": "user",
                 "value": {
-                  "code": "grace",
+                  "code": "signedIn.value ? grace : undefined",
                   "span": {
                     "start": 1557,
-                    "end": 1562
+                    "end": 1591
                   },
                   "refs": [
                     {
                       "kind": "Binding",
-                      "binding": "grace@549",
+                      "binding": "signedIn@461",
                       "span": {
                         "start": 1557,
-                        "end": 1562
+                        "end": 1571
+                      }
+                    },
+                    {
+                      "kind": "Binding",
+                      "binding": "grace@549",
+                      "span": {
+                        "start": 1574,
+                        "end": 1579
+                      }
+                    },
+                    {
+                      "kind": "Global",
+                      "name": "undefined",
+                      "span": {
+                        "start": 1582,
+                        "end": 1591
                       }
                     }
                   ]
                 },
                 "span": {
                   "start": 1551,
-                  "end": 1563
+                  "end": 1592
                 }
               }
             ],
             "fills": [],
             "span": {
               "start": 1541,
-              "end": 1566
+              "end": 1595
             }
           },
           {
@@ -935,8 +951,8 @@
             "attributes": [],
             "fills": [],
             "span": {
-              "start": 1573,
-              "end": 1585
+              "start": 1602,
+              "end": 1614
             }
           },
           {
@@ -946,16 +962,16 @@
                 "condition": {
                   "code": "tips.value",
                   "span": {
-                    "start": 1593,
-                    "end": 1603
+                    "start": 1622,
+                    "end": 1632
                   },
                   "refs": [
                     {
                       "kind": "Binding",
                       "binding": "tips@491",
                       "span": {
-                        "start": 1593,
-                        "end": 1603
+                        "start": 1622,
+                        "end": 1632
                       }
                     }
                   ]
@@ -970,8 +986,8 @@
                         "name": "class",
                         "value": "tips",
                         "span": {
-                          "start": 1622,
-                          "end": 1634
+                          "start": 1651,
+                          "end": 1663
                         }
                       }
                     ],
@@ -986,14 +1002,14 @@
                             "value": {
                               "code": "\"#tips\"",
                               "span": {
-                                "start": 1662,
-                                "end": 1669
+                                "start": 1691,
+                                "end": 1698
                               },
                               "refs": []
                             },
                             "span": {
-                              "start": 1657,
-                              "end": 1669
+                              "start": 1686,
+                              "end": 1698
                             }
                           },
                           {
@@ -1002,14 +1018,14 @@
                             "value": {
                               "code": "\"Tips\"",
                               "span": {
-                                "start": 1676,
-                                "end": 1682
+                                "start": 1705,
+                                "end": 1711
                               },
                               "refs": []
                             },
                             "span": {
-                              "start": 1670,
-                              "end": 1682
+                              "start": 1699,
+                              "end": 1711
                             }
                           }
                         ],
@@ -1021,20 +1037,20 @@
                                 "kind": "Text",
                                 "value": "Linked tip",
                                 "span": {
-                                  "start": 1683,
-                                  "end": 1717
+                                  "start": 1712,
+                                  "end": 1746
                                 }
                               }
                             ],
                             "span": {
-                              "start": 1683,
-                              "end": 1717
+                              "start": 1712,
+                              "end": 1746
                             }
                           }
                         ],
                         "span": {
-                          "start": 1646,
-                          "end": 1729
+                          "start": 1675,
+                          "end": 1758
                         }
                       },
                       {
@@ -1047,14 +1063,14 @@
                             "value": {
                               "code": "\"Help\"",
                               "span": {
-                                "start": 1757,
-                                "end": 1763
+                                "start": 1786,
+                                "end": 1792
                               },
                               "refs": []
                             },
                             "span": {
-                              "start": 1751,
-                              "end": 1763
+                              "start": 1780,
+                              "end": 1792
                             }
                           }
                         ],
@@ -1066,20 +1082,20 @@
                                 "kind": "Text",
                                 "value": "Button tip",
                                 "span": {
-                                  "start": 1764,
-                                  "end": 1774
+                                  "start": 1793,
+                                  "end": 1803
                                 }
                               }
                             ],
                             "span": {
-                              "start": 1764,
-                              "end": 1774
+                              "start": 1793,
+                              "end": 1803
                             }
                           }
                         ],
                         "span": {
-                          "start": 1740,
-                          "end": 1786
+                          "start": 1769,
+                          "end": 1815
                         }
                       },
                       {
@@ -1092,14 +1108,14 @@
                             "value": {
                               "code": "\"#about\"",
                               "span": {
-                                "start": 1813,
-                                "end": 1821
+                                "start": 1842,
+                                "end": 1850
                               },
                               "refs": []
                             },
                             "span": {
-                              "start": 1808,
-                              "end": 1821
+                              "start": 1837,
+                              "end": 1850
                             }
                           },
                           {
@@ -1108,21 +1124,21 @@
                             "value": {
                               "code": "\"About\"",
                               "span": {
-                                "start": 1828,
-                                "end": 1835
+                                "start": 1857,
+                                "end": 1864
                               },
                               "refs": []
                             },
                             "span": {
-                              "start": 1822,
-                              "end": 1835
+                              "start": 1851,
+                              "end": 1864
                             }
                           }
                         ],
                         "fills": [],
                         "span": {
-                          "start": 1797,
-                          "end": 1838
+                          "start": 1826,
+                          "end": 1867
                         }
                       },
                       {
@@ -1135,39 +1151,39 @@
                             "value": {
                               "code": "\"Hint\"",
                               "span": {
-                                "start": 1866,
-                                "end": 1872
+                                "start": 1895,
+                                "end": 1901
                               },
                               "refs": []
                             },
                             "span": {
-                              "start": 1860,
-                              "end": 1872
+                              "start": 1889,
+                              "end": 1901
                             }
                           }
                         ],
                         "fills": [],
                         "span": {
-                          "start": 1849,
-                          "end": 1875
+                          "start": 1878,
+                          "end": 1904
                         }
                       }
                     ],
                     "span": {
-                      "start": 1617,
-                      "end": 1890
+                      "start": 1646,
+                      "end": 1919
                     }
                   }
                 ],
                 "span": {
-                  "start": 1593,
-                  "end": 1898
+                  "start": 1622,
+                  "end": 1927
                 }
               }
             ],
             "span": {
-              "start": 1593,
-              "end": 1898
+              "start": 1622,
+              "end": 1927
             }
           },
           {
@@ -1179,8 +1195,8 @@
                 "name": "type",
                 "value": "button",
                 "span": {
-                  "start": 1914,
-                  "end": 1927
+                  "start": 1943,
+                  "end": 1956
                 }
               },
               {
@@ -1193,8 +1209,8 @@
                     "body": {
                       "code": "(linked.value = !linked.value)",
                       "span": {
-                        "start": 1943,
-                        "end": 1973
+                        "start": 1972,
+                        "end": 2002
                       },
                       "refs": [
                         {
@@ -1202,16 +1218,16 @@
                           "binding": "linked@405",
                           "operator": "=",
                           "span": {
-                            "start": 1943,
-                            "end": 1973
+                            "start": 1972,
+                            "end": 2002
                           },
                           "target": {
-                            "start": 1944,
-                            "end": 1956
+                            "start": 1973,
+                            "end": 1985
                           },
                           "value": {
-                            "start": 1959,
-                            "end": 1972
+                            "start": 1988,
+                            "end": 2001
                           },
                           "arrowBody": true
                         },
@@ -1219,26 +1235,26 @@
                           "kind": "Binding",
                           "binding": "linked@405",
                           "span": {
-                            "start": 1960,
-                            "end": 1972
+                            "start": 1989,
+                            "end": 2001
                           }
                         }
                       ]
                     },
                     "expression": true,
                     "span": {
-                      "start": 1937,
-                      "end": 1973
+                      "start": 1966,
+                      "end": 2002
                     }
                   },
                   "span": {
-                    "start": 1937,
-                    "end": 1973
+                    "start": 1966,
+                    "end": 2002
                   }
                 },
                 "span": {
-                  "start": 1928,
-                  "end": 1974
+                  "start": 1957,
+                  "end": 2003
                 }
               }
             ],
@@ -1247,14 +1263,14 @@
                 "kind": "Text",
                 "value": "Toggle link",
                 "span": {
-                  "start": 1975,
-                  "end": 2002
+                  "start": 2004,
+                  "end": 2031
                 }
               }
             ],
             "span": {
-              "start": 1906,
-              "end": 2011
+              "start": 1935,
+              "end": 2040
             }
           },
           {
@@ -1266,8 +1282,8 @@
                 "name": "type",
                 "value": "button",
                 "span": {
-                  "start": 2026,
-                  "end": 2039
+                  "start": 2055,
+                  "end": 2068
                 }
               },
               {
@@ -1280,8 +1296,8 @@
                     "body": {
                       "code": "(strong.value = !strong.value)",
                       "span": {
-                        "start": 2055,
-                        "end": 2085
+                        "start": 2084,
+                        "end": 2114
                       },
                       "refs": [
                         {
@@ -1289,16 +1305,16 @@
                           "binding": "strong@433",
                           "operator": "=",
                           "span": {
-                            "start": 2055,
-                            "end": 2085
+                            "start": 2084,
+                            "end": 2114
                           },
                           "target": {
-                            "start": 2056,
-                            "end": 2068
+                            "start": 2085,
+                            "end": 2097
                           },
                           "value": {
-                            "start": 2071,
-                            "end": 2084
+                            "start": 2100,
+                            "end": 2113
                           },
                           "arrowBody": true
                         },
@@ -1306,26 +1322,26 @@
                           "kind": "Binding",
                           "binding": "strong@433",
                           "span": {
-                            "start": 2072,
-                            "end": 2084
+                            "start": 2101,
+                            "end": 2113
                           }
                         }
                       ]
                     },
                     "expression": true,
                     "span": {
-                      "start": 2049,
-                      "end": 2085
+                      "start": 2078,
+                      "end": 2114
                     }
                   },
                   "span": {
-                    "start": 2049,
-                    "end": 2085
+                    "start": 2078,
+                    "end": 2114
                   }
                 },
                 "span": {
-                  "start": 2040,
-                  "end": 2086
+                  "start": 2069,
+                  "end": 2115
                 }
               }
             ],
@@ -1334,14 +1350,14 @@
                 "kind": "Text",
                 "value": "Toggle emphasis",
                 "span": {
-                  "start": 2087,
-                  "end": 2118
+                  "start": 2116,
+                  "end": 2147
                 }
               }
             ],
             "span": {
-              "start": 2018,
-              "end": 2127
+              "start": 2047,
+              "end": 2156
             }
           },
           {
@@ -1353,8 +1369,8 @@
                 "name": "type",
                 "value": "button",
                 "span": {
-                  "start": 2142,
-                  "end": 2155
+                  "start": 2171,
+                  "end": 2184
                 }
               },
               {
@@ -1367,8 +1383,8 @@
                     "body": {
                       "code": "(signedIn.value = !signedIn.value)",
                       "span": {
-                        "start": 2171,
-                        "end": 2205
+                        "start": 2200,
+                        "end": 2234
                       },
                       "refs": [
                         {
@@ -1376,16 +1392,16 @@
                           "binding": "signedIn@461",
                           "operator": "=",
                           "span": {
-                            "start": 2171,
-                            "end": 2205
+                            "start": 2200,
+                            "end": 2234
                           },
                           "target": {
-                            "start": 2172,
-                            "end": 2186
+                            "start": 2201,
+                            "end": 2215
                           },
                           "value": {
-                            "start": 2189,
-                            "end": 2204
+                            "start": 2218,
+                            "end": 2233
                           },
                           "arrowBody": true
                         },
@@ -1393,26 +1409,26 @@
                           "kind": "Binding",
                           "binding": "signedIn@461",
                           "span": {
-                            "start": 2190,
-                            "end": 2204
+                            "start": 2219,
+                            "end": 2233
                           }
                         }
                       ]
                     },
                     "expression": true,
                     "span": {
-                      "start": 2165,
-                      "end": 2205
+                      "start": 2194,
+                      "end": 2234
                     }
                   },
                   "span": {
-                    "start": 2165,
-                    "end": 2205
+                    "start": 2194,
+                    "end": 2234
                   }
                 },
                 "span": {
-                  "start": 2156,
-                  "end": 2206
+                  "start": 2185,
+                  "end": 2235
                 }
               }
             ],
@@ -1421,14 +1437,14 @@
                 "kind": "Text",
                 "value": "Toggle user",
                 "span": {
-                  "start": 2207,
-                  "end": 2234
+                  "start": 2236,
+                  "end": 2263
                 }
               }
             ],
             "span": {
-              "start": 2134,
-              "end": 2243
+              "start": 2163,
+              "end": 2272
             }
           },
           {
@@ -1440,8 +1456,8 @@
                 "name": "type",
                 "value": "button",
                 "span": {
-                  "start": 2258,
-                  "end": 2271
+                  "start": 2287,
+                  "end": 2300
                 }
               },
               {
@@ -1454,8 +1470,8 @@
                     "body": {
                       "code": "(tips.value = true)",
                       "span": {
-                        "start": 2287,
-                        "end": 2306
+                        "start": 2316,
+                        "end": 2335
                       },
                       "refs": [
                         {
@@ -1463,16 +1479,16 @@
                           "binding": "tips@491",
                           "operator": "=",
                           "span": {
-                            "start": 2287,
-                            "end": 2306
+                            "start": 2316,
+                            "end": 2335
                           },
                           "target": {
-                            "start": 2288,
-                            "end": 2298
+                            "start": 2317,
+                            "end": 2327
                           },
                           "value": {
-                            "start": 2301,
-                            "end": 2305
+                            "start": 2330,
+                            "end": 2334
                           },
                           "arrowBody": true
                         }
@@ -1480,18 +1496,18 @@
                     },
                     "expression": true,
                     "span": {
-                      "start": 2281,
-                      "end": 2306
+                      "start": 2310,
+                      "end": 2335
                     }
                   },
                   "span": {
-                    "start": 2281,
-                    "end": 2306
+                    "start": 2310,
+                    "end": 2335
                   }
                 },
                 "span": {
-                  "start": 2272,
-                  "end": 2307
+                  "start": 2301,
+                  "end": 2336
                 }
               }
             ],
@@ -1500,20 +1516,20 @@
                 "kind": "Text",
                 "value": "Show tips",
                 "span": {
-                  "start": 2308,
-                  "end": 2333
+                  "start": 2337,
+                  "end": 2362
                 }
               }
             ],
             "span": {
-              "start": 2250,
-              "end": 2342
+              "start": 2279,
+              "end": 2371
             }
           }
         ],
         "span": {
           "start": 591,
-          "end": 2357
+          "end": 2386
         }
       }
     }
@@ -1525,7 +1541,7 @@
       "local": "Page",
       "span": {
         "start": 364,
-        "end": 2364
+        "end": 2393
       }
     }
   ],

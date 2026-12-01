@@ -2,11 +2,12 @@
 // - a child is imported from its output file (`import Field from "./Field"`); a component that
 //   renders itself is a named `component$` const;
 // - a component's event is its QRL prop, `onClear$={…}`, as an element's listener is (ADR-0047);
-// - the default slot is projected, `<Slot />`, its fallback the `<Slot>`'s children; any other
-//   slot is a QRL render prop, `title$?: QRL<() => JSXOutput>`, rendered `{title$?.()}` (with
-//   `?? fallback`), tested `title$` and filled `title$={() => <h2 />}` (`named-slot`,
-//   `scoped-slot`: emulated). Qwik's `<Slot>` takes no props and has no presence API, and a plain
-//   function prop does not serialise (ADR-0054);
+// - the default slot is projected, `<Slot />`, its fallback the `<Slot>`'s children, which take
+//   the values they read as parameters (ADR-0131); any other slot is a QRL render prop,
+//   `title$?: QRL<() => JSXOutput>`, rendered `{title$?.()}` (with `?? fallback`), tested
+//   `title$` and filled `title$={() => <h2 />}` (`named-slot`, `scoped-slot`: emulated). Qwik's
+//   `<Slot>` takes no props and has no presence API, and a plain function prop does not serialise
+//   (ADR-0054);
 // - a model is a prop and its change callback, `value` and `onValueChange$`: the component reads
 //   a `useComputed$` of the prop, or of a local signal while the prop is `undefined`, and a write
 //   goes through a `$()` setter that writes the local signal while unbound and awaits the
@@ -320,10 +321,12 @@ export function slotOutlet(
 	context: JsxContext,
 	plan: CompositionPlan,
 	slotComponent: () => string,
+	locals: RenderLocals,
+	fresh: (name: string) => string,
 ): AstExpression {
 	const local = plan.slots.get(node.slot);
 	if (local === undefined) {
-		return js.jsxElement(slotComponent(), [], jsxChildren(node.fallback, context));
+		return js.jsxElement(slotComponent(), [], slotFallback(node, context, locals, fresh));
 	}
 	const props = jsxSlotProps(node, context);
 	const args = props ? [props] : [];
@@ -334,6 +337,86 @@ export function slotOutlet(
 	// (`qwik/loader-location`). A filled slot's call is a promise, never nullish.
 	return js.logicalExpression("??", optionalCall(local, args), jsxBranch(node.fallback, context));
 }
+
+/** The kinds of binding Qwik's output reads as a signal, or through its props: a reactive read. */
+const REACTIVE_KINDS: ReadonlySet<Binding["kind"]> = new Set([
+	"prop",
+	"model",
+	"state",
+	"derived",
+	"context",
+	"usedState",
+	"usedDerived",
+]);
+
+/**
+ * The `<Slot>`'s children: its fallback. A fallback that reads a reactive binding takes each as
+ * a parameter of an arrow it calls in place, `<Slot>{((user) => user.name)(user)}</Slot>`, so it
+ * holds no signal: Qwik's scheduler loops forever when a signal in a `<Slot>`'s fallback changes
+ * in the update in which the component's own render removes the `<Slot>` (ADR-0131). A prop
+ * keeps its name, which TypeScript narrows through the call as the branch does; a signal's
+ * value takes a name of its own, so a listener in the fallback still writes the signal. What
+ * the render declares before it returns (`const Tag = …`, a control's `const currentText = …`)
+ * the arrow declares, beside the parameters it reads.
+ */
+function slotFallback(
+	node: SlotOutletNode,
+	context: JsxContext,
+	locals: RenderLocals,
+	fresh: (name: string) => string,
+): ReturnType<typeof jsxChildren> {
+	const { component } = context;
+	const within = (span: Span) =>
+		node.fallback.some((child) => child.span.start <= span.start && span.end <= child.span.end);
+	const reactive = expressionsOf(component).some(
+		({ expression }) =>
+			within(expression.span) &&
+			expression.refs.some(
+				(reference) =>
+					reference.kind === "Binding" &&
+					REACTIVE_KINDS.has(bindingOf(component, reference.binding).kind),
+			),
+	);
+	if (!reactive) {
+		return jsxChildren(node.fallback, context);
+	}
+	// A parameter for each reactive binding the body prints, in the order it prints them.
+	const parameters = new Map<BindingId, { name: string; value: string }>();
+	const rules = context.rules!;
+	locals.enter(false, true);
+	const body = jsxBranch(node.fallback, {
+		...context,
+		rules: {
+			...rules,
+			binding(reference, binding, written, site) {
+				const value = rules.binding(reference, binding, written, site);
+				if (site !== "render" || !REACTIVE_KINDS.has(binding.kind)) {
+					return value;
+				}
+				let parameter = parameters.get(binding.id);
+				if (parameter === undefined) {
+					const name = IDENTIFIER.test(value) ? value : fresh(`${binding.name}Value`);
+					parameter = { name, value };
+					parameters.set(binding.id, parameter);
+				}
+				return parameter.name;
+			},
+		},
+	});
+	const values = [...parameters.values()];
+	const arrow = js.arrowFunction(
+		values.map(({ name }) => context.placeholders.parameter(name)),
+		body,
+	);
+	const call = js.callExpression(
+		withLocals(arrow, locals.leave(), context),
+		values.map(({ value }) => context.placeholders.expression(value)),
+	);
+	return [js.jsxExpressionContainer(call)];
+}
+
+/** A plain identifier: a prop's own name, which its parameter may shadow. */
+const IDENTIFIER = /^[A-Za-z_$][\w$]*$/;
 
 /** `name?.(args)`. */
 function optionalCall(
@@ -466,33 +549,54 @@ export class RenderLocals {
 		statements: Array<string>;
 		fill: boolean;
 		functions: Map<string, string>;
+		/** Whether it takes what the render declares, a slot's fallback's arrow (ADR-0131). */
+		captures: boolean;
+		declared: Map<string, string>;
 	}> = [];
 
 	constructor(plan: SetupPlan) {
 		this.#plan = plan;
 	}
 
-	/** `const Tag = …;`, under a fresh name: in the innermost callback where `local`. */
+	/**
+	 * `const Tag = …;`, under a fresh name: in the innermost callback where `local`, and otherwise
+	 * in the innermost one that captures the render's declarations.
+	 */
 	declare(base: string, code: string, local = false): string {
 		const name = this.#plan.names.fresh(base);
-		const scope = local ? this.#scopes.at(-1) : undefined;
+		const scope = local ? this.#scopes.at(-1) : this.#capturing();
 		(scope?.statements ?? this.statements).push(`const ${name} = ${code};`);
 		return name;
 	}
 
 	/** A read of a model's value in render, declared once: `const currentName = name.value;`. */
 	current(read: string, base: string): string {
-		let name = this.#declared.get(read);
+		// Declared where it is read first: a capturing callback's own is visible only inside it.
+		const declared = this.#capturing()?.declared ?? this.#declared;
+		let name = this.#declared.get(read) ?? declared.get(read);
 		if (name === undefined) {
 			name = this.declare(`current${capitalized(base)}`, read);
-			this.#declared.set(read, name);
+			declared.set(read, name);
 		}
 		return name;
 	}
 
-	/** Starts printing a callback: a list's, or a fill's (a `$` scope). */
-	enter(fill: boolean): void {
-		this.#scopes.push({ statements: [], fill, functions: new Map() });
+	/**
+	 * Starts printing a callback: a list's, a fill's (a `$` scope), or one that `captures` what the
+	 * render would declare before it returns.
+	 */
+	enter(fill: boolean, captures = false): void {
+		this.#scopes.push({
+			statements: [],
+			fill,
+			functions: new Map(),
+			captures,
+			declared: new Map(),
+		});
+	}
+
+	#capturing() {
+		return this.#scopes.findLast((scope) => scope.captures);
 	}
 
 	/** Ends the callback {@link enter} started: what it declares, its functions first. */
