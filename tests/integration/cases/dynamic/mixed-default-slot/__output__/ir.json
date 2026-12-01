@@ -1,0 +1,406 @@
+{
+  "irVersion": 1,
+  "file": "dynamic/mixed-default-slot/Switcher.uf.tsx",
+  "components": [
+    {
+      "name": "Switcher",
+      "span": {
+        "start": 116,
+        "end": 464
+      },
+      "props": [],
+      "types": [],
+      "bindings": [
+        {
+          "id": "Plain@52",
+          "name": "Plain",
+          "kind": "component",
+          "span": {
+            "start": 52,
+            "end": 57
+          }
+        },
+        {
+          "id": "Rows@88",
+          "name": "Rows",
+          "kind": "component",
+          "span": {
+            "start": 88,
+            "end": 92
+          }
+        },
+        {
+          "id": "wide@161",
+          "name": "wide",
+          "kind": "state",
+          "span": {
+            "start": 161,
+            "end": 165
+          }
+        }
+      ],
+      "setup": [
+        {
+          "kind": "State",
+          "binding": "wide@161",
+          "initial": {
+            "code": "false",
+            "span": {
+              "start": 172,
+              "end": 177
+            },
+            "refs": []
+          },
+          "span": {
+            "start": 155,
+            "end": 179
+          }
+        }
+      ],
+      "render": {
+        "kind": "Element",
+        "tag": "section",
+        "attributes": [
+          {
+            "kind": "Static",
+            "name": "aria-label",
+            "value": "Switcher",
+            "span": {
+              "start": 204,
+              "end": 225
+            }
+          }
+        ],
+        "children": [
+          {
+            "kind": "Dynamic",
+            "is": {
+              "code": "wide.value ? Rows : Plain",
+              "span": {
+                "start": 248,
+                "end": 273
+              },
+              "refs": [
+                {
+                  "kind": "Binding",
+                  "binding": "wide@161",
+                  "span": {
+                    "start": 248,
+                    "end": 258
+                  }
+                },
+                {
+                  "kind": "Binding",
+                  "binding": "Rows@88",
+                  "span": {
+                    "start": 261,
+                    "end": 265
+                  }
+                },
+                {
+                  "kind": "Binding",
+                  "binding": "Plain@52",
+                  "span": {
+                    "start": 268,
+                    "end": 273
+                  }
+                }
+              ]
+            },
+            "candidates": [
+              {
+                "kind": "Component",
+                "component": "Rows"
+              },
+              {
+                "kind": "Component",
+                "component": "Plain"
+              }
+            ],
+            "attributes": [
+              {
+                "kind": "Prop",
+                "name": "items",
+                "value": {
+                  "code": "[\"one\", \"two\"]",
+                  "span": {
+                    "start": 282,
+                    "end": 296
+                  },
+                  "refs": []
+                },
+                "span": {
+                  "start": 275,
+                  "end": 297
+                }
+              }
+            ],
+            "children": [],
+            "fills": [
+              {
+                "slot": "default",
+                "children": [
+                  {
+                    "kind": "Element",
+                    "tag": "em",
+                    "attributes": [],
+                    "children": [
+                      {
+                        "kind": "Text",
+                        "value": "fill",
+                        "span": {
+                          "start": 311,
+                          "end": 315
+                        }
+                      }
+                    ],
+                    "span": {
+                      "start": 307,
+                      "end": 320
+                    }
+                  }
+                ],
+                "span": {
+                  "start": 307,
+                  "end": 320
+                }
+              }
+            ],
+            "span": {
+              "start": 233,
+              "end": 339
+            }
+          },
+          {
+            "kind": "Element",
+            "tag": "button",
+            "attributes": [
+              {
+                "kind": "Static",
+                "name": "type",
+                "value": "button",
+                "span": {
+                  "start": 354,
+                  "end": 367
+                }
+              },
+              {
+                "kind": "Event",
+                "event": "click",
+                "handler": {
+                  "kind": "Inline",
+                  "function": {
+                    "parameters": [],
+                    "body": {
+                      "code": "(wide.value = !wide.value)",
+                      "span": {
+                        "start": 383,
+                        "end": 409
+                      },
+                      "refs": [
+                        {
+                          "kind": "Write",
+                          "binding": "wide@161",
+                          "operator": "=",
+                          "span": {
+                            "start": 383,
+                            "end": 409
+                          },
+                          "target": {
+                            "start": 384,
+                            "end": 394
+                          },
+                          "value": {
+                            "start": 397,
+                            "end": 408
+                          },
+                          "arrowBody": true
+                        },
+                        {
+                          "kind": "Binding",
+                          "binding": "wide@161",
+                          "span": {
+                            "start": 398,
+                            "end": 408
+                          }
+                        }
+                      ]
+                    },
+                    "expression": true,
+                    "span": {
+                      "start": 377,
+                      "end": 409
+                    }
+                  },
+                  "span": {
+                    "start": 377,
+                    "end": 409
+                  }
+                },
+                "span": {
+                  "start": 368,
+                  "end": 410
+                }
+              }
+            ],
+            "children": [
+              {
+                "kind": "Text",
+                "value": "Switch",
+                "span": {
+                  "start": 411,
+                  "end": 433
+                }
+              }
+            ],
+            "span": {
+              "start": 346,
+              "end": 442
+            }
+          }
+        ],
+        "span": {
+          "start": 195,
+          "end": 457
+        }
+      }
+    }
+  ],
+  "exports": [
+    {
+      "kind": "default",
+      "name": "default",
+      "local": "Switcher",
+      "span": {
+        "start": 116,
+        "end": 464
+      }
+    }
+  ],
+  "types": [],
+  "imports": [
+    {
+      "specifier": "./Plain.uf.tsx",
+      "file": "Plain.uf.tsx",
+      "api": {
+        "file": "Plain.uf.tsx",
+        "components": [
+          {
+            "name": "Plain",
+            "export": "default",
+            "props": [
+              {
+                "name": "items",
+                "optional": false,
+                "type": "string[]"
+              }
+            ],
+            "events": [],
+            "models": [],
+            "slots": [
+              {
+                "name": "default",
+                "optional": true
+              }
+            ],
+            "exposes": [],
+            "inheritAttrs": true,
+            "root": "element",
+            "rootTag": "p",
+            "fallthroughTag": "p",
+            "fallthroughOwn": {
+              "attributes": [
+                {
+                  "name": "class",
+                  "value": "plain"
+                }
+              ],
+              "listeners": []
+            },
+            "refTag": "p"
+          }
+        ],
+        "keys": []
+      },
+      "names": [
+        {
+          "kind": "Component",
+          "imported": "default",
+          "local": "Plain",
+          "span": {
+            "start": 52,
+            "end": 57
+          }
+        }
+      ],
+      "span": {
+        "start": 45,
+        "end": 80
+      }
+    },
+    {
+      "specifier": "./Rows.uf.tsx",
+      "file": "Rows.uf.tsx",
+      "api": {
+        "file": "Rows.uf.tsx",
+        "components": [
+          {
+            "name": "Rows",
+            "export": "default",
+            "props": [
+              {
+                "name": "items",
+                "optional": false,
+                "type": "string[]"
+              }
+            ],
+            "events": [],
+            "models": [],
+            "slots": [
+              {
+                "name": "default",
+                "optional": true,
+                "repeated": true
+              }
+            ],
+            "exposes": [],
+            "inheritAttrs": true,
+            "root": "element",
+            "rootTag": "ul",
+            "fallthroughTag": "ul",
+            "fallthroughOwn": {
+              "attributes": [
+                {
+                  "name": "class",
+                  "value": "rows"
+                },
+                {
+                  "name": "aria-label",
+                  "value": "Rows"
+                }
+              ],
+              "listeners": []
+            },
+            "refTag": "ul"
+          }
+        ],
+        "keys": []
+      },
+      "names": [
+        {
+          "kind": "Component",
+          "imported": "default",
+          "local": "Rows",
+          "span": {
+            "start": 88,
+            "end": 92
+          }
+        }
+      ],
+      "span": {
+        "start": 81,
+        "end": 114
+      }
+    }
+  ]
+}

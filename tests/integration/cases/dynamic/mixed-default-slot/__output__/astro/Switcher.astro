@@ -1,0 +1,28 @@
+---
+import Plain from "./Plain.astro";
+import Rows from "./Rows.astro";
+import type { HTMLAttributes } from "astro/types";
+
+interface Props extends HTMLAttributes<"section"> {
+  class?: string;
+  style?: Record<string, string | number | undefined>;
+}
+
+const { class: className, style, "aria-label": ariaLabel, ...attrs } = Astro.props;
+
+const wide = false as boolean;
+
+const Tag = wide ? Rows : Plain;
+---
+
+<section
+  aria-label={"aria-label" in Astro.props ? ariaLabel : "Switcher"}
+  class:list={[className]}
+  style={style}
+  {...attrs}
+>
+  <Tag items={["one", "two"]}>
+    <em>fill</em>
+  </Tag>
+  <button type="button">Switch</button>
+</section>

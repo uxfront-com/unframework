@@ -1,0 +1,13 @@
+---
+import type { HTMLAttributes } from "astro/types";
+
+interface Props extends Omit<HTMLAttributes<"p">, "items"> {
+  items: string[];
+  class?: string;
+  style?: Record<string, string | number | undefined>;
+}
+
+const { items, class: className, style, ...attrs } = Astro.props;
+---
+
+<p class:list={["plain", className]} style={style} {...attrs}>{items.join(", ")} <slot /></p>

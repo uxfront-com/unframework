@@ -16,6 +16,7 @@ import {
 	jsxAttributeValue,
 	jsxContext,
 	candidateAttributes,
+	jsxComponent,
 	jsxDynamic,
 	jsxElement,
 	jsxExpression,
@@ -50,6 +51,7 @@ import { codeOf } from "@unframework.dev/ir";
 import { childrenOf, walk } from "@unframework.dev/ir";
 import type {
 	BindingId,
+	ComponentAttribute,
 	ComponentNode,
 	DynamicNode,
 	ElementNode,
@@ -1791,7 +1793,9 @@ function qwikDialect(
 							scope!.pending.add(spanKey(node.span));
 						}
 					})
-				: jsxDynamic(node, name, context);
+				: fillsDiffer(node, module)
+					? componentBranches(node, name, context)
+					: jsxDynamic(node, name, context);
 			return followed.has(node)
 				? js.jsxFragment([
 						element.type === "JSXElement" ? element : js.jsxExpressionContainer(element),
@@ -1951,6 +1955,51 @@ function candidateBranches(
 			(alternate, branch, index) =>
 				js.conditionalExpression(
 					js.binaryExpression("===", js.identifier(name), js.stringLiteral(tags[index]!)),
+					branch,
+					alternate,
+				),
+			branches.at(-1)!,
+		);
+}
+
+/**
+ * Whether the component candidates of a `<component is>` take a fill differently: one projects
+ * the default fill, another takes it as `default$` (ADR-0128).
+ */
+function fillsDiffer(node: DynamicNode, module: UfModule): boolean {
+	const children = candidatesOf(node);
+	return (node.fills ?? []).some((fill) => {
+		const projected = children.filter((child) => projectedFill(fill, module, child));
+		return projected.length > 0 && projected.length < children.length;
+	});
+}
+
+/**
+ * A `<component is>` whose component candidates take a fill differently (`fillsDiffer`): each
+ * candidate is a tag of its own, with only the fill it takes, under a test of the tag that
+ * renders, `Tag === Rows ? <Rows … default$={…} /> : <Plain …>…</Plain>`. A `default$` passed to
+ * a candidate that doesn't declare it would land on its root through its rest (ADR-0118).
+ */
+function componentBranches(node: DynamicNode, name: string, context: JsxContext): AstExpression {
+	const children = candidatesOf(node);
+	const branches = children.map((child) =>
+		jsxComponent(
+			{
+				kind: "Component",
+				component: child,
+				attributes: node.attributes as Array<ComponentAttribute>,
+				fills: node.fills ?? [],
+				span: node.span,
+			},
+			context,
+		),
+	);
+	return branches
+		.slice(0, -1)
+		.reduceRight<AstExpression>(
+			(alternate, branch, index) =>
+				js.conditionalExpression(
+					js.binaryExpression("===", js.identifier(name), js.identifier(children[index]!)),
 					branch,
 					alternate,
 				),
