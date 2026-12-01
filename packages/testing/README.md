@@ -106,6 +106,13 @@ one `browser:<target>` project in Chromium and one `ssr:<target>` project for ea
   dep optimizer, since its mount adapter needs Qwik's plugin. The mode is a project's
   (`resolveHarnessMode({ project })`): pixels compare live unless the project chose `baseline`,
   and CI may compare live. It runs in Chromium alone.
+- **Every run compiles your components again** (ADR-0129). Each project sets Vitest's
+  `fsModuleCache` to `false`, since its key leaves out `unframework.config.ts` and the compiler's
+  version, so a cached module could be what an older compiler wrote. A toolchain that sets it
+  throws, like any option `defineTestConfig` owns.
+- **The browser projects share Vitest's page budget.** Vitest 5.1 gives every browser project of a
+  group one budget of tester pages, the run's `maxWorkers`, which defaults to the CPUs less one.
+  To give a run of many targets more pages, pass `-- --maxWorkers <n>` to `unframework test`.
 - **A module that fails to compile fails its own spec alone.** The browser projects keep Vite from
   sending the error to every page they serve (`noErrorBroadcast`, a copy of the harness's), whose
   overlay would cover every later spec's page and capture.

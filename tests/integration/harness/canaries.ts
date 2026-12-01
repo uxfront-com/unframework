@@ -1101,6 +1101,11 @@ export function findCanary(id: string): Canary {
 	return canary;
 }
 
+/** Whether a project of this kind runs its specs in a page, not in node. */
+export function isPageKind(kind: ProjectKind): kind is "browser" | "hydrate" {
+	return kind === "browser" || kind === "hydrate";
+}
+
 /** The kinds of project that verify a canary: the ones its evidence names, cells or loads. */
 export function canaryProjects(canary: Canary): Array<ProjectKind> {
 	return [

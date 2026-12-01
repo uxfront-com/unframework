@@ -235,6 +235,17 @@ describe("defineTestConfig", () => {
 		]);
 	});
 
+	it("turns Vitest's module cache off in every project (ADR-0129)", async () => {
+		delete process.env.UF_TARGETS;
+		const projects = await projectsOf({ root: twoTargets() });
+		expect(projects.map((each) => [each.test?.name, each.test?.fsModuleCache])).toEqual([
+			["browser:vue", false],
+			["ssr:vue", false],
+			["browser:react", false],
+			["ssr:react", false],
+		]);
+	});
+
 	it("refuses a target the project doesn't test, and an invalid configuration", async () => {
 		process.env.UF_TARGETS = "svelte";
 		await expect(defineTestConfig({ root: twoTargets() })).rejects.toThrow(
