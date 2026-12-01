@@ -3,10 +3,11 @@
 //   renders itself is a named `component$` const;
 // - a component's event is its QRL prop, `onClear$={…}`, as an element's listener is (ADR-0047);
 // - the default slot is projected, `<Slot />`, its fallback the `<Slot>`'s children, which take
-//   the values they read as parameters (ADR-0131); any other slot is a QRL render prop, `title$?: QRL<() => JSXOutput>`, rendered `{title$?.()}` (with
-//   `?? fallback`), tested `title$` and filled `title$={() => <h2 />}` (`named-slot`,
-//   `scoped-slot`: emulated). Qwik's `<Slot>` takes no props and has no presence API, and a plain
-//   function prop does not serialise (ADR-0054);
+//   the values they read as parameters (ADR-0131); any other slot is a QRL render prop,
+//   `title$?: QRL<() => JSXOutput>`, rendered `{title$?.()}` (with `?? fallback`), tested
+//   `title$` and filled `title$={() => <h2 />}` (`named-slot`, `scoped-slot`: emulated). Qwik's
+//   `<Slot>` takes no props and has no presence API, and a plain function prop does not serialise
+//   (ADR-0054);
 // - a model is a prop and its change callback, `value` and `onValueChange$`: the component reads
 //   a `useComputed$` of the prop, or of a local signal while the prop is `undefined`, and a write
 //   goes through a `$()` setter that writes the local signal while unbound and awaits the
