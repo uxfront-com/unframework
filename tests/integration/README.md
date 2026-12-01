@@ -356,7 +356,19 @@ page, so their `hydration` cells are unsupported and their hydrate projects skip
 running mounted hooks on a page where one threw, and `sourcemaps/mounted-throws` throws on purpose.
 `FRESH_PAGE_PER_FILE` in `harness/projects.ts` lists each such target with its reason. In a live
 `browser:*` run, `browser:vue` runs alone before the followers, so it opens two tester pages per
-CPU, and every other run keeps Vitest's default (`referencePages`).
+CPU (`referencePages`).
+
+Vitest 5.1 shares one budget of tester pages among the browser projects of a
+`sequence.groupOrder` group: the group's `maxWorkers`. So a group of two or more page projects
+(`browser:*`, `hydrate:*`) and no node project gets each project's Vitest 5.0 count,
+`min(12, cpus − 1)`, times its projects, up to 28 pages in all (`groupPages`, ADR-0129). A canary
+run's eight browser projects get 3 pages each on CI's 4 vCPUs, the count they were measured on. A
+group with a node project keeps Vitest's default, as does a run outside Chromium, and a
+`--maxWorkers` you pass sizes every project.
+
+No project caches transformed modules across runs (`fsModuleCache: false`, ADR-0129): the cache's
+key leaves out the compiler's sources and `UF_CANARY`, so a run would test modules an earlier run
+compiled.
 
 The hydrate projects share their pages on every target, Vue's included: a fresh frame for each
 spec file that a `-t` run skips stalled the tests it kept. The harness's sequencer
