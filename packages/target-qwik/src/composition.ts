@@ -320,10 +320,11 @@ export function slotOutlet(
 	context: JsxContext,
 	plan: CompositionPlan,
 	slotComponent: () => string,
+	fresh: (name: string) => string,
 ): AstExpression {
 	const local = plan.slots.get(node.slot);
 	if (local === undefined) {
-		return js.jsxElement(slotComponent(), [], jsxChildren(node.fallback, context));
+		return js.jsxElement(slotComponent(), [], slotFallback(node, context, fresh));
 	}
 	const props = jsxSlotProps(node, context);
 	const args = props ? [props] : [];
@@ -334,6 +335,80 @@ export function slotOutlet(
 	// (`qwik/loader-location`). A filled slot's call is a promise, never nullish.
 	return js.logicalExpression("??", optionalCall(local, args), jsxBranch(node.fallback, context));
 }
+
+/** The kinds of binding Qwik's output reads as a signal, or through its props: a reactive read. */
+const REACTIVE_KINDS: ReadonlySet<Binding["kind"]> = new Set([
+	"prop",
+	"model",
+	"state",
+	"derived",
+	"context",
+	"usedState",
+	"usedDerived",
+]);
+
+/**
+ * The `<Slot>`'s children: its fallback. A fallback that reads a reactive binding takes each as
+ * a parameter of an arrow it calls in place, `<Slot>{((user) => user.name)(user)}</Slot>`, so it
+ * holds no signal: Qwik's scheduler loops forever when a signal in a `<Slot>`'s fallback changes
+ * in the update in which the component's own render removes the `<Slot>` (ADR-0131). A prop
+ * keeps its name, which TypeScript narrows through the call as the branch does; a signal's
+ * value takes a name of its own, so a listener in the fallback still writes the signal.
+ */
+function slotFallback(
+	node: SlotOutletNode,
+	context: JsxContext,
+	fresh: (name: string) => string,
+): ReturnType<typeof jsxChildren> {
+	const within = (span: Span) =>
+		node.fallback.some((child) => child.span.start <= span.start && span.end <= child.span.end);
+	const parameters = new Map<BindingId, { name: string; value: string }>();
+	const rules = context.rules!;
+	for (const { expression } of expressionsOf(context.component)) {
+		if (!within(expression.span)) {
+			continue;
+		}
+		for (const reference of expression.refs) {
+			if (reference.kind !== "Binding" || parameters.has(reference.binding)) {
+				continue;
+			}
+			const binding = bindingOf(context.component, reference.binding);
+			if (!REACTIVE_KINDS.has(binding.kind)) {
+				continue;
+			}
+			const written = expression.code.slice(
+				reference.span.start - expression.span.start,
+				reference.span.end - expression.span.start,
+			);
+			const value = rules.binding(reference, binding, written, "render");
+			const name = IDENTIFIER.test(value) ? value : fresh(`${binding.name}Value`);
+			parameters.set(reference.binding, { name, value });
+		}
+	}
+	if (!parameters.size) {
+		return jsxChildren(node.fallback, context);
+	}
+	const body = jsxBranch(node.fallback, {
+		...context,
+		rules: {
+			...rules,
+			binding: (reference, binding, written, site) =>
+				parameters.get(binding.id)?.name ?? rules.binding(reference, binding, written, site),
+		},
+	});
+	const values = [...parameters.values()];
+	const call = js.callExpression(
+		js.arrowFunction(
+			values.map(({ name }) => context.placeholders.parameter(name)),
+			body,
+		),
+		values.map(({ value }) => context.placeholders.expression(value)),
+	);
+	return [js.jsxExpressionContainer(call)];
+}
+
+/** A plain identifier: a prop's own name, which its parameter may shadow. */
+const IDENTIFIER = /^[A-Za-z_$][\w$]*$/;
 
 /** `name?.(args)`. */
 function optionalCall(

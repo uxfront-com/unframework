@@ -417,6 +417,69 @@ export default function Card() {
 		expect(contents).toContain("{item$?.({ n: 1 })}");
 		expect(contents).toContain("<Slot>\n");
 	});
+
+	// Qwik's scheduler loops when a signal in a `<Slot>`'s fallback changes in the update that
+	// removes the `<Slot>`, so a fallback takes the values it reads as parameters (ADR-0131).
+	describe("a default slot's fallback that reads a value", () => {
+		const fallback = (body: string, setup = "") =>
+			emitSource(
+				`import { defineSlots, ref } from "@uxfront/unframework";
+import type { Element } from "@uxfront/unframework";
+
+export interface User {
+  name: string;
+}
+
+export default function Greeting({ user }: { user?: User }) {
+  const slots = defineSlots<{ default?(): Element }>();
+  ${setup}
+  return <p>{${body}}</p>;
+}`,
+			).then((contents) => contents.replaceAll(/\s+/g, " "));
+
+		it("takes a prop the condition narrows as a parameter of its own name", async () => {
+			const contents = await fallback(
+				`user ? <b>{slots.default?.() ?? user.name}</b> : <i>{slots.default?.() ?? "Guest"}</i>`,
+			);
+			expect(contents).toContain("<Slot>{((user) => user.name)(user)}</Slot>");
+			expect(contents).toContain("<Slot>Guest</Slot>");
+		});
+
+		it("passes each value once to a fallback with elements and attributes", async () => {
+			const contents = await fallback(
+				`user ? <b>{slots.default?.() ?? <span title={user.name}>{user.name}</span>}</b> : null`,
+			);
+			expect(contents).toContain(
+				"<Slot> {((user) => ( <span title={user.name}>{user.name}</span> ))(user)} </Slot>",
+			);
+		});
+
+		it("takes a signal's value under a name of its own", async () => {
+			const contents = await fallback(
+				`current.value ? <b>{slots.default?.() ?? current.value.name}</b> : null`,
+				"const current = ref<User | undefined>(user);",
+			);
+			expect(contents).toContain(
+				"<Slot>{((currentValue) => currentValue.name)(current.value)}</Slot>",
+			);
+		});
+
+		it("keeps a listener's writes on the signal the fallback reads", async () => {
+			const contents = await fallback(
+				`slots.default?.() ?? <button type="button" onClick={() => count.value++}>{count.value}</button>`,
+				"const count = ref(0);",
+			);
+			expect(contents).toContain("((countValue) => (");
+			expect(contents).toContain("onClick$={() => count.value++}>");
+			expect(contents).toContain("{countValue} </button>");
+			expect(contents).toContain("))(count.value)");
+		});
+
+		it("keeps a fallback that reads no value as it is", async () => {
+			const contents = await fallback(`slots.default?.() ?? <em>Nothing to report.</em>`);
+			expect(contents).toContain("<Slot> <em>Nothing to report.</em> </Slot>");
+		});
+	});
 });
 
 describe("qwik target: models", () => {
