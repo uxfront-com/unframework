@@ -16,6 +16,7 @@ import {
 	isSelected,
 	LEAVES_PAGE_UNUSABLE,
 	MAX_PAGES_PER_PROJECT,
+	MAX_REFERENCE_PAGES,
 	noErrorBroadcast,
 	parityProjects,
 	projectEntries,
@@ -456,10 +457,11 @@ describe("the pages of a group of page projects (ADR-0129)", () => {
 		expect(browsers).toEqual(targets.map(() => targets.length * 3));
 		const hydrate = { ...setup, projectFilter: ["hydrate:*"] };
 		expect(groupPages(hydrate, "hydrate", "react", 4, [], {})).toBe(targets.length * 3);
-		// At most Vitest's cap a project, however many CPUs the machine has.
-		expect(groupPages(setup, "browser", "react", 32, [], {})).toBe(
-			targets.length * MAX_PAGES_PER_PROJECT,
-		);
+		// At most the pages measured best in all, however many CPUs the machine has.
+		expect(groupPages(setup, "browser", "react", 32, [], {})).toBe(MAX_REFERENCE_PAGES);
+		expect(
+			groupPages({ ...setup, targets: ["react", "vue"] }, "browser", "react", 32, [], {}),
+		).toBe(2 * MAX_PAGES_PER_PROJECT);
 		expect(groupPages(setup, "browser", "react", 1, [], {})).toBe(targets.length);
 	});
 
@@ -473,7 +475,7 @@ describe("the pages of a group of page projects (ADR-0129)", () => {
 		expect(sized.length).toBeGreaterThan(0);
 		for (const workers of sized) {
 			const counts = new Set(workers.values());
-			expect(counts).toEqual(new Set([workers.size * 12]));
+			expect(counts).toEqual(new Set([Math.min(MAX_REFERENCE_PAGES, workers.size * 12)]));
 			expect([...workers.keys()].every((name) => /^(browser|hydrate):/.test(name))).toBe(true);
 		}
 	});

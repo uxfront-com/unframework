@@ -322,7 +322,9 @@ export const MAX_PAGES_PER_PROJECT = 12;
  * `maxWorkers`, among every browser project of a `sequence.groupOrder` group, where 5.0 gave
  * each project its own. So the group takes each project's 5.0 count, `min(12, cpus − 1)`, times
  * its projects: a canary run's eight browser projects keep the pages they were measured on,
- * not three between them on CI's 4 vCPUs. A group with a node project keeps the default, since
+ * not three between them on CI's 4 vCPUs. The total stops at `MAX_REFERENCE_PAGES`, the most
+ * pages measured to help on 14 CPUs: a local run's fourteen followers and hydrate projects at 12
+ * pages each timed out 140 tests. A group with a node project keeps the default, since
  * its `maxWorkers` sizes the node pool too, and the reference alone in its group keeps its own
  * count (`referencePages`). A `--maxWorkers` the caller gives keeps its own.
  */
@@ -346,7 +348,8 @@ export function groupPages(
 	if (members.length < 2 || members.some((entry) => !isPageKind(entry.kind))) {
 		return undefined;
 	}
-	return members.length * Math.min(MAX_PAGES_PER_PROJECT, Math.max(1, cpus - 1));
+	const pages = members.length * Math.min(MAX_PAGES_PER_PROJECT, Math.max(1, cpus - 1));
+	return Math.min(MAX_REFERENCE_PAGES, pages);
 }
 
 /** A page project's own `maxWorkers`: the reference's when it runs alone, else its group's. */
