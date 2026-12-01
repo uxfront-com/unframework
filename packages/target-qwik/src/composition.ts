@@ -363,18 +363,36 @@ function slotFallback(
 ): ReturnType<typeof jsxChildren> {
 	const within = (span: Span) =>
 		node.fallback.some((child) => child.span.start <= span.start && span.end <= child.span.end);
+	// A `<component is>`'s choice is declared before the render returns (`const Tag = …`), outside
+	// the arrow, so it keeps reading the binding.
+	const declared = new Set<Expression>();
+	for (const child of node.fallback) {
+		walk(child, {
+			enter(each) {
+				if (each.kind === "Dynamic") {
+					declared.add(each.is);
+				}
+			},
+		});
+	}
 	const parameters = new Map<BindingId, { name: string; value: string }>();
+	// The references the arrow's body prints, by their start.
+	const passed = new Set<number>();
 	const rules = context.rules!;
 	for (const { expression } of expressionsOf(context.component)) {
-		if (!within(expression.span)) {
+		if (!within(expression.span) || declared.has(expression)) {
 			continue;
 		}
 		for (const reference of expression.refs) {
-			if (reference.kind !== "Binding" || parameters.has(reference.binding)) {
+			if (reference.kind !== "Binding") {
 				continue;
 			}
 			const binding = bindingOf(context.component, reference.binding);
 			if (!REACTIVE_KINDS.has(binding.kind)) {
+				continue;
+			}
+			passed.add(reference.span.start);
+			if (parameters.has(reference.binding)) {
 				continue;
 			}
 			const written = expression.code.slice(
@@ -394,7 +412,8 @@ function slotFallback(
 		rules: {
 			...rules,
 			binding: (reference, binding, written, site) =>
-				parameters.get(binding.id)?.name ?? rules.binding(reference, binding, written, site),
+				(passed.has(reference.span.start) && parameters.get(binding.id)?.name) ||
+				rules.binding(reference, binding, written, site),
 		},
 	});
 	const values = [...parameters.values()];

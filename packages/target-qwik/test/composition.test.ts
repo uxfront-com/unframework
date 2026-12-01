@@ -475,6 +475,15 @@ export default function Greeting({ user }: { user?: User }) {
 			expect(contents).toContain("))(count.value)");
 		});
 
+		it("keeps a `<component is>` choice, declared before the render returns, on the binding", async () => {
+			const contents = await fallback(
+				`label.value ? <b>{slots.default?.() ?? <component is={label.value ? "a" : "button"}>{label.value}</component>}</b> : null`,
+				'const label = ref("Go");',
+			);
+			expect(contents).toContain('const Tag = label.value ? "a" : "button";');
+			expect(contents).toContain("((labelValue) => ( <Tag>{labelValue}</Tag> ))(label.value)");
+		});
+
 		it("keeps a fallback that reads no value as it is", async () => {
 			const contents = await fallback(`slots.default?.() ?? <em>Nothing to report.</em>`);
 			expect(contents).toContain("<Slot> <em>Nothing to report.</em> </Slot>");
