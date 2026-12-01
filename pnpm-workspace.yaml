@@ -78,14 +78,6 @@ minimumReleaseAgeExclude:
   - "@uxfront/oxlint-config@0.2.0"
   - "@uxfront/scene@0.5.1"
   - "@uxfront/ui@0.9.1"
-  - "@vitest/mocker@5.0.3"
-  - "@vitest/spy@5.0.3"
-  - vitest@5.0.3
-  - "@vitest/browser-playwright@5.0.3"
-  - "@vitest/browser@5.0.3"
-  - "@vitest/pretty-format@5.0.3"
-  - "@vitest/ui@5.0.3"
-  - "@vitest/utils@5.0.3"
 # The version baseline (plan, Appendix C). Every package takes its tooling from
 # here, so one line moves a version for the whole repo. Compiler dependencies
 # that shape the output (oxc, oxfmt) are exact: the same input and the same
@@ -135,7 +127,7 @@ catalog:
   "@uxfront/typescript-config": ^0.2.0
   "@vitejs/plugin-react": 6.3.0
   "@vitejs/plugin-vue": 6.0.11
-  "@vitest/browser-playwright": 5.0.3
+  "@vitest/browser-playwright": 5.1.2
   ajv: ^8.20.0
   astro: 7.4.13
   astro-eslint-parser: 3.2.0
@@ -180,7 +172,7 @@ catalog:
   unplugin: ^3.7.0
   vite: 8.3.8
   vite-plugin-solid: 2.11.17
-  vitest: 5.0.3
+  vitest: 5.1.2
   vue: 3.5.43
   vue-eslint-parser: 10.4.2
   vue-tsc: 3.3.14
