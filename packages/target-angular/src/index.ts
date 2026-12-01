@@ -31,7 +31,15 @@ import type {
 	Target,
 } from "@unframework.dev/codegen";
 import { codeOf, functionsOf, walk } from "@unframework.dev/ir";
-import type { Span, TypeText, UfComponent, UfModule } from "@unframework.dev/ir";
+import type {
+	Attribute,
+	ElementNode,
+	RenderNode,
+	Span,
+	TypeText,
+	UfComponent,
+	UfModule,
+} from "@unframework.dev/ir";
 
 import { emitComposable } from "./composable.ts";
 import {
@@ -72,8 +80,10 @@ import {
 	ELEMENT_MEMBER,
 	fallthroughDirectiveCode,
 	LISTENERS_INPUT,
+	literalAttribute,
 	planFallthrough,
 	planRootElement,
+	tagElements,
 } from "./fallthrough.ts";
 import type { FallthroughPlan } from "./fallthrough.ts";
 import { planListeners } from "./listeners.ts";
@@ -298,7 +308,10 @@ export const angular: Target = defineTarget({
 		},
 	},
 	emit(component: UfComponent, context: EmitContext): Array<OutputFile> {
-		if (reportsLiteralFallthrough(component, context)) {
+		// Both run, so a component with both gets every diagnostic.
+		const fallthrough = reportsLiteralFallthrough(component, context);
+		const dynamic = reportsLiteralDynamic(component, context);
+		if (fallthrough || dynamic) {
 			return [];
 		}
 		return [emitComponent(component, context)];
@@ -340,6 +353,73 @@ function reportsLiteralFallthrough(component: UfComponent, context: EmitContext)
 		},
 	});
 	return reported;
+}
+
+/**
+ * Reports each binding in a tag of a `<component is>` that Angular prints in a literal region
+ * (ADR-0037): the tag's `@case` element holds `{{` in a static attribute, so Angular binds
+ * nothing on it or inside it. The analyser reports a plain element's (UF1002), but the region
+ * is per tag here, from the attributes each takes (ADR-0119). Returns whether it reported.
+ */
+function reportsLiteralDynamic(component: UfComponent, context: EmitContext): boolean {
+	// Tags share the node's attributes and children: each binding is reported once.
+	const reported = new Set<Attribute | RenderNode>();
+	walk(component.render, {
+		enter(node) {
+			if (node.kind !== "Dynamic") {
+				return;
+			}
+			for (const element of tagElements(node)) {
+				const literal = literalAttribute([element]);
+				if (literal === undefined) {
+					continue;
+				}
+				for (const binding of bindingsIn(element)) {
+					if (reported.has(binding)) {
+						continue;
+					}
+					reported.add(binding);
+					context.report({
+						code: "UF1002",
+						severity: "error",
+						message: `The angular target does not render a binding in a \`<component is>\`'s \`<${element.tag}>\` yet: its \`${literal}\` attribute holds \`{{\`, so Angular prints the \`<${element.tag}>\` where it binds nothing (ADR-0037).`,
+						span: binding.span,
+					});
+				}
+			}
+		},
+	});
+	return reported.size > 0;
+}
+
+/**
+ * What binds on an element or inside it, as Angular's literal dialect would meet it: each bound
+ * attribute, and each child but text, through the elements inside.
+ */
+function bindingsIn(element: ElementNode): Array<Attribute | RenderNode> {
+	return [
+		...element.attributes.filter(binds),
+		...element.children.flatMap((child) =>
+			child.kind === "Text" ? [] : child.kind === "Element" ? bindingsIn(child) : [child],
+		),
+	];
+}
+
+/** Whether an attribute binds: a `class` or `style` binds where a part isn't static. */
+function binds(attribute: Attribute): boolean {
+	switch (attribute.kind) {
+		case "Static":
+			return false;
+		case "Class":
+			return attribute.items.some((item) => item.kind !== "Static");
+		case "Style":
+			return (
+				attribute.value !== undefined ||
+				attribute.declarations.some((declaration) => declaration.kind !== "Static")
+			);
+		default:
+			return true;
+	}
 }
 
 /** A component's output file. */
