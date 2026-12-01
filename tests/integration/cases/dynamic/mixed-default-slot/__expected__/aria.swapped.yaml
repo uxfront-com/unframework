@@ -1,0 +1,9 @@
+- region "Switcher":
+  - list "Rows":
+    - listitem:
+      - text: one
+      - emphasis: fill
+    - listitem:
+      - text: two
+      - emphasis: fill
+  - button "Switch"

@@ -642,6 +642,11 @@ export interface ApiSlot {
 	 * time, as `SlotDeclaration.repeated`. Absent when it renders the slot once at most.
 	 */
 	repeated?: true;
+	/**
+	 * Whether the component renders the slot inside a fill a child renders (ADR-0128), as
+	 * `SlotDeclaration.inFill`. Absent otherwise.
+	 */
+	inFill?: true;
 }
 
 /** An injection key of a child module's API. */
@@ -1520,6 +1525,13 @@ export interface SlotDeclaration {
 	 * through a directive, since projected nodes exist once. Absent otherwise.
 	 */
 	repeated?: true;
+	/**
+	 * Whether the component renders the slot inside a fill a child renders (ADR-0128): an outlet
+	 * in a named or scoped fill of a child, or in the default fill of a child whose own default
+	 * slot is `inFill`. Qwik renders such a default slot as a render prop, since a `<Slot />` in a
+	 * fill projects the child's content, not the parent's. Absent otherwise.
+	 */
+	inFill?: true;
 	span: Span;
 }
 

@@ -3,6 +3,8 @@
 // the component's own lowering read one answer: the lowering copies it from the API onto the
 // slot's declaration. Angular reads it, since projected nodes exist once: one `<ng-content>`
 // cannot show a slot in two places at once, so such a default slot is a template there.
+// Whether it renders a slot inside a fill a child renders is read here too (ADR-0128): Qwik reads
+// it, since a `<Slot />` there runs in the child and projects the child's content.
 
 import type { ComponentApi } from "@unframework.dev/ir";
 import type { AST } from "@unframework.dev/parser";
@@ -23,7 +25,9 @@ type Step =
 	/** A branch of a conditional, with whether a `<Transition>` animates the conditional. */
 	| { kind: "If"; node: object; branch: number; animated: boolean }
 	/** A list's row, or a fill its child may render more than once at a time. */
-	| { kind: "Repeated" };
+	| { kind: "Repeated" }
+	/** A fill its child renders: a named or scoped one, or the default one of an `inFill` slot. */
+	| { kind: "Fill"; node: object };
 
 interface Place {
 	slot: string;
@@ -61,8 +65,13 @@ export function fillRepeatedSlots(
 		for (const { api, binding, returned } of slotted) {
 			const places = placesOf(returned, binding, context, childApi);
 			for (const slot of api.slots) {
-				if (!slot.repeated && repeats(places.filter((place) => place.slot === slot.name))) {
+				const own = places.filter((place) => place.slot === slot.name);
+				if (!slot.repeated && repeats(own)) {
 					slot.repeated = true;
+					changed = true;
+				}
+				if (!slot.inFill && own.some(({ path }) => path.some((step) => step.kind === "Fill"))) {
+					slot.inFill = true;
 					changed = true;
 				}
 			}
@@ -102,6 +111,9 @@ function exclusive(a: ReadonlyArray<Step>, b: ReadonlyArray<Step>): boolean {
 }
 
 function sameStep(a: Step, b: Step): boolean {
+	if (a.kind === "Fill" && b.kind === "Fill") {
+		return a.node === b.node;
+	}
 	return a.kind === "If" && b.kind === "If" && a.node === b.node && a.branch === b.branch;
 }
 
@@ -278,10 +290,20 @@ function placesOf(
 		apis: ReadonlyArray<ComponentApi | undefined>,
 		path: ReadonlyArray<Step>,
 	) => {
-		const within = (slot: string): ReadonlyArray<Step> =>
-			apis.some((api) => !api || api.slots.find((each) => each.name === slot)?.repeated === true)
-				? [...path, { kind: "Repeated" }]
-				: path;
+		const declared = (slot: string, flag: "repeated" | "inFill") =>
+			apis.some((api) => api?.slots.find((each) => each.name === slot)?.[flag] === true);
+		// The child renders `fill` when it's named or `scoped`, and when it's the default one of a
+		// child whose own default slot is `inFill` (ADR-0128). A default fill of any other child is
+		// projected where the parent renders it.
+		const within = (slot: string, fill?: object, scoped = false): ReadonlyArray<Step> => [
+			...path,
+			...(apis.some((api) => !api) || declared(slot, "repeated")
+				? [{ kind: "Repeated" } as const]
+				: []),
+			...(fill && (scoped || slot !== "default" || declared(slot, "inFill"))
+				? [{ kind: "Fill", node: fill } as const]
+				: []),
+		];
 		const content = node.children.filter(
 			(child) => child.type !== "JSXText" || child.value.trim() !== "",
 		);
@@ -294,7 +316,7 @@ function placesOf(
 				: undefined;
 		if (!object) {
 			for (const child of node.children) {
-				visit(child, within("default"));
+				visit(child, within("default", node));
 			}
 			return;
 		}
@@ -317,7 +339,10 @@ function placesOf(
 				places.push({ slot: forwarded, path: within(slot) });
 				continue;
 			}
-			visit(property.value, within(slot));
+			// A scoped default fill is a render prop its child renders, as a named one is.
+			const scoped =
+				property.value.type === "ArrowFunctionExpression" && property.value.params.length > 0;
+			visit(property.value, within(slot, property, scoped));
 		}
 	};
 	visit(returned, []);

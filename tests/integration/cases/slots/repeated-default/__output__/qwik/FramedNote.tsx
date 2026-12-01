@@ -1,20 +1,28 @@
-import { type CSSProperties, type ClassList, type PropsOf, Slot, component$ } from "@qwik.dev/core";
+import {
+  type CSSProperties,
+  type ClassList,
+  type JSXOutput,
+  type PropsOf,
+  type QRL,
+  component$,
+} from "@qwik.dev/core";
+
+export interface FramedNoteSlots {
+  default$?: QRL<() => JSXOutput>;
+}
 
 export default component$<
-  { title: string } & Omit<PropsOf<"article">, "title" | "class" | "style"> & {
+  { title: string } & FramedNoteSlots &
+    Omit<PropsOf<"article">, "title" | "default$" | "class" | "style"> & {
       class?: ClassList;
       style?: CSSProperties;
     }
->(({ title, class: className, style, ...attributes }) => {
+>(({ title, default$, class: className, style, ...attributes }) => {
   return (
     <article class={["framed-note", className]} style={style} {...attributes}>
-      <header>
-        <Slot />
-      </header>
+      <header>{default$?.()}</header>
       <p>{title}</p>
-      <footer>
-        <Slot />
-      </footer>
+      <footer>{default$?.()}</footer>
     </article>
   );
 });
