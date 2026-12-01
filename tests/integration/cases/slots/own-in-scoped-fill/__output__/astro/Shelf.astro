@@ -1,0 +1,20 @@
+---
+import Card from "./Card.astro";
+import type { HTMLAttributes } from "astro/types";
+
+interface Props extends Omit<HTMLAttributes<"section">, "filled"> {
+  filled: boolean;
+  class?: string;
+  style?: Record<string, string | number | undefined>;
+}
+
+const { filled, class: className, style, ...attrs } = Astro.props;
+---
+
+<section class:list={["shelf", className]} style={style} {...attrs}>
+  {filled ? (
+    <Card label="Filled">Own text<Fragment slot="hint">Own hint</Fragment></Card>
+  ) : (
+    <Card label="Empty" />
+  )}
+</section>

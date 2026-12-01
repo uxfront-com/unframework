@@ -1,0 +1,295 @@
+{
+  "irVersion": 1,
+  "file": "slots/own-in-scoped-fill/Shelf.uf.tsx",
+  "components": [
+    {
+      "name": "Shelf",
+      "span": {
+        "start": 35,
+        "end": 328
+      },
+      "props": [
+        {
+          "name": "filled",
+          "optional": false,
+          "type": {
+            "code": "boolean",
+            "span": {
+              "start": 87,
+              "end": 94
+            }
+          },
+          "binding": "filled@67",
+          "span": {
+            "start": 79,
+            "end": 94
+          }
+        }
+      ],
+      "propsParameter": {
+        "form": "destructured",
+        "type": {
+          "code": "{ filled: boolean }",
+          "span": {
+            "start": 77,
+            "end": 96
+          }
+        },
+        "span": {
+          "start": 65,
+          "end": 96
+        }
+      },
+      "types": [],
+      "bindings": [
+        {
+          "id": "filled@67",
+          "name": "filled",
+          "kind": "prop",
+          "span": {
+            "start": 67,
+            "end": 73
+          }
+        }
+      ],
+      "setup": [],
+      "render": {
+        "kind": "Element",
+        "tag": "section",
+        "attributes": [
+          {
+            "kind": "Static",
+            "name": "class",
+            "value": "shelf",
+            "span": {
+              "start": 124,
+              "end": 137
+            }
+          }
+        ],
+        "children": [
+          {
+            "kind": "If",
+            "branches": [
+              {
+                "condition": {
+                  "code": "filled",
+                  "span": {
+                    "start": 146,
+                    "end": 152
+                  },
+                  "refs": [
+                    {
+                      "kind": "Binding",
+                      "binding": "filled@67",
+                      "span": {
+                        "start": 146,
+                        "end": 152
+                      }
+                    }
+                  ]
+                },
+                "children": [
+                  {
+                    "kind": "Component",
+                    "component": "Card",
+                    "attributes": [
+                      {
+                        "kind": "Prop",
+                        "name": "label",
+                        "value": {
+                          "code": "\"Filled\"",
+                          "span": {
+                            "start": 177,
+                            "end": 185
+                          },
+                          "refs": []
+                        },
+                        "span": {
+                          "start": 171,
+                          "end": 185
+                        }
+                      }
+                    ],
+                    "fills": [
+                      {
+                        "slot": "default",
+                        "children": [
+                          {
+                            "kind": "Text",
+                            "value": "Own text",
+                            "span": {
+                              "start": 206,
+                              "end": 214
+                            }
+                          }
+                        ],
+                        "span": {
+                          "start": 189,
+                          "end": 217
+                        }
+                      },
+                      {
+                        "slot": "hint",
+                        "children": [
+                          {
+                            "kind": "Text",
+                            "value": "Own hint",
+                            "span": {
+                              "start": 233,
+                              "end": 241
+                            }
+                          }
+                        ],
+                        "span": {
+                          "start": 219,
+                          "end": 244
+                        }
+                      }
+                    ],
+                    "span": {
+                      "start": 165,
+                      "end": 254
+                    }
+                  }
+                ],
+                "span": {
+                  "start": 146,
+                  "end": 254
+                }
+              },
+              {
+                "children": [
+                  {
+                    "kind": "Component",
+                    "component": "Card",
+                    "attributes": [
+                      {
+                        "kind": "Prop",
+                        "name": "label",
+                        "value": {
+                          "code": "\"Empty\"",
+                          "span": {
+                            "start": 287,
+                            "end": 294
+                          },
+                          "refs": []
+                        },
+                        "span": {
+                          "start": 281,
+                          "end": 294
+                        }
+                      }
+                    ],
+                    "fills": [],
+                    "span": {
+                      "start": 275,
+                      "end": 297
+                    }
+                  }
+                ],
+                "span": {
+                  "start": 275,
+                  "end": 297
+                }
+              }
+            ],
+            "span": {
+              "start": 146,
+              "end": 305
+            }
+          }
+        ],
+        "span": {
+          "start": 115,
+          "end": 321
+        }
+      }
+    }
+  ],
+  "exports": [
+    {
+      "kind": "default",
+      "name": "default",
+      "local": "Shelf",
+      "span": {
+        "start": 35,
+        "end": 328
+      }
+    }
+  ],
+  "types": [],
+  "imports": [
+    {
+      "specifier": "./Card.uf.tsx",
+      "file": "Card.uf.tsx",
+      "api": {
+        "file": "Card.uf.tsx",
+        "components": [
+          {
+            "name": "Card",
+            "export": "default",
+            "props": [
+              {
+                "name": "label",
+                "optional": false,
+                "type": "string"
+              }
+            ],
+            "events": [],
+            "models": [],
+            "slots": [
+              {
+                "name": "default",
+                "optional": true,
+                "inFill": true
+              },
+              {
+                "name": "hint",
+                "optional": true,
+                "inFill": true
+              }
+            ],
+            "exposes": [],
+            "inheritAttrs": true,
+            "root": "component",
+            "fallthroughTag": "p",
+            "fallthroughOwn": {
+              "attributes": [
+                {
+                  "name": "class",
+                  "value": "caption"
+                }
+              ],
+              "listeners": []
+            },
+            "refTag": "p",
+            "rootDeclarations": [
+              {
+                "name": "text",
+                "kind": "prop",
+                "component": "Caption"
+              }
+            ]
+          }
+        ],
+        "keys": []
+      },
+      "names": [
+        {
+          "kind": "Component",
+          "imported": "default",
+          "local": "Card",
+          "span": {
+            "start": 7,
+            "end": 11
+          }
+        }
+      ],
+      "span": {
+        "start": 0,
+        "end": 33
+      }
+    }
+  ]
+}
