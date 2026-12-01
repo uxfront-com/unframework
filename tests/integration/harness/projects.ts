@@ -40,7 +40,13 @@ import type { Plugin } from "vite";
 import { mergeConfig } from "vitest/config";
 import type { TestProjectConfiguration, UserWorkspaceConfig, ViteUserConfig } from "vitest/config";
 
-import { canaryPlugins, canaryServePlugin, findCanary, guardsGoldens } from "./canaries.ts";
+import {
+	canaryPlugins,
+	canaryServePlugin,
+	findCanary,
+	guardsGoldens,
+	isPageKind,
+} from "./canaries.ts";
 import "./context.ts";
 import { listCases } from "./cases.ts";
 import { ENGINE_DECLARATIONS, enginePlugins } from "./engines.ts";
@@ -90,6 +96,15 @@ export function referencesOnly(
 
 /** What every node project runs with, unless its toolchain needs otherwise. */
 const NODE_TEST = { environment: "node", pool: "forks", testTimeout: 60_000 } as const;
+
+/**
+ * What every project runs with, whatever its toolchain sets. Vitest 5.1 caches transformed
+ * modules on disk across runs (`fsModuleCache`, on by default), keyed by a module's own source,
+ * the plugins' names and the config files. A compiled case also depends on the compiler's
+ * sources and on UF_CANARY, so a run would test modules another run compiled: a canary run
+ * judged the previous canary's corruption. Each project sets it, since none extends the root.
+ */
+const HARNESS_TEST = { fsModuleCache: false } as const;
 
 /** The layers each kind of project records, which an unavailable project fails. */
 const LAYERS_OF: Record<"ssr" | "browser" | "hydrate", Array<LayerName>> = {
@@ -279,10 +294,7 @@ export function referencePages(
 	if (setup.mode.update || !fileParallelism(setup.mode)) {
 		return undefined;
 	}
-	if (env.VITEST_MAX_WORKERS !== undefined) {
-		return undefined;
-	}
-	if (argv.some((arg) => /^--max-?workers(=|$)/i.test(arg))) {
+	if (callerWorkers(argv, env)) {
 		return undefined;
 	}
 	const selected = projectEntries(setup).filter((entry) =>
@@ -302,6 +314,71 @@ export function referencePages(
 		return undefined;
 	}
 	return Math.min(MAX_REFERENCE_PAGES, Math.max(1, Math.round(cpus * REFERENCE_PAGES_PER_CPU)));
+}
+
+/**
+ * The most tester pages Vitest gives a browser project by default, whatever its `maxWorkers`
+ * (`getThreadsCount`): more, and the main thread chokes.
+ */
+export const MAX_PAGES_PER_PROJECT = 12;
+
+/**
+ * The `maxWorkers` of a page project in a group of two or more page projects and no node project,
+ * or `undefined` for Vitest's default (ADR-0129). Vitest 5.1 shares one page budget, its group's
+ * `maxWorkers`, among every browser project of a `sequence.groupOrder` group, where 5.0 gave
+ * each project its own. So the group takes each project's 5.0 count, `min(12, cpus − 1)`, times
+ * its projects: a canary run's eight browser projects keep the pages they were measured on,
+ * not three between them on CI's 4 vCPUs. The total stops at `MAX_REFERENCE_PAGES`, the most
+ * pages measured to help on 14 CPUs: a local run's fourteen followers and hydrate projects at 12
+ * pages each timed out 140 tests. A group with a node project keeps the default, since
+ * its `maxWorkers` sizes the node pool too, and the reference alone in its group keeps its own
+ * count (`referencePages`). A `--maxWorkers` the caller gives keeps its own.
+ */
+export function groupPages(
+	setup: HarnessSetup,
+	kind: "browser" | "hydrate",
+	target: string,
+	cpus: number,
+	argv: ReadonlyArray<string> = process.argv,
+	env: Readonly<Record<string, string | undefined>> = process.env,
+): number | undefined {
+	if (!fileParallelism(setup.mode) || callerWorkers(argv, env)) {
+		return undefined;
+	}
+	const group = projectGroup(setup, kind, target);
+	const members = projectEntries(setup).filter(
+		(entry) =>
+			isSelected(entry.name, setup.projectFilter) &&
+			projectGroup(setup, entry.kind, entry.target) === group,
+	);
+	if (members.length < 2 || members.some((entry) => !isPageKind(entry.kind))) {
+		return undefined;
+	}
+	const pages = members.length * Math.min(MAX_PAGES_PER_PROJECT, Math.max(1, cpus - 1));
+	return Math.min(MAX_REFERENCE_PAGES, pages);
+}
+
+/** A page project's own `maxWorkers`: the reference's when it runs alone, else its group's. */
+function projectPages(
+	setup: HarnessSetup,
+	kind: "browser" | "hydrate",
+	target: string,
+): { maxWorkers?: number } {
+	const cpus = availableParallelism();
+	const reference = kind === "browser" && target === REFERENCE;
+	return pagesOption(
+		(reference ? referencePages(setup, cpus) : undefined) ?? groupPages(setup, kind, target, cpus),
+	);
+}
+
+/** Whether the caller sets the run's `maxWorkers`, which then sizes every project. */
+function callerWorkers(
+	argv: ReadonlyArray<string>,
+	env: Readonly<Record<string, string | undefined>>,
+): boolean {
+	return (
+		env.VITEST_MAX_WORKERS !== undefined || argv.some((arg) => /^--max-?workers(=|$)/i.test(arg))
+	);
 }
 
 /**
@@ -340,6 +417,7 @@ function nodeProject(
 				groupOrder: projectGroup(setup, kind, target),
 			},
 			...test,
+			...HARNESS_TEST,
 		},
 	};
 }
@@ -366,7 +444,10 @@ function lazyProject(
 	return async () => {
 		if (!isSelected(name, setup.projectFilter)) {
 			// Not selected with --project: Vitest drops it, so its toolchain need not load.
-			return { extends: false, test: { name, root: ROOT, include: [] } } as UserWorkspaceConfig;
+			return {
+				extends: false,
+				test: { name, root: ROOT, include: [], ...HARNESS_TEST },
+			} as UserWorkspaceConfig;
 		}
 		try {
 			const [toolchain, unplugin] = await Promise.all([
@@ -375,7 +456,15 @@ function lazyProject(
 			]);
 			return await factory(setup, target, toolchain, unplugin.default);
 		} catch (error) {
-			const project = nodeProject(setup, name, kind, target, ["harness/unavailable.test.ts"]);
+			// It keeps its group's maxWorkers: Vitest refuses two in one group.
+			const project = nodeProject(
+				setup,
+				name,
+				kind,
+				target,
+				["harness/unavailable.test.ts"],
+				kind === "ssr" ? {} : projectPages(setup, kind, target),
+			);
 			project.test!.provide = {
 				target,
 				ufHarness: setup.harness,
@@ -595,9 +684,7 @@ async function pageProject(
 				isolate: isolatesFiles(kind, target),
 				// Outside Chromium, parallel tester pages in one engine take the focus from each other.
 				...(fileParallelism(setup.mode) ? {} : { fileParallelism: false }),
-				...(kind === "browser" && target === REFERENCE
-					? pagesOption(referencePages(setup, availableParallelism()))
-					: {}),
+				...projectPages(setup, kind, target),
 				browser: {
 					...parityBrowser({
 						name,
@@ -730,7 +817,9 @@ export function projectTest(
 	owned: ProjectTest,
 ): ProjectTest {
 	const toolchain = (fragment ?? {}) as ProjectTest;
-	const taken = Object.keys(toolchain).filter((key) => key !== "setupFiles" && key in owned);
+	const taken = Object.keys(toolchain).filter(
+		(key) => key !== "setupFiles" && (key in owned || key in HARNESS_TEST),
+	);
 	if (taken.length) {
 		throw new Error(
 			`The ${target} toolchain's Vite configuration sets ${taken.map((key) => `test.${key}`).join(", ")}, which the harness owns in its projects.`,
@@ -742,6 +831,7 @@ export function projectTest(
 		...toolchain,
 		...owned,
 		...(setupFiles.length ? { setupFiles } : {}),
+		...HARNESS_TEST,
 	};
 }
 

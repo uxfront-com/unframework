@@ -268,7 +268,7 @@ function specifier(from: string, file: string): string {
 }
 
 /** The browser projects of the project's test configuration, aimed at the generated cases. */
-async function visualConfig(
+export async function visualConfig(
 	root: string,
 	out: string,
 	examples: ReadonlyArray<Example>,

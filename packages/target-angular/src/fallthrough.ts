@@ -191,7 +191,7 @@ export function childApi(
 }
 
 /** Each tag of a `<component is>` over tags as the element its `@case` writes. */
-function tagElements(root: DynamicNode): Array<ElementNode> {
+export function tagElements(root: DynamicNode): Array<ElementNode> {
 	return root.candidates.flatMap((candidate) =>
 		candidate.kind === "Tag"
 			? [
@@ -208,7 +208,7 @@ function tagElements(root: DynamicNode): Array<ElementNode> {
 }
 
 /** The static attribute holding `{{` that puts one of `elements` in a literal region (ADR-0037). */
-function literalAttribute(elements: ReadonlyArray<ElementNode>): string | undefined {
+export function literalAttribute(elements: ReadonlyArray<ElementNode>): string | undefined {
 	for (const element of elements) {
 		if (angularDialect.literalRegion?.(element) === undefined) {
 			continue;

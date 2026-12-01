@@ -1,3 +1,5 @@
+import { availableParallelism } from "node:os";
+
 import type { HarnessContext } from "@unframework.dev/testing/node";
 import { describe, expect, inject, it } from "vitest";
 import type { UserWorkspaceConfig } from "vitest/config";
@@ -8,10 +10,13 @@ import {
 	BENCH_PROJECT,
 	FRESH_PAGE_PER_FILE,
 	fileParallelism,
+	groupPages,
 	harnessProjects,
 	isolatesFiles,
 	isSelected,
 	LEAVES_PAGE_UNUSABLE,
+	MAX_PAGES_PER_PROJECT,
+	MAX_REFERENCE_PAGES,
 	noErrorBroadcast,
 	parityProjects,
 	projectEntries,
@@ -172,12 +177,38 @@ describe("projectTest", () => {
 			server: { deps: { inline: ["vue"] } },
 			// The harness's setup (determinism, the console capture) runs first.
 			setupFiles: ["/setup.ts", "/framework.ts"],
+			fsModuleCache: false,
 		});
 	});
 
 	it("refuses a toolchain option that the harness owns, rather than dropping it", () => {
 		expect(() => projectTest("vue", { include: ["src/**"], name: "mine" }, {}, owned)).toThrow(
 			"The vue toolchain's Vite configuration sets test.include, test.name, which the harness owns in its projects.",
+		);
+		expect(() => projectTest("vue", { fsModuleCache: true }, {}, owned)).toThrow(
+			"The vue toolchain's Vite configuration sets test.fsModuleCache, which the harness owns in its projects.",
+		);
+	});
+});
+
+describe("Vitest's module cache", () => {
+	// A run must compile each case again: the cache's key leaves out the compiler's sources and
+	// UF_CANARY, so a canary run judged the modules the previous canary corrupted.
+	it("is off in every project, the toolchain's, the unavailable and the unselected ones too", async () => {
+		const projects = [
+			...harnessProjects({ harness, mode, targets: ["vue", "missing"] }),
+			...harnessProjects({ harness, mode, targets: ["vue"], projectFilter: ["compile"] }),
+		];
+		const tests = await Promise.all(
+			projects.map(async (project) =>
+				typeof project === "function"
+					? (await (project as () => Promise<UserWorkspaceConfig>)()).test
+					: (project as UserWorkspaceConfig).test,
+			),
+		);
+		expect(tests.length).toBeGreaterThan(10);
+		expect(tests.filter((test) => test?.fsModuleCache !== false).map((test) => test?.name)).toEqual(
+			[],
 		);
 	});
 });
@@ -371,5 +402,125 @@ describe("the reference's own page count (ADR-0092)", () => {
 				projectEntries(setup).map((entry) => entry.name),
 			);
 		}
+	});
+});
+
+describe("the pages of a group of page projects (ADR-0129)", () => {
+	const targets = selectTargets(undefined);
+	const live = { ...mode, pixels: "live" } as const;
+	const modes = { live, update: { ...live, update: true }, baseline: mode } as const;
+	const filters: Record<string, Array<string> | undefined> = {
+		"no filter": undefined,
+		"browser:*": ["browser:*"],
+		"hydrate:*": ["hydrate:*"],
+		"browser:* and hydrate:*": ["browser:*", "hydrate:*"],
+		"harness and browser:vue": ["harness", "browser:vue"],
+		"ssr:* and browser:*": ["ssr:*", "browser:*"],
+	};
+
+	/** Every selected project's `maxWorkers`, as `pageProject` sets it, by group. */
+	function workersByGroup(setup: Parameters<typeof groupPages>[0], cpus: number) {
+		const groups = new Map<number, Map<string, number | undefined>>();
+		for (const entry of projectEntries(setup)) {
+			if (!isSelected(entry.name, setup.projectFilter)) {
+				continue;
+			}
+			const { kind } = entry;
+			const workers =
+				kind === "browser" || kind === "hydrate"
+					? ((entry.kind === "browser" && entry.target === "vue"
+							? referencePages(setup, cpus, [], {})
+							: undefined) ?? groupPages(setup, kind, entry.target!, cpus, [], {}))
+					: undefined;
+			const group = projectGroup(setup, entry.kind, entry.target);
+			groups.set(group, (groups.get(group) ?? new Map()).set(entry.name, workers));
+		}
+		return groups;
+	}
+
+	for (const [modeName, runMode] of Object.entries(modes)) {
+		for (const [filterName, projectFilter] of Object.entries(filters)) {
+			it(`gives every group one maxWorkers: ${modeName}, ${filterName}`, () => {
+				for (const workers of workersByGroup(
+					{ harness, mode: runMode, targets, projectFilter },
+					14,
+				).values()) {
+					expect(new Set(workers.values()).size).toBe(1);
+				}
+			});
+		}
+	}
+
+	it("gives each project of a canary run the pages Vitest 5.0 gave it alone", () => {
+		// CI's baseline mode, on its 4 vCPUs: every browser project in group 0, with 3 pages each.
+		const setup = { harness, mode, targets, projectFilter: ["browser:*"] };
+		const browsers = targets.map((target) => groupPages(setup, "browser", target, 4, [], {}));
+		expect(browsers).toEqual(targets.map(() => targets.length * 3));
+		const hydrate = { ...setup, projectFilter: ["hydrate:*"] };
+		expect(groupPages(hydrate, "hydrate", "react", 4, [], {})).toBe(targets.length * 3);
+		// At most the pages measured best in all, however many CPUs the machine has.
+		expect(groupPages(setup, "browser", "react", 32, [], {})).toBe(MAX_REFERENCE_PAGES);
+		expect(
+			groupPages({ ...setup, targets: ["react", "vue"] }, "browser", "react", 32, [], {}),
+		).toBe(2 * MAX_PAGES_PER_PROJECT);
+		expect(groupPages(setup, "browser", "react", 1, [], {})).toBe(targets.length);
+	});
+
+	it("sizes a local live run's followers and hydrate projects together", () => {
+		const setup = { harness, mode: live, targets, projectFilter: undefined };
+		const groups = workersByGroup(setup, 14);
+		const sized = [...groups.values()].filter((workers) =>
+			[...workers.values()].some((count) => count !== undefined),
+		);
+		// The reference alone keeps its own count (ADR-0092), and each group of page projects is sized.
+		expect(sized.length).toBeGreaterThan(0);
+		for (const workers of sized) {
+			const counts = new Set(workers.values());
+			expect(counts).toEqual(new Set([Math.min(MAX_REFERENCE_PAGES, workers.size * 12)]));
+			expect([...workers.keys()].every((name) => /^(browser|hydrate):/.test(name))).toBe(true);
+		}
+	});
+
+	it("keeps Vitest's default in a group with a node project, and for a page project alone", () => {
+		const full = { harness, mode, targets, projectFilter: undefined };
+		expect(groupPages(full, "browser", "react", 14, [], {})).toBeUndefined();
+		const mixed = { ...full, projectFilter: ["ssr:*", "browser:*"] };
+		expect(groupPages(mixed, "browser", "react", 14, [], {})).toBeUndefined();
+		const alone = { ...full, projectFilter: ["browser:react"] };
+		expect(groupPages(alone, "browser", "react", 14, [], {})).toBeUndefined();
+		// The reference alone in its group: its own count, not this one.
+		const reference = { ...full, mode: live, projectFilter: ["browser:*"] };
+		expect(groupPages(reference, "browser", "vue", 14, [], {})).toBeUndefined();
+	});
+
+	it("leaves the page count to a caller's --maxWorkers, and to the engines outside Chromium", () => {
+		const setup = { harness, mode, targets, projectFilter: ["browser:*"] };
+		expect(groupPages(setup, "browser", "react", 14, ["--maxWorkers=1"], {})).toBeUndefined();
+		expect(groupPages(setup, "browser", "react", 14, ["--maxWorkers", "1"], {})).toBeUndefined();
+		expect(
+			groupPages(setup, "browser", "react", 14, [], { VITEST_MAX_WORKERS: "1" }),
+		).toBeUndefined();
+		const firefox = { ...setup, mode: { ...live, browser: "firefox" as const } };
+		expect(groupPages(firefox, "browser", "react", 14, [], {})).toBeUndefined();
+	});
+
+	it("gives a page project whose toolchain cannot load its group's count", async () => {
+		const setup = { harness, mode, targets: ["vue", "missing"], projectFilter: ["browser:*"] };
+		// compile, harness, then each kind once per target: toolchain, ssr, browser.
+		const [, , , , , , vue, missing] = harnessProjects(setup);
+		const counts = await Promise.all(
+			[vue, missing].map(
+				async (project) => (await (project as () => Promise<UserWorkspaceConfig>)()).test,
+			),
+		);
+		expect(counts.map((test) => test?.include)).toEqual([
+			["cases/**/*.test.ts"],
+			["harness/unavailable.test.ts"],
+		]);
+		expect(counts.map((test) => test?.maxWorkers)).toEqual([
+			groupPages(setup, "browser", "vue", availableParallelism()),
+			groupPages(setup, "browser", "vue", availableParallelism()),
+		]);
+		expect(counts[0]?.maxWorkers).toBeGreaterThan(0);
 	});
 });

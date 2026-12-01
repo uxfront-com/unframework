@@ -333,6 +333,14 @@ function toolchainContext(
 type ProjectTest = NonNullable<UserWorkspaceConfig["test"]>;
 
 /**
+ * What every project runs with. Vitest 5.1 caches transformed modules on disk across runs
+ * (`fsModuleCache`, on by default), keyed by a module's own source, the plugins' names and the
+ * config files. A compiled component also depends on `unframework.config.ts` and on the compiler's
+ * version, so a run could test what an older compiler wrote (ADR-0129). Vitest 5.0 had no cache.
+ */
+const PROJECT_TEST = { fsModuleCache: false } as const;
+
+/**
  * A project's `test` options: the defaults, then the toolchain's own, then the options this
  * configuration owns. A toolchain that sets an owned option throws, as in the harness; setup files
  * add up, this configuration's first.
@@ -341,8 +349,9 @@ function projectTest(
 	target: TargetName,
 	fragment: ViteUserConfig["test"],
 	defaults: ProjectTest,
-	owned: ProjectTest,
+	own: ProjectTest,
 ): ProjectTest {
+	const owned = { ...own, ...PROJECT_TEST };
 	const toolchain = (fragment ?? {}) as ProjectTest;
 	const taken = Object.keys(toolchain).filter((key) => key !== "setupFiles" && key in owned);
 	if (taken.length) {

@@ -370,8 +370,9 @@ describe("canaries", () => {
 		// One job of L12-unwired-listener's whole corpus took 470 to 540 s of the 600 (ADR-0115).
 		expect(runs.get("L12-unwired-listener")).toHaveLength(2);
 		// L13-console-warn's two shards took 300 to 535 s of the 600 with 389 cases, and every shard
-		// runs the ssr projects whole (ADR-0052): it runs in three.
-		expect(runs.get("L13-console-warn")).toHaveLength(3);
+		// runs the ssr projects whole (ADR-0052), in a run before the browser projects' (ADR-0129),
+		// which adds about 110 s a shard: it runs in four.
+		expect(runs.get("L13-console-warn")).toHaveLength(4);
 		// A canary whose specs run, in the browser or the hydrate projects, waits out a timeout at
 		// most of their failures, on every target: one job of the whole corpus outgrew the ten
 		// minutes (ADR-0052, ADR-0115). The golden guard's specs fail to load, so they run no test
@@ -570,16 +571,43 @@ describe("canaries", () => {
 				{ name: "browser-angular", args: ["--project", "browser:angular"] },
 			],
 		);
-		// The other canaries run their projects together, and a canary of some targets theirs only,
-		// among the targets the run selects.
+		// The other canaries run their projects together, the node ones before the page ones (ADR-0129),
+		// and a canary of some targets theirs only, among the targets the run selects.
 		expect(canaryRuns(findCanary("L13-console-warn"), TARGET_NAMES, cases, shard)).toEqual([
-			{ name: "ssr+browser", args: ["--project", "ssr:*", "--project", "browser:*", ...filters] },
+			{ name: "ssr", args: ["--project", "ssr:*", ...filters] },
+			{ name: "browser", args: ["--project", "browser:*", ...filters] },
+		]);
+		expect(canaryRuns(findCanary("L7-wrong-text"), TARGET_NAMES, cases, shard)).toEqual([
+			{ name: "browser", args: ["--project", "browser:*", ...filters] },
+		]);
+		expect(canaryRuns(findCanary("L14-ssr-map-shifted"), TARGET_NAMES, cases, undefined)).toEqual([
+			{ name: "ssr", args: ["--project", "ssr:*"] },
 		]);
 		const qwikOnly = findCanary("L13-qwik-handler-throws");
 		expect(canaryRuns(qwikOnly, TARGET_NAMES, cases, undefined)).toEqual([
 			{ name: "browser-qwik", args: ["--project", "browser:qwik"] },
 		]);
 		expect(canaryRuns(qwikOnly, ["vue"], cases, undefined)).toEqual([]);
+	});
+
+	// Vitest 5.1 shares one page budget among a group's page projects, and the harness sizes it only
+	// in a group of page projects alone: in baseline mode every project is in group 0 (ADR-0129).
+	it("never run node and page projects in one Vitest run", () => {
+		const page = (project: string) => /^(browser|hydrate)(:|$)/.test(project);
+		const shard = { index: 3, count: 3 };
+		const cases = shardCases(listCases().map(canaryCase), shard);
+		for (const canary of CANARIES) {
+			for (const [targets, runShard] of [
+				[TARGET_NAMES, undefined],
+				[TARGET_NAMES, shard],
+				[["vue", "react"], undefined],
+			] as const) {
+				for (const { name, args } of canaryRuns(canary, targets, cases, runShard)) {
+					const projects = args.filter((_, index) => args[index - 1] === "--project");
+					expect(new Set(projects.map(page)).size, `${canary.id}: ${name}`).toBe(1);
+				}
+			}
+		}
 	});
 
 	it("judge a canary's runs as one: each project's cells, every load failure, a failed status", () => {

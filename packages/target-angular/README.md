@@ -386,7 +386,8 @@ the tree (ADR-0121, R2).
 Its root nodes are those Vue's fallthrough reaches (`scopeRoots`): the root element, component or
 each candidate of a root `<component is>`, or each branch of a root conditional that renders one
 alone. A root component's own root directive runs after this one has set them on its host, so they
-pass through it. A root Angular binds nothing on (`{{` in an attribute, ADR-0037) takes none. The
+pass through it. A root Angular binds nothing on (`{{` in an attribute, ADR-0037) takes none, and a
+binding on or inside a `<component is>`'s `@case` that Angular binds nothing on is UF1002. The
 root still renders inside its host, which selectors see: a parent's rule that reaches it through
 a combinator or a structural pseudo-class (`>`, `+`, `:first-child`, …) matches the host's place.
 So `child-root-scope` is unsupported (UF4003, info), reported at the first child a styled

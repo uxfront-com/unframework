@@ -17,7 +17,13 @@ import { basename, join, relative } from "node:path";
 import { LAYERS } from "@unframework.dev/testing/node";
 import type { LayerName, PartialMatrix, ProjectKind } from "@unframework.dev/testing/node";
 
-import { canaryCase, canaryProjects, CANARIES, findCanary } from "../harness/canaries.ts";
+import {
+	canaryCase,
+	canaryProjects,
+	CANARIES,
+	findCanary,
+	isPageKind,
+} from "../harness/canaries.ts";
 import type { Canary, CanaryCase } from "../harness/canaries.ts";
 import { judgeCanary } from "../harness/canary-verdict.ts";
 import type { CanaryRun, CanaryVerdict } from "../harness/canary-verdict.ts";
@@ -131,6 +137,9 @@ export function shardFilters(
  * run, every browser project's remaining specs with it, and the verdict found them not failed.
  * Alone, a page still waits for that optimisation, so a machine loaded as a whole can still
  * delay it past the deadline: only optimising off the main thread would remove the wait.
+ * The node projects run before the page projects, in a run of their own: Vitest 5.1 shares one
+ * budget of pages among a group's browser projects, and the harness sizes it only for a group of
+ * page projects alone, which in baseline mode is a run of them alone (ADR-0129).
  * Each run is named for its projects (`ssr`, `browser-angular`).
  */
 export function canaryRuns(
@@ -146,14 +155,19 @@ export function canaryRuns(
 			? corrupted.map((target) => `${kind}:${target}`)
 			: [PROJECTS[kind]];
 	const loads = canaryProjects(canary).filter((kind) => kind in (canary.loadEvidence ?? {}));
-	const together = canaryProjects(canary)
-		.filter((kind) => !loads.includes(kind))
-		.flatMap(projectsOf);
+	const together = canaryProjects(canary).filter((kind) => !loads.includes(kind));
+	const node = together.filter((kind) => !isPageKind(kind)).flatMap(projectsOf);
+	const pages = together.filter(isPageKind).flatMap(projectsOf);
 	const alone = loads.flatMap((kind) => corrupted.map((target) => [`${kind}:${target}`]));
-	return [...(together.length ? [together] : []), ...alone].map((projects) => ({
-		name: projects.map((project) => project.replace(/:\*$/, "").replace(":", "-")).join("+"),
-		args: [...projects.flatMap((project) => ["--project", project]), ...shardFilters(cases, shard)],
-	}));
+	return [node, pages, ...alone]
+		.filter((projects) => projects.length)
+		.map((projects) => ({
+			name: projects.map((project) => project.replace(/:\*$/, "").replace(":", "-")).join("+"),
+			args: [
+				...projects.flatMap((project) => ["--project", project]),
+				...shardFilters(cases, shard),
+			],
+		}));
 }
 
 /**
