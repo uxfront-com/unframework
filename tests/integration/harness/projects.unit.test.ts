@@ -425,12 +425,13 @@ describe("the pages of a group of page projects (ADR-0129)", () => {
 			if (!isSelected(entry.name, setup.projectFilter)) {
 				continue;
 			}
-			const page = entry.kind === "browser" || entry.kind === "hydrate";
-			const workers = page
-				? ((entry.kind === "browser" && entry.target === "vue"
-						? referencePages(setup, cpus, [], {})
-						: undefined) ?? groupPages(setup, entry.kind, entry.target!, cpus, [], {}))
-				: undefined;
+			const { kind } = entry;
+			const workers =
+				kind === "browser" || kind === "hydrate"
+					? ((entry.kind === "browser" && entry.target === "vue"
+							? referencePages(setup, cpus, [], {})
+							: undefined) ?? groupPages(setup, kind, entry.target!, cpus, [], {}))
+					: undefined;
 			const group = projectGroup(setup, entry.kind, entry.target);
 			groups.set(group, (groups.get(group) ?? new Map()).set(entry.name, workers));
 		}
