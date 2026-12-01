@@ -1,0 +1,32 @@
+{
+  "version": 1,
+  "steps": [
+    {
+      "action": "click getByRole('button', { name: 'Soften' })",
+      "dom": [
+        "<section aria-label=\"Panel\">",
+        "  <button class=\"base\" data-tone=\"soft\" type=\"button\">",
+        "    \"Four: idle\"",
+        "  </button>",
+        "  <button class=\"base\" data-tone=\"loud\" type=\"button\">",
+        "    \"Five: idle\"",
+        "  </button>",
+        "  <button type=\"button\" uf:focused=\"\">",
+        "    \"Soften\"",
+        "  </button>",
+        "  <p>",
+        "    \"Log:\"",
+        "  </p>",
+        "</section>"
+      ],
+      "aria": [
+        "- region \"Panel\":",
+        "  - 'button \"Four: idle\"'",
+        "  - 'button \"Five: idle\"'",
+        "  - button \"Soften\"",
+        "  - paragraph: \"Log:\""
+      ],
+      "events": {}
+    }
+  ]
+}

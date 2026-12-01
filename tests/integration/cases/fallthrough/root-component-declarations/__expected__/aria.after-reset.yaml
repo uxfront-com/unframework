@@ -1,0 +1,6 @@
+- toolbar "Actions":
+  - 'button "One: reset"'
+  - 'button "Two: reset"'
+  - 'button "Three: idle"'
+  - paragraph: Got 43, one reset, two reset
+  - button "Reset"

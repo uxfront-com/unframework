@@ -1,0 +1,36 @@
+{
+  "version": 1,
+  "steps": [
+    {
+      "action": "click getByRole('button', { name: 'Two: ready' })",
+      "dom": [
+        "<div aria-label=\"Actions\" role=\"toolbar\">",
+        "  <button class=\"base\" data-tone=\"loud\" type=\"button\">",
+        "    \"One: pressed\"",
+        "  </button>",
+        "  <button class=\"base\" data-tone=\"loud\" type=\"button\" uf:focused=\"\">",
+        "    \"Two: pressed\"",
+        "  </button>",
+        "  <button class=\"base\" data-tone=\"plain\" type=\"button\">",
+        "    \"Three: idle\"",
+        "  </button>",
+        "  <p>",
+        "    \"Got 43, one pressed, two pressed\"",
+        "  </p>",
+        "  <button type=\"button\">",
+        "    \"Reset\"",
+        "  </button>",
+        "</div>"
+      ],
+      "aria": [
+        "- toolbar \"Actions\":",
+        "  - 'button \"One: pressed\"'",
+        "  - 'button \"Two: pressed\"'",
+        "  - 'button \"Three: idle\"'",
+        "  - paragraph: Got 43, one pressed, two pressed",
+        "  - button \"Reset\""
+      ],
+      "events": {}
+    }
+  ]
+}

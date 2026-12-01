@@ -1,0 +1,6 @@
+- toolbar "Actions":
+  - 'button "One: pressed"'
+  - 'button "Two: pressed"'
+  - 'button "Three: idle"'
+  - paragraph: Got 43, one pressed, two pressed
+  - button "Reset"

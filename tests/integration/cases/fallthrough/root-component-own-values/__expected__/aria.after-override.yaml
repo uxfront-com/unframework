@@ -1,0 +1,5 @@
+- region "Panel":
+  - 'button "Four: idle"'
+  - 'button "Five: idle"'
+  - button "Soften"
+  - paragraph: "Log:"
