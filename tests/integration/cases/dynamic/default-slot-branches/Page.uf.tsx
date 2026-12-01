@@ -38,7 +38,7 @@ export default function Page() {
       <SwitchAction href={linked.value ? "#more" : undefined}>Learn more</SwitchAction>
       <Emphasis strong={strong.value}>Mind the gap</Emphasis>
       <Greeting user={signedIn.value ? ada : undefined}>Welcome back</Greeting>
-      <Greeting user={grace} />
+      <Greeting user={signedIn.value ? grace : undefined} />
       <Greeting />
       {tips.value && (
         <div class="tips">

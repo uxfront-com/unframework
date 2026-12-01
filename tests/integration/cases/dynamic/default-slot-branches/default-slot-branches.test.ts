@@ -63,6 +63,14 @@ describeTargets("dynamic/default-slot-branches", () => {
 		for (const text of ["Learn more", "Mind the gap", "Welcome back"]) {
 			expect(view.getByText(text).elements()).toHaveLength(1);
 		}
+		// The fallback that read the narrowed user gives way to the other branch's.
+		await expect.element(view.getByText("Grace")).not.toBeInTheDocument();
+		expect(
+			view
+				.getByText("Guest")
+				.elements()
+				.map((guest) => guest.tagName),
+		).toEqual(["I", "I"]);
 		await view.user.click(view.getByRole("button", { name: "Toggle link" }));
 		await view.user.click(view.getByRole("button", { name: "Toggle emphasis" }));
 		await view.user.click(view.getByRole("button", { name: "Toggle user" }));
@@ -72,7 +80,8 @@ describeTargets("dynamic/default-slot-branches", () => {
 		).toBe("B");
 		expect(view.getByText("Mind the gap").element().tagName).toBe("B");
 		expect(view.getByText("Welcome back").element().tagName).toBe("B");
-		for (const text of ["Learn more", "Mind the gap", "Welcome back"]) {
+		expect(view.getByText("Grace").element().tagName).toBe("B");
+		for (const text of ["Learn more", "Mind the gap", "Welcome back", "Grace", "Guest"]) {
 			expect(view.getByText(text).elements()).toHaveLength(1);
 		}
 	});

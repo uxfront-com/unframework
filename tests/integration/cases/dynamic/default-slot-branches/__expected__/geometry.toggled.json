@@ -2647,11 +2647,11 @@
         "grid-template-rows": "none"
       }
     },
-    "section[0]/p[2]/b[0]": {
+    "section[0]/p[2]/i[0]": {
       "box": [
         8,
         130,
-        46.546875,
+        44.40625,
         20
       ],
       "style": {
@@ -2694,8 +2694,8 @@
         "visibility": "visible",
         "font-family": "\"UF Test Sans\"",
         "font-size": "16px",
-        "font-weight": "700",
-        "font-style": "normal",
+        "font-weight": "400",
+        "font-style": "italic",
         "line-height": "24px",
         "letter-spacing": "normal",
         "word-spacing": "0px",
@@ -2725,12 +2725,12 @@
         "grid-template-rows": "none"
       }
     },
-    "section[0]/p[2]/b[0]/#text[0]": {
+    "section[0]/p[2]/i[0]/#text[0]": {
       "box": [
         [
           8,
           130,
-          46.546875,
+          44.40625,
           20
         ]
       ]

@@ -31,7 +31,7 @@ export default component$<
       >
         {icon$?.()}
         <span data-slot="label">
-          <Slot>{label}</Slot>
+          <Slot>{((label) => label)(label)}</Slot>
         </span>
       </Tag>
     </>

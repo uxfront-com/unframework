@@ -24,12 +24,12 @@
     "start": {
       "line": 53,
       "column": 29,
-      "offset": 1928
+      "offset": 1957
     },
     "end": {
       "line": 53,
       "column": 75,
-      "offset": 1974
+      "offset": 2003
     },
     "target": "astro"
   },
