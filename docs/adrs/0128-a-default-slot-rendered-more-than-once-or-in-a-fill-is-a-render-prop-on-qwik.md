@@ -41,6 +41,7 @@ renders it right with `<ng-content>`. Widening `repeated` to cover it would chan
 
 A default fill of any other child doesn't count: Qwik projects it in the parent's own render, so a
 `<Slot />` there reaches the parent's content. A forwarded slot isn't an outlet, and doesn't count.
+
 The analyser reads `inFill` with `repeated`, in the same pass over the returned JSX and the same
 fixpoint over the module's components (ADR-0126 D2), and the lowering copies it onto the
 declaration. It is set on any slot, so the fact doesn't depend on which target reads it, and only
@@ -54,7 +55,9 @@ props is the QRL render prop `default$`, as a scoped default slot is: declared i
 **D3. A parent fills it with `default$`.** A parent that fills the default slot of a child whose
 `ApiSlot` is `repeated` or `inFill` writes `default$={() => …}`, a `$` scope like any other fill,
 not children. It reads the child's API from its imports, or the child's declaration where the module
-declares it. A `<component is>` whose component candidates take the default fill differently, one
+declares it.
+
+A `<component is>` whose component candidates take the default fill differently, one
 as `default$` and another as children, writes one tag per candidate, each with only the fill it
 takes: `Tag === Rows ? <Rows … default$={…} /> : <Plain …>…</Plain>`. A candidate that doesn't
 declare `default$` would otherwise take it in its rest and spread it on its root (ADR-0118).
