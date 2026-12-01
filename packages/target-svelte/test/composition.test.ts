@@ -179,6 +179,79 @@ describe("svelte composition across files", () => {
 		expect(html).toContain("<p>Body Hello</p>");
 	});
 
+	// A scoped fill's snippet is named like its slot, `children` for the default one, which would
+	// hide the component's own slot of that name from the fill: the component reads its own under
+	// another name.
+	it("reads a component's own slot inside a scoped fill of that slot's name", checker, async () => {
+		const each = [
+			'import { defineSlots } from "@uxfront/unframework";',
+			'import type { Element } from "@uxfront/unframework";',
+			"",
+			"export default function Each({ items }: { items: string[] }) {",
+			"  const slots = defineSlots<{",
+			"    default?(props: { item: string }): Element;",
+			"    row?(props: { item: string }): Element;",
+			"  }>();",
+			"  return (",
+			"    <div>",
+			"      {items.map((item) => (",
+			"        <p key={item}>",
+			"          {slots.default?.({ item })}",
+			"          {slots.row?.({ item })}",
+			"        </p>",
+			"      ))}",
+			"    </div>",
+			"  );",
+			"}",
+			"",
+		].join("\n");
+		const outer = [
+			'import { defineSlots } from "@uxfront/unframework";',
+			'import type { Element } from "@uxfront/unframework";',
+			"",
+			'import Each from "./Each.uf.tsx";',
+			"",
+			"export default function Outer({ items }: { items: string[] }) {",
+			"  const slots = defineSlots<{ default?(): Element; row?(): Element }>();",
+			"  return (",
+			"    <Each items={items}>",
+			"      {{",
+			"        default: ({ item }) => <b>{slots.default?.() ?? item}</b>,",
+			"        row: ({ item }) => <i>{slots.row?.() ?? item}</i>,",
+			"      }}",
+			"    </Each>",
+			"  );",
+			"}",
+			"",
+		].join("\n");
+		const page = [
+			'import Outer from "./Outer.uf.tsx";',
+			"",
+			"export default function Page() {",
+			"  return (",
+			"    <main>",
+			'      <Outer items={["x"]}>{{ default: () => "D", row: () => "R" }}</Outer>',
+			'      <Outer items={["y"]} />',
+			"    </main>",
+			"  );",
+			"}",
+			"",
+		].join("\n");
+		const sources = { "Each.uf.tsx": each, "Outer.uf.tsx": outer, "Page.uf.tsx": page };
+		const outputs = await compileSources(sources);
+		expect(outputs["Outer.svelte"]).toContain("children: childrenSnippet");
+		expect(outputs["Outer.svelte"]).toContain("row: rowSnippet");
+		// Without Svelte's hydration markers.
+		const html = (await render(sources, "Page")).replaceAll(/<!--[^>]*-->/g, "");
+		expect(html).toContain("<p><b>D</b><i>R</i></p>");
+		expect(html).toContain("<p><b>y</b><i>y</i></p>");
+		expect(await check(sources)).toEqual({
+			"Each.svelte": [],
+			"Outer.svelte": [],
+			"Page.svelte": [],
+		});
+	});
+
 	// ADR-0054, ruling B: a consumer's nullish declaration removes the property at every level,
 	// as Vue's `normalizeStyle` keeps the `undefined` through each merge.
 	it("passes a consumer's nullish style through a component with a style of its own", async () => {
