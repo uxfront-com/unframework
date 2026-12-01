@@ -366,6 +366,43 @@
         }
       }
     },
+    "bindings/bound-playsinline": {
+      "time": 1.59,
+      "sizes": {
+        "react": {
+          "raw": 1010,
+          "gzip": 620
+        },
+        "vue": {
+          "raw": 457,
+          "gzip": 337
+        },
+        "svelte": {
+          "raw": 707,
+          "gzip": 469
+        },
+        "solid": {
+          "raw": 516,
+          "gzip": 368
+        },
+        "solid2": {
+          "raw": 481,
+          "gzip": 350
+        },
+        "angular": {
+          "raw": 3022,
+          "gzip": 1304
+        },
+        "qwik": {
+          "raw": 718,
+          "gzip": 553
+        },
+        "astro": {
+          "raw": 561,
+          "gzip": 388
+        }
+      }
+    },
     "bindings/class-array": {
       "time": 4.68,
       "sizes": {
@@ -548,6 +585,43 @@
         "astro": {
           "raw": 581,
           "gzip": 371
+        }
+      }
+    },
+    "bindings/dialog-closedby": {
+      "time": 2.13,
+      "sizes": {
+        "react": {
+          "raw": 1314,
+          "gzip": 717
+        },
+        "vue": {
+          "raw": 604,
+          "gzip": 387
+        },
+        "svelte": {
+          "raw": 853,
+          "gzip": 511
+        },
+        "solid": {
+          "raw": 669,
+          "gzip": 427
+        },
+        "solid2": {
+          "raw": 611,
+          "gzip": 396
+        },
+        "angular": {
+          "raw": 3180,
+          "gzip": 1360
+        },
+        "qwik": {
+          "raw": 917,
+          "gzip": 596
+        },
+        "astro": {
+          "raw": 681,
+          "gzip": 428
         }
       }
     },
