@@ -1510,7 +1510,7 @@
       }
     },
     "context/nested": {
-      "time": 5.98,
+      "time": 5.82,
       "sizes": {
         "react": {
           "raw": 1487,
@@ -1533,8 +1533,8 @@
           "gzip": 547
         },
         "angular": {
-          "raw": 5015,
-          "gzip": 2288
+          "raw": 5075,
+          "gzip": 2319
         },
         "qwik": {
           "raw": 1538,
@@ -4388,39 +4388,39 @@
       }
     },
     "fallthrough/root-component-own-values": {
-      "time": 20.1,
+      "time": 20.57,
       "sizes": {
         "react": {
-          "raw": 3286,
-          "gzip": 1985
+          "raw": 4108,
+          "gzip": 2395
         },
         "vue": {
-          "raw": 1523,
-          "gzip": 1079
+          "raw": 1930,
+          "gzip": 1315
         },
         "svelte": {
-          "raw": 2379,
-          "gzip": 1467
+          "raw": 3180,
+          "gzip": 1858
         },
         "solid": {
-          "raw": 1721,
-          "gzip": 1149
+          "raw": 2111,
+          "gzip": 1352
         },
         "solid2": {
-          "raw": 1812,
-          "gzip": 1260
+          "raw": 2230,
+          "gzip": 1469
         },
         "angular": {
-          "raw": 7302,
-          "gzip": 3397
+          "raw": 9785,
+          "gzip": 4446
         },
         "qwik": {
-          "raw": 3647,
-          "gzip": 2889
+          "raw": 4813,
+          "gzip": 3702
         },
         "astro": {
-          "raw": 1551,
-          "gzip": 1034
+          "raw": 2014,
+          "gzip": 1315
         }
       }
     },
@@ -7414,7 +7414,7 @@
       }
     },
     "slots/default": {
-      "time": 4.4,
+      "time": 4.03,
       "sizes": {
         "react": {
           "raw": 1669,
@@ -7437,8 +7437,8 @@
           "gzip": 592
         },
         "angular": {
-          "raw": 4740,
-          "gzip": 2195
+          "raw": 4794,
+          "gzip": 2219
         },
         "qwik": {
           "raw": 1417,
@@ -7591,7 +7591,7 @@
       }
     },
     "slots/own-in-scoped-fill": {
-      "time": 9.02,
+      "time": 7.09,
       "sizes": {
         "react": {
           "raw": 2680,
@@ -7614,8 +7614,8 @@
           "gzip": 942
         },
         "angular": {
-          "raw": 9118,
-          "gzip": 3729
+          "raw": 9172,
+          "gzip": 3754
         },
         "qwik": {
           "raw": 2831,
