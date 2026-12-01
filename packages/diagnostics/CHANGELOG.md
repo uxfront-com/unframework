@@ -1,5 +1,35 @@
 # @unframework.dev/diagnostics
 
+## 0.6.0
+
+### Minor Changes
+
+- 6bf7b6f: Pass a prop, a model or an event a root component declares on to that declaration, on every target. `<Primary tone="loud" v-model:value={state.value} onClick={(count) => …} />`, where `Primary`'s root is `Base` and `Base` declares all three, used to be UF1002. Now each reaches `Base`'s own declaration with `Base`'s types, through a chain of root components too.
+
+  A prop or an event `Primary` sets on `Base` itself passes on as well: the consumer's prop wins, `undefined` included, and both listeners run, `Primary`'s own first. A model `Primary` binds on `Base` itself, and every name of a root component with type parameters, stay UF1002, each with a message that says why.
+
+  The analyser adds what passes on to the component's API, after its own props, models and events, and records it in `ComponentApi.forwards` and `UfComponent.forwards`, which ADR-0130 describes. `ComponentApi.rootDeclarations` now holds only what stays UF1002, each `ApiRootDeclaration` with `through` and `reason`, and `ApiMember` takes a model's `default`. Codegen exports `requiredSetOn`.
+
+  React, Solid and Qwik type and spread the names as before, and merge what the component sets itself. Svelte and Astro type the rest with `ComponentProps<typeof Base>`, and Svelte binds a model it passes on as `$bindable`. Angular declares an input, a model and an output for each name, typed through the root component's class. Vue passes them on natively, and its output doesn't change.
+
+  In an author's editor, a component now takes any name beside the ones it types, through `UndeclaredAttributes`, which `@uxfront/unframework/jsx-runtime` exports: TypeScript can't see a component's root, so a passed-on prop would otherwise be a false error. A name nothing takes, like a misspelt prop, is no longer a type error there, and the compiler still reports it (UF3035, with "Did you mean…?").
+
+  On Angular, a component that passes on a prop a component further down sets itself declares a reserved record input, `ufPassed`, which carries whether a consumer passed the prop at all. A hand-written Angular consumer never binds it, and `ufPassed` is now a reserved name on every Angular component (UF2003), as `ufAttributes` is.
+
+- 1d67ac9: Accept `closedby` on a `<dialog>`, and a bound `playsinline`, now that the authoring types and the Vue target follow Vue 3.5.46.
+
+  Vue 3.5.46's element types declare `closedby` on `<dialog>`, so the vendored authoring types do too, and a static or bound `closedby` compiles on every target instead of reporting UF1002. Its values are `"any"`, `"closerequest"` and `"none"`, and a number bound to it is UF3018. Qwik's types don't declare it yet, so the Qwik target writes it as an object spread, `<dialog open {...{ closedby: closedBy }}>`, as it does for `<input list>`.
+
+  Vue 3.5.46 also renders `:playsinline="false"` as no attribute, as Svelte does, so `playsinline` joins `BINDABLE_BOOLEAN_ATTRIBUTES` and a bound `playsinline` compiles on every target instead of reporting UF1002. `hidden`, `itemscope` and the `shadowroot*` attributes stay unbindable.
+
+  ADR-0132 records both. UF1002's description no longer names `closedby`.
+
+### Patch Changes
+
+- 666284a: Update the compiler's toolchain: `vite` 8.3.8, `rolldown` 1.3.3, `unplugin` 3.7.0, `astro` 7.4.13, `oxc-parser`, `oxc-codegen` and `@oxc-project/types` 0.160.0, and `@typescript-eslint/scope-manager` 8.74.0. `@unframework.dev/codegen` takes the oxc packages and the `vite` peer, `@unframework.dev/parser` and `@unframework.dev/type-oracle` take `oxc-parser`, `@unframework.dev/analyzer` takes the scope manager, `@unframework.dev/unplugin` takes `unplugin` and the `vite` and `astro` peers, and `@unframework.dev/visual` takes the `vite` peer. The compiled output doesn't change.
+
+  Since oxc 0.155, oxc's JSX decodes a surrogate reference as Babel and esbuild do, so the analyser now reads them the same way (ADR-0127). A surrogate pair written as two references, like `&#xD83D;&#xDE00;`, reads as 😀 with no diagnostic. A lone one, like `&#xD83D;`, is UF3010, as a raw lone surrogate already was, instead of UF3009.
+
 ## 0.5.0
 
 ### Minor Changes
