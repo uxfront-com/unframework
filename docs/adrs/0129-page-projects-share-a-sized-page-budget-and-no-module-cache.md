@@ -13,9 +13,11 @@ Vitest 5.1 changed two things the harness and `defineTestConfig` depend on.
 `min(12, maxWorkers)`, where `maxWorkers` defaults to the CPUs less one. Vitest 5.1's browser pool
 shares one budget among every browser project of a `sequence.groupOrder` group: the group's
 `maxWorkers`. At most that many projects run at once, and each takes a fair share of the pages.
-Two projects of one group with different `maxWorkers` still throw. In CI's baseline mode every
-project sits in group 0 (`groupOrder`), so a canary run's eight browser projects shared 3 pages
-on a 4 vCPU runner, and only three of the projects ran at all. On Vitest 5.0.3 each of them had 3.
+Two projects of one group with different `maxWorkers` still throw.
+
+In CI's baseline mode every project sits in group 0 (`groupOrder`), so a canary run's eight
+browser projects shared 3 pages on a 4 vCPU runner, and only three of the projects ran at all. On
+Vitest 5.0.3 each of them had 3.
 
 The evidence:
 
@@ -81,8 +83,8 @@ design system's run through `defineTestConfig` has the same gap: its components 
 We tried these in order and kept the first one that passed:
 
 - **Each project's Vitest 5.0 count, with no cap.** This restored Vitest 5.0's pages exactly,
-  but locally the followers' group of fourteen projects opened up to 168 pages on 14 CPUs. The full
-  run took 810 s, and 140 tests timed out. The `L7` canary alone was faster (174 s), since its
+  but locally the followers' group of fourteen projects had a budget of 168 pages on 14 CPUs. The
+  full run took 810 s, and 140 tests timed out. The `L7` canary alone was faster (174 s), since its
   followers' group holds six projects.
 - **Each target in its own Vitest run, with more shards** (`canaryRuns` already does this for
   load-evidence projects). This would fit the time limits too, but it costs about 51 s a run to
