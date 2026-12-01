@@ -395,21 +395,24 @@ export function Page() {
 
 	it("passes on a prop and an event the component also sets on its root component", () => {
 		const source = module(
-			'function Base({ text, tone }: { text: string; tone?: string }) {\n  const emit = defineEmits<{ click: [n: number] }>();\n  return <button type="button" title={tone} onClick={() => emit("click", 42)}>{text}</button>;\n}\nfunction Accent() {\n  const emit = defineEmits<{ pressed: [] }>();\n  return <Base text="go" tone="loud" onClick={() => emit("pressed")} />;\n}\nexport function Page() {\n  const out = ref(0);\n  return <div><Accent text="mine" tone="soft" onPressed={() => {}} onClick={(n) => (out.value = n)} /><p>{out.value}</p></div>;\n}\n',
+			'function Base({ text, tone }: { text: string; tone?: string }) {\n  const emit = defineEmits<{ click: [n: number] }>();\n  return <button type="button" title={tone} onClick={() => emit("click", 42)}>{text}</button>;\n}\nfunction Accent() {\n  const emit = defineEmits<{ pressed: [] }>();\n  return <Base text="go" tone="loud" onClick={() => emit("pressed")} />;\n}\nfunction Wrap() {\n  return <Accent />;\n}\nexport function Page() {\n  const out = ref(0);\n  return <div><Accent text="mine" tone="soft" onPressed={() => {}} onClick={(n) => (out.value = n)} /><p>{out.value}</p></div>;\n}\n',
 		);
 		const result = run(source);
 		expect(result.diagnostics).toEqual([]);
 		// Optional to a consumer, which may leave them out, since the component sets them; its
 		// forwards keep Base's own optionality, which the targets type them with.
 		const accent = apiOf(result, "Accent");
+		// Both are held: whether a consumer passes them at all decides the value.
 		expect(accent.props).toEqual([
-			{ name: "text", optional: true, type: "string" },
-			{ name: "tone", optional: true, type: "string" },
+			{ name: "text", optional: true, type: "string", held: true },
+			{ name: "tone", optional: true, type: "string", held: true },
 		]);
 		expect(accent.forwards!.props).toEqual([
-			{ name: "text", optional: false, type: "string" },
-			{ name: "tone", optional: true, type: "string" },
+			{ name: "text", optional: false, type: "string", held: true },
+			{ name: "tone", optional: true, type: "string", held: true },
 		]);
+		// And so they are to a component that only passes them on, further up the chain.
+		expect(apiOf(result, "Wrap").forwards!.props).toEqual(accent.props);
 		expect(apiOf(result, "Accent").events.map((each) => each.name)).toEqual(["pressed", "click"]);
 	});
 
@@ -474,7 +477,7 @@ export function Page() {
 			"`onPick` reaches List's own `pick` event through Users's root, and List has type parameters, which the targets cannot give a consumer's value alike (ADR-0130).",
 		);
 		expect(apiOf(result, "Held").forwards).toEqual({
-			props: [{ name: "text", optional: false, type: "string" }],
+			props: [{ name: "text", optional: false, type: "string", held: true }],
 			models: [],
 			events: [],
 		});

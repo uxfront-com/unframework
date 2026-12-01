@@ -82,6 +82,7 @@ import {
 	fallthroughRoot,
 	LISTENERS_INPUT,
 	literalAttribute,
+	PASSED_INPUT,
 	passedOn,
 	planFallthrough,
 	planRootElement,
@@ -514,7 +515,7 @@ function emitComponent(component: UfComponent, context: EmitContext): OutputFile
 		context,
 	);
 	// What it passes on to its root component, but what UF2003 reports (ADR-0130).
-	const passed = passedOn(component, clashing);
+	const passed = passedOn(component, module, clashing);
 	// The directive the element that takes the records binds, and their listeners' type, shared
 	// in `_unframework/` with `helper` (ADR-0121).
 	const passes = !fallthrough?.passes
@@ -1069,6 +1070,14 @@ function reportApiClashes(
 				{ space: "input", name, what },
 			]);
 		}
+	}
+	// Reserved on every component, so a name is UF2003 or not by its own source alone (ADR-0130).
+	{
+		const what = "the input of the props a chain of root components holds";
+		declare([
+			{ space: "member", name: PASSED_INPUT, what },
+			{ space: "input", name: PASSED_INPUT, what },
+		]);
 	}
 	if (rootElement) {
 		const what = "the member that holds the root element a ref on the component holds";

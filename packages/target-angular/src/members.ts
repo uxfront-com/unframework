@@ -18,13 +18,26 @@ import {
 	rewriteCode,
 } from "@unframework.dev/codegen";
 import type { Placeholders, RewriteRules } from "@unframework.dev/codegen";
-import type { Code, Prop, TypeDeclaration, UfComponent, UseItem } from "@unframework.dev/ir";
+import type {
+	ApiMember,
+	Code,
+	Prop,
+	TypeDeclaration,
+	UfComponent,
+	UseItem,
+} from "@unframework.dev/ir";
 
 import { keyOf } from "./composition.ts";
 import type { SlotDirective } from "./composition.ts";
 import { arrow, lifecycleCode, watchEffectCode, watcherCode } from "./effects.ts";
 import type { EffectCode, EffectNames } from "./effects.ts";
-import { ATTRIBUTES_INPUT, ELEMENT_MEMBER, ELEMENT_REF, LISTENERS_INPUT } from "./fallthrough.ts";
+import {
+	ATTRIBUTES_INPUT,
+	ELEMENT_MEMBER,
+	ELEMENT_REF,
+	LISTENERS_INPUT,
+	PASSED_INPUT,
+} from "./fallthrough.ts";
 import type { PassedOn } from "./fallthrough.ts";
 import type { HandlerMethod } from "./listeners.ts";
 import type { ModelHelper } from "./models.ts";
@@ -968,9 +981,10 @@ function statements(
  * typed as the root component's class types them, so a type the root component's declarations
  * reference need not be in scope: `input<ReturnType<Base["tone"]> | undefined>()`,
  * `model<ReturnType<Base["value"]>>("idle")` with the root component's default, and
- * `output<Parameters<Base["ufClick"]["emit"]>[0]>()`. A prop the root component sets itself holds
- * the consumer's value in a box, `{ value }`, absent until it binds one, so its `undefined` still
- * wins over the own value; its public type stays the root component's.
+ * `output<Parameters<Base["ufClick"]["emit"]>[0]>()`. A held prop, which the component or its
+ * root component sets itself, holds the consumer's value in a box, `{ value }`, absent until it
+ * binds one, so its `undefined` still wins over the own value; its public type stays the declared
+ * one. `ufPassed` takes the boxes a component further up the chain passes on.
  */
 function passedOnMembers(
 	passedOn: PassedOn,
@@ -979,16 +993,21 @@ function passedOnMembers(
 ): Array<Member> {
 	const of = (member: string) => `${passedOn.className}[${JSON.stringify(member)}]`;
 	const input = js.identifier(core("input"));
+	// The type a consumer passes: the root component's input's, or its box's value where the root
+	// component holds the prop itself.
+	const typeOf = (prop: ApiMember) =>
+		passedOn.rootHeld.has(prop.name)
+			? `NonNullable<ReturnType<${of(prop.name)}>>["value"]`
+			: `ReturnType<${of(prop.name)}>${prop.optional ? " | undefined" : ""}`;
+	const held = passedOn.props.filter(({ name }) => passedOn.held.has(name));
 	return [
 		...passedOn.props.map((prop) => {
-			const type = `ReturnType<${of(prop.name)}>`;
-			if (passedOn.boxed.has(prop.name)) {
-				// A consumer may leave out one its root component requires, but passes no \`undefined\`.
-				const written = prop.optional ? `${type} | undefined` : type;
+			const type = typeOf(prop);
+			if (passedOn.held.has(prop.name)) {
 				return js.propertyDefinition(
 					prop.name,
 					placeholders.expression(
-						`${core("input")}<{ value: ${written} } | undefined, ${written}>(undefined, { transform: (value) => ({ value }) })`,
+						`${core("input")}<{ value: ${type} } | undefined, ${type}>(undefined, { transform: (value) => ({ value }) })`,
 					),
 					{ readonly: true },
 				);
@@ -996,7 +1015,7 @@ function passedOnMembers(
 			return js.propertyDefinition(
 				prop.name,
 				prop.optional
-					? js.callExpression(input, [], [placeholders.type(`${type} | undefined`)])
+					? js.callExpression(input, [], [placeholders.type(type)])
 					: js.callExpression(
 							js.memberExpression(input, "required"),
 							[],
@@ -1005,6 +1024,24 @@ function passedOnMembers(
 				{ readonly: true },
 			);
 		}),
+		// What a component further up the chain passes on of the held props, boxed (ADR-0130).
+		...(held.length
+			? [
+					js.propertyDefinition(
+						PASSED_INPUT,
+						js.callExpression(
+							input,
+							[],
+							[
+								placeholders.type(
+									`{ ${held.map((prop) => `${prop.name}?: { value: ${typeOf(prop)} }`).join("; ")} }`,
+								),
+							],
+						),
+						{ readonly: true },
+					),
+				]
+			: []),
 		...passedOn.models.map((model) =>
 			js.propertyDefinition(
 				model.name,

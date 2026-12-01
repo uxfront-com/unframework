@@ -78,7 +78,8 @@
               "\"plain\"",
               "\"loud\"",
               "\"soft\""
-            ]
+            ],
+            "held": true
           }
         ],
         "models": [

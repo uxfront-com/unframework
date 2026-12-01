@@ -255,8 +255,14 @@ function passOn(
 	const emitted = new Set(own.events.map(({ name }) => name));
 	const kept = (kind: ApiRootDeclaration["kind"], name: string) =>
 		!held.some((each) => each.kind === kind && each.name === name && each.through === api.name);
+	// A prop it sets on the root component itself is held (ADR-0130), as is one its root holds.
+	const set = new Set(setOn(opening));
 	const forwards: ApiForwards = {
-		props: child.props.filter((member) => !declared.has(member.name) && kept("prop", member.name)),
+		props: child.props.flatMap((member) =>
+			declared.has(member.name) || !kept("prop", member.name)
+				? []
+				: [set.has(member.name) ? { ...member, held: true as const } : member],
+		),
 		models: child.models.filter(
 			(member) => !declared.has(member.name) && kept("model", member.name),
 		),
@@ -274,7 +280,6 @@ function passOn(
 	}
 	// A prop it sets on the root component itself is optional to its consumer, which may leave it
 	// out: its root component's own optionality stays in \`forwards\`, which the targets type with.
-	const set = new Set(setOn(opening));
 	api.props = [
 		...own.props,
 		...forwards.props.map((member) =>

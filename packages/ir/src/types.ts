@@ -643,6 +643,13 @@ export interface ApiMember {
 	 * model on copies (ADR-0130). Absent without one, and on a prop.
 	 */
 	default?: string;
+	/**
+	 * Set on a prop a component passes on where it, or a root component further down its chain,
+	 * sets the prop on its own root itself (ADR-0130): there, whether a consumer passes it at all
+	 * decides the value, which a target that can't leave a binding out carries apart. Absent
+	 * otherwise.
+	 */
+	held?: true;
 }
 
 /**

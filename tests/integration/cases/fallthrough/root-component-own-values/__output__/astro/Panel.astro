@@ -1,5 +1,6 @@
 ---
 import Accent from "./Accent.astro";
+import Wrap from "./Wrap.astro";
 import type { Tone } from "./tone";
 import type { HTMLAttributes } from "astro/types";
 
@@ -22,6 +23,8 @@ const log = "" as string;
 >
   <Accent text="Four" tone={override} />
   <Accent text="Five" />
+  <Wrap text="Six" />
+  <Wrap text="Seven" tone={override} />
   <button type="button">Soften</button>
   <p>Log: {log}</p>
 </section>

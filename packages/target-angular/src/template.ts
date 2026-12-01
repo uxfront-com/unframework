@@ -49,6 +49,7 @@ import {
 	FALLTHROUGH_ATTRIBUTE,
 	fallthroughRoot,
 	LISTENERS_INPUT,
+	PASSED_INPUT,
 } from "./fallthrough.ts";
 import type { FallthroughPlan, PassedOn, RootElementPlan } from "./fallthrough.ts";
 import type { Listeners } from "./listeners.ts";
@@ -152,6 +153,10 @@ export function template(
 		}
 	}
 	const { passedOn } = fallthrough;
+	// A held prop's box: the consumer's, else what a component further up passes on (ADR-0130).
+	for (const name of passedOn?.held ?? []) {
+		lets.push(`${pad}@let ${name} = this.${name}() ?? this.${PASSED_INPUT}()?.${name};`);
+	}
 	const passing = fallthrough.plan
 		? withFallthrough(models.render, fallthrough.plan)
 		: models.render;
@@ -367,9 +372,8 @@ export function template(
 				return angularDialect.propAttribute!(prop, context);
 			}
 			const own = prop.literal === undefined ? prop.code : JSON.stringify(prop.literal);
-			const read = `this.${prop.name}()`;
 			return angularDialect.propAttribute!(
-				{ name: prop.name, code: `${read} ? ${read}!.value : ${own}` },
+				{ name: prop.name, code: `${prop.name} ? ${prop.name}.value : ${own}` },
 				context,
 			);
 		},
@@ -490,8 +494,9 @@ function withFallthrough(
 
 /**
  * The render tree with what the component passes on bound on its root component (ADR-0130): each
- * prop it does not set itself, `[tone]="this.tone()"`, each model, `[(value)]="this.value"`, and
- * each event it does not listen to itself, whose listener emits the component's own output.
+ * prop it does not set itself, `[tone]="this.tone()"`, or for a held one its box in the root
+ * component's record, `[ufPassed]="{ tone: tone }"`; each model, `[(value)]="this.value"`; and each
+ * event it does not listen to itself, whose listener emits the component's own output.
  */
 function withPassedOn(
 	render: ElementNode | FragmentNode,
@@ -507,16 +512,30 @@ function withPassedOn(
 		}
 		const { span } = node;
 		const expression = (code: string): Expression => ({ code, span, refs: [] });
+		// A held prop the component only passes on crosses in the record, so its absence does too.
+		const passing = passedOn.props.filter(
+			({ name }) => passedOn.held.has(name) && !passedOn.boxed.has(name),
+		);
 		const attributes: Array<ComponentAttribute> = [
 			...node.attributes,
 			...passedOn.props
-				.filter(({ name }) => !passedOn.boxed.has(name))
+				.filter(({ name }) => !passedOn.held.has(name))
 				.map(({ name }): ComponentAttribute => ({
 					kind: "Prop",
 					name,
 					value: expression(`this.${name}()`),
 					span,
 				})),
+			...(passing.length
+				? [
+						{
+							kind: "Prop" as const,
+							name: PASSED_INPUT,
+							value: expression(`{ ${passing.map(({ name }) => `${name}: ${name}`).join(", ")} }`),
+							span,
+						},
+					]
+				: []),
 			...passedOn.models.map(({ name }): ComponentAttribute => ({
 				kind: "ModelBinding",
 				model: name,

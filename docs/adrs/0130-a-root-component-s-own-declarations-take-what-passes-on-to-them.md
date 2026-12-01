@@ -68,8 +68,18 @@ Each target's cell:
 On Angular, an input can't tell no binding from one bound to `undefined`. So an input the
 component sets on its root component itself reads `input<{ value: T } | undefined, T>(undefined,
 { transform: (value) => ({ value }) })`: its public type stays the root component's, and the
-root takes the own value while the box is absent. A name passed on that clashes with one of the
-component's own Angular names is UF2003, at the root component's tag, and is declared once.
+root takes the own value while the box is absent. A template can't leave a binding out, though,
+so in a chain whose middle component sets the prop itself (`Wrap` renders `Accent`, which sets
+`tone`), the outer component binds no `[tone]`, which would end the middle component's own value.
+The analyser marks such a prop `held` on the API: the component sets it on its root itself, or
+its root component holds it. Each component with a held prop boxes it, and declares a reserved
+record input, `ufPassed`, which carries each box by name from the component above, so "not
+bound" crosses any number of components: a component reads its own box, else the record's, and
+one that only passes the prop on binds `[ufPassed]="{ tone: tone }"` on its root. `ufPassed`
+joins `ufAttributes`, `ufListeners` and `ufElement` among the names UF2003 reserves, on every
+component, so a name is reserved or not by its own source alone. A name passed on that clashes
+with one of the component's own Angular names is UF2003, at the root component's tag, and is
+declared once.
 
 ```tsx
 // Base.uf.tsx: a prop, a model and an event of its own.
@@ -125,3 +135,7 @@ export default function Primary({ text }: { text: string }) {
   author's editor until the content mapper lands, which plan §5.6 rules out first.
 - **Angular: a sentinel default for "not bound".** It needs a cast to keep the public type, where
   the box needs none.
+- **Angular: a box in the input's write type (`Passed<T>`).** One input per name, but every
+  hand-written consumer sees a helper class in the input's type.
+- **Angular: `this.tone() ?? own`, with a declared difference.** The least code, but a consumer's
+  explicit `undefined` would no longer win there, which undoes D3 on one target.

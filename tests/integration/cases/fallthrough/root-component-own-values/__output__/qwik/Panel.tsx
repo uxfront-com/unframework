@@ -1,4 +1,5 @@
 import Accent from "./Accent";
+import Wrap from "./Wrap";
 import type { Tone } from "./tone";
 import {
   type CSSProperties,
@@ -23,6 +24,13 @@ export default component$<
         onClick$={(count) => (log.value = log.value + String(count))}
       />
       <Accent text="Five" />
+      <Wrap text="Six" />
+      <Wrap
+        text="Seven"
+        tone={override.value}
+        onPressed$={() => (log.value = log.value + "pressed ")}
+        onClick$={(count) => (log.value = log.value + String(count))}
+      />
       <button type="button" onClick$={() => (override.value = "soft")}>
         Soften
       </button>

@@ -1,6 +1,7 @@
 import { createSignal } from "solid-js";
 
 import Accent from "../../../../../integration/cases/fallthrough/root-component-own-values/__output__/solid2/Accent";
+import Wrap from "../../../../../integration/cases/fallthrough/root-component-own-values/__output__/solid2/Wrap";
 
 export function Consumer() {
 	const [log, setLog] = createSignal("");
@@ -13,6 +14,7 @@ export function Consumer() {
 				onClick={(count) => setLog(String(count))}
 			/>
 			<Accent text="Five" />
+			<Wrap text="Six" tone="soft" />
 			<p>{log()}</p>
 		</div>
 	);

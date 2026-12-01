@@ -9,8 +9,9 @@ import { Component, ElementRef, computed, inject, input, viewChild } from "@angu
   host: { "[attr.class]": "null", "[attr.style]": "'display: contents;'" },
   preserveWhitespaces: false,
   template: `
+    @let title = this.title() ?? this.ufPassed()?.title;
     <uf-level
-      [title]="this.title() ? this.title()!.value : 'Book'"
+      [title]="title ? title.value : 'Book'"
       [class]="this.class()"
       [style]="this.style()"
       [ufAttributes]="this.ufAttributes()"
@@ -34,6 +35,7 @@ export default class Outline {
     { value: ReturnType<Level["title"]> } | undefined,
     ReturnType<Level["title"]>
   >(undefined, { transform: (value) => ({ value }) });
+  readonly ufPassed = input<{ title?: { value: ReturnType<Level["title"]> } }>();
   private readonly rootComponent = viewChild("ufElement", { read: Level });
   readonly ufElement = computed(() => this.rootComponent()?.ufElement());
   protected readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;

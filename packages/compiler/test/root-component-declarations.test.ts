@@ -75,4 +75,26 @@ export default function Toolbar() {
 			expect(result.outputs[target], target).not.toEqual([]);
 		}
 	});
+
+	// A chain whose middle component sets the prop itself (ADR-0130): Angular passes the prop on in
+	// the root component's record, so a bare consumer keeps the middle component's own value.
+	it("compiles a chain whose middle component sets the prop itself on every target", async () => {
+		const source = `function Base({ text, tone = "plain" }: { text: string; tone?: "plain" | "loud" | "soft" }) {
+  return <button type="button" data-tone={tone}>{text}</button>;
+}
+function Loud({ text }: { text: string }) {
+  return <Base text={text} tone="loud" />;
+}
+function Outer({ text }: { text: string }) {
+  return <Loud text={text} />;
+}
+export default function Page() {
+  return <div><Outer text="Bare" /><Outer text="Set" tone="soft" /></div>;
+}`;
+		const result = await compile(source, { filename: "Page.uf.tsx", targets: TARGET_NAMES });
+		expect(result.diagnostics).toEqual([]);
+		for (const target of TARGET_NAMES) {
+			expect(result.outputs[target], target).not.toEqual([]);
+		}
+	});
 });

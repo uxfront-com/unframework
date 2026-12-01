@@ -5,78 +5,78 @@
     {
       "name": "Panel",
       "span": {
-        "start": 120,
-        "end": 661
+        "start": 154,
+        "end": 925
       },
       "props": [],
       "types": [],
       "bindings": [
         {
-          "id": "override@162",
+          "id": "override@196",
           "name": "override",
           "kind": "state",
           "span": {
-            "start": 162,
-            "end": 170
+            "start": 196,
+            "end": 204
           }
         },
         {
-          "id": "log@215",
+          "id": "log@249",
           "name": "log",
           "kind": "state",
           "span": {
-            "start": 215,
-            "end": 218
+            "start": 249,
+            "end": 252
           }
         }
       ],
       "setup": [
         {
           "kind": "State",
-          "binding": "override@162",
+          "binding": "override@196",
           "type": {
             "code": "Tone | undefined",
             "span": {
-              "start": 177,
-              "end": 193
+              "start": 211,
+              "end": 227
             }
           },
           "initial": {
             "code": "undefined",
             "span": {
-              "start": 195,
-              "end": 204
+              "start": 229,
+              "end": 238
             },
             "refs": [
               {
                 "kind": "Global",
                 "name": "undefined",
                 "span": {
-                  "start": 195,
-                  "end": 204
+                  "start": 229,
+                  "end": 238
                 }
               }
             ]
           },
           "span": {
-            "start": 156,
-            "end": 206
+            "start": 190,
+            "end": 240
           }
         },
         {
           "kind": "State",
-          "binding": "log@215",
+          "binding": "log@249",
           "initial": {
             "code": "\"\"",
             "span": {
-              "start": 225,
-              "end": 227
+              "start": 259,
+              "end": 261
             },
             "refs": []
           },
           "span": {
-            "start": 209,
-            "end": 229
+            "start": 243,
+            "end": 263
           }
         }
       ],
@@ -89,8 +89,8 @@
             "name": "aria-label",
             "value": "Panel",
             "span": {
-              "start": 254,
-              "end": 272
+              "start": 288,
+              "end": 306
             }
           }
         ],
@@ -105,14 +105,14 @@
                 "value": {
                   "code": "\"Four\"",
                   "span": {
-                    "start": 301,
-                    "end": 307
+                    "start": 335,
+                    "end": 341
                   },
                   "refs": []
                 },
                 "span": {
-                  "start": 296,
-                  "end": 307
+                  "start": 330,
+                  "end": 341
                 }
               },
               {
@@ -121,23 +121,23 @@
                 "value": {
                   "code": "override.value",
                   "span": {
-                    "start": 322,
-                    "end": 336
+                    "start": 356,
+                    "end": 370
                   },
                   "refs": [
                     {
                       "kind": "Binding",
-                      "binding": "override@162",
+                      "binding": "override@196",
                       "span": {
-                        "start": 322,
-                        "end": 336
+                        "start": 356,
+                        "end": 370
                       }
                     }
                   ]
                 },
                 "span": {
-                  "start": 316,
-                  "end": 337
+                  "start": 350,
+                  "end": 371
                 }
               },
               {
@@ -150,52 +150,52 @@
                     "body": {
                       "code": "(log.value = log.value + \"pressed \")",
                       "span": {
-                        "start": 363,
-                        "end": 399
+                        "start": 397,
+                        "end": 433
                       },
                       "refs": [
                         {
                           "kind": "Write",
-                          "binding": "log@215",
+                          "binding": "log@249",
                           "operator": "=",
                           "span": {
-                            "start": 363,
-                            "end": 399
+                            "start": 397,
+                            "end": 433
                           },
                           "target": {
-                            "start": 364,
-                            "end": 373
+                            "start": 398,
+                            "end": 407
                           },
                           "value": {
-                            "start": 376,
-                            "end": 398
+                            "start": 410,
+                            "end": 432
                           },
                           "arrowBody": true
                         },
                         {
                           "kind": "Binding",
-                          "binding": "log@215",
+                          "binding": "log@249",
                           "span": {
-                            "start": 376,
-                            "end": 385
+                            "start": 410,
+                            "end": 419
                           }
                         }
                       ]
                     },
                     "expression": true,
                     "span": {
-                      "start": 357,
-                      "end": 399
+                      "start": 391,
+                      "end": 433
                     }
                   },
                   "span": {
-                    "start": 357,
-                    "end": 399
+                    "start": 391,
+                    "end": 433
                   }
                 },
                 "span": {
-                  "start": 346,
-                  "end": 400
+                  "start": 380,
+                  "end": 434
                 }
               },
               {
@@ -208,75 +208,75 @@
                       {
                         "name": "count",
                         "span": {
-                          "start": 419,
-                          "end": 424
+                          "start": 453,
+                          "end": 458
                         }
                       }
                     ],
                     "body": {
                       "code": "(log.value = log.value + String(count))",
                       "span": {
-                        "start": 429,
-                        "end": 468
+                        "start": 463,
+                        "end": 502
                       },
                       "refs": [
                         {
                           "kind": "Write",
-                          "binding": "log@215",
+                          "binding": "log@249",
                           "operator": "=",
                           "span": {
-                            "start": 429,
-                            "end": 468
+                            "start": 463,
+                            "end": 502
                           },
                           "target": {
-                            "start": 430,
-                            "end": 439
+                            "start": 464,
+                            "end": 473
                           },
                           "value": {
-                            "start": 442,
-                            "end": 467
+                            "start": 476,
+                            "end": 501
                           },
                           "arrowBody": true
                         },
                         {
                           "kind": "Binding",
-                          "binding": "log@215",
+                          "binding": "log@249",
                           "span": {
-                            "start": 442,
-                            "end": 451
+                            "start": 476,
+                            "end": 485
                           }
                         },
                         {
                           "kind": "Global",
                           "name": "String",
                           "span": {
-                            "start": 454,
-                            "end": 460
+                            "start": 488,
+                            "end": 494
                           }
                         }
                       ]
                     },
                     "expression": true,
                     "span": {
-                      "start": 418,
-                      "end": 468
+                      "start": 452,
+                      "end": 502
                     }
                   },
                   "span": {
-                    "start": 418,
-                    "end": 468
+                    "start": 452,
+                    "end": 502
                   }
                 },
                 "span": {
-                  "start": 409,
-                  "end": 469
+                  "start": 443,
+                  "end": 503
                 }
               }
             ],
             "fills": [],
             "span": {
-              "start": 280,
-              "end": 478
+              "start": 314,
+              "end": 512
             }
           },
           {
@@ -289,21 +289,232 @@
                 "value": {
                   "code": "\"Five\"",
                   "span": {
-                    "start": 498,
-                    "end": 504
+                    "start": 532,
+                    "end": 538
                   },
                   "refs": []
                 },
                 "span": {
-                  "start": 493,
-                  "end": 504
+                  "start": 527,
+                  "end": 538
                 }
               }
             ],
             "fills": [],
             "span": {
-              "start": 485,
-              "end": 507
+              "start": 519,
+              "end": 541
+            }
+          },
+          {
+            "kind": "Component",
+            "component": "Wrap",
+            "attributes": [
+              {
+                "kind": "Prop",
+                "name": "text",
+                "value": {
+                  "code": "\"Six\"",
+                  "span": {
+                    "start": 559,
+                    "end": 564
+                  },
+                  "refs": []
+                },
+                "span": {
+                  "start": 554,
+                  "end": 564
+                }
+              }
+            ],
+            "fills": [],
+            "span": {
+              "start": 548,
+              "end": 567
+            }
+          },
+          {
+            "kind": "Component",
+            "component": "Wrap",
+            "attributes": [
+              {
+                "kind": "Prop",
+                "name": "text",
+                "value": {
+                  "code": "\"Seven\"",
+                  "span": {
+                    "start": 593,
+                    "end": 600
+                  },
+                  "refs": []
+                },
+                "span": {
+                  "start": 588,
+                  "end": 600
+                }
+              },
+              {
+                "kind": "Prop",
+                "name": "tone",
+                "value": {
+                  "code": "override.value",
+                  "span": {
+                    "start": 615,
+                    "end": 629
+                  },
+                  "refs": [
+                    {
+                      "kind": "Binding",
+                      "binding": "override@196",
+                      "span": {
+                        "start": 615,
+                        "end": 629
+                      }
+                    }
+                  ]
+                },
+                "span": {
+                  "start": 609,
+                  "end": 630
+                }
+              },
+              {
+                "kind": "Listener",
+                "event": "pressed",
+                "handler": {
+                  "kind": "Inline",
+                  "function": {
+                    "parameters": [],
+                    "body": {
+                      "code": "(log.value = log.value + \"pressed \")",
+                      "span": {
+                        "start": 656,
+                        "end": 692
+                      },
+                      "refs": [
+                        {
+                          "kind": "Write",
+                          "binding": "log@249",
+                          "operator": "=",
+                          "span": {
+                            "start": 656,
+                            "end": 692
+                          },
+                          "target": {
+                            "start": 657,
+                            "end": 666
+                          },
+                          "value": {
+                            "start": 669,
+                            "end": 691
+                          },
+                          "arrowBody": true
+                        },
+                        {
+                          "kind": "Binding",
+                          "binding": "log@249",
+                          "span": {
+                            "start": 669,
+                            "end": 678
+                          }
+                        }
+                      ]
+                    },
+                    "expression": true,
+                    "span": {
+                      "start": 650,
+                      "end": 692
+                    }
+                  },
+                  "span": {
+                    "start": 650,
+                    "end": 692
+                  }
+                },
+                "span": {
+                  "start": 639,
+                  "end": 693
+                }
+              },
+              {
+                "kind": "Listener",
+                "event": "click",
+                "handler": {
+                  "kind": "Inline",
+                  "function": {
+                    "parameters": [
+                      {
+                        "name": "count",
+                        "span": {
+                          "start": 712,
+                          "end": 717
+                        }
+                      }
+                    ],
+                    "body": {
+                      "code": "(log.value = log.value + String(count))",
+                      "span": {
+                        "start": 722,
+                        "end": 761
+                      },
+                      "refs": [
+                        {
+                          "kind": "Write",
+                          "binding": "log@249",
+                          "operator": "=",
+                          "span": {
+                            "start": 722,
+                            "end": 761
+                          },
+                          "target": {
+                            "start": 723,
+                            "end": 732
+                          },
+                          "value": {
+                            "start": 735,
+                            "end": 760
+                          },
+                          "arrowBody": true
+                        },
+                        {
+                          "kind": "Binding",
+                          "binding": "log@249",
+                          "span": {
+                            "start": 735,
+                            "end": 744
+                          }
+                        },
+                        {
+                          "kind": "Global",
+                          "name": "String",
+                          "span": {
+                            "start": 747,
+                            "end": 753
+                          }
+                        }
+                      ]
+                    },
+                    "expression": true,
+                    "span": {
+                      "start": 711,
+                      "end": 761
+                    }
+                  },
+                  "span": {
+                    "start": 711,
+                    "end": 761
+                  }
+                },
+                "span": {
+                  "start": 702,
+                  "end": 762
+                }
+              }
+            ],
+            "fills": [],
+            "span": {
+              "start": 574,
+              "end": 771
             }
           },
           {
@@ -315,8 +526,8 @@
                 "name": "type",
                 "value": "button",
                 "span": {
-                  "start": 522,
-                  "end": 535
+                  "start": 786,
+                  "end": 799
                 }
               },
               {
@@ -329,25 +540,25 @@
                     "body": {
                       "code": "(override.value = \"soft\")",
                       "span": {
-                        "start": 551,
-                        "end": 576
+                        "start": 815,
+                        "end": 840
                       },
                       "refs": [
                         {
                           "kind": "Write",
-                          "binding": "override@162",
+                          "binding": "override@196",
                           "operator": "=",
                           "span": {
-                            "start": 551,
-                            "end": 576
+                            "start": 815,
+                            "end": 840
                           },
                           "target": {
-                            "start": 552,
-                            "end": 566
+                            "start": 816,
+                            "end": 830
                           },
                           "value": {
-                            "start": 569,
-                            "end": 575
+                            "start": 833,
+                            "end": 839
                           },
                           "arrowBody": true
                         }
@@ -355,18 +566,18 @@
                     },
                     "expression": true,
                     "span": {
-                      "start": 545,
-                      "end": 576
+                      "start": 809,
+                      "end": 840
                     }
                   },
                   "span": {
-                    "start": 545,
-                    "end": 576
+                    "start": 809,
+                    "end": 840
                   }
                 },
                 "span": {
-                  "start": 536,
-                  "end": 577
+                  "start": 800,
+                  "end": 841
                 }
               }
             ],
@@ -375,14 +586,14 @@
                 "kind": "Text",
                 "value": "Soften",
                 "span": {
-                  "start": 578,
-                  "end": 600
+                  "start": 842,
+                  "end": 864
                 }
               }
             ],
             "span": {
-              "start": 514,
-              "end": 609
+              "start": 778,
+              "end": 873
             }
           },
           {
@@ -394,8 +605,8 @@
                 "kind": "Text",
                 "value": "Log: ",
                 "span": {
-                  "start": 619,
-                  "end": 624
+                  "start": 883,
+                  "end": 888
                 }
               },
               {
@@ -403,35 +614,35 @@
                 "value": {
                   "code": "log.value",
                   "span": {
-                    "start": 625,
-                    "end": 634
+                    "start": 889,
+                    "end": 898
                   },
                   "refs": [
                     {
                       "kind": "Binding",
-                      "binding": "log@215",
+                      "binding": "log@249",
                       "span": {
-                        "start": 625,
-                        "end": 634
+                        "start": 889,
+                        "end": 898
                       }
                     }
                   ]
                 },
                 "span": {
-                  "start": 624,
-                  "end": 635
+                  "start": 888,
+                  "end": 899
                 }
               }
             ],
             "span": {
-              "start": 616,
-              "end": 639
+              "start": 880,
+              "end": 903
             }
           }
         ],
         "span": {
-          "start": 245,
-          "end": 654
+          "start": 279,
+          "end": 918
         }
       }
     }
@@ -442,8 +653,8 @@
       "name": "default",
       "local": "Panel",
       "span": {
-        "start": 120,
-        "end": 661
+        "start": 154,
+        "end": 925
       }
     }
   ],
@@ -475,7 +686,8 @@
                   "\"plain\"",
                   "\"loud\"",
                   "\"soft\""
-                ]
+                ],
+                "held": true
               }
             ],
             "events": [
@@ -538,7 +750,8 @@
                     "\"plain\"",
                     "\"loud\"",
                     "\"soft\""
-                  ]
+                  ],
+                  "held": true
                 }
               ],
               "models": [
@@ -579,6 +792,144 @@
       "span": {
         "start": 45,
         "end": 82
+      }
+    },
+    {
+      "specifier": "./Wrap.uf.tsx",
+      "file": "Wrap.uf.tsx",
+      "api": {
+        "file": "Wrap.uf.tsx",
+        "components": [
+          {
+            "name": "Wrap",
+            "export": "default",
+            "props": [
+              {
+                "name": "text",
+                "optional": false,
+                "type": "string"
+              },
+              {
+                "name": "tone",
+                "optional": true,
+                "type": "Tone",
+                "references": [
+                  "Tone"
+                ],
+                "literals": [
+                  "\"plain\"",
+                  "\"loud\"",
+                  "\"soft\""
+                ],
+                "held": true
+              }
+            ],
+            "events": [
+              {
+                "name": "pressed",
+                "parameters": []
+              },
+              {
+                "name": "click",
+                "parameters": [
+                  {
+                    "name": "count",
+                    "type": "number"
+                  }
+                ]
+              }
+            ],
+            "models": [
+              {
+                "name": "value",
+                "optional": true,
+                "type": "string",
+                "default": "\"idle\""
+              }
+            ],
+            "slots": [],
+            "exposes": [],
+            "inheritAttrs": true,
+            "root": "component",
+            "fallthroughTag": "button",
+            "fallthroughOwn": {
+              "attributes": [
+                {
+                  "name": "type",
+                  "value": "button"
+                },
+                {
+                  "name": "class",
+                  "value": "base own"
+                },
+                {
+                  "name": "data-tone"
+                }
+              ],
+              "listeners": [
+                "click"
+              ]
+            },
+            "refTag": "button",
+            "forwards": {
+              "props": [
+                {
+                  "name": "tone",
+                  "optional": true,
+                  "type": "Tone",
+                  "references": [
+                    "Tone"
+                  ],
+                  "literals": [
+                    "\"plain\"",
+                    "\"loud\"",
+                    "\"soft\""
+                  ],
+                  "held": true
+                }
+              ],
+              "models": [
+                {
+                  "name": "value",
+                  "optional": true,
+                  "type": "string",
+                  "default": "\"idle\""
+                }
+              ],
+              "events": [
+                {
+                  "name": "pressed",
+                  "parameters": []
+                },
+                {
+                  "name": "click",
+                  "parameters": [
+                    {
+                      "name": "count",
+                      "type": "number"
+                    }
+                  ]
+                }
+              ]
+            }
+          }
+        ],
+        "keys": []
+      },
+      "names": [
+        {
+          "kind": "Component",
+          "imported": "default",
+          "local": "Wrap",
+          "span": {
+            "start": 126,
+            "end": 130
+          }
+        }
+      ],
+      "span": {
+        "start": 119,
+        "end": 152
       }
     }
   ],

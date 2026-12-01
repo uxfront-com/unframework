@@ -46,7 +46,8 @@
           {
             "name": "title",
             "optional": false,
-            "type": "string"
+            "type": "string",
+            "held": true
           }
         ],
         "models": [],

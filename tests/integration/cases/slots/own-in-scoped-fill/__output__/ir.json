@@ -238,7 +238,8 @@
               {
                 "name": "text",
                 "optional": true,
-                "type": "string"
+                "type": "string",
+                "held": true
               }
             ],
             "events": [],
@@ -274,7 +275,8 @@
                 {
                   "name": "text",
                   "optional": false,
-                  "type": "string"
+                  "type": "string",
+                  "held": true
                 }
               ],
               "models": [],

@@ -22,9 +22,10 @@ import {
   template: `
     @let text = this.text();
     @let mood = this.mood();
+    @let tone = this.tone() ?? this.ufPassed()?.tone;
     <uf-base
       [text]="text"
-      [tone]="this.tone() ? this.tone()!.value : mood"
+      [tone]="tone ? tone.value : mood"
       (ufClick)="pressed.emit(); ufClick.emit($event)"
       [class]="this.class()"
       [style]="this.style()"
@@ -47,6 +48,7 @@ export default class Accent {
     { value: ReturnType<Base["tone"]> | undefined } | undefined,
     ReturnType<Base["tone"]> | undefined
   >(undefined, { transform: (value) => ({ value }) });
+  readonly ufPassed = input<{ tone?: { value: ReturnType<Base["tone"]> | undefined } }>();
   readonly value = model<ReturnType<Base["value"]>>("idle");
   readonly ufClick = output<Parameters<Base["ufClick"]["emit"]>[0]>();
   private readonly rootComponent = viewChild("ufElement", { read: Base });

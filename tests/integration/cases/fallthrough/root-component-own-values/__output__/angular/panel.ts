@@ -3,11 +3,12 @@ import type { Listeners } from "./_unframework/Listeners";
 import { ScopeAttributes } from "./_unframework/ScopeAttributes";
 import Accent from "./accent";
 import type { Tone } from "./tone";
+import Wrap from "./wrap";
 import { Component, ElementRef, inject, input, signal, viewChild } from "@angular/core";
 
 @Component({
   selector: "uf-panel",
-  imports: [Accent, ScopeAttributes, Fallthrough],
+  imports: [Accent, Wrap, ScopeAttributes, Fallthrough],
   host: { "[attr.class]": "null", "[attr.style]": "'display: contents;'" },
   preserveWhitespaces: false,
   template: `
@@ -28,6 +29,13 @@ import { Component, ElementRef, inject, input, signal, viewChild } from "@angula
         (ufClick)="onClick($event)"
       />
       <uf-accent [text]="'Five'" />
+      <uf-wrap [text]="'Six'" />
+      <uf-wrap
+        [text]="'Seven'"
+        [tone]="override"
+        (pressed)="onPressed_1()"
+        (ufClick)="onClick_1($event)"
+      />
       <button type="button" (click)="onSoften()">Soften</button>
       <p>Log: {{ log }}</p>
     </section>
@@ -47,6 +55,14 @@ export default class Panel {
   }
 
   protected onClick(count: number) {
+    this.log.set(this.log() + String(count));
+  }
+
+  protected onPressed_1() {
+    this.log.set(this.log() + "pressed ");
+  }
+
+  protected onClick_1(count: number) {
     this.log.set(this.log() + String(count));
   }
 

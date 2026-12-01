@@ -1,4 +1,5 @@
 import Accent from "./Accent";
+import Wrap from "./Wrap";
 import type { Tone } from "./tone";
 import { type ComponentPropsWithRef, useRef, useState } from "react";
 
@@ -25,6 +26,19 @@ export default function Panel({ className, style, ...attributes }: PanelAttribut
         }}
       />
       <Accent text="Five" />
+      <Wrap text="Six" />
+      <Wrap
+        text="Seven"
+        tone={override}
+        onPressed={() => {
+          logRef.current = logRef.current + "pressed ";
+          setLog(logRef.current);
+        }}
+        onClick={(count) => {
+          logRef.current = logRef.current + String(count);
+          setLog(logRef.current);
+        }}
+      />
       <button
         type="button"
         onClick={() => {

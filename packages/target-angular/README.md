@@ -307,6 +307,12 @@ parent, so the composable's effects stay the component's view effects.
   and the root's own listener running first (ADR-0118). The directive and the listeners' types
   are shared helper modules (ADR-0121). A ref on a component that exposes nothing
   reads its `ufElement`, a `viewChild` of its root, which a root component forwards.
+- **What passes on to a root component (ADR-0130).** A prop, a model or an event the root
+  component declares is an input, a model or an output of the component's own, typed through the
+  root component's class (`ReturnType<Base["tone"]>`) and bound on it. A held prop, which the
+  component or its root component sets itself, is boxed, `{ value }`, so a consumer's `undefined`
+  still wins, and crosses a component that only passes it on in the reserved `ufPassed` record.
+  `ufPassed` joins `ufAttributes`, `ufListeners` and `ufElement` as names UF2003 reserves.
 - **Context.** An injected value is read once the inputs are set, from the injector the class
   holds: a consumer projected into its provider is created before the provider's inputs are set,
   which a provided value may read (NG0950). A key of a ref (`InjectionKey<Ref<number>>`) holds

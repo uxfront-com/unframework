@@ -10,8 +10,9 @@ import { Component, ElementRef, computed, inject, input, viewChild } from "@angu
   preserveWhitespaces: false,
   template: `
     @let name = this.name();
+    @let title = this.title() ?? this.ufPassed()?.title;
     <uf-panel
-      [title]="this.title() ? this.title()!.value : 'Welcome'"
+      [title]="title ? title.value : 'Welcome'"
       [class]="this.class()"
       [style]="this.style()"
       [ufAttributes]="this.ufAttributes()"
@@ -34,6 +35,7 @@ export default class Greeting {
     { value: ReturnType<Panel["title"]> } | undefined,
     ReturnType<Panel["title"]>
   >(undefined, { transform: (value) => ({ value }) });
+  readonly ufPassed = input<{ title?: { value: ReturnType<Panel["title"]> } }>();
   private readonly rootComponent = viewChild("ufElement", { read: Panel });
   readonly ufElement = computed(() => this.rootComponent()?.ufElement());
   protected readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
