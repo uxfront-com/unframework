@@ -2,8 +2,8 @@
 // - a child is imported from its output file (`import Field from "./Field"`); a component that
 //   renders itself is a named `component$` const;
 // - a component's event is its QRL prop, `onClear$={…}`, as an element's listener is (ADR-0047);
-// - the default slot is projected, `<Slot />`, its fallback the `<Slot>`'s children; any other
-//   slot is a QRL render prop, `title$?: QRL<() => JSXOutput>`, rendered `{title$?.()}` (with
+// - the default slot is projected, `<Slot />`, its fallback the `<Slot>`'s children, which take
+//   the values they read as parameters (ADR-0131); any other slot is a QRL render prop, `title$?: QRL<() => JSXOutput>`, rendered `{title$?.()}` (with
 //   `?? fallback`), tested `title$` and filled `title$={() => <h2 />}` (`named-slot`,
 //   `scoped-slot`: emulated). Qwik's `<Slot>` takes no props and has no presence API, and a plain
 //   function prop does not serialise (ADR-0054);
