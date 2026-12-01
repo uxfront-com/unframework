@@ -70,6 +70,7 @@
           {
             "name": "default",
             "optional": true,
+            "inFill": true,
             "span": {
               "start": 418,
               "end": 437
