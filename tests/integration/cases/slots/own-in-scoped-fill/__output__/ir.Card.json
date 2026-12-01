@@ -1,0 +1,384 @@
+{
+  "irVersion": 1,
+  "file": "slots/own-in-scoped-fill/Card.uf.tsx",
+  "components": [
+    {
+      "name": "Card",
+      "span": {
+        "start": 303,
+        "end": 657
+      },
+      "props": [
+        {
+          "name": "label",
+          "optional": false,
+          "type": {
+            "code": "string",
+            "span": {
+              "start": 352,
+              "end": 358
+            }
+          },
+          "binding": "label@334",
+          "span": {
+            "start": 345,
+            "end": 358
+          }
+        }
+      ],
+      "propsParameter": {
+        "form": "destructured",
+        "type": {
+          "code": "{ label: string }",
+          "span": {
+            "start": 343,
+            "end": 360
+          }
+        },
+        "span": {
+          "start": 332,
+          "end": 360
+        }
+      },
+      "types": [],
+      "slots": {
+        "binding": "slots@372",
+        "type": {
+          "code": "{ default?(): Element; hint?(): Element }",
+          "span": {
+            "start": 392,
+            "end": 433
+          }
+        },
+        "slots": [
+          {
+            "name": "default",
+            "optional": true,
+            "inFill": true,
+            "span": {
+              "start": 394,
+              "end": 414
+            }
+          },
+          {
+            "name": "hint",
+            "optional": true,
+            "inFill": true,
+            "span": {
+              "start": 415,
+              "end": 431
+            }
+          }
+        ],
+        "span": {
+          "start": 366,
+          "end": 437
+        }
+      },
+      "bindings": [
+        {
+          "id": "label@334",
+          "name": "label",
+          "kind": "prop",
+          "span": {
+            "start": 334,
+            "end": 339
+          }
+        },
+        {
+          "id": "slots@372",
+          "name": "slots",
+          "kind": "slots",
+          "span": {
+            "start": 372,
+            "end": 377
+          }
+        },
+        {
+          "id": "text@505",
+          "name": "text",
+          "kind": "slotScope",
+          "span": {
+            "start": 505,
+            "end": 509
+          }
+        },
+        {
+          "id": "text@569",
+          "name": "text",
+          "kind": "slotScope",
+          "span": {
+            "start": 569,
+            "end": 573
+          }
+        }
+      ],
+      "setup": [],
+      "render": {
+        "kind": "Fragment",
+        "children": [
+          {
+            "kind": "Component",
+            "component": "Caption",
+            "attributes": [
+              {
+                "kind": "Prop",
+                "name": "text",
+                "value": {
+                  "code": "label",
+                  "span": {
+                    "start": 468,
+                    "end": 473
+                  },
+                  "refs": [
+                    {
+                      "kind": "Binding",
+                      "binding": "label@334",
+                      "span": {
+                        "start": 468,
+                        "end": 473
+                      }
+                    }
+                  ]
+                },
+                "span": {
+                  "start": 462,
+                  "end": 474
+                }
+              }
+            ],
+            "fills": [
+              {
+                "slot": "default",
+                "parameter": {
+                  "pattern": {
+                    "code": "{ text }",
+                    "names": [
+                      "text"
+                    ],
+                    "span": {
+                      "start": 503,
+                      "end": 511
+                    }
+                  },
+                  "span": {
+                    "start": 503,
+                    "end": 511
+                  }
+                },
+                "children": [
+                  {
+                    "kind": "Element",
+                    "tag": "b",
+                    "attributes": [],
+                    "children": [
+                      {
+                        "kind": "SlotOutlet",
+                        "slot": "default",
+                        "fallback": [
+                          {
+                            "kind": "Interpolation",
+                            "value": {
+                              "code": "text",
+                              "span": {
+                                "start": 541,
+                                "end": 545
+                              },
+                              "refs": [
+                                {
+                                  "kind": "Binding",
+                                  "binding": "text@505",
+                                  "span": {
+                                    "start": 541,
+                                    "end": 545
+                                  }
+                                }
+                              ]
+                            },
+                            "span": {
+                              "start": 541,
+                              "end": 545
+                            }
+                          }
+                        ],
+                        "span": {
+                          "start": 519,
+                          "end": 546
+                        }
+                      }
+                    ],
+                    "span": {
+                      "start": 516,
+                      "end": 550
+                    }
+                  }
+                ],
+                "span": {
+                  "start": 493,
+                  "end": 550
+                }
+              },
+              {
+                "slot": "hint",
+                "parameter": {
+                  "pattern": {
+                    "code": "{ text }",
+                    "names": [
+                      "text"
+                    ],
+                    "span": {
+                      "start": 567,
+                      "end": 575
+                    }
+                  },
+                  "span": {
+                    "start": 567,
+                    "end": 575
+                  }
+                },
+                "children": [
+                  {
+                    "kind": "Element",
+                    "tag": "i",
+                    "attributes": [],
+                    "children": [
+                      {
+                        "kind": "SlotOutlet",
+                        "slot": "hint",
+                        "fallback": [
+                          {
+                            "kind": "Interpolation",
+                            "value": {
+                              "code": "text.toLowerCase()",
+                              "span": {
+                                "start": 602,
+                                "end": 620
+                              },
+                              "refs": [
+                                {
+                                  "kind": "Binding",
+                                  "binding": "text@569",
+                                  "span": {
+                                    "start": 602,
+                                    "end": 606
+                                  }
+                                }
+                              ]
+                            },
+                            "span": {
+                              "start": 602,
+                              "end": 620
+                            }
+                          }
+                        ],
+                        "span": {
+                          "start": 583,
+                          "end": 621
+                        }
+                      }
+                    ],
+                    "span": {
+                      "start": 580,
+                      "end": 625
+                    }
+                  }
+                ],
+                "span": {
+                  "start": 560,
+                  "end": 625
+                }
+              }
+            ],
+            "span": {
+              "start": 453,
+              "end": 650
+            }
+          }
+        ],
+        "span": {
+          "start": 453,
+          "end": 650
+        }
+      }
+    }
+  ],
+  "exports": [
+    {
+      "kind": "default",
+      "name": "default",
+      "local": "Card",
+      "span": {
+        "start": 303,
+        "end": 657
+      }
+    }
+  ],
+  "types": [],
+  "imports": [
+    {
+      "specifier": "./Caption.uf.tsx",
+      "file": "Caption.uf.tsx",
+      "api": {
+        "file": "Caption.uf.tsx",
+        "components": [
+          {
+            "name": "Caption",
+            "export": "default",
+            "props": [
+              {
+                "name": "text",
+                "optional": false,
+                "type": "string"
+              }
+            ],
+            "events": [],
+            "models": [],
+            "slots": [
+              {
+                "name": "default",
+                "optional": true,
+                "props": "{ text: string }"
+              },
+              {
+                "name": "hint",
+                "optional": true,
+                "props": "{ text: string }"
+              }
+            ],
+            "exposes": [],
+            "inheritAttrs": true,
+            "root": "element",
+            "rootTag": "p",
+            "fallthroughTag": "p",
+            "fallthroughOwn": {
+              "attributes": [
+                {
+                  "name": "class",
+                  "value": "caption"
+                }
+              ],
+              "listeners": []
+            },
+            "refTag": "p"
+          }
+        ],
+        "keys": []
+      },
+      "names": [
+        {
+          "kind": "Component",
+          "imported": "default",
+          "local": "Caption",
+          "span": {
+            "start": 113,
+            "end": 120
+          }
+        }
+      ],
+      "span": {
+        "start": 106,
+        "end": 145
+      }
+    }
+  ]
+}

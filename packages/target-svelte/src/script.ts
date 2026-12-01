@@ -641,6 +641,8 @@ class ScriptWriter {
 	/** What the component reaches of its module, and the names its output declares them by. */
 	readonly #reach: ModuleReach;
 	readonly #moduleLocals: ReadonlyMap<string, string>;
+	/** The names of the snippets the markup declares for its children's fills (`snippetNames`). */
+	readonly #hidden: ReadonlySet<string>;
 	/** The alias of each module value a fill's snippet would hide, `const label_1 = label;`. */
 	readonly #aliases = new Map<string, string>();
 	/**
@@ -664,6 +666,7 @@ class ScriptWriter {
 		// A fill's snippet is named like its slot, which would hide a binding of that name from
 		// everything between the child's tags: such a binding takes a name of its own.
 		const hidden = snippetNames(component.render);
+		this.#hidden = hidden;
 		// The module names come first: the script claims none of them, and one a top-level binding
 		// shadows is declared under a name of its own (ADR-0070).
 		this.#reach = moduleReach(component, module, typeTexts);
@@ -1570,8 +1573,9 @@ class ScriptWriter {
 					}
 					continue;
 				}
-				// A source name the prop's would capture (a list's `item`) leaves it to the snippet.
-				if (scope.scope.has(prop)) {
+				// A source name the prop's would capture (a list's `item`), or a fill's snippet that
+				// would hide it (`{#snippet children({ item })}`), leaves it to the snippet.
+				if (scope.scope.has(prop) || this.#hidden.has(prop)) {
 					const local = scope.claim(`${prop}Snippet`);
 					this.#slotLocals.set(slot.name, local);
 					extras.push(`${prop}: ${local}`);
