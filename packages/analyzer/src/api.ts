@@ -277,7 +277,9 @@ function passOn(
 	const set = new Set(setOn(opening));
 	api.props = [
 		...own.props,
-		...forwards.props.map((member) => (set.has(member.name) ? { ...member, optional: true } : member)),
+		...forwards.props.map((member) =>
+			set.has(member.name) ? { ...member, optional: true } : member,
+		),
 	];
 	api.models = [...own.models, ...forwards.models];
 	api.events = [...own.events, ...forwards.events];

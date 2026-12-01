@@ -10,7 +10,12 @@ const got = ref(0);
 
 <template>
 	<div>
-		<Primary text="One" tone="loud" v-model:value="value" @click="(count: number) => (got = count)" />
+		<Primary
+			text="One"
+			tone="loud"
+			v-model:value="value"
+			@click="(count: number) => (got = count)"
+		/>
 		<Launch text="Two" tone="soft" @click="(count: number) => (got = count + 1)" />
 		<p>{{ got }}</p>
 	</div>
