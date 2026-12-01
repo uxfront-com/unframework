@@ -19,6 +19,7 @@ import {
 } from "@unframework.dev/codegen";
 import type { JsxContext } from "@unframework.dev/codegen";
 import type {
+	ApiEvent,
 	BindingId,
 	ClassAttribute,
 	ComponentNode,
@@ -295,23 +296,61 @@ export class ReactComposer {
 		];
 	}
 
-	/** A listener of a child's event (ADR-0012): `onClear={clear}`, its handler as client code. */
+	/**
+	 * A listener of a child's event (ADR-0012): `onClear={clear}`, its handler as client code. On
+	 * the root component, a consumer's listener of an event the component passes on runs after it
+	 * (ADR-0130): `onClick={(count) => { …; onClick?.(count); }}`.
+	 */
 	componentEvent(
 		attribute: ListenerAttribute,
-		_node: ComponentNode,
+		node: ComponentNode,
 		context: JsxContext,
 	): Array<JsxAttributeItem> {
 		const { handler } = attribute;
+		const prop = `on${pascalCase(attribute.event)}`;
 		const code =
 			handler.kind === "Function"
 				? handlerText(handler, this.#plan.owner, this.#code.rules, "client")
 				: this.#code.fn(handler.function, "client");
+		const event = this.#plan.owner.forwards?.events.find(({ name }) => name === attribute.event);
+		const consumer = event && this.consumerListener(prop, node.span);
 		return [
 			js.jsxAttribute(
-				`on${pascalCase(attribute.event)}`,
-				js.jsxExpressionContainer(context.placeholders.expression(code)),
+				prop,
+				js.jsxExpressionContainer(
+					context.placeholders.expression(
+						consumer === undefined ? code : this.#chained(attribute, code, event!, consumer),
+					),
+				),
 			),
 		];
+	}
+
+	/**
+	 * A handler that runs the component's own listener of an event it passes on, then the
+	 * consumer's, `consumer`, with the event's payload (ADR-0130). An inline listener's own code is
+	 * written out, under its own parameters' names, where it can stand in the handler's body.
+	 */
+	#chained(attribute: ListenerAttribute, code: string, event: ApiEvent, consumer: string): string {
+		const { handler } = attribute;
+		const fn = handler.kind === "Inline" ? handler.function : undefined;
+		const inline =
+			fn &&
+			!fn.async &&
+			fn.parameters.length <= event.parameters.length &&
+			fn.parameters.every((parameter) => parameter.name !== undefined && !parameter.rest);
+		const wanted = event.parameters.map(
+			(parameter, index) => (inline && fn.parameters[index]?.name) || parameter.name,
+		);
+		const named = locals(
+			inline ? [consumer] : [code, consumer],
+			wanted.filter((name, index) => !inline || fn.parameters[index] === undefined),
+		);
+		const parameters = wanted.map((name) => named[name] ?? name).join(", ");
+		const own = inline
+			? this.#code.statements(fn, "client")
+			: `${handler.kind === "Function" ? code : `(${code})`}(${parameters});`;
+		return `(${parameters}) => {\n${own}\n${consumer}?.(${parameters});\n}`;
 	}
 
 	/**

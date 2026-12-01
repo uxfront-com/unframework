@@ -18,6 +18,7 @@
 // event)`), as Vue chains them. The props type takes the element's attributes from Solid's own,
 // `ComponentProps<"button">`, or a root component's props, `ComponentProps<typeof Base>`, but
 // the names the component declares, so one named like an attribute (`title`) keeps its own type.
+import { requiredSetOn } from "@unframework.dev/codegen";
 import { walk } from "@unframework.dev/ir";
 import type {
 	Attribute,
@@ -71,6 +72,12 @@ export interface FallthroughPlan {
 	root?: ElementNode | ComponentNode | DynamicNode;
 	/** Whether that root takes the scope attributes too: where the props' rest is spread. */
 	rootScope: boolean;
+	/**
+	 * What the root component sets itself that the component passes on (ADR-0130): the props,
+	 * which take the consumer's value where it passes one, and the events, whose listeners call
+	 * the consumer's after them. Absent where there is none.
+	 */
+	passedOn?: { props: ReadonlySet<string>; events: ReadonlySet<string> };
 }
 
 /** What the props parameter takes for fallthrough and `ref`, and how the component passes it. */
@@ -159,16 +166,23 @@ export function planFallthrough(
 		// An element's `style` is an object, which the root merges, as Solid's props type a root
 		// component's already.
 		const element = target.kind !== "Component";
+		// A prop it passes on that its root component requires and that it sets itself is optional
+		// to its consumer (ADR-0130).
+		const optional = target.kind === "Component" ? requiredSetOn(component, target) : [];
 		const members = [
+			...optional.map((name) => `${name}?: ${base}[${JSON.stringify(name)}]`),
 			...(element ? [`style?: ${names.jsx()}.CSSProperties`] : []),
 			...handlers.map((prop) => `${prop}?: ${handlerType(base, prop)}`),
 			...exposedRef,
 		];
+		const passedOn = target.kind === "Component" ? setAndPassedOn(target, component) : undefined;
 		const extra = [
+			...optional,
 			...(element ? ["style"] : []),
 			...handlers,
-			// A root component's own props, which it sets itself, are not its consumer's.
-			...(target.kind === "Component" ? passedNames(target) : []),
+			// A root component's own props, which it sets itself, are not its consumer's, but for
+			// what the component passes on (ADR-0130).
+			...(target.kind === "Component" ? passedNames(target, component) : []),
 		];
 		// A root component's own `ref` would replace the consumer's, which the spread passes: its
 		// callback hands the consumer's the element too. An element takes both, its own callback
@@ -191,6 +205,8 @@ export function planFallthrough(
 						...(exposes || ownRef || dynamicRef ? ["ref"] : []),
 						...merged,
 						...handlers,
+						...(passedOn?.props ?? []),
+						...[...(passedOn?.events ?? [])].map(eventProp),
 					]),
 				],
 				composed,
@@ -198,6 +214,7 @@ export function planFallthrough(
 				unscoped: false,
 				...(ownRef || dynamicRef ? { root: target } : {}),
 				rootScope: false,
+				...(passedOn?.props.size || passedOn?.events.size ? { passedOn } : {}),
 			},
 		};
 	}
@@ -410,10 +427,36 @@ function modelEvent(attribute: ModelAttribute): string | undefined {
 	return attribute.control === "text" || attribute.control === "textarea" ? "onInput" : "onChange";
 }
 
-/** The names a root component's own attributes and fills set on it: not its consumer's to pass. */
-function passedNames(node: ComponentNode): Array<string> {
+/**
+ * The names a root component's own attributes and fills set on it: not its consumer's to pass,
+ * but for the props and events the component passes on (ADR-0130).
+ */
+function passedNames(node: ComponentNode, component: UfComponent): Array<string> {
 	const fills = node.fills.map((fill) => (fill.slot === "default" ? "children" : fill.slot));
-	return [...fills, ...attributeNames(node)];
+	const passedOn = setAndPassedOn(node, component);
+	const forwarded = new Set([...passedOn.props, ...[...passedOn.events].map(eventProp)]);
+	return [...fills, ...attributeNames(node).filter((name) => !forwarded.has(name))];
+}
+
+/** The props and events a root component's own attributes set that the component passes on. */
+function setAndPassedOn(
+	node: ComponentNode,
+	component: UfComponent,
+): { props: Set<string>; events: Set<string> } {
+	const props = new Set(component.forwards?.props.map(({ name }) => name));
+	const events = new Set(component.forwards?.events.map(({ name }) => name));
+	return {
+		props: new Set(
+			node.attributes.flatMap((each) =>
+				each.kind === "Prop" && props.has(each.name) ? [each.name] : [],
+			),
+		),
+		events: new Set(
+			node.attributes.flatMap((each) =>
+				each.kind === "Listener" && events.has(each.event) ? [each.event] : [],
+			),
+		),
+	};
 }
 
 /** The names a root component's own attributes set on it. */

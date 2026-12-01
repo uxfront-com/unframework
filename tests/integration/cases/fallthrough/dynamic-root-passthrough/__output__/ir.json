@@ -1052,6 +1052,11 @@
                 "name": "text",
                 "optional": false,
                 "type": "string"
+              },
+              {
+                "name": "disabled",
+                "optional": true,
+                "type": "boolean"
               }
             ],
             "events": [],
@@ -1089,23 +1094,17 @@
               "a",
               "button"
             ],
-            "rootDeclarations": [
-              {
-                "name": "href",
-                "kind": "prop",
-                "component": "Base"
-              },
-              {
-                "name": "disabled",
-                "kind": "prop",
-                "component": "Base"
-              },
-              {
-                "name": "text",
-                "kind": "prop",
-                "component": "Base"
-              }
-            ]
+            "forwards": {
+              "props": [
+                {
+                  "name": "disabled",
+                  "optional": true,
+                  "type": "boolean"
+                }
+              ],
+              "models": [],
+              "events": []
+            }
           }
         ],
         "keys": []

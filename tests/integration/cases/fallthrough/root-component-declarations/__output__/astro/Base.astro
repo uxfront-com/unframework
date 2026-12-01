@@ -1,0 +1,31 @@
+---
+import type { Tone } from "./tone";
+import type { HTMLAttributes } from "astro/types";
+
+interface Props extends Omit<HTMLAttributes<"button">, "text" | "tone" | "value"> {
+  text: string;
+  tone?: Tone;
+  value?: string;
+  class?: string;
+  style?: Record<string, string | number | undefined>;
+}
+
+const {
+  text,
+  tone = "plain",
+  value = "idle",
+  class: className,
+  style,
+  type,
+  "data-tone": dataTone,
+  ...attrs
+} = Astro.props;
+---
+
+<button
+  type={"type" in Astro.props ? type : "button"}
+  class:list={["base", className]}
+  data-tone={"data-tone" in Astro.props ? dataTone : tone}
+  style={style}
+  {...attrs}
+>{text}: {value}</button>

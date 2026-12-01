@@ -720,6 +720,30 @@ export function printFunction(
 }
 
 /**
+ * A handler's own code as statements, without braces, its client calls awaited: what a handler the
+ * target writes around it runs first, as one that also calls a consumer's listener (ADR-0130).
+ */
+export function handlerStatements(plan: SetupPlan, fn: FunctionCode): string {
+	const kind: CodeKind = fn.expression ? "expression" : "statements";
+	const event = fn.parameters.find((parameter) => parameter.event !== undefined)?.name;
+	const code = passEvent(
+		plan,
+		rewritten(plan, fn.body, kind, event, "client"),
+		kind,
+		fn.body,
+		event,
+	);
+	return clientStatements(plan, kind === "expression" ? `${code};` : code.slice(1, -1));
+}
+
+/** Statements as client code runs them: the QRLs they call awaited, the functions inlined. */
+export function clientStatements(plan: SetupPlan, statements: string): string {
+	return clientCode(plan, `{\n${statements}\n}`, "statements", false, true)
+		.code.slice(1, -1)
+		.trim();
+}
+
+/**
  * What a function's promise resolves to once its calls are awaited: its return type, or for a
  * type predicate or an assertion, which no promise carries, `boolean` or `void`.
  */

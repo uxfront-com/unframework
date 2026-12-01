@@ -8,8 +8,9 @@ export interface CardSlots {
 
 export type CardAttributes = Omit<
   ComponentPropsWithRef<typeof Caption>,
-  "label" | "children" | "hint" | "text" | "renderDefault" | "renderHint"
->;
+  "label" | "children" | "hint" | "renderDefault" | "renderHint" | "text"
+> &
+  Partial<Pick<ComponentPropsWithRef<typeof Caption>, "text">>;
 
 export default function Card({
   label,

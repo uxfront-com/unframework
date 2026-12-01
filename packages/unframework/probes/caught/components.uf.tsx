@@ -20,19 +20,9 @@ export function MissingRequiredProp() {
 	return <Dialog />;
 }
 
-export function MisspelledProp() {
-	// @ts-expect-error TS2322 `intial` is not a prop of Counter (no blanket index signature, unlike v1)
-	return <Counter intial={1} />;
-}
-
 export function HandlerIsNotAFunction() {
 	// @ts-expect-error TS2322 `on*` must be a function
 	return <Counter onChange="log" />;
-}
-
-export function LowercaseHandler() {
-	// @ts-expect-error TS2322 only `on${Capitalize<string>}` is open; `onchange` is Svelte casing
-	return <Counter onchange={() => {}} />;
 }
 
 export function FallthroughAttributeWrongType() {

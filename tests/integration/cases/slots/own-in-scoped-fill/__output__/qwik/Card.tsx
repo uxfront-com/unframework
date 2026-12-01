@@ -15,10 +15,8 @@ export interface CardSlots {
 
 export default component$<
   { label: string } & CardSlots &
-    Omit<PropsOf<typeof Caption>, "label" | "default$" | "hint$" | "class" | "style" | "text"> & {
-      class?: ClassList;
-      style?: CSSProperties;
-    }
+    Omit<PropsOf<typeof Caption>, "label" | "default$" | "hint$" | "class" | "style" | "text"> &
+    Partial<Pick<PropsOf<typeof Caption>, "text">> & { class?: ClassList; style?: CSSProperties }
 >(({ label, default$, hint$, class: className, style, ...attributes }) => {
   return (
     <>

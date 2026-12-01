@@ -53,7 +53,7 @@ import { Passed, classAndStyleRoot, importedApi } from "./fallthrough.ts";
 import { genericModelType } from "./generics.ts";
 import { unreachable } from "./plan.ts";
 import type { OutputNames, SetupPlan } from "./plan.ts";
-import { printFunction } from "./setup.ts";
+import { clientStatements, handlerStatements, printFunction } from "./setup.ts";
 import { optionSource } from "./title.ts";
 import { isAlwaysNullish, nullishness } from "./values.ts";
 
@@ -481,6 +481,44 @@ export function componentHandler(
 		return js.identifier(fn.qrl);
 	}
 	return context.placeholders.expression(`(...payload) => ${fn.binding.name}(...payload)`);
+}
+
+/**
+ * A handler of a root component's event the component passes on (ADR-0130): it runs the
+ * component's own listener, then the consumer's, `consumer`, with the payload, whose names
+ * `payload` gives. An inline listener's own code is written out, under its own parameters' names.
+ */
+export function chainedHandler(
+	handler: Handler,
+	payload: ReadonlyArray<string>,
+	consumer: string,
+	context: JsxContext,
+	plan: SetupPlan,
+): AstExpression {
+	const fn = handler.kind === "Inline" ? handler.function : undefined;
+	const inline =
+		fn !== undefined &&
+		!fn.async &&
+		fn.parameters.length <= payload.length &&
+		fn.parameters.every((parameter) => parameter.name !== undefined && !parameter.rest);
+	const names = payload.map((name, index) => (inline && fn.parameters[index]?.name) || name);
+	const parameters = names.join(", ");
+	let own: string;
+	if (inline) {
+		own = handlerStatements(plan, fn);
+	} else if (handler.kind === "Function") {
+		const local = plan.functions.get(handler.binding)!;
+		own = clientStatements(
+			plan,
+			`${local.form === "module" ? local.binding.name : local.qrl}(${parameters});`,
+		);
+	} else {
+		own = `await (${printFunction(plan, handler.function, "client").text})(${parameters});`;
+	}
+	const async = /\bawait\b/.test(own) ? "async " : "";
+	return context.placeholders.expression(
+		`${async}(${parameters}) => {\n${own}\n${consumer}?.(${parameters});\n}`,
+	);
 }
 
 /**

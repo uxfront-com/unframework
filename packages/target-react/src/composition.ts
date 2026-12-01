@@ -17,6 +17,7 @@ import {
 import type { ChildImport, ImportSet, KeyImport } from "@unframework.dev/codegen";
 import { codeOf, walk } from "@unframework.dev/ir";
 import type {
+	ApiForwards,
 	BindingId,
 	Code,
 	ComponentApi,
@@ -707,17 +708,23 @@ function declaredProps(component: UfComponent): Array<string> {
  * events' and models' callbacks, and its slots' fills. They are not the consumer's to pass, and
  * the component's own value has a type of its own (`value: number`), which no attribute's is. The
  * attributes and listeners that fall through to its root are the consumer's still: theirs win.
+ * So do the props and events the component passes on, `forwards` (ADR-0130).
  */
 export function rootComponentProps(
 	node: ComponentNode,
 	scoped: (child: string, slot: string) => boolean,
+	forwards: ApiForwards | undefined,
 ): Array<string> {
 	const names = new Set<string>();
 	for (const attribute of node.attributes) {
 		if (attribute.kind === "Prop") {
-			names.add(attribute.name);
+			if (!forwards?.props.some(({ name }) => name === attribute.name)) {
+				names.add(attribute.name);
+			}
 		} else if (attribute.kind === "Listener") {
-			names.add(`on${pascalCase(attribute.event)}`);
+			if (!forwards?.events.some(({ name }) => name === attribute.event)) {
+				names.add(`on${pascalCase(attribute.event)}`);
+			}
 		} else if (attribute.kind === "ModelBinding") {
 			names.add(attribute.model);
 			names.add(`on${pascalCase(attribute.model)}Change`);

@@ -195,6 +195,14 @@ export const svelte: Target = defineTarget({
 				}
 				return svelteDialect.eventAttribute(event, attributeContext);
 			},
+			// The root component's own listener of an event the component passes on, which calls the
+			// consumer's too (ADR-0130).
+			componentEvent: (listener, componentContext) => {
+				const composed = fallthrough.listeners.get(listener.attribute);
+				return composed === undefined
+					? svelteDialect.componentEvent!(listener, componentContext)
+					: [{ name: `on${listener.attribute.event.toLowerCase()}`, text: composed }];
+			},
 			// A ref on a child that exposes nothing binds its `ref` prop, and the root's own ref sets
 			// the component's `ref` prop too (ADR-0118).
 			refAttribute: (ref, attributeContext) => {

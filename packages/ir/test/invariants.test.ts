@@ -143,6 +143,29 @@ describe("checkInvariants", () => {
 		expect(checkInvariants(moduleOf(render))).toEqual([]);
 	});
 
+	// What a component passes on to its root component is no name it declares itself (ADR-0130).
+	it("checks what a component passes on to its root component", () => {
+		const module = moduleOf(element("div"));
+		const member = (name: string) => ({ name, optional: true, type: "string" });
+		module.components[0]!.forwards = { props: [member("tone")], models: [], events: [] };
+		expect(checkInvariants(module)).toEqual([]);
+		module.components[0]!.forwards = {
+			props: [member("label"), member("tone")],
+			models: [member("tone")],
+			events: [],
+		};
+		expect(checkInvariants(module)).toEqual([
+			{
+				path: "/components/0/forwards/props/0",
+				message: 'must name "label" once, and not as the component\'s own',
+			},
+			{
+				path: "/components/0/forwards/models/0",
+				message: 'must name "tone" once, and not as the component\'s own',
+			},
+		]);
+	});
+
 	// The look-alikes of what the portability invariants reject.
 	it.each([
 		element("input", [

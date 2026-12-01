@@ -11,7 +11,7 @@
 // consumer's wins, as Vue's fallthrough merges it, and its `undefined` removes the attribute, as
 // Vue's does. A listener needs `interactivity`, which Astro does not support: the capability check
 // reports it (UF4001, info) and nothing prints it.
-import { scopeRoots } from "@unframework.dev/codegen";
+import { requiredSetOn, scopeRoots } from "@unframework.dev/codegen";
 import { RESERVED_PROP_NAMES, isIdentifier, walk } from "@unframework.dev/ir";
 import type {
 	BoundAttribute,
@@ -74,9 +74,21 @@ export interface Fallthrough {
 	tags?: Array<string>;
 	/**
 	 * The names `Props` leaves out of the tag's attributes: those it declares itself, and a root
-	 * component's props and models, which its own type declares as the root component reads them.
+	 * component's props and models, which its own type declares as the root component reads them,
+	 * but those the component passes on (ADR-0130).
 	 */
 	omitted: Array<string>;
+	/**
+	 * The root component whose props `Props` takes, where the component passes some of them on
+	 * (ADR-0130): `ComponentProps<typeof Base>`, which types them as Base reads them. Absent
+	 * otherwise.
+	 */
+	passesOnTo?: string;
+	/**
+	 * The props it passes on that the root component requires and that it sets on it itself:
+	 * optional to its consumer (ADR-0130). Absent where there is none.
+	 */
+	optional?: Array<string>;
 }
 
 /**
@@ -147,11 +159,22 @@ export function planFallthrough(
 	// Several for a `<component is>` root, or a root component that renders one (ADR-0122).
 	const tags = found && found.length > 1 ? found : undefined;
 	const omitted = new Set(declared);
+	const { forwards } = component;
+	const passedOn = new Set(
+		[...(forwards?.props ?? []), ...(forwards?.models ?? [])].map(({ name }) => name),
+	);
 	if (target.kind === "Component") {
 		for (const name of childProps(module, target.component)) {
-			omitted.add(name);
+			if (!passedOn.has(name)) {
+				omitted.add(name);
+			}
 		}
 	}
+	// Spread after the root component's own props, the consumer's value of one it sets itself wins
+	// over it, an \`undefined\` included: Astro passes a component its props as one object.
+	const passesOnTo = target.kind === "Component" && forwards ? target.component : undefined;
+	// One it sets itself that the root component requires is optional to its consumer.
+	const optional = target.kind === "Component" ? requiredSetOn(component, target) : [];
 	return {
 		omitted: [...omitted],
 		className,
@@ -163,6 +186,8 @@ export function planFallthrough(
 		...(scopeless ? { scopeless } : {}),
 		...(tag ? { tag } : {}),
 		...(tags ? { tags } : {}),
+		...(passesOnTo ? { passesOnTo } : {}),
+		...(optional.length ? { optional } : {}),
 	};
 }
 

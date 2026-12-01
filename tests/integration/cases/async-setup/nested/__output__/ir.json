@@ -431,13 +431,6 @@
               ],
               "listeners": []
             },
-            "rootDeclarations": [
-              {
-                "name": "id",
-                "kind": "prop",
-                "component": "Member"
-              }
-            ],
             "exposingRoot": "Member"
           }
         ],

@@ -18,13 +18,27 @@ import {
 	rewriteCode,
 } from "@unframework.dev/codegen";
 import type { Placeholders, RewriteRules } from "@unframework.dev/codegen";
-import type { Code, Prop, TypeDeclaration, UfComponent, UseItem } from "@unframework.dev/ir";
+import type {
+	ApiMember,
+	Code,
+	Prop,
+	TypeDeclaration,
+	UfComponent,
+	UseItem,
+} from "@unframework.dev/ir";
 
 import { keyOf } from "./composition.ts";
 import type { SlotDirective } from "./composition.ts";
 import { arrow, lifecycleCode, watchEffectCode, watcherCode } from "./effects.ts";
 import type { EffectCode, EffectNames } from "./effects.ts";
-import { ATTRIBUTES_INPUT, ELEMENT_MEMBER, ELEMENT_REF, LISTENERS_INPUT } from "./fallthrough.ts";
+import {
+	ATTRIBUTES_INPUT,
+	ELEMENT_MEMBER,
+	ELEMENT_REF,
+	LISTENERS_INPUT,
+	PASSED_INPUT,
+} from "./fallthrough.ts";
+import type { PassedOn } from "./fallthrough.ts";
 import type { HandlerMethod } from "./listeners.ts";
 import type { ModelHelper } from "./models.ts";
 import { outputName } from "./outputs.ts";
@@ -79,6 +93,8 @@ export interface MemberContext {
 	 * listeners, the latter typed by `listeners`.
 	 */
 	fallthrough?: { passes: boolean; listeners: string };
+	/** What the component passes on to its root component (ADR-0130). */
+	passedOn?: PassedOn;
 	/**
 	 * The element a ref on the component holds, where it exposes nothing (ADR-0118): a query of its
 	 * root element, typed by its DOM interface, or of its root component, whose own it reads.
@@ -211,6 +227,9 @@ export function classMembers(context: MemberContext): {
 				{ readonly: true },
 			),
 		);
+	}
+	if (context.passedOn) {
+		members.push(...passedOnMembers(context.passedOn, core, placeholders));
 	}
 	// Each named or scoped slot's template, which the consumer's `<ng-template>` gives (ADR-0056).
 	for (const { slot, className } of context.slots) {
@@ -955,6 +974,98 @@ function statements(
 	code: string,
 ): Array<ReturnType<Placeholders["statements"]>> {
 	return code.trim() === "" ? [] : [placeholders.statements(code)];
+}
+
+/**
+ * The inputs, models and outputs of what a component passes on to its root component (ADR-0130),
+ * typed as the root component's class types them, so a type the root component's declarations
+ * reference need not be in scope: `input<ReturnType<Base["tone"]> | undefined>()`,
+ * `model<ReturnType<Base["value"]>>("idle")` with the root component's default, and
+ * `output<Parameters<Base["ufClick"]["emit"]>[0]>()`. A held prop, which the component or its
+ * root component sets itself, holds the consumer's value in a box, `{ value }`, absent until it
+ * binds one, so its `undefined` still wins over the own value; its public type stays the declared
+ * one. `ufPassed` takes the boxes a component further up the chain passes on.
+ */
+function passedOnMembers(
+	passedOn: PassedOn,
+	core: (name: string) => string,
+	placeholders: Placeholders,
+): Array<Member> {
+	const of = (member: string) => `${passedOn.className}[${JSON.stringify(member)}]`;
+	const input = js.identifier(core("input"));
+	// The type a consumer passes: the root component's input's, or its box's value where the root
+	// component holds the prop itself.
+	const typeOf = (prop: ApiMember) =>
+		passedOn.rootHeld.has(prop.name)
+			? `NonNullable<ReturnType<${of(prop.name)}>>["value"]`
+			: `ReturnType<${of(prop.name)}>${prop.optional ? " | undefined" : ""}`;
+	const held = passedOn.props.filter(({ name }) => passedOn.held.has(name));
+	return [
+		...passedOn.props.map((prop) => {
+			const type = typeOf(prop);
+			if (passedOn.held.has(prop.name)) {
+				return js.propertyDefinition(
+					prop.name,
+					placeholders.expression(
+						`${core("input")}<{ value: ${type} } | undefined, ${type}>(undefined, { transform: (value) => ({ value }) })`,
+					),
+					{ readonly: true },
+				);
+			}
+			return js.propertyDefinition(
+				prop.name,
+				prop.optional
+					? js.callExpression(input, [], [placeholders.type(type)])
+					: js.callExpression(
+							js.memberExpression(input, "required"),
+							[],
+							[placeholders.type(type)],
+						),
+				{ readonly: true },
+			);
+		}),
+		// What a component further up the chain passes on of the held props, boxed (ADR-0130).
+		...(held.length
+			? [
+					js.propertyDefinition(
+						PASSED_INPUT,
+						js.callExpression(
+							input,
+							[],
+							[
+								placeholders.type(
+									`{ ${held.map((prop) => `${prop.name}?: { value: ${typeOf(prop)} }`).join("; ")} }`,
+								),
+							],
+						),
+						{ readonly: true },
+					),
+				]
+			: []),
+		...passedOn.models.map((model) =>
+			js.propertyDefinition(
+				model.name,
+				js.callExpression(
+					js.identifier(core("model")),
+					model.default === undefined ? [] : [placeholders.expression(model.default)],
+					[placeholders.type(`ReturnType<${of(model.name)}>`)],
+				),
+				{ readonly: true },
+			),
+		),
+		...passedOn.events.map((event) => {
+			const name = outputName(event.name);
+			return js.propertyDefinition(
+				name,
+				js.callExpression(
+					js.identifier(core("output")),
+					[],
+					[placeholders.type(`Parameters<${of(name)}["emit"]>[0]`)],
+				),
+				{ readonly: true },
+			);
+		}),
+	];
 }
 
 /**

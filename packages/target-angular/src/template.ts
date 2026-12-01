@@ -47,9 +47,11 @@ import {
 	childApi,
 	ELEMENT_REF,
 	FALLTHROUGH_ATTRIBUTE,
+	fallthroughRoot,
 	LISTENERS_INPUT,
+	PASSED_INPUT,
 } from "./fallthrough.ts";
-import type { FallthroughPlan, RootElementPlan } from "./fallthrough.ts";
+import type { FallthroughPlan, PassedOn, RootElementPlan } from "./fallthrough.ts";
 import type { Listeners } from "./listeners.ts";
 import type { Models } from "./models.ts";
 import { outputName } from "./outputs.ts";
@@ -116,7 +118,7 @@ export function template(
 	reads: TemplateReads,
 	composition: Composition,
 	models: Models,
-	fallthrough: { plan?: FallthroughPlan; rootElement?: RootElementPlan },
+	fallthrough: { plan?: FallthroughPlan; rootElement?: RootElementPlan; passedOn?: PassedOn },
 	scope?: { roots: ReadonlySet<string>; host: string },
 	teleportHost?: string,
 	transition?: { ref: string },
@@ -150,9 +152,18 @@ export function template(
 			}
 		}
 	}
-	const render = fallthrough.plan
+	const { passedOn } = fallthrough;
+	// A held prop's box: the consumer's, else what a component further up passes on (ADR-0130).
+	for (const name of passedOn?.held ?? []) {
+		lets.push(`${pad}@let ${name} = this.${name}() ?? this.${PASSED_INPUT}()?.${name};`);
+	}
+	const passing = fallthrough.plan
 		? withFallthrough(models.render, fallthrough.plan)
 		: models.render;
+	const render = passedOn ? withPassedOn(passing, passedOn) : passing;
+	/** Whether a component node is the root component the component passes names on to. */
+	const passesOnTo = (node: ComponentNode) =>
+		passedOn !== undefined && sameSpan(node.span, fallthroughRoot(component.render)!.span);
 	// The default slot its places render from one template (ADR-0124, ADR-0125): the tree printed
 	// is a copy, so the nodes are found in it, in the order `defaultSlot.fallbacks` names them.
 	const repeated = repeatsDefaultSlot(component);
@@ -339,11 +350,32 @@ export function template(
 			],
 		}),
 		componentTag: (name) => composition.tags.get(name) ?? selectorOf(name),
-		// A child's output's listener runs the statement ./listeners.ts plans for it.
-		componentEvent: ({ attribute }) => {
-			const name = `(${outputName(attribute.event)})`;
-			const statement = listeners.outputs.get(attribute)!;
-			return [{ name, text: `${name}="${angularCode(statement, "event")}"` }];
+		// A child's output's listener runs the statement ./listeners.ts plans for it. On the root
+		// component, an event the component passes on emits its own output after it (ADR-0130).
+		componentEvent: ({ attribute }, context) => {
+			const output = outputName(attribute.event);
+			const name = `(${output})`;
+			const statement = listeners.outputs.get(attribute);
+			const passed =
+				passesOnTo(context.component) &&
+				passedOn!.events.find(({ name: each }) => each === attribute.event);
+			const emit = passed && `${output}.emit(${passed.parameters.length ? "$event" : ""})`;
+			const text = [statement, emit]
+				.filter((each) => each !== undefined && each !== false)
+				.join("; ");
+			return [{ name, text: `${name}="${angularCode(text, "event")}"` }];
+		},
+		// A prop the root component sets itself that the component passes on takes the consumer's
+		// value once it binds one, its \`undefined\` included (ADR-0130).
+		propAttribute: (prop, context) => {
+			if (!passesOnTo(context.component) || !passedOn!.boxed.has(prop.name)) {
+				return angularDialect.propAttribute!(prop, context);
+			}
+			const own = prop.literal === undefined ? prop.code : JSON.stringify(prop.literal);
+			return angularDialect.propAttribute!(
+				{ name: prop.name, code: `${prop.name} ? ${prop.name}.value : ${own}` },
+				context,
+			);
 		},
 		modelAttribute: ({ attribute }) => models.attributes.get(attribute)!,
 		// The element that takes what the consumer passes binds the directive that puts it there
@@ -458,6 +490,74 @@ function withFallthrough(
 			? takingPassed(node, fallthrough)
 			: undefined,
 	);
+}
+
+/**
+ * The render tree with what the component passes on bound on its root component (ADR-0130): each
+ * prop it does not set itself, `[tone]="this.tone()"`, or for a held one its box in the root
+ * component's record, `[ufPassed]="{ tone: tone }"`; each model, `[(value)]="this.value"`; and each
+ * event it does not listen to itself, whose listener emits the component's own output.
+ */
+function withPassedOn(
+	render: ElementNode | FragmentNode,
+	passedOn: PassedOn,
+): ElementNode | FragmentNode {
+	const root = fallthroughRoot(render);
+	if (root?.kind !== "Component") {
+		return render;
+	}
+	return mapNodes(render, (node) => {
+		if (node.kind !== "Component" || !sameSpan(node.span, root.span)) {
+			return undefined;
+		}
+		const { span } = node;
+		const expression = (code: string): Expression => ({ code, span, refs: [] });
+		// A held prop the component only passes on crosses in the record, so its absence does too.
+		const passing = passedOn.props.filter(
+			({ name }) => passedOn.held.has(name) && !passedOn.boxed.has(name),
+		);
+		const attributes: Array<ComponentAttribute> = [
+			...node.attributes,
+			...passedOn.props
+				.filter(({ name }) => !passedOn.held.has(name))
+				.map(({ name }): ComponentAttribute => ({
+					kind: "Prop",
+					name,
+					value: expression(`this.${name}()`),
+					span,
+				})),
+			...(passing.length
+				? [
+						{
+							kind: "Prop" as const,
+							name: PASSED_INPUT,
+							value: expression(`{ ${passing.map(({ name }) => `${name}: ${name}`).join(", ")} }`),
+							span,
+						},
+					]
+				: []),
+			...passedOn.models.map(({ name }): ComponentAttribute => ({
+				kind: "ModelBinding",
+				model: name,
+				value: expression(`this.${name}`),
+				span,
+			})),
+			...passedOn.events
+				.filter(({ name }) => !passedOn.chained.has(name))
+				.map(({ name }): ComponentAttribute => ({
+					kind: "Listener",
+					event: name,
+					// No handler of the component's own: the listener only emits its output.
+					handler: {
+						kind: "Inline",
+						function: { parameters: [], body: expression("{}"), span },
+						span,
+					},
+					span,
+				})),
+		];
+		return { ...node, attributes };
+	});
 }
 
 /** The node that takes what the consumer passes, with it merged in (see `withFallthrough`). */

@@ -6,6 +6,7 @@ export type {
 	DevCheckItem,
 	DevReference,
 	ApiFallthroughOwn,
+	ApiForwards,
 	ApiRootDeclaration,
 	ApiSlot,
 	Attribute,

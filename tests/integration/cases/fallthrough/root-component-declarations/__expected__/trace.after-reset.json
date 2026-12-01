@@ -1,0 +1,36 @@
+{
+  "version": 1,
+  "steps": [
+    {
+      "action": "click getByRole('button', { name: 'Reset' })",
+      "dom": [
+        "<div aria-label=\"Actions\" role=\"toolbar\">",
+        "  <button class=\"base\" data-tone=\"loud\" type=\"button\">",
+        "    \"One: reset\"",
+        "  </button>",
+        "  <button class=\"base\" data-tone=\"loud\" type=\"button\">",
+        "    \"Two: reset\"",
+        "  </button>",
+        "  <button class=\"base\" data-tone=\"plain\" type=\"button\">",
+        "    \"Three: idle\"",
+        "  </button>",
+        "  <p>",
+        "    \"Got 43, one reset, two reset\"",
+        "  </p>",
+        "  <button type=\"button\" uf:focused=\"\">",
+        "    \"Reset\"",
+        "  </button>",
+        "</div>"
+      ],
+      "aria": [
+        "- toolbar \"Actions\":",
+        "  - 'button \"One: reset\"'",
+        "  - 'button \"Two: reset\"'",
+        "  - 'button \"Three: idle\"'",
+        "  - paragraph: Got 43, one reset, two reset",
+        "  - button \"Reset\""
+      ],
+      "events": {}
+    }
+  ]
+}

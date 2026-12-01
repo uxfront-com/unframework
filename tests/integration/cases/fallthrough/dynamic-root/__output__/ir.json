@@ -1081,28 +1081,6 @@
             "refTags": [
               "a",
               "button"
-            ],
-            "rootDeclarations": [
-              {
-                "name": "href",
-                "kind": "prop",
-                "component": "Base"
-              },
-              {
-                "name": "disabled",
-                "kind": "prop",
-                "component": "Base"
-              },
-              {
-                "name": "text",
-                "kind": "prop",
-                "component": "Base"
-              },
-              {
-                "name": "press",
-                "kind": "event",
-                "component": "Base"
-              }
             ]
           }
         ],
