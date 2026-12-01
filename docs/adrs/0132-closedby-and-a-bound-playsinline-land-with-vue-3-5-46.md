@@ -8,7 +8,7 @@
 
 ## Context
 
-The catalog's `vue` and the umbrella's `@vue/runtime-dom` move from 3.5.43 to 3.5.46 together.
+The `vue` entry of the `catalog:` and the umbrella's `@vue/runtime-dom` move from 3.5.43 to 3.5.46 together.
 The authoring types are vendored from `@vue/runtime-dom` (ADR-0023), so the bump changes the
 source language in two places, each through a rule ADR-0037 already sets:
 
@@ -42,11 +42,13 @@ element, as for Qwik's `enterkeyhint`, `<input form>` and `<input list>`:
 <dialog open {...{ closedby: "any" }}>
 ```
 
-**D2. `playsinline` can be bound.** It joins `BINDABLE_BOOLEAN_ATTRIBUTES`. A bound value renders
-as presence on every target: React writes `playsInline`, Qwik `playsInline` through
-`QWIK_BOOLEAN_ATTRIBUTES`, Angular `[attr.playsinline]="value ? '' : null"`, and Astro's renderer
-already knows it as a boolean. A bound `playsinline` was UF1002, and it now compiles. `hidden`,
-`itemscope` and the `shadowroot*` attributes stay unbindable.
+**D2. `playsinline` can be bound.** It joins `BINDABLE_BOOLEAN_ATTRIBUTES`, so a bound
+`playsinline` compiles where it was UF1002. `hidden`, `itemscope` and the `shadowroot*` attributes
+stay unbindable.
+
+A bound value renders as presence on every target. React writes `playsInline`, Qwik `playsInline`
+through `QWIK_BOOLEAN_ATTRIBUTES`, Angular `[attr.playsinline]="value ? '' : null"`, and Astro's
+renderer already knows it as a boolean.
 
 ## Consequences
 
