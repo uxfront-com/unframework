@@ -36,4 +36,43 @@ describe("a root component's own declarations, passed to the component that rend
 			expect(result.outputs[target], target).not.toEqual([]);
 		}
 	});
+
+	// A root component in the same module passes its event on too (ADR-0130): Angular reads it from
+	// that component's `forwards`, beside its own `emits`.
+	it("compiles a root component of the same module on every target", async () => {
+		const source = `import { defineEmits, defineModel, ref } from "@uxfront/unframework";
+
+function Base({ text, tone = "plain" }: { text: string; tone?: "plain" | "loud" }) {
+  const emit = defineEmits<{ click: [count: number] }>();
+  const value = defineModel<string>("value", { default: "idle" });
+  function press() {
+    value.value = "pressed";
+    emit("click", 42);
+  }
+  return <button type="button" data-tone={tone} onClick={press}>{text}: {value.value}</button>;
+}
+
+function Primary({ text }: { text: string }) {
+  return <Base text={text} />;
+}
+
+export default function Toolbar() {
+  const one = ref("ready");
+  const got = ref(0);
+  return (
+    <div>
+      <Primary text="One" tone="loud" v-model:value={one.value} onClick={(count) => (got.value = count)} />
+      <p>Got {got.value}, one {one.value}</p>
+    </div>
+  );
+}
+`;
+		const result = await compile(source, { filename: "Toolbar.uf.tsx", targets: TARGET_NAMES });
+		expect(
+			result.diagnostics.map(({ code, severity, target }) => [code, severity, target]),
+		).toEqual(result.diagnostics.map(() => ["UF4001", "info", "astro"]));
+		for (const target of TARGET_NAMES) {
+			expect(result.outputs[target], target).not.toEqual([]);
+		}
+	});
 });

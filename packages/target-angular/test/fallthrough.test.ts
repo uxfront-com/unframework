@@ -210,6 +210,26 @@ describe("what falls through a component (ADR-0118)", () => {
 		expect(await l3Errors(REST)).toEqual([]);
 	}, 120_000);
 
+	// A root component of the same module passes its prop, model and event on (ADR-0130).
+	it("passes on what a root component of the same module declares, under ngtsc", async () => {
+		const source = `import { defineEmits, defineModel, ref } from "@uxfront/unframework";
+function Base({ text, tone = "plain" }: { text: string; tone?: "plain" | "loud" }) {
+  const emit = defineEmits<{ click: [count: number] }>();
+  const value = defineModel<string>("value", { default: "idle" });
+  return <button type="button" data-tone={tone} onClick={() => emit("click", 42)}>{text}: {value.value}</button>;
+}
+function Primary({ text }: { text: string }) {
+  return <Base text={text} />;
+}
+export default function Page() {
+  const one = ref("ready");
+  const got = ref(0);
+  return <div><Primary text="One" tone="loud" v-model:value={one.value} onClick={(count) => (got.value = count)} /><p>{got.value} {one.value}</p></div>;
+}`;
+		expect(filesOf(source).get("page.ts")).toContain('(ufClick)="onClick($event)"');
+		expect(await l3Errors(source)).toEqual([]);
+	}, 120_000);
+
 	it("puts the props' rest, class and style on the rest's element, and the ref on the root", () => {
 		const field = filesOf(REST).get("field.ts")!;
 		expect(field).toMatch(
