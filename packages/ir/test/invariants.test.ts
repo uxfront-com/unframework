@@ -658,12 +658,6 @@ describe("checkInvariants on M1's IR", () => {
 			"/attributes/0/name",
 			"Vue's server or Svelte",
 		],
-		[
-			"a bound playsinline",
-			node("video", [bound("playsinline")]),
-			"/attributes/0/name",
-			"Vue's server or Svelte",
-		],
 		["a bound iframe src", node("iframe", [bound("src")]), "/attributes/0/name", "resource URL"],
 		["a bound object data", node("object", [bound("data")]), "/attributes/0/name", "resource URL"],
 		["a bound iframe sandbox", node("iframe", [bound("sandbox")]), "/attributes/0/name", "NG0910"],

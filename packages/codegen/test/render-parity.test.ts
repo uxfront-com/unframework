@@ -756,7 +756,7 @@ const LEFT_OUT_BOUND: ReadonlyArray<{
 	{
 		reason: 'boolean attributes Vue\'s server or Svelte render as "false" (ADR-0037)',
 		code: "UF1002",
-		pairs: ["<div hidden>", "<div itemscope>", "<video playsinline>"],
+		pairs: ["<div hidden>", "<div itemscope>"],
 	},
 	{
 		reason: "nested documents and resources Angular refuses to bind (UNBINDABLE_ATTRIBUTES)",

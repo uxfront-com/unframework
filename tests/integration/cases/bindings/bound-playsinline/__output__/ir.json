@@ -1,0 +1,185 @@
+{
+  "irVersion": 1,
+  "file": "bindings/bound-playsinline/ProductClip.uf.tsx",
+  "components": [
+    {
+      "name": "ProductClip",
+      "span": {
+        "start": 58,
+        "end": 352
+      },
+      "props": [
+        {
+          "name": "inline",
+          "optional": false,
+          "type": {
+            "code": "boolean",
+            "span": {
+              "start": 46,
+              "end": 53
+            }
+          },
+          "binding": "inline@96",
+          "span": {
+            "start": 38,
+            "end": 54
+          }
+        }
+      ],
+      "propsParameter": {
+        "form": "destructured",
+        "type": {
+          "code": "ProductClipProps",
+          "span": {
+            "start": 106,
+            "end": 122
+          }
+        },
+        "span": {
+          "start": 94,
+          "end": 122
+        }
+      },
+      "types": [
+        "ProductClipProps"
+      ],
+      "bindings": [
+        {
+          "id": "inline@96",
+          "name": "inline",
+          "kind": "prop",
+          "span": {
+            "start": 96,
+            "end": 102
+          }
+        }
+      ],
+      "setup": [],
+      "render": {
+        "kind": "Element",
+        "tag": "figure",
+        "attributes": [
+          {
+            "kind": "Static",
+            "name": "class",
+            "value": "product-clip",
+            "span": {
+              "start": 149,
+              "end": 169
+            }
+          }
+        ],
+        "children": [
+          {
+            "kind": "Element",
+            "tag": "video",
+            "attributes": [
+              {
+                "kind": "Bound",
+                "name": "playsinline",
+                "value": {
+                  "code": "inline",
+                  "span": {
+                    "start": 197,
+                    "end": 203
+                  },
+                  "refs": [
+                    {
+                      "kind": "Binding",
+                      "binding": "inline@96",
+                      "span": {
+                        "start": 197,
+                        "end": 203
+                      }
+                    }
+                  ]
+                },
+                "span": {
+                  "start": 184,
+                  "end": 204
+                }
+              },
+              {
+                "kind": "Static",
+                "name": "width",
+                "value": "320",
+                "span": {
+                  "start": 205,
+                  "end": 216
+                }
+              },
+              {
+                "kind": "Static",
+                "name": "height",
+                "value": "180",
+                "span": {
+                  "start": 217,
+                  "end": 229
+                }
+              },
+              {
+                "kind": "Static",
+                "name": "aria-label",
+                "value": "Product clip",
+                "span": {
+                  "start": 230,
+                  "end": 255
+                }
+              }
+            ],
+            "children": [],
+            "span": {
+              "start": 177,
+              "end": 264
+            }
+          },
+          {
+            "kind": "Element",
+            "tag": "figcaption",
+            "attributes": [],
+            "children": [
+              {
+                "kind": "Text",
+                "value": "The desk, assembled in two minutes.",
+                "span": {
+                  "start": 283,
+                  "end": 318
+                }
+              }
+            ],
+            "span": {
+              "start": 271,
+              "end": 331
+            }
+          }
+        ],
+        "span": {
+          "start": 141,
+          "end": 345
+        }
+      }
+    }
+  ],
+  "exports": [
+    {
+      "kind": "default",
+      "name": "default",
+      "local": "ProductClip",
+      "span": {
+        "start": 58,
+        "end": 352
+      }
+    }
+  ],
+  "types": [
+    {
+      "name": "ProductClipProps",
+      "exported": true,
+      "code": "interface ProductClipProps {\n  inline: boolean;\n}",
+      "span": {
+        "start": 7,
+        "end": 56
+      }
+    }
+  ]
+}

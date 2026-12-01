@@ -3,10 +3,10 @@
 /**
  * VENDORED - DO NOT EDIT BY HAND. Regenerate with `pnpm --filter @uxfront/unframework vendor:jsx`.
  *
- * Upstream: @vue/runtime-dom@3.5.43, dist/runtime-dom.d.ts lines 96-1311
+ * Upstream: @vue/runtime-dom@3.5.46, dist/runtime-dom.d.ts lines 96-1312
  *           (the rolled-up form of vuejs/core packages/runtime-dom/src/jsx.ts)
- * Upstream file sha256: 13b722e1ed8c24f75cc4733588f912b240a0b4439236a3f9ad0e30c63ed0b682
- * Body sha256:          ee32520af94b212a949814b9e1d13ac793cce85568403041de926c7fe78c6f10 (no local changes)
+ * Upstream file sha256: ef0e0eef5e9034ddd4748fc23a051f587206f00fa235bdb7ea49d7bb70acbd15
+ * Body sha256:          5ae896fd9ce04a200b1437799bf2fa9d1f9319aa3ba0958d4fdbcf7ab184def8 (no local changes)
  * Licence:  MIT. Copyright (c) 2018-present, Yuxi (Evan) You. The upstream notice travels with the copy:
  *
  *   The MIT License (MIT)
@@ -371,6 +371,7 @@ export interface DelHTMLAttributes extends HTMLAttributes {
     datetime?: string | undefined;
 }
 export interface DialogHTMLAttributes extends HTMLAttributes {
+    closedby?: 'any' | 'closerequest' | 'none' | undefined;
     open?: Booleanish | undefined;
     onClose?: ((payload: Event) => void) | undefined;
     onCancel?: ((payload: Event) => void) | undefined;

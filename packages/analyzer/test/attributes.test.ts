@@ -680,7 +680,6 @@ describe("names a target's types do not declare", () => {
 			"popover",
 			`${VUE} \`popover\` (Vue's are the authoring types)`,
 		],
-		['<dialog closedby="any">a</dialog>', "closedby", VUE],
 		['<button type="button" popovertarget="p">b</button>', "popovertarget", VUE],
 		['<form action="/a" rel="noopener">a</form>', "rel", VUE],
 		['<video><source src="/a.mp4" height="1" /></video>', "height", VUE],
