@@ -23,13 +23,13 @@
     "file": "fallthrough/root-component-own-values/Base.uf.tsx",
     "start": {
       "line": 13,
-      "column": 57,
-      "offset": 460
+      "column": 61,
+      "offset": 464
     },
     "end": {
       "line": 13,
-      "column": 72,
-      "offset": 475
+      "column": 76,
+      "offset": 479
     },
     "target": "astro"
   },

@@ -2,17 +2,19 @@
 
 <script lang="ts">
   import Panel from "./Panel.svelte";
-  import type { ClassValue, SvelteHTMLElements } from "svelte/elements";
+  import type { ComponentProps } from "svelte";
+  import type { ClassValue } from "svelte/elements";
 
   type Props = Omit<
-    SvelteHTMLElements["section"],
+    ComponentProps<typeof Panel>,
     "name" | "children" | "class" | "style" | "ref" | "title"
-  > & {
-    name: string;
-    class?: ClassValue;
-    style?: string;
-    ref?: HTMLElementTagNameMap["section"] | null;
-  };
+  > &
+    Partial<Pick<ComponentProps<typeof Panel>, "title">> & {
+      name: string;
+      class?: ClassValue;
+      style?: string;
+      ref?: HTMLElementTagNameMap["section"] | null;
+    };
 
   let { name, class: className, style, ref = $bindable(null), ...attributes }: Props = $props();
 </script>

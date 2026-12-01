@@ -367,23 +367,20 @@ export function solidJsx(
 			if (!plan?.passedOn?.props.has(attribute.name) || !isSpan(plan.target?.span, node.span)) {
 				return propJsxAttribute(attribute, node, context);
 			}
-			const test = js.binaryExpression(
-				"in",
-				js.stringLiteral(attribute.name),
-				js.identifier(object!),
+			const own = jsxExpression(attribute.value, context);
+			const passed = js.memberExpression(js.identifier(object!), attribute.name);
+			// A consumer passes no `undefined` for a prop the root component requires.
+			const required = code.component.forwards!.props.some(
+				({ name, optional }) => name === attribute.name && !optional,
 			);
-			return [
-				js.jsxAttribute(
-					attribute.name,
-					js.jsxExpressionContainer(
-						js.conditionalExpression(
-							test,
-							js.memberExpression(js.identifier(object!), attribute.name),
-							jsxExpression(attribute.value, context),
-						),
-					),
-				),
-			];
+			const value = required
+				? js.logicalExpression("??", passed, own)
+				: js.conditionalExpression(
+						js.binaryExpression("in", js.stringLiteral(attribute.name), js.identifier(object!)),
+						passed,
+						own,
+					);
+			return [js.jsxAttribute(attribute.name, js.jsxExpressionContainer(value))];
 		},
 		// A slot's fill is a prop named like it: the default slot's is `children`, which a scoped or
 		// forwarded fill passes as a prop too.

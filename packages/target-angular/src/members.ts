@@ -983,7 +983,8 @@ function passedOnMembers(
 		...passedOn.props.map((prop) => {
 			const type = `ReturnType<${of(prop.name)}>`;
 			if (passedOn.boxed.has(prop.name)) {
-				const written = `${type} | undefined`;
+				// A consumer may leave out one its root component requires, but passes no \`undefined\`.
+				const written = prop.optional ? `${type} | undefined` : type;
 				return js.propertyDefinition(
 					prop.name,
 					placeholders.expression(

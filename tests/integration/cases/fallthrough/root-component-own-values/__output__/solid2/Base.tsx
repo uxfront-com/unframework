@@ -43,7 +43,7 @@ export default function Base(
   return (
     <button
       type="button"
-      class={props.class ? `base ${props.class}` : "base"}
+      class={props.class ? `base own ${props.class}` : "base own"}
       data-tone={props.tone}
       onClick={press}
       {...others}

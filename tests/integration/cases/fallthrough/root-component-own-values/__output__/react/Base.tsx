@@ -44,7 +44,7 @@ export default function Base({
   return (
     <button
       type="button"
-      className={cx("base", className)}
+      className={cx("base own", className)}
       data-tone={tone}
       onClick={press}
       style={style}

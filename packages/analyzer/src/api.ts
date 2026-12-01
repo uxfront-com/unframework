@@ -237,8 +237,7 @@ function ownMembers(api: ComponentApi): ApiForwards {
 /**
  * Sets what a component passes on to its root component's own props, models and events
  * (ADR-0130), after its own in its API, and what it holds back, with its root component's own.
- * A prop it sets on the root component itself passes on optional, since the consumer may leave
- * it out. Each call replaces what the last one set. Returns whether anything changed.
+ * Each call replaces what the last one set. Returns whether anything changed.
  */
 function passOn(
 	api: ComponentApi,
@@ -256,13 +255,8 @@ function passOn(
 	const emitted = new Set(own.events.map(({ name }) => name));
 	const kept = (kind: ApiRootDeclaration["kind"], name: string) =>
 		!held.some((each) => each.kind === kind && each.name === name && each.through === api.name);
-	const set = new Set(setOn(opening));
 	const forwards: ApiForwards = {
-		props: child.props.flatMap((member) =>
-			declared.has(member.name) || !kept("prop", member.name)
-				? []
-				: [set.has(member.name) ? { ...member, optional: true } : member],
-		),
+		props: child.props.filter((member) => !declared.has(member.name) && kept("prop", member.name)),
 		models: child.models.filter(
 			(member) => !declared.has(member.name) && kept("model", member.name),
 		),
@@ -278,7 +272,13 @@ function passOn(
 	if (before === after) {
 		return false;
 	}
-	api.props = [...own.props, ...forwards.props];
+	// A prop it sets on the root component itself is optional to its consumer, which may leave it
+	// out: its root component's own optionality stays in \`forwards\`, which the targets type with.
+	const set = new Set(setOn(opening));
+	api.props = [
+		...own.props,
+		...forwards.props.map((member) => (set.has(member.name) ? { ...member, optional: true } : member)),
+	];
 	api.models = [...own.models, ...forwards.models];
 	api.events = [...own.events, ...forwards.events];
 	if (passes) {

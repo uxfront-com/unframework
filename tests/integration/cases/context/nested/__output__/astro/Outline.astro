@@ -1,8 +1,11 @@
 ---
 import Level from "./Level.astro";
-import type { HTMLAttributes } from "astro/types";
+import type { ComponentProps } from "astro/types";
 
-interface Props extends Omit<HTMLAttributes<"section">, "title"> {
+interface Props
+  extends
+    Omit<ComponentProps<typeof Level>, "title">,
+    Partial<Pick<ComponentProps<typeof Level>, "title">> {
   class?: string;
   style?: Record<string, string | number | undefined>;
 }

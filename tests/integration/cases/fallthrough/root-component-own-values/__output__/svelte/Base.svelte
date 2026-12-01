@@ -36,7 +36,7 @@
 
 <button
   type="button"
-  class={["base", className]}
+  class={["base own", className]}
   data-tone={tone}
   onclick={press}
   {style}

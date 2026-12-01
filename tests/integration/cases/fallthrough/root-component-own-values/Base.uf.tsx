@@ -10,7 +10,7 @@ export default function Base({ text, tone = "plain" }: { text: string; tone?: To
     emit("click", 42);
   }
   return (
-    <button type="button" class="base" data-tone={tone} onClick={press}>
+    <button type="button" class="base own" data-tone={tone} onClick={press}>
       {text}: {value.value}
     </button>
   );

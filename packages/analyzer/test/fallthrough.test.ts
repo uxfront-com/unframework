@@ -399,9 +399,15 @@ export function Page() {
 		);
 		const result = run(source);
 		expect(result.diagnostics).toEqual([]);
-		// Optional, since the component sets them, and a consumer may leave them out.
-		expect(apiOf(result, "Accent").forwards!.props).toEqual([
+		// Optional to a consumer, which may leave them out, since the component sets them; its
+		// forwards keep Base's own optionality, which the targets type them with.
+		const accent = apiOf(result, "Accent");
+		expect(accent.props).toEqual([
 			{ name: "text", optional: true, type: "string" },
+			{ name: "tone", optional: true, type: "string" },
+		]);
+		expect(accent.forwards!.props).toEqual([
+			{ name: "text", optional: false, type: "string" },
 			{ name: "tone", optional: true, type: "string" },
 		]);
 		expect(apiOf(result, "Accent").events.map((each) => each.name)).toEqual(["pressed", "click"]);
@@ -468,7 +474,7 @@ export function Page() {
 			"`onPick` reaches List's own `pick` event through Users's root, and List has type parameters, which the targets cannot give a consumer's value alike (ADR-0130).",
 		);
 		expect(apiOf(result, "Held").forwards).toEqual({
-			props: [{ name: "text", optional: true, type: "string" }],
+			props: [{ name: "text", optional: false, type: "string" }],
 			models: [],
 			events: [],
 		});

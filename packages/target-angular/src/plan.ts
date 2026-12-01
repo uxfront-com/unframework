@@ -426,15 +426,16 @@ function withOutputNames(component: UfComponent, module: UfModule): UfComponent 
 	const events = new Set(component.emits?.events.map(({ name }) => outputName(name)) ?? []);
 	// The members the emitter declares for composition: the `class` and `style` inputs a root
 	// takes from its consumer, and each slot's query (ADR-0056).
-	// And those it declares for what it passes on to its root component (ADR-0130).
 	const declared = new Set([
 		...FALLTHROUGH_MEMBERS,
-		...forwardedMembers(component),
 		...(component.slots?.slots.map(({ name }) => slotQuery(name)) ?? []),
 	]);
+	// And those it declares for what it passes on to its root component (ADR-0130), which a
+	// binding the class declares too would take: a fill's parameter is the template's own.
+	const forwarded = new Set(forwardedMembers(component));
 	const clashing = component.bindings.filter(
 		({ name, kind }) =>
-			(events.has(name) || declared.has(name)) &&
+			(events.has(name) || declared.has(name) || (forwarded.has(name) && kind !== "slotScope")) &&
 			kind !== "prop" &&
 			kind !== "emit" &&
 			!isModuleBinding(kind) &&

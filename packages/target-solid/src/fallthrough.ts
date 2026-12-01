@@ -18,6 +18,7 @@
 // event)`), as Vue chains them. The props type takes the element's attributes from Solid's own,
 // `ComponentProps<"button">`, or a root component's props, `ComponentProps<typeof Base>`, but
 // the names the component declares, so one named like an attribute (`title`) keeps its own type.
+import { requiredSetOn } from "@unframework.dev/codegen";
 import { walk } from "@unframework.dev/ir";
 import type {
 	Attribute,
@@ -165,13 +166,18 @@ export function planFallthrough(
 		// An element's `style` is an object, which the root merges, as Solid's props type a root
 		// component's already.
 		const element = target.kind !== "Component";
+		// A prop it passes on that its root component requires and that it sets itself is optional
+		// to its consumer (ADR-0130).
+		const optional = target.kind === "Component" ? requiredSetOn(component, target) : [];
 		const members = [
+			...optional.map((name) => `${name}?: ${base}[${JSON.stringify(name)}]`),
 			...(element ? [`style?: ${names.jsx()}.CSSProperties`] : []),
 			...handlers.map((prop) => `${prop}?: ${handlerType(base, prop)}`),
 			...exposedRef,
 		];
 		const passedOn = target.kind === "Component" ? setAndPassedOn(target, component) : undefined;
 		const extra = [
+			...optional,
 			...(element ? ["style"] : []),
 			...handlers,
 			// A root component's own props, which it sets itself, are not its consumer's, but for

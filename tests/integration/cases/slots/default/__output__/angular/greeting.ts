@@ -11,7 +11,7 @@ import { Component, ElementRef, computed, inject, input, viewChild } from "@angu
   template: `
     @let name = this.name();
     <uf-panel
-      [title]="'Welcome'"
+      [title]="this.title() ? this.title()!.value : 'Welcome'"
       [class]="this.class()"
       [style]="this.style()"
       [ufAttributes]="this.ufAttributes()"
@@ -30,6 +30,10 @@ export default class Greeting {
   readonly style = input<Record<string, string | null | undefined>>();
   readonly ufAttributes = input<Record<string, unknown>>();
   readonly ufListeners = input<Listeners>();
+  readonly title = input<
+    { value: ReturnType<Panel["title"]> } | undefined,
+    ReturnType<Panel["title"]>
+  >(undefined, { transform: (value) => ({ value }) });
   private readonly rootComponent = viewChild("ufElement", { read: Panel });
   readonly ufElement = computed(() => this.rootComponent()?.ufElement());
   protected readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;

@@ -20,6 +20,7 @@
 // the names the component declares, so one named like an attribute (`title`) keeps its own type.
 // An element's `class` and `style` are a string and an object, which the root merges, as Solid 2
 // types a class as any `ClassValue`.
+import { requiredSetOn } from "@unframework.dev/codegen";
 import { walk } from "@unframework.dev/ir";
 import type {
 	Attribute,
@@ -164,13 +165,18 @@ export function planFallthrough(
 		// An element's `class` is a string and its `style` an object, which the root merges, as
 		// Solid's props type a root component's already.
 		const element = target.kind !== "Component";
+		// A prop it passes on that its root component requires and that it sets itself is optional
+		// to its consumer (ADR-0130).
+		const optional = target.kind === "Component" ? requiredSetOn(component, target) : [];
 		const members = [
+			...optional.map((name) => `${name}?: ${base}[${JSON.stringify(name)}]`),
 			...(element ? ["class?: string", `style?: ${names.jsx()}.CSSProperties`] : []),
 			...handlers.map((prop) => `${prop}?: ${handlerType(base, prop)}`),
 			...exposedRef,
 		];
 		const passedOn = target.kind === "Component" ? setAndPassedOn(target, component) : undefined;
 		const extra = [
+			...optional,
 			...(element ? ["class", "style"] : []),
 			...handlers,
 			// A root component's own props, which it sets itself, are not its consumer's, but for

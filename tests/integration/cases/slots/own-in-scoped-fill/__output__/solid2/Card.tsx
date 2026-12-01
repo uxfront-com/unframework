@@ -9,7 +9,9 @@ export interface CardSlots {
 
 export default function Card(
   props: { label: string } & CardSlots &
-    Omit<ComponentProps<typeof Caption>, "label" | "children" | "hint" | "text">,
+    Omit<ComponentProps<typeof Caption>, "label" | "children" | "hint" | "text"> & {
+      text?: ComponentProps<typeof Caption>["text"];
+    },
 ) {
   const others = omit(props, "label", "children", "hint");
 

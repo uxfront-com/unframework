@@ -10,7 +10,7 @@ import { Component, ElementRef, computed, inject, input, viewChild } from "@angu
   preserveWhitespaces: false,
   template: `
     <uf-level
-      [title]="'Book'"
+      [title]="this.title() ? this.title()!.value : 'Book'"
       [class]="this.class()"
       [style]="this.style()"
       [ufAttributes]="this.ufAttributes()"
@@ -30,6 +30,10 @@ export default class Outline {
   readonly style = input<Record<string, string | null | undefined>>();
   readonly ufAttributes = input<Record<string, unknown>>();
   readonly ufListeners = input<Listeners>();
+  readonly title = input<
+    { value: ReturnType<Level["title"]> } | undefined,
+    ReturnType<Level["title"]>
+  >(undefined, { transform: (value) => ({ value }) });
   private readonly rootComponent = viewChild("ufElement", { read: Level });
   readonly ufElement = computed(() => this.rootComponent()?.ufElement());
   protected readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;

@@ -7,6 +7,7 @@
 // `computed` a `$derived`, a template ref a variable `bind:this` sets, and an event a callback
 // prop, `onchange` for `change` (ADR-0012, D8).
 import {
+	requiredSetOn,
 	addTypeImports,
 	bindingForms,
 	childImports,
@@ -1687,15 +1688,19 @@ class ScriptWriter {
 					...(forwards?.models ?? []).map(({ name }) => name),
 					...(forwards?.events ?? []).map(({ name }) => `on${name.toLowerCase()}`),
 				]);
-				const passed = forwards
-					? `Omit<${scope.import("svelte", "ComponentProps", { type: true })}<typeof ${root!.component}>, ${[
-							...new Set(declared.filter((name) => !passedOn.has(name))),
-						]
-							.map((name) => JSON.stringify(name))
-							.join(" | ")}>`
-					: passedType(tags, declared, (each) =>
-							scope.import("svelte/elements", each, { type: true }),
-						);
+				// One it sets itself that the root component requires is optional to its consumer.
+				const optional = root ? requiredSetOn(component, root) : [];
+				const quoted = (names: ReadonlyArray<string>) =>
+					[...new Set(names)].map((name) => JSON.stringify(name)).join(" | ");
+				const base = forwards
+					? `${scope.import("svelte", "ComponentProps", { type: true })}<typeof ${root!.component}>`
+					: undefined;
+				const passed =
+					base === undefined
+						? passedType(tags, declared, (each) =>
+								scope.import("svelte/elements", each, { type: true }),
+							)
+						: `Omit<${base}, ${quoted([...declared.filter((name) => !passedOn.has(name)), ...optional])}>${optional.length ? ` & Partial<Pick<${base}, ${quoted(optional)}>>` : ""}`;
 				pieces.push(`type ${name} = ${passed} & ${joined};`);
 			} else {
 				pieces.push(`type ${name} = ${joined};`);

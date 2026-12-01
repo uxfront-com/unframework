@@ -14,7 +14,7 @@ function press() {
 <template>
   <button
     type="button"
-    class="base"
+    class="base own"
     :data-tone="tone"
     @click="press"
   >{{ text }}: {{ value }}</button>

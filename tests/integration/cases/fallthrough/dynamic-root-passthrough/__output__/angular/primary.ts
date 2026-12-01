@@ -18,6 +18,7 @@ import { Component, ElementRef, computed, inject, input, viewChild } from "@angu
       [style]="this.style()"
       [ufAttributes]="this.ufAttributes()"
       [ufListeners]="this.ufListeners()"
+      [disabled]="this.disabled()"
       [ufScope]="this.host"
       #ufElement
     />
@@ -30,6 +31,7 @@ export default class Primary {
   readonly style = input<Record<string, string | null | undefined>>();
   readonly ufAttributes = input<Record<string, unknown>>();
   readonly ufListeners = input<Listeners>();
+  readonly disabled = input<ReturnType<Base["disabled"]> | undefined>();
   private readonly rootComponent = viewChild("ufElement", { read: Base });
   readonly ufElement = computed(() => this.rootComponent()?.ufElement());
   protected readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;

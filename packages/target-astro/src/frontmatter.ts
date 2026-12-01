@@ -384,13 +384,18 @@ function propsHeritage(
 	if (tag === undefined || tag.includes("-")) {
 		return undefined;
 	}
-	const { omitted, passesOnTo } = render.fallthrough!;
-	const names = omitted.map((name) => JSON.stringify(name)).join(" | ");
-	// A root component's props, which type what the component passes on to it (ADR-0130).
+	const { omitted, passesOnTo, optional = [] } = render.fallthrough!;
+	const quoted = (each: ReadonlyArray<string>) =>
+		each.map((name) => JSON.stringify(name)).join(" | ");
+	const names = quoted(omitted);
+	// A root component's props, which type what the component passes on to it (ADR-0130), one it
+	// sets itself that the root component requires optional.
 	if (passesOnTo !== undefined) {
 		const props = imports.add("astro/types", "ComponentProps", { type: true });
 		const type = `${props}<typeof ${passesOnTo}>`;
-		return omitted.length ? `Omit<${type}, ${names}>` : type;
+		const all = [...omitted, ...optional];
+		const base = all.length ? `Omit<${type}, ${quoted(all)}>` : type;
+		return optional.length ? `${base}, Partial<Pick<${type}, ${quoted(optional)}>>` : base;
 	}
 	const attributes = imports.add("astro/types", "HTMLAttributes", { type: true });
 	// A `<component is>` root's are what every tag takes (ADR-0122).

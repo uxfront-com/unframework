@@ -15,7 +15,7 @@ import { Component, ElementRef, inject, input, model, output, viewChild } from "
     @let value = this.value();
     <button
       type="button"
-      class="base"
+      class="base own"
       [attr.data-tone]="'data-tone' in (this.ufAttributes() ?? {}) ? this.ufAttributes()?.['data-tone'] : tone"
       (click)="press()"
       [class]="this.class()"

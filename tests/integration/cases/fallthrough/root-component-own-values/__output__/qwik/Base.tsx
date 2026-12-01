@@ -53,7 +53,7 @@ export default component$<
     return (
       <button
         type="button"
-        class={["base", className]}
+        class={["base own", className]}
         data-tone={tone}
         onClick$={press}
         style={style}

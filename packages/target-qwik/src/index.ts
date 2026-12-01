@@ -1,4 +1,5 @@
 import {
+	requiredSetOn,
 	addPassThroughImports,
 	addTypeImports,
 	bindingOf,
@@ -992,8 +993,11 @@ function elementProps(plan: SetupPlan): string | undefined {
 	// element: `PropsOf<typeof Base>`, without the props the root sets itself, which a consumer
 	// then need not pass.
 	const root = passed.rootComponent;
+	// A prop it passes on that its root component requires and that it sets itself is optional to
+	// its consumer (ADR-0130).
+	const optional = root ? requiredSetOn(plan.component, root) : [];
 	if (root) {
-		for (const name of setByRoot(root, plan.module, plan.component.forwards)) {
+		for (const name of [...setByRoot(root, plan.module, plan.component.forwards), ...optional]) {
 			omitted.add(name);
 		}
 	}
@@ -1021,7 +1025,10 @@ function elementProps(plan: SetupPlan): string | undefined {
 	const elements = root
 		? [`typeof ${root.component}`]
 		: (passed.tags ?? [passed.tag]).map((tag) => JSON.stringify(tag));
-	return `Omit<${elements.map((element) => `${props}<${element}>`).join(" & ")}, ${names}>`;
+	const picked = optional.length
+		? ` & Partial<Pick<${props}<${elements[0]!}>, ${optional.map((name) => JSON.stringify(name)).join(" | ")}>>`
+		: "";
+	return `Omit<${elements.map((element) => `${props}<${element}>`).join(" & ")}, ${names}>${picked}`;
 }
 
 /**

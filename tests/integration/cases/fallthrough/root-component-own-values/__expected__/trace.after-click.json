@@ -5,10 +5,10 @@
       "action": "click getByRole('button', { name: 'Four: idle' })",
       "dom": [
         "<section aria-label=\"Panel\">",
-        "  <button class=\"base\" data-tone=\"plain\" type=\"button\" uf:focused=\"\">",
+        "  <button class=\"base own\" data-tone=\"plain\" type=\"button\" uf:focused=\"\">",
         "    \"Four: pressed\"",
         "  </button>",
-        "  <button class=\"base\" data-tone=\"loud\" type=\"button\">",
+        "  <button class=\"base own\" data-tone=\"loud\" type=\"button\">",
         "    \"Five: idle\"",
         "  </button>",
         "  <button type=\"button\">",

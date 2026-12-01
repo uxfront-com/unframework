@@ -11,7 +11,7 @@
 // consumer's wins, as Vue's fallthrough merges it, and its `undefined` removes the attribute, as
 // Vue's does. A listener needs `interactivity`, which Astro does not support: the capability check
 // reports it (UF4001, info) and nothing prints it.
-import { scopeRoots } from "@unframework.dev/codegen";
+import { requiredSetOn, scopeRoots } from "@unframework.dev/codegen";
 import { RESERVED_PROP_NAMES, isIdentifier, walk } from "@unframework.dev/ir";
 import type {
 	BoundAttribute,
@@ -84,6 +84,11 @@ export interface Fallthrough {
 	 * otherwise.
 	 */
 	passesOnTo?: string;
+	/**
+	 * The props it passes on that the root component requires and that it sets on it itself:
+	 * optional to its consumer (ADR-0130). Absent where there is none.
+	 */
+	optional?: Array<string>;
 }
 
 /**
@@ -168,6 +173,8 @@ export function planFallthrough(
 	// Spread after the root component's own props, the consumer's value of one it sets itself wins
 	// over it, an \`undefined\` included: Astro passes a component its props as one object.
 	const passesOnTo = target.kind === "Component" && forwards ? target.component : undefined;
+	// One it sets itself that the root component requires is optional to its consumer.
+	const optional = target.kind === "Component" ? requiredSetOn(component, target) : [];
 	return {
 		omitted: [...omitted],
 		className,
@@ -180,6 +187,7 @@ export function planFallthrough(
 		...(tag ? { tag } : {}),
 		...(tags ? { tags } : {}),
 		...(passesOnTo ? { passesOnTo } : {}),
+		...(optional.length ? { optional } : {}),
 	};
 }
 
