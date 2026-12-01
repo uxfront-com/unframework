@@ -3,7 +3,7 @@
 - **Status:** Accepted
 - **Date:** 2026-12-01
 - **Plan:** §7.3, §7.7, P2, P8; ADR-0018, ADR-0052, ADR-0086, ADR-0092, ADR-0106; amends
-  ADR-0092 (which runs keep Vitest's default page count)
+  ADR-0092 (which runs keep Vitest's default page count) and ADR-0052 (L13-console-warn's shards)
 
 ## Context
 
@@ -47,6 +47,13 @@ design system's run through `defineTestConfig` has the same gap: its components 
   since its `maxWorkers` also sizes the node pool. The reference alone in its group keeps its own
   count (`referencePages`, ADR-0092). A run outside Chromium runs one file at a time (ADR-0081),
   and a caller's `--maxWorkers` or `VITEST_MAX_WORKERS` sizes every project.
+- **A canary runs its node projects before its page projects, in a run of their own**
+  (`canaryRuns` in `tests/integration/scripts/canaries.ts`). In baseline mode the two kinds would
+  share group 0, which keeps Vitest's default. L13-console-warn's run of `ssr:*` and `browser:*`
+  together left its eight browser projects on 3 pages, and one shard took 563 s, where on Vitest
+  5.0.3 it never took more than 459 s. Every node project runs its harness file over the whole
+  corpus in each shard, so the run of its own adds about 110 s a shard, and L13-console-warn runs
+  in four shards, not three. No time limit changes.
 - **A page project whose toolchain can't load** becomes a node project with its group's
   `maxWorkers`, so its group still has one value and the run still reports the failure.
 - **No run caches modules.** Every harness project sets `fsModuleCache: false`, and so does every
@@ -60,7 +67,8 @@ design system's run through `defineTestConfig` has the same gap: its components 
 
 **Positive:**
 
-- A canary run has the pages it was measured on, with the same CI matrix, shards and time limits.
+- A canary run has the pages it was measured on, with the same time limits. Only
+  L13-console-warn takes another shard.
 - On 14 CPUs, a local live run got faster than on Vitest 5.0.3. The `L7` canary, shard 1 of 2
   over eight targets, was caught in 227 s against 255 s on `main`. A full
   `pnpm --filter @unframework.dev/integration test` passed in 371 s against 439 s.
@@ -73,6 +81,8 @@ design system's run through `defineTestConfig` has the same gap: its components 
 
 - Every run transforms its modules again. Vitest's summary suggests turning the cache on for each
   project, and we decline it. Vitest 5.0 had no such cache, so no run got slower than before.
+- A canary of node and page projects starts Vitest twice a shard, and L13-console-warn's fourth
+  shard costs one more CI job on every harness pull request, the merge queue and the nightly.
 - A large machine gets no more than 28 pages a group. The cap comes from one machine's
   measurement.
 - A design system's multi-target run shares one budget on Vitest 5.1. Its owner sizes it with
@@ -90,6 +100,8 @@ We tried these in order and kept the first one that passed:
   load-evidence projects). This would fit the time limits too, but it costs about 51 s a run to
   start eight times a shard, and more shards cost CI minutes on every harness pull request, the
   merge queue and the nightly. It would also leave a local run's followers on one budget.
+- **A sized budget for a group with node projects too.** A group's `maxWorkers` also sizes its
+  node pool, so L13-console-warn's eight `ssr:*` projects would get 24 forks on 4 vCPUs.
 - **One `maxWorkers` for the whole run** (`VITEST_MAX_WORKERS=96`, as Vitest 5.0 had locally).
   This also sizes every node pool and turns off `referencePages`. The canaries went uncaught,
   with locator timeouts.

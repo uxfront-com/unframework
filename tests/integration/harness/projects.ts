@@ -40,7 +40,13 @@ import type { Plugin } from "vite";
 import { mergeConfig } from "vitest/config";
 import type { TestProjectConfiguration, UserWorkspaceConfig, ViteUserConfig } from "vitest/config";
 
-import { canaryPlugins, canaryServePlugin, findCanary, guardsGoldens } from "./canaries.ts";
+import {
+	canaryPlugins,
+	canaryServePlugin,
+	findCanary,
+	guardsGoldens,
+	isPageKind,
+} from "./canaries.ts";
 import "./context.ts";
 import { listCases } from "./cases.ts";
 import { ENGINE_DECLARATIONS, enginePlugins } from "./engines.ts";
@@ -363,11 +369,6 @@ function projectPages(
 	return pagesOption(
 		(reference ? referencePages(setup, cpus) : undefined) ?? groupPages(setup, kind, target, cpus),
 	);
-}
-
-/** Whether a project of this kind runs its specs in a page. */
-function isPageKind(kind: ProjectKind): kind is "browser" | "hydrate" {
-	return kind === "browser" || kind === "hydrate";
 }
 
 /** Whether the caller sets the run's `maxWorkers`, which then sizes every project. */
