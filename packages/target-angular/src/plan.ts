@@ -24,7 +24,7 @@ import type {
 	UseItem,
 } from "@unframework.dev/ir";
 
-import { childApi, FALLTHROUGH_MEMBERS } from "./fallthrough.ts";
+import { childApi, FALLTHROUGH_MEMBERS, forwardedMembers } from "./fallthrough.ts";
 import { assertedSetup } from "./narrowing.ts";
 import { outputName } from "./outputs.ts";
 
@@ -258,6 +258,7 @@ export function planComponent(declared: UfComponent, module: UfModule, shares = 
 		...component.props.map(({ name }) => name),
 		...component.bindings.filter(({ kind }) => !isLoopVariable(kind)).map(({ name }) => name),
 		...[...events.keys()].map(outputName),
+		...forwardedMembers(component),
 	];
 	const members = new NameScope(memberNames);
 	// A recipe's member takes no name a member has, those composition declares (the `class` and
@@ -296,6 +297,7 @@ export function planComponent(declared: UfComponent, module: UfModule, shares = 
 	// module name, which class code reads, and the template reads it through another member.
 	const declaredMembers = new Set([
 		...[...events.keys()].map(outputName),
+		...forwardedMembers(component),
 		...FALLTHROUGH_MEMBERS,
 		...(component.slots?.slots.map(({ name }) => slotQuery(name)) ?? []),
 	]);
@@ -424,8 +426,10 @@ function withOutputNames(component: UfComponent, module: UfModule): UfComponent 
 	const events = new Set(component.emits?.events.map(({ name }) => outputName(name)) ?? []);
 	// The members the emitter declares for composition: the `class` and `style` inputs a root
 	// takes from its consumer, and each slot's query (ADR-0056).
+	// And those it declares for what it passes on to its root component (ADR-0130).
 	const declared = new Set([
 		...FALLTHROUGH_MEMBERS,
+		...forwardedMembers(component),
 		...(component.slots?.slots.map(({ name }) => slotQuery(name)) ?? []),
 	]);
 	const clashing = component.bindings.filter(

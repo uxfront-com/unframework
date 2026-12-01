@@ -384,15 +384,20 @@ function propsHeritage(
 	if (tag === undefined || tag.includes("-")) {
 		return undefined;
 	}
+	const { omitted, passesOnTo } = render.fallthrough!;
+	const names = omitted.map((name) => JSON.stringify(name)).join(" | ");
+	// A root component's props, which type what the component passes on to it (ADR-0130).
+	if (passesOnTo !== undefined) {
+		const props = imports.add("astro/types", "ComponentProps", { type: true });
+		const type = `${props}<typeof ${passesOnTo}>`;
+		return omitted.length ? `Omit<${type}, ${names}>` : type;
+	}
 	const attributes = imports.add("astro/types", "HTMLAttributes", { type: true });
 	// A `<component is>` root's are what every tag takes (ADR-0122).
 	const type = (render.fallthrough?.tags ?? [tag])
 		.map((each) => `${attributes}<${JSON.stringify(each)}>`)
 		.join(" & ");
-	const { omitted } = render.fallthrough!;
-	return omitted.length
-		? `Omit<${type}, ${omitted.map((name) => JSON.stringify(name)).join(" | ")}>`
-		: type;
+	return omitted.length ? `Omit<${type}, ${names}>` : type;
 }
 
 /**

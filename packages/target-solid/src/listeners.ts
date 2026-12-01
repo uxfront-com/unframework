@@ -215,8 +215,15 @@ export interface SolidListeners {
 	 * which a `v-model`'s helper then joins.
 	 */
 	carries(element: ElementNode): boolean;
-	/** A listener of a child's event, `onClear={clear}`: the handler takes its payload. */
-	componentEvent(attribute: ListenerAttribute): Array<JsxAttributeItem>;
+	/**
+	 * A listener of a child's event, `onClear={clear}`: the handler takes its payload. `chained`,
+	 * on the root component, calls the consumer's listener of an event the component passes on
+	 * after it (ADR-0130): `passed` reads it, with the payload's names.
+	 */
+	componentEvent(
+		attribute: ListenerAttribute,
+		chained?: { passed: string; payload: ReadonlyArray<string> },
+	): Array<JsxAttributeItem>;
 	/**
 	 * A component ref (ADR-0054): a `let` the `ref` callback sets to what the child exposes, or to
 	 * its root element where it exposes nothing (`element`, ADR-0118), and clears when the child
@@ -376,8 +383,11 @@ export function solidListeners(
 			return [refCallback(element, context)];
 		},
 		carries: (element) => planOf(element).carrier !== undefined,
-		componentEvent(attribute) {
-			return [js.jsxAttribute(eventProp(attribute.event), expression(handler(attribute)))];
+		componentEvent(attribute, chained) {
+			const value = chained
+				? composedHandler(attribute.handler, chained.passed, chained.payload)
+				: handler(attribute);
+			return [js.jsxAttribute(eventProp(attribute.event), expression(value))];
 		},
 		componentRef(attribute, element, forwarded) {
 			const held = element
@@ -395,7 +405,7 @@ export function solidListeners(
 			// On a `<component is>` root, Solid types the listener as each tag's, which no one
 			// parameter type fits: it is checked as the consumer's, which takes the event of whichever
 			// tag renders (ADR-0122).
-			const handler = composedHandler(attribute, passed);
+			const handler = composedHandler(attribute.handler, passed);
 			return [
 				js.jsxAttribute(
 					prop,
@@ -409,11 +419,23 @@ export function solidListeners(
 	 * The handler that runs a listener's own, then the consumer's, as Vue chains them (ADR-0118).
 	 * An inline handler's statements come first, then the call: in a `finally` where they may
 	 * return early, and an async one, whose statements after an `await` run later, is called as it
-	 * is.
+	 * is. A component event's listener takes its payload, the names `payload` gives (ADR-0130); a
+	 * DOM listener takes its event.
 	 */
-	function composedHandler(attribute: EventAttribute, passed: string): string {
-		const written = attribute.handler;
-		const then = (event: string) => `${passed}?.(${event});`;
+	function composedHandler(
+		written: Handler,
+		passed: string,
+		payload: ReadonlyArray<string> = ["event"],
+	): string {
+		const then = (names: ReadonlyArray<string>) => `${passed}?.(${names.join(", ")});`;
+		/** The handler's parameters: `taken`'s first, then the payload's, each a name of its own. */
+		const parameters = (texts: ReadonlyArray<string>, taken: ReadonlyArray<string> = []) => {
+			const names = [...taken];
+			for (const base of payload.slice(taken.length)) {
+				names.push(eventName([...texts, ...names], base));
+			}
+			return names;
+		};
 		switch (written.kind) {
 			case "Function": {
 				const { name } = code.component.bindings.find((entry) => entry.id === written.binding)!;
@@ -421,44 +443,49 @@ export function solidListeners(
 					(item): item is FunctionItem =>
 						item.kind === "Function" && item.binding === written.binding,
 				)?.function;
-				const event = eventName([name]);
-				const argument = fn && fn.parameters.length === 0 ? "" : event;
-				return `(${event}) => {\n${name}(${argument});\n${then(event)}\n}`;
+				const names = parameters([name]);
+				const argument = fn && fn.parameters.length === 0 ? "" : names.join(", ");
+				return `(${names.join(", ")}) => {\n${name}(${argument});\n${then(names)}\n}`;
 			}
 			case "Inline": {
 				const fn = narrowings.client(written.function);
-				const [first, ...others] = fn.parameters;
 				const simple =
 					!fn.async &&
-					others.length === 0 &&
-					(first === undefined || (first.name !== undefined && !first.rest && !first.default));
+					fn.parameters.length <= payload.length &&
+					fn.parameters.every(
+						(parameter) => parameter.name !== undefined && !parameter.rest && !parameter.default,
+					);
 				const body = code.body(fn, true);
 				if (simple) {
-					const event = first?.name ?? eventName([body]);
+					const names = parameters(
+						[body],
+						fn.parameters.map((parameter) => parameter.name!),
+					);
 					// Untyped, so Solid types it as the consumer's listener takes it, which the own
 					// listener's type, Solid's or the DOM's, takes too.
+					const head = `(${names.join(", ")}) =>`;
 					if (fn.expression) {
-						return `(${event}) => {\n${statementExpression(body)};\n${then(event)}\n}`;
+						return `${head} {\n${statementExpression(body)};\n${then(names)}\n}`;
 					}
 					const statements = body.slice(1, -1).trim();
 					return returnsEarly(body)
-						? `(${event}) => {\ntry {\n${statements}\n} finally {\n${then(event)}\n}\n}`
-						: `(${event}) => {\n${statements}\n${then(event)}\n}`;
+						? `${head} {\ntry {\n${statements}\n} finally {\n${then(names)}\n}\n}`
+						: `${head} {\n${statements}\n${then(names)}\n}`;
 				}
 				const own = code.client(fn, undefined, true);
-				const event = eventName([own]);
-				return `(${event}) => {\n(${own})(${fn.parameters.length ? event : ""});\n${then(event)}\n}`;
+				const names = parameters([own]);
+				const argument = fn.parameters.length ? names.join(", ") : "";
+				return `(${names.join(", ")}) => {\n(${own})(${argument});\n${then(names)}\n}`;
 			}
 			default:
 				return unreachable(written);
 		}
 	}
 
-	/** The composed handler's parameter: `event`, unless the code it holds reads that name. */
-	function eventName(texts: ReadonlyArray<string>): string {
-		return texts.some((text) => /(?<![\w$.])event(?![\w$])/.test(text))
-			? imports.claim("event")
-			: "event";
+	/** A composed handler's parameter, `base`, unless the code it holds reads that name. */
+	function eventName(texts: ReadonlyArray<string>, base = "event"): string {
+		const read = new RegExp(`(?<![\\w$.])${base.replaceAll("$", "\\$")}(?![\\w$])`);
+		return texts.some((text) => read.test(text)) ? imports.claim(base) : base;
 	}
 }
 

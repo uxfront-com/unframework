@@ -25,6 +25,7 @@ import type { SlotDirective } from "./composition.ts";
 import { arrow, lifecycleCode, watchEffectCode, watcherCode } from "./effects.ts";
 import type { EffectCode, EffectNames } from "./effects.ts";
 import { ATTRIBUTES_INPUT, ELEMENT_MEMBER, ELEMENT_REF, LISTENERS_INPUT } from "./fallthrough.ts";
+import type { PassedOn } from "./fallthrough.ts";
 import type { HandlerMethod } from "./listeners.ts";
 import type { ModelHelper } from "./models.ts";
 import { outputName } from "./outputs.ts";
@@ -79,6 +80,8 @@ export interface MemberContext {
 	 * listeners, the latter typed by `listeners`.
 	 */
 	fallthrough?: { passes: boolean; listeners: string };
+	/** What the component passes on to its root component (ADR-0130). */
+	passedOn?: PassedOn;
 	/**
 	 * The element a ref on the component holds, where it exposes nothing (ADR-0118): a query of its
 	 * root element, typed by its DOM interface, or of its root component, whose own it reads.
@@ -211,6 +214,9 @@ export function classMembers(context: MemberContext): {
 				{ readonly: true },
 			),
 		);
+	}
+	if (context.passedOn) {
+		members.push(...passedOnMembers(context.passedOn, core, placeholders));
 	}
 	// Each named or scoped slot's template, which the consumer's `<ng-template>` gives (ADR-0056).
 	for (const { slot, className } of context.slots) {
@@ -955,6 +961,73 @@ function statements(
 	code: string,
 ): Array<ReturnType<Placeholders["statements"]>> {
 	return code.trim() === "" ? [] : [placeholders.statements(code)];
+}
+
+/**
+ * The inputs, models and outputs of what a component passes on to its root component (ADR-0130),
+ * typed as the root component's class types them, so a type the root component's declarations
+ * reference need not be in scope: `input<ReturnType<Base["tone"]> | undefined>()`,
+ * `model<ReturnType<Base["value"]>>("idle")` with the root component's default, and
+ * `output<Parameters<Base["ufClick"]["emit"]>[0]>()`. A prop the root component sets itself holds
+ * the consumer's value in a box, `{ value }`, absent until it binds one, so its `undefined` still
+ * wins over the own value; its public type stays the root component's.
+ */
+function passedOnMembers(
+	passedOn: PassedOn,
+	core: (name: string) => string,
+	placeholders: Placeholders,
+): Array<Member> {
+	const of = (member: string) => `${passedOn.className}[${JSON.stringify(member)}]`;
+	const input = js.identifier(core("input"));
+	return [
+		...passedOn.props.map((prop) => {
+			const type = `ReturnType<${of(prop.name)}>`;
+			if (passedOn.boxed.has(prop.name)) {
+				const written = `${type} | undefined`;
+				return js.propertyDefinition(
+					prop.name,
+					placeholders.expression(
+						`${core("input")}<{ value: ${written} } | undefined, ${written}>(undefined, { transform: (value) => ({ value }) })`,
+					),
+					{ readonly: true },
+				);
+			}
+			return js.propertyDefinition(
+				prop.name,
+				prop.optional
+					? js.callExpression(input, [], [placeholders.type(`${type} | undefined`)])
+					: js.callExpression(
+							js.memberExpression(input, "required"),
+							[],
+							[placeholders.type(type)],
+						),
+				{ readonly: true },
+			);
+		}),
+		...passedOn.models.map((model) =>
+			js.propertyDefinition(
+				model.name,
+				js.callExpression(
+					js.identifier(core("model")),
+					model.default === undefined ? [] : [placeholders.expression(model.default)],
+					[placeholders.type(`ReturnType<${of(model.name)}>`)],
+				),
+				{ readonly: true },
+			),
+		),
+		...passedOn.events.map((event) => {
+			const name = outputName(event.name);
+			return js.propertyDefinition(
+				name,
+				js.callExpression(
+					js.identifier(core("output")),
+					[],
+					[placeholders.type(`Parameters<${of(name)}["emit"]>[0]`)],
+				),
+				{ readonly: true },
+			);
+		}),
+	];
 }
 
 /**

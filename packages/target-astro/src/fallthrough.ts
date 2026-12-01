@@ -74,9 +74,16 @@ export interface Fallthrough {
 	tags?: Array<string>;
 	/**
 	 * The names `Props` leaves out of the tag's attributes: those it declares itself, and a root
-	 * component's props and models, which its own type declares as the root component reads them.
+	 * component's props and models, which its own type declares as the root component reads them,
+	 * but those the component passes on (ADR-0130).
 	 */
 	omitted: Array<string>;
+	/**
+	 * The root component whose props `Props` takes, where the component passes some of them on
+	 * (ADR-0130): `ComponentProps<typeof Base>`, which types them as Base reads them. Absent
+	 * otherwise.
+	 */
+	passesOnTo?: string;
 }
 
 /**
@@ -147,11 +154,20 @@ export function planFallthrough(
 	// Several for a `<component is>` root, or a root component that renders one (ADR-0122).
 	const tags = found && found.length > 1 ? found : undefined;
 	const omitted = new Set(declared);
+	const { forwards } = component;
+	const passedOn = new Set(
+		[...(forwards?.props ?? []), ...(forwards?.models ?? [])].map(({ name }) => name),
+	);
 	if (target.kind === "Component") {
 		for (const name of childProps(module, target.component)) {
-			omitted.add(name);
+			if (!passedOn.has(name)) {
+				omitted.add(name);
+			}
 		}
 	}
+	// Spread after the root component's own props, the consumer's value of one it sets itself wins
+	// over it, an \`undefined\` included: Astro passes a component its props as one object.
+	const passesOnTo = target.kind === "Component" && forwards ? target.component : undefined;
 	return {
 		omitted: [...omitted],
 		className,
@@ -163,6 +179,7 @@ export function planFallthrough(
 		...(scopeless ? { scopeless } : {}),
 		...(tag ? { tag } : {}),
 		...(tags ? { tags } : {}),
+		...(passesOnTo ? { passesOnTo } : {}),
 	};
 }
 

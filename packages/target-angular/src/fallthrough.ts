@@ -11,6 +11,8 @@
 import { angularDialect, candidateAttributes } from "@unframework.dev/codegen";
 import { walk } from "@unframework.dev/ir";
 import type {
+	ApiEvent,
+	ApiMember,
 	ComponentApi,
 	ComponentNode,
 	DynamicNode,
@@ -21,6 +23,7 @@ import type {
 } from "@unframework.dev/ir";
 
 import { ELEMENT_INTERFACES } from "./elements.ts";
+import { outputName } from "./outputs.ts";
 
 /** The input that takes the consumer's attributes, each by its name. */
 export const ATTRIBUTES_INPUT = "ufAttributes";
@@ -68,6 +71,78 @@ export function fallthroughRoot(
 	return only?.kind === "Dynamic" && only.candidates.every((each) => each.kind === "Tag")
 		? only
 		: undefined;
+}
+
+/**
+ * What a component passes on to its root component's own props, models and events (ADR-0130),
+ * which it declares as its own inputs, models and outputs, typed as the root component's class
+ * types them, and binds on the root component. Angular has no input spread.
+ */
+export interface PassedOn {
+	/** The root component's class, whose members type them: `ReturnType<Base["tone"]>`. */
+	className: string;
+	props: ReadonlyArray<ApiMember>;
+	models: ReadonlyArray<ApiMember>;
+	events: ReadonlyArray<ApiEvent>;
+	/**
+	 * The props the root component sets itself: an input can't tell a consumer's `undefined` from
+	 * no binding, so each holds the consumer's value in a box, `{ value }`, absent until it binds
+	 * one, and the root takes the own value while it is absent.
+	 */
+	boxed: ReadonlySet<string>;
+	/** The events the root component listens to itself, whose listener emits the output after. */
+	chained: ReadonlySet<string>;
+}
+
+/**
+ * What a component passes on to its root component (ADR-0130), but the names in `clashing`,
+ * which another name of its API takes on Angular (UF2003). None where it passes nothing on.
+ */
+export function passedOn(
+	component: UfComponent,
+	clashing: ReadonlySet<string>,
+): PassedOn | undefined {
+	const { forwards } = component;
+	const root = forwards && fallthroughRoot(component.render);
+	if (!forwards || root?.kind !== "Component") {
+		return undefined;
+	}
+	const kept = <T extends { name: string }>(members: ReadonlyArray<T>) =>
+		members.filter(({ name }) => !clashing.has(name));
+	const props = kept(forwards.props);
+	const events = kept(forwards.events);
+	return {
+		className: root.component,
+		props,
+		models: kept(forwards.models),
+		events,
+		boxed: new Set(
+			root.attributes.flatMap((attribute) =>
+				attribute.kind === "Prop" && props.some(({ name }) => name === attribute.name)
+					? [attribute.name]
+					: [],
+			),
+		),
+		chained: new Set(
+			root.attributes.flatMap((attribute) =>
+				attribute.kind === "Listener" && events.some(({ name }) => name === attribute.event)
+					? [attribute.event]
+					: [],
+			),
+		),
+	};
+}
+
+/** The members a component declares for what it passes on to its root component (ADR-0130). */
+export function forwardedMembers(component: UfComponent): Array<string> {
+	const { forwards } = component;
+	return forwards
+		? [
+				...forwards.props.map(({ name }) => name),
+				...forwards.models.map(({ name }) => name),
+				...forwards.events.map(({ name }) => outputName(name)),
+			]
+		: [];
 }
 
 /** How a component takes what its consumer passes it. */

@@ -1,0 +1,604 @@
+{
+  "irVersion": 1,
+  "file": "fallthrough/root-component-own-values/Panel.uf.tsx",
+  "components": [
+    {
+      "name": "Panel",
+      "span": {
+        "start": 120,
+        "end": 661
+      },
+      "props": [],
+      "types": [],
+      "bindings": [
+        {
+          "id": "override@162",
+          "name": "override",
+          "kind": "state",
+          "span": {
+            "start": 162,
+            "end": 170
+          }
+        },
+        {
+          "id": "log@215",
+          "name": "log",
+          "kind": "state",
+          "span": {
+            "start": 215,
+            "end": 218
+          }
+        }
+      ],
+      "setup": [
+        {
+          "kind": "State",
+          "binding": "override@162",
+          "type": {
+            "code": "Tone | undefined",
+            "span": {
+              "start": 177,
+              "end": 193
+            }
+          },
+          "initial": {
+            "code": "undefined",
+            "span": {
+              "start": 195,
+              "end": 204
+            },
+            "refs": [
+              {
+                "kind": "Global",
+                "name": "undefined",
+                "span": {
+                  "start": 195,
+                  "end": 204
+                }
+              }
+            ]
+          },
+          "span": {
+            "start": 156,
+            "end": 206
+          }
+        },
+        {
+          "kind": "State",
+          "binding": "log@215",
+          "initial": {
+            "code": "\"\"",
+            "span": {
+              "start": 225,
+              "end": 227
+            },
+            "refs": []
+          },
+          "span": {
+            "start": 209,
+            "end": 229
+          }
+        }
+      ],
+      "render": {
+        "kind": "Element",
+        "tag": "section",
+        "attributes": [
+          {
+            "kind": "Static",
+            "name": "aria-label",
+            "value": "Panel",
+            "span": {
+              "start": 254,
+              "end": 272
+            }
+          }
+        ],
+        "children": [
+          {
+            "kind": "Component",
+            "component": "Accent",
+            "attributes": [
+              {
+                "kind": "Prop",
+                "name": "text",
+                "value": {
+                  "code": "\"Four\"",
+                  "span": {
+                    "start": 301,
+                    "end": 307
+                  },
+                  "refs": []
+                },
+                "span": {
+                  "start": 296,
+                  "end": 307
+                }
+              },
+              {
+                "kind": "Prop",
+                "name": "tone",
+                "value": {
+                  "code": "override.value",
+                  "span": {
+                    "start": 322,
+                    "end": 336
+                  },
+                  "refs": [
+                    {
+                      "kind": "Binding",
+                      "binding": "override@162",
+                      "span": {
+                        "start": 322,
+                        "end": 336
+                      }
+                    }
+                  ]
+                },
+                "span": {
+                  "start": 316,
+                  "end": 337
+                }
+              },
+              {
+                "kind": "Listener",
+                "event": "pressed",
+                "handler": {
+                  "kind": "Inline",
+                  "function": {
+                    "parameters": [],
+                    "body": {
+                      "code": "(log.value = log.value + \"pressed \")",
+                      "span": {
+                        "start": 363,
+                        "end": 399
+                      },
+                      "refs": [
+                        {
+                          "kind": "Write",
+                          "binding": "log@215",
+                          "operator": "=",
+                          "span": {
+                            "start": 363,
+                            "end": 399
+                          },
+                          "target": {
+                            "start": 364,
+                            "end": 373
+                          },
+                          "value": {
+                            "start": 376,
+                            "end": 398
+                          },
+                          "arrowBody": true
+                        },
+                        {
+                          "kind": "Binding",
+                          "binding": "log@215",
+                          "span": {
+                            "start": 376,
+                            "end": 385
+                          }
+                        }
+                      ]
+                    },
+                    "expression": true,
+                    "span": {
+                      "start": 357,
+                      "end": 399
+                    }
+                  },
+                  "span": {
+                    "start": 357,
+                    "end": 399
+                  }
+                },
+                "span": {
+                  "start": 346,
+                  "end": 400
+                }
+              },
+              {
+                "kind": "Listener",
+                "event": "click",
+                "handler": {
+                  "kind": "Inline",
+                  "function": {
+                    "parameters": [
+                      {
+                        "name": "count",
+                        "span": {
+                          "start": 419,
+                          "end": 424
+                        }
+                      }
+                    ],
+                    "body": {
+                      "code": "(log.value = log.value + String(count))",
+                      "span": {
+                        "start": 429,
+                        "end": 468
+                      },
+                      "refs": [
+                        {
+                          "kind": "Write",
+                          "binding": "log@215",
+                          "operator": "=",
+                          "span": {
+                            "start": 429,
+                            "end": 468
+                          },
+                          "target": {
+                            "start": 430,
+                            "end": 439
+                          },
+                          "value": {
+                            "start": 442,
+                            "end": 467
+                          },
+                          "arrowBody": true
+                        },
+                        {
+                          "kind": "Binding",
+                          "binding": "log@215",
+                          "span": {
+                            "start": 442,
+                            "end": 451
+                          }
+                        },
+                        {
+                          "kind": "Global",
+                          "name": "String",
+                          "span": {
+                            "start": 454,
+                            "end": 460
+                          }
+                        }
+                      ]
+                    },
+                    "expression": true,
+                    "span": {
+                      "start": 418,
+                      "end": 468
+                    }
+                  },
+                  "span": {
+                    "start": 418,
+                    "end": 468
+                  }
+                },
+                "span": {
+                  "start": 409,
+                  "end": 469
+                }
+              }
+            ],
+            "fills": [],
+            "span": {
+              "start": 280,
+              "end": 478
+            }
+          },
+          {
+            "kind": "Component",
+            "component": "Accent",
+            "attributes": [
+              {
+                "kind": "Prop",
+                "name": "text",
+                "value": {
+                  "code": "\"Five\"",
+                  "span": {
+                    "start": 498,
+                    "end": 504
+                  },
+                  "refs": []
+                },
+                "span": {
+                  "start": 493,
+                  "end": 504
+                }
+              }
+            ],
+            "fills": [],
+            "span": {
+              "start": 485,
+              "end": 507
+            }
+          },
+          {
+            "kind": "Element",
+            "tag": "button",
+            "attributes": [
+              {
+                "kind": "Static",
+                "name": "type",
+                "value": "button",
+                "span": {
+                  "start": 522,
+                  "end": 535
+                }
+              },
+              {
+                "kind": "Event",
+                "event": "click",
+                "handler": {
+                  "kind": "Inline",
+                  "function": {
+                    "parameters": [],
+                    "body": {
+                      "code": "(override.value = \"soft\")",
+                      "span": {
+                        "start": 551,
+                        "end": 576
+                      },
+                      "refs": [
+                        {
+                          "kind": "Write",
+                          "binding": "override@162",
+                          "operator": "=",
+                          "span": {
+                            "start": 551,
+                            "end": 576
+                          },
+                          "target": {
+                            "start": 552,
+                            "end": 566
+                          },
+                          "value": {
+                            "start": 569,
+                            "end": 575
+                          },
+                          "arrowBody": true
+                        }
+                      ]
+                    },
+                    "expression": true,
+                    "span": {
+                      "start": 545,
+                      "end": 576
+                    }
+                  },
+                  "span": {
+                    "start": 545,
+                    "end": 576
+                  }
+                },
+                "span": {
+                  "start": 536,
+                  "end": 577
+                }
+              }
+            ],
+            "children": [
+              {
+                "kind": "Text",
+                "value": "Soften",
+                "span": {
+                  "start": 578,
+                  "end": 600
+                }
+              }
+            ],
+            "span": {
+              "start": 514,
+              "end": 609
+            }
+          },
+          {
+            "kind": "Element",
+            "tag": "p",
+            "attributes": [],
+            "children": [
+              {
+                "kind": "Text",
+                "value": "Log: ",
+                "span": {
+                  "start": 619,
+                  "end": 624
+                }
+              },
+              {
+                "kind": "Interpolation",
+                "value": {
+                  "code": "log.value",
+                  "span": {
+                    "start": 625,
+                    "end": 634
+                  },
+                  "refs": [
+                    {
+                      "kind": "Binding",
+                      "binding": "log@215",
+                      "span": {
+                        "start": 625,
+                        "end": 634
+                      }
+                    }
+                  ]
+                },
+                "span": {
+                  "start": 624,
+                  "end": 635
+                }
+              }
+            ],
+            "span": {
+              "start": 616,
+              "end": 639
+            }
+          }
+        ],
+        "span": {
+          "start": 245,
+          "end": 654
+        }
+      }
+    }
+  ],
+  "exports": [
+    {
+      "kind": "default",
+      "name": "default",
+      "local": "Panel",
+      "span": {
+        "start": 120,
+        "end": 661
+      }
+    }
+  ],
+  "types": [],
+  "imports": [
+    {
+      "specifier": "./Accent.uf.tsx",
+      "file": "Accent.uf.tsx",
+      "api": {
+        "file": "Accent.uf.tsx",
+        "components": [
+          {
+            "name": "Accent",
+            "export": "default",
+            "props": [
+              {
+                "name": "text",
+                "optional": false,
+                "type": "string"
+              },
+              {
+                "name": "tone",
+                "optional": true,
+                "type": "Tone",
+                "references": [
+                  "Tone"
+                ],
+                "literals": [
+                  "\"plain\"",
+                  "\"loud\"",
+                  "\"soft\""
+                ]
+              }
+            ],
+            "events": [
+              {
+                "name": "pressed",
+                "parameters": []
+              },
+              {
+                "name": "click",
+                "parameters": [
+                  {
+                    "name": "count",
+                    "type": "number"
+                  }
+                ]
+              }
+            ],
+            "models": [
+              {
+                "name": "value",
+                "optional": true,
+                "type": "string",
+                "default": "\"idle\""
+              }
+            ],
+            "slots": [],
+            "exposes": [],
+            "inheritAttrs": true,
+            "root": "component",
+            "fallthroughTag": "button",
+            "fallthroughOwn": {
+              "attributes": [
+                {
+                  "name": "type",
+                  "value": "button"
+                },
+                {
+                  "name": "class",
+                  "value": "base"
+                },
+                {
+                  "name": "data-tone"
+                }
+              ],
+              "listeners": [
+                "click"
+              ]
+            },
+            "refTag": "button",
+            "forwards": {
+              "props": [
+                {
+                  "name": "tone",
+                  "optional": true,
+                  "type": "Tone",
+                  "references": [
+                    "Tone"
+                  ],
+                  "literals": [
+                    "\"plain\"",
+                    "\"loud\"",
+                    "\"soft\""
+                  ]
+                }
+              ],
+              "models": [
+                {
+                  "name": "value",
+                  "optional": true,
+                  "type": "string",
+                  "default": "\"idle\""
+                }
+              ],
+              "events": [
+                {
+                  "name": "click",
+                  "parameters": [
+                    {
+                      "name": "count",
+                      "type": "number"
+                    }
+                  ]
+                }
+              ]
+            }
+          }
+        ],
+        "keys": []
+      },
+      "names": [
+        {
+          "kind": "Component",
+          "imported": "default",
+          "local": "Accent",
+          "span": {
+            "start": 52,
+            "end": 58
+          }
+        }
+      ],
+      "span": {
+        "start": 45,
+        "end": 82
+      }
+    }
+  ],
+  "typeImports": [
+    {
+      "specifier": "./tone",
+      "names": [
+        {
+          "imported": "Tone",
+          "local": "Tone",
+          "span": {
+            "start": 97,
+            "end": 101
+          }
+        }
+      ],
+      "span": {
+        "start": 83,
+        "end": 118
+      }
+    }
+  ]
+}

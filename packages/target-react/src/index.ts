@@ -813,7 +813,11 @@ function compositionInterfaces(plan: ReactPlan): Array<TypeDeclaration> {
 			...new Set([
 				...passing.declared,
 				...(rootComponent
-					? rootComponentProps(target, (child, slot) => composition.scoped(child, slot))
+					? rootComponentProps(
+							target,
+							(child, slot) => composition.scoped(child, slot),
+							component.forwards,
+						)
 					: []),
 			]),
 		]

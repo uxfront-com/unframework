@@ -50,6 +50,7 @@ import type {
 import { codeOf } from "@unframework.dev/ir";
 import { childrenOf, walk } from "@unframework.dev/ir";
 import type {
+	ApiForwards,
 	BindingId,
 	ComponentAttribute,
 	ComponentNode,
@@ -79,6 +80,7 @@ import type { Namespace } from "./attributes.ts";
 import { qwikClassAttribute } from "./class.ts";
 import { composableProblems, parameterCode, setupOwner } from "./composable.ts";
 import {
+	chainedHandler,
 	componentHandler,
 	fillExpressions,
 	keyType,
@@ -991,7 +993,7 @@ function elementProps(plan: SetupPlan): string | undefined {
 	// then need not pass.
 	const root = passed.rootComponent;
 	if (root) {
-		for (const name of setByRoot(root, plan.module)) {
+		for (const name of setByRoot(root, plan.module, plan.component.forwards)) {
 			omitted.add(name);
 		}
 	}
@@ -999,7 +1001,7 @@ function elementProps(plan: SetupPlan): string | undefined {
 	// attributes, without what that component declares, whose types are its own.
 	const generic = passed.genericRoot;
 	if (generic) {
-		for (const name of setByRoot(generic, plan.module)) {
+		for (const name of setByRoot(generic, plan.module, undefined)) {
 			omitted.add(name);
 		}
 		const declared = declaredBy(plan.module, generic.component);
@@ -1026,17 +1028,24 @@ function elementProps(plan: SetupPlan): string | undefined {
  * The props a root component element sets that its component declares, by the names Qwik passes
  * them as: its props, its models and their callbacks, its emits' listeners and its render-prop
  * slots. The attributes and listeners it passes on to its own element are left in, as a
- * consumer's win over them (ADR-0118).
+ * consumer's win over them (ADR-0118), and so are the props and events the component passes on,
+ * `forwards` (ADR-0130).
  */
-function setByRoot(root: ComponentNode, module: UfModule): Array<string> {
+function setByRoot(
+	root: ComponentNode,
+	module: UfModule,
+	forwards: ApiForwards | undefined,
+): Array<string> {
 	const names = root.attributes.flatMap((attribute) => {
 		switch (attribute.kind) {
 			case "Prop":
-				return [attribute.name];
+				return forwards?.props.some(({ name }) => name === attribute.name) ? [] : [attribute.name];
 			case "ModelBinding":
 				return [attribute.model, modelCallback(attribute.model)];
 			case "Listener":
-				return [qwikEventProp(attribute.event)];
+				return forwards?.events.some(({ name }) => name === attribute.event)
+					? []
+					: [qwikEventProp(attribute.event)];
 			default:
 				return [];
 		}
@@ -1697,13 +1706,23 @@ function qwikDialect(
 			return followed.has(node) ? js.jsxFragment([js.jsxExpressionContainer(chain)]) : chain;
 		},
 		// A child's event is its QRL prop (ADR-0047), its handler a `$` scope the optimizer makes.
-		componentEvent(attribute, _node, context) {
-			return [
-				js.jsxAttribute(
-					qwikEventProp(attribute.event),
-					js.jsxExpressionContainer(componentHandler(attribute.handler, context, plan)),
-				),
-			];
+		// On the root component, a consumer's listener of an event the component passes on runs
+		// after the component's own (ADR-0130).
+		componentEvent(attribute, node, context) {
+			const prop = qwikEventProp(attribute.event);
+			const event = component.forwards?.events.find(({ name }) => name === attribute.event);
+			const consumer = event && plan.composition.passed?.listener(node, attribute.event, prop);
+			const value =
+				consumer === undefined
+					? componentHandler(attribute.handler, context, plan)
+					: chainedHandler(
+							attribute.handler,
+							event!.parameters.map(({ name }) => name),
+							consumer,
+							context,
+							plan,
+						);
+			return [js.jsxAttribute(prop, js.jsxExpressionContainer(value))];
 		},
 		fillAttribute: (fill, _node, context) => fillAttribute(fill, context, composition, locals),
 		defaultFillAsProp: (fill, node) => !projectedFill(fill, module, node.component),
