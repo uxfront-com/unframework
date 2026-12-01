@@ -7516,6 +7516,43 @@
         }
       }
     },
+    "slots/own-in-scoped-fill": {
+      "time": 10.84,
+      "sizes": {
+        "react": {
+          "raw": 2680,
+          "gzip": 1619
+        },
+        "vue": {
+          "raw": 1409,
+          "gzip": 950
+        },
+        "svelte": {
+          "raw": 2746,
+          "gzip": 1500
+        },
+        "solid": {
+          "raw": 1598,
+          "gzip": 1019
+        },
+        "solid2": {
+          "raw": 1429,
+          "gzip": 942
+        },
+        "angular": {
+          "raw": 9036,
+          "gzip": 3684
+        },
+        "qwik": {
+          "raw": 2831,
+          "gzip": 2186
+        },
+        "astro": {
+          "raw": 1665,
+          "gzip": 1066
+        }
+      }
+    },
     "slots/presence": {
       "time": 5.74,
       "sizes": {
