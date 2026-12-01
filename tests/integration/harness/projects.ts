@@ -288,10 +288,7 @@ export function referencePages(
 	if (setup.mode.update || !fileParallelism(setup.mode)) {
 		return undefined;
 	}
-	if (env.VITEST_MAX_WORKERS !== undefined) {
-		return undefined;
-	}
-	if (argv.some((arg) => /^--max-?workers(=|$)/i.test(arg))) {
+	if (callerWorkers(argv, env)) {
 		return undefined;
 	}
 	const selected = projectEntries(setup).filter((entry) =>
@@ -311,6 +308,73 @@ export function referencePages(
 		return undefined;
 	}
 	return Math.min(MAX_REFERENCE_PAGES, Math.max(1, Math.round(cpus * REFERENCE_PAGES_PER_CPU)));
+}
+
+/**
+ * The most tester pages Vitest gives a browser project by default, whatever its `maxWorkers`
+ * (`getThreadsCount`): more, and the main thread chokes.
+ */
+export const MAX_PAGES_PER_PROJECT = 12;
+
+/**
+ * The `maxWorkers` of a page project in a group of two or more page projects and no node project,
+ * or `undefined` for Vitest's default (ADR-0129). Vitest 5.1 shares one page budget, its group's
+ * `maxWorkers`, among every browser project of a `sequence.groupOrder` group, where 5.0 gave
+ * each project its own. So the group takes each project's 5.0 count, `min(12, cpus − 1)`, times
+ * its projects: a canary run's eight browser projects keep the pages they were measured on,
+ * not three between them on CI's 4 vCPUs. A group with a node project keeps the default, since
+ * its `maxWorkers` sizes the node pool too, and the reference alone in its group keeps its own
+ * count (`referencePages`). A `--maxWorkers` the caller gives keeps its own.
+ */
+export function groupPages(
+	setup: HarnessSetup,
+	kind: "browser" | "hydrate",
+	target: string,
+	cpus: number,
+	argv: ReadonlyArray<string> = process.argv,
+	env: Readonly<Record<string, string | undefined>> = process.env,
+): number | undefined {
+	if (!fileParallelism(setup.mode) || callerWorkers(argv, env)) {
+		return undefined;
+	}
+	const group = projectGroup(setup, kind, target);
+	const members = projectEntries(setup).filter(
+		(entry) =>
+			isSelected(entry.name, setup.projectFilter) &&
+			projectGroup(setup, entry.kind, entry.target) === group,
+	);
+	if (members.length < 2 || members.some((entry) => !isPageKind(entry.kind))) {
+		return undefined;
+	}
+	return members.length * Math.min(MAX_PAGES_PER_PROJECT, Math.max(1, cpus - 1));
+}
+
+/** A page project's own `maxWorkers`: the reference's when it runs alone, else its group's. */
+function projectPages(
+	setup: HarnessSetup,
+	kind: "browser" | "hydrate",
+	target: string,
+): { maxWorkers?: number } {
+	const cpus = availableParallelism();
+	const reference = kind === "browser" && target === REFERENCE;
+	return pagesOption(
+		(reference ? referencePages(setup, cpus) : undefined) ?? groupPages(setup, kind, target, cpus),
+	);
+}
+
+/** Whether a project of this kind runs its specs in a page. */
+function isPageKind(kind: ProjectKind): kind is "browser" | "hydrate" {
+	return kind === "browser" || kind === "hydrate";
+}
+
+/** Whether the caller sets the run's `maxWorkers`, which then sizes every project. */
+function callerWorkers(
+	argv: ReadonlyArray<string>,
+	env: Readonly<Record<string, string | undefined>>,
+): boolean {
+	return (
+		env.VITEST_MAX_WORKERS !== undefined || argv.some((arg) => /^--max-?workers(=|$)/i.test(arg))
+	);
 }
 
 /**
@@ -388,7 +452,15 @@ function lazyProject(
 			]);
 			return await factory(setup, target, toolchain, unplugin.default);
 		} catch (error) {
-			const project = nodeProject(setup, name, kind, target, ["harness/unavailable.test.ts"]);
+			// It keeps its group's maxWorkers: Vitest refuses two in one group.
+			const project = nodeProject(
+				setup,
+				name,
+				kind,
+				target,
+				["harness/unavailable.test.ts"],
+				kind === "ssr" ? {} : projectPages(setup, kind, target),
+			);
 			project.test!.provide = {
 				target,
 				ufHarness: setup.harness,
@@ -608,9 +680,7 @@ async function pageProject(
 				isolate: isolatesFiles(kind, target),
 				// Outside Chromium, parallel tester pages in one engine take the focus from each other.
 				...(fileParallelism(setup.mode) ? {} : { fileParallelism: false }),
-				...(kind === "browser" && target === REFERENCE
-					? pagesOption(referencePages(setup, availableParallelism()))
-					: {}),
+				...projectPages(setup, kind, target),
 				browser: {
 					...parityBrowser({
 						name,
