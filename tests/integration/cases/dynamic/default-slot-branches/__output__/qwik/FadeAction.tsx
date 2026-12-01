@@ -26,7 +26,7 @@ export default component$<
     <>
       <Tag href={Tag === "a" ? href : undefined} class={className} style={style} {...attributes}>
         <span ref={transition(fadeState, "fade", 0, false)}>
-          <Slot>{label}</Slot>
+          <Slot>{((label) => label)(label)}</Slot>
         </span>
       </Tag>
     </>

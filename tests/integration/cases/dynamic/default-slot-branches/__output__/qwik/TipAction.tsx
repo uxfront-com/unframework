@@ -33,7 +33,7 @@ export default component$<
           <>
             {""}
             <p ref={teleport("body")} data-teleported="true" class="tip" role="note">
-              <Slot>{label}</Slot>
+              <Slot>{((label) => label)(label)}</Slot>
             </p>
           </>
         )}

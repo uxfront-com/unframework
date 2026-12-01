@@ -65,7 +65,12 @@ describeTargets("dynamic/default-slot-branches", () => {
 		}
 		// The fallback that read the narrowed user gives way to the other branch's.
 		await expect.element(view.getByText("Grace")).not.toBeInTheDocument();
-		expect(view.getByText("Guest").elements().map((guest) => guest.tagName)).toEqual(["I", "I"]);
+		expect(
+			view
+				.getByText("Guest")
+				.elements()
+				.map((guest) => guest.tagName),
+		).toEqual(["I", "I"]);
 		await view.user.click(view.getByRole("button", { name: "Toggle link" }));
 		await view.user.click(view.getByRole("button", { name: "Toggle emphasis" }));
 		await view.user.click(view.getByRole("button", { name: "Toggle user" }));

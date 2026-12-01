@@ -14,7 +14,7 @@ export default component$<
     <p class={["greeting", className]} style={style} {...attributes}>
       {user ? (
         <b>
-          <Slot>{user.name}</Slot>
+          <Slot>{((user) => user.name)(user)}</Slot>
         </b>
       ) : (
         <i>
