@@ -1,13 +1,8 @@
+import { Fallthrough } from "./_unframework/Fallthrough";
+import type { Listeners } from "./_unframework/Listeners";
+import { ScopeAttributes } from "./_unframework/ScopeAttributes";
 import Hint from "./hint";
-import {
-  Component,
-  Directive,
-  ElementRef,
-  type OnInit,
-  Renderer2,
-  inject,
-  input,
-} from "@angular/core";
+import { Component, ElementRef, inject, input, viewChild } from "@angular/core";
 
 type PanelLook = {
   borderColor?: string;
@@ -33,41 +28,23 @@ export interface PanelProps {
   note?: NoteAttributes;
 }
 
-/** The scope attributes taken off each host, for the roots its component renders later. */
-const scopes = new WeakMap<Element, string[]>();
-
-/**
- * Gives a root node of its component the scope attributes the component's styled parents put on
- * its host (ADR-0063), and takes them off the host, which keeps only `display: contents`.
- */
-@Directive({ selector: "[ufScope]" })
-export class ScopeAttributes implements OnInit {
-  readonly ufScope = input.required<HTMLElement>();
-  private readonly element = inject<ElementRef<Element>>(ElementRef);
-  private readonly renderer = inject(Renderer2);
-
-  ngOnInit(): void {
-    const host = this.ufScope();
-    let names = scopes.get(host);
-    if (!names) {
-      names = host.getAttributeNames().filter((name) => name.startsWith("data-uf-"));
-      for (const name of names) this.renderer.removeAttribute(host, name);
-      scopes.set(host, names);
-    }
-    for (const name of names) this.renderer.setAttribute(this.element.nativeElement, name, "");
-  }
-}
-
 @Component({
   selector: "uf-panel",
-  imports: [Hint, ScopeAttributes],
+  imports: [Hint, ScopeAttributes, Fallthrough],
   host: { "[attr.class]": "null", "[attr.style]": "'display: contents;'" },
   preserveWhitespaces: false,
   template: `
     @let heading = this.heading();
     @let panel = this.panel();
     @let note = this.note();
-    <div class="panels" [class]="this.class()" [style]="this.style()" [ufScope]="this.host">
+    <div
+      class="panels"
+      [class]="this.class()"
+      [style]="this.style()"
+      [ufFallthrough]="{ attributes: this.ufAttributes(), listeners: this.ufListeners() }"
+      [ufScope]="this.host"
+      #ufElement
+    >
       <section [attr.id]="panel.id" [attr.title]="panel.title" [style]="panel.style" class="panel">
         <h2 style="margin-bottom: var(--panel-gap, 4px)">{{ heading }}</h2>
         <p [attr.title]="note?.title" [style]="note?.style">Changes save as you type.</p>
@@ -86,5 +63,8 @@ export default class Panel {
   readonly note = input<NoteAttributes>();
   readonly class = input<string>();
   readonly style = input<Record<string, string | null | undefined>>();
+  readonly ufAttributes = input<Record<string, unknown>>();
+  readonly ufListeners = input<Listeners>();
+  readonly ufElement = viewChild<ElementRef<HTMLDivElement>>("ufElement");
   protected readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
 }

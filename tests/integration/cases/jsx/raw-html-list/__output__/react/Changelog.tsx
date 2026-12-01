@@ -1,4 +1,5 @@
-import type { CSSProperties } from "react";
+import { cx } from "./_unframework/cx";
+import type { ComponentPropsWithRef } from "react";
 
 export interface Entry {
   id: number;
@@ -9,10 +10,7 @@ export interface ChangelogProps {
   entries: Entry[];
 }
 
-export interface ChangelogAttributes {
-  className?: string;
-  style?: CSSProperties;
-}
+export type ChangelogAttributes = Omit<ComponentPropsWithRef<"ul">, "entries" | "children">;
 
 export default function Changelog({
   entries,
@@ -21,34 +19,10 @@ export default function Changelog({
   ...attributes
 }: ChangelogProps & ChangelogAttributes) {
   return (
-    <ul className={cx("changelog", className)} style={style} {...scopeAttributes(attributes)}>
+    <ul className={cx("changelog", className)} style={style} {...attributes}>
       {entries.map((entry) => (
         <li key={entry.id} dangerouslySetInnerHTML={{ __html: entry.html }} />
       ))}
     </ul>
   );
-}
-
-/** Joins class names, and the keys of an object's truthy entries, into one `className`. */
-function cx(...parts: unknown[]): string {
-  const names: string[] = [];
-  for (const part of parts) {
-    if (typeof part === "string") {
-      if (part) names.push(part);
-    } else if (part && typeof part === "object") {
-      for (const [key, on] of Object.entries(part)) {
-        if (on) names.push(key);
-      }
-    }
-  }
-  return names.join(" ");
-}
-
-/** The scope attributes of the styled parents that render this component, for its root. */
-function scopeAttributes(props: object): Record<string, ""> {
-  const scope: Record<string, ""> = {};
-  for (const key of Object.keys(props)) {
-    if (key.startsWith("data-uf-")) scope[key] = "";
-  }
-  return scope;
 }

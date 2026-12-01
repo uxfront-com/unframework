@@ -1,0 +1,11 @@
+{
+	"description": "`playsinline` bound to a boolean prop: `true` renders the attribute and `false` none, since Vue 3.5.46 and Svelte both read it as a boolean (ADR-0132).",
+	"ssr": {
+		"inline": {
+			"props": { "inline": true }
+		},
+		"fullscreen": {
+			"props": { "inline": false }
+		}
+	}
+}

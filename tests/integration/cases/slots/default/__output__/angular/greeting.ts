@@ -1,38 +1,7 @@
+import type { Listeners } from "./_unframework/Listeners";
+import { ScopeAttributes } from "./_unframework/ScopeAttributes";
 import Panel from "./panel";
-import {
-  Component,
-  Directive,
-  ElementRef,
-  type OnInit,
-  Renderer2,
-  inject,
-  input,
-} from "@angular/core";
-
-/** The scope attributes taken off each host, for the roots its component renders later. */
-const scopes = new WeakMap<Element, string[]>();
-
-/**
- * Gives a root node of its component the scope attributes the component's styled parents put on
- * its host (ADR-0063), and takes them off the host, which keeps only `display: contents`.
- */
-@Directive({ selector: "[ufScope]" })
-export class ScopeAttributes implements OnInit {
-  readonly ufScope = input.required<HTMLElement>();
-  private readonly element = inject<ElementRef<Element>>(ElementRef);
-  private readonly renderer = inject(Renderer2);
-
-  ngOnInit(): void {
-    const host = this.ufScope();
-    let names = scopes.get(host);
-    if (!names) {
-      names = host.getAttributeNames().filter((name) => name.startsWith("data-uf-"));
-      for (const name of names) this.renderer.removeAttribute(host, name);
-      scopes.set(host, names);
-    }
-    for (const name of names) this.renderer.setAttribute(this.element.nativeElement, name, "");
-  }
-}
+import { Component, ElementRef, computed, inject, input, viewChild } from "@angular/core";
 
 @Component({
   selector: "uf-greeting",
@@ -41,11 +10,15 @@ export class ScopeAttributes implements OnInit {
   preserveWhitespaces: false,
   template: `
     @let name = this.name();
+    @let title = this.title() ?? this.ufPassed()?.title;
     <uf-panel
-      [title]="'Welcome'"
+      [title]="title ? title.value : 'Welcome'"
       [class]="this.class()"
       [style]="this.style()"
+      [ufAttributes]="this.ufAttributes()"
+      [ufListeners]="this.ufListeners()"
       [ufScope]="this.host"
+      #ufElement
     >
       <p>Hello, <strong>{{ name }}</strong>!</p>
       <p>Your children render in the panel.</p>
@@ -56,5 +29,14 @@ export default class Greeting {
   readonly name = input.required<string>();
   readonly class = input<string>();
   readonly style = input<Record<string, string | null | undefined>>();
+  readonly ufAttributes = input<Record<string, unknown>>();
+  readonly ufListeners = input<Listeners>();
+  readonly title = input<
+    { value: ReturnType<Panel["title"]> } | undefined,
+    ReturnType<Panel["title"]>
+  >(undefined, { transform: (value) => ({ value }) });
+  readonly ufPassed = input<{ title?: { value: ReturnType<Panel["title"]> } }>();
+  private readonly rootComponent = viewChild("ufElement", { read: Panel });
+  readonly ufElement = computed(() => this.rootComponent()?.ufElement());
   protected readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
 }

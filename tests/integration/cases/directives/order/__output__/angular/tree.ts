@@ -1,43 +1,21 @@
+import { Fallthrough } from "./_unframework/Fallthrough";
+import type { Listeners } from "./_unframework/Listeners";
+import { ScopeAttributes } from "./_unframework/ScopeAttributes";
+import { queueHook } from "./_unframework/queueHook";
 import Note from "./note";
 import {
   Component,
   DestroyRef,
   Directive,
   ElementRef,
-  type OnInit,
-  Renderer2,
   afterRenderEffect,
   inject,
   input,
   signal,
+  viewChild,
 } from "@angular/core";
 
 const TRACE = "directive-trace";
-
-/** The scope attributes taken off each host, for the roots its component renders later. */
-const scopes = new WeakMap<Element, string[]>();
-
-/**
- * Gives a root node of its component the scope attributes the component's styled parents put on
- * its host (ADR-0063), and takes them off the host, which keeps only `display: contents`.
- */
-@Directive({ selector: "[ufScope]" })
-export class ScopeAttributes implements OnInit {
-  readonly ufScope = input.required<HTMLElement>();
-  private readonly element = inject<ElementRef<Element>>(ElementRef);
-  private readonly renderer = inject(Renderer2);
-
-  ngOnInit(): void {
-    const host = this.ufScope();
-    let names = scopes.get(host);
-    if (!names) {
-      names = host.getAttributeNames().filter((name) => name.startsWith("data-uf-"));
-      for (const name of names) this.renderer.removeAttribute(host, name);
-      scopes.set(host, names);
-    }
-    for (const name of names) this.renderer.setAttribute(this.element.nativeElement, name, "");
-  }
-}
 
 /** The hooks of a directive, which `runDirective` runs on its element. */
 interface DirectiveHooks<E extends Element, T> {
@@ -201,61 +179,6 @@ function runDirective<E extends Element, T>(
   };
 }
 
-/**
- * Runs a directive's hook once the turn ends, as Vue runs them: every `unmounted` first, then
- * a descendant's before its ancestor's and siblings' in document order, one element's in the
- * order they came, with the hooks every other output queued.
- */
-function queueHook(
-  element: Element,
-  run: () => void,
-  hook: "mounted" | "updated" | "unmounted",
-): void {
-  const key: unique symbol = Symbol.for("unframework.directive-hooks@2");
-  const scope = globalThis as typeof globalThis & {
-    [key]?: { element: Element; run: () => void; hook: "mounted" | "updated" | "unmounted" }[];
-  };
-  const queued = scope[key];
-  if (queued) {
-    queued.push({ element, run, hook });
-    return;
-  }
-  scope[key] = [{ element, run, hook }];
-  queueMicrotask(() => {
-    const hooks = scope[key] ?? [];
-    scope[key] = undefined;
-    // Every `unmounted` runs first, but one after its own element's `mounted` this turn, as
-    // StrictMode's, which keeps its place among the rest. A leaving one moves up together
-    // with the element's hooks before it, which keep their order.
-    const first = new Set<(typeof hooks)[number]>();
-    const entered = new Set<Element>();
-    for (const each of hooks) {
-      if (each.hook === "mounted") entered.add(each.element);
-      if (each.hook !== "unmounted" || entered.has(each.element)) continue;
-      for (const earlier of hooks) {
-        if (earlier.element === each.element) first.add(earlier);
-        if (earlier === each) break;
-      }
-    }
-    hooks.sort((a, b) => {
-      if (first.has(a) !== first.has(b)) return first.has(a) ? -1 : 1;
-      if (a.element === b.element) return 0;
-      if (a.element.contains(b.element)) return 1;
-      if (b.element.contains(a.element)) return -1;
-      return a.element.compareDocumentPosition(b.element) & Node.DOCUMENT_POSITION_FOLLOWING
-        ? -1
-        : 1;
-    });
-    for (const each of hooks) {
-      try {
-        each.run();
-      } catch (error) {
-        reportError(error);
-      }
-    }
-  });
-}
-
 @Directive({ selector: "[vTrace]" })
 export class VTrace {
   readonly vTrace = input.required<string>();
@@ -284,7 +207,7 @@ export class VTrace {
 
 @Component({
   selector: "uf-tree",
-  imports: [Note, ScopeAttributes, VTrace],
+  imports: [Note, ScopeAttributes, Fallthrough, VTrace],
   host: { "[attr.class]": "null", "[attr.style]": "'display: contents;'" },
   preserveWhitespaces: false,
   template: `
@@ -296,7 +219,9 @@ export class VTrace {
       [vTrace]="'outer'"
       [class]="this.class()"
       [style]="this.style()"
+      [ufFallthrough]="{ attributes: this.ufAttributes(), listeners: this.ufListeners() }"
       [ufScope]="this.host"
+      #ufElement
     >
       <p data-name="first" [vTrace]="'first'">First</p>
       <uf-note />
@@ -315,6 +240,9 @@ export class VTrace {
 export default class Tree {
   readonly class = input<string>();
   readonly style = input<Record<string, string | null | undefined>>();
+  readonly ufAttributes = input<Record<string, unknown>>();
+  readonly ufListeners = input<Listeners>();
+  readonly ufElement = viewChild<ElementRef<HTMLElement>>("ufElement");
   protected readonly shown = signal(true);
 
   protected onToggle() {

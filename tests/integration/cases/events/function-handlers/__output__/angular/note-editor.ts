@@ -1,44 +1,11 @@
-import {
-  Component,
-  Directive,
-  ElementRef,
-  type OnInit,
-  Renderer2,
-  inject,
-  input,
-  output,
-  signal,
-  viewChild,
-} from "@angular/core";
-
-/** The scope attributes taken off each host, for the roots its component renders later. */
-const scopes = new WeakMap<Element, string[]>();
-
-/**
- * Gives a root node of its component the scope attributes the component's styled parents put on
- * its host (ADR-0063), and takes them off the host, which keeps only `display: contents`.
- */
-@Directive({ selector: "[ufScope]" })
-export class ScopeAttributes implements OnInit {
-  readonly ufScope = input.required<HTMLElement>();
-  private readonly element = inject<ElementRef<Element>>(ElementRef);
-  private readonly renderer = inject(Renderer2);
-
-  ngOnInit(): void {
-    const host = this.ufScope();
-    let names = scopes.get(host);
-    if (!names) {
-      names = host.getAttributeNames().filter((name) => name.startsWith("data-uf-"));
-      for (const name of names) this.renderer.removeAttribute(host, name);
-      scopes.set(host, names);
-    }
-    for (const name of names) this.renderer.setAttribute(this.element.nativeElement, name, "");
-  }
-}
+import { Fallthrough } from "./_unframework/Fallthrough";
+import type { Listeners } from "./_unframework/Listeners";
+import { ScopeAttributes } from "./_unframework/ScopeAttributes";
+import { Component, ElementRef, inject, input, output, signal, viewChild } from "@angular/core";
 
 @Component({
   selector: "uf-note-editor",
-  imports: [ScopeAttributes],
+  imports: [ScopeAttributes, Fallthrough],
   host: { "[attr.class]": "null", "[attr.style]": "'display: contents;'" },
   preserveWhitespaces: false,
   template: `
@@ -50,7 +17,9 @@ export class ScopeAttributes implements OnInit {
       aria-label="Note"
       [class]="this.class()"
       [style]="this.style()"
+      [ufFallthrough]="{ attributes: this.ufAttributes(), listeners: this.ufListeners() }"
       [ufScope]="this.host"
+      #ufElement
     >
       <button type="button" (click)="save()">Save</button>
       <label>Title<input name="title" (keydown)="recordKey($event)" /></label>
@@ -71,9 +40,12 @@ export class ScopeAttributes implements OnInit {
 export default class NoteEditor {
   readonly class = input<string>();
   readonly style = input<Record<string, string | null | undefined>>();
+  readonly ufAttributes = input<Record<string, unknown>>();
+  readonly ufListeners = input<Listeners>();
   readonly saved = output<number>();
   readonly tagged = output<[tag: string, via: string]>();
   private readonly tagField = viewChild<ElementRef<HTMLInputElement>>("tagField");
+  readonly ufElement = viewChild<ElementRef<HTMLElement>>("ufElement");
   protected readonly saves = signal(0);
   protected readonly lastKey = signal("none");
   protected readonly tags = signal<string[]>([]);

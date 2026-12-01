@@ -1,4 +1,5 @@
-import { type JSX, mergeProps } from "solid-js";
+import { cx } from "./_unframework/cx";
+import { type ComponentProps, type JSX, mergeProps, splitProps } from "solid-js";
 
 export interface NavItemProps {
   label: string;
@@ -9,9 +10,14 @@ export interface NavItemProps {
 }
 
 export default function NavItem(
-  rawProps: NavItemProps & { class?: string; style?: JSX.CSSProperties },
+  rawProps: NavItemProps &
+    Omit<ComponentProps<"a">, "label" | "href" | "active" | "muted" | "danger" | "style"> & {
+      style?: JSX.CSSProperties;
+    },
 ) {
   const props = mergeProps({ danger: false } satisfies Partial<NavItemProps>, rawProps);
+  const [, others] = splitProps(props, ["label", "href", "active", "muted", "danger", "class"]);
+
   return (
     <a
       href={props.href}
@@ -25,29 +31,9 @@ export default function NavItem(
         props.class,
       )}
       aria-current={props.active ? "page" : undefined}
-      style={props.style}
-      {...scopeAttributes(props)}
+      {...others}
     >
       {props.label}
     </a>
   );
-}
-
-/** Joins class names: strings as they are, and the names of an object's truthy entries. */
-function cx(...parts: unknown[]): string {
-  const names: string[] = [];
-  for (const part of parts) {
-    if (typeof part === "string") names.push(part);
-    else if (part && typeof part === "object") {
-      for (const [name, on] of Object.entries(part)) if (on) names.push(name);
-    }
-  }
-  return names.join(" ");
-}
-
-/** The scope attributes of the styled parents that render this component, for its root. */
-function scopeAttributes(props: object): Record<string, ""> {
-  const scope: Record<string, ""> = {};
-  for (const name of Object.keys(props)) if (name.startsWith("data-uf-")) scope[name] = "";
-  return scope;
 }

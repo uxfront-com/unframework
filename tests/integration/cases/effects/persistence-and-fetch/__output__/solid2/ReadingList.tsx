@@ -1,12 +1,13 @@
-import type { JSX } from "@solidjs/web";
+import { KeyedFor } from "./_unframework/KeyedFor";
+import { enumeratedValue } from "./_unframework/enumeratedValue";
+import type { ComponentProps, JSX } from "@solidjs/web";
 import {
-  For,
-  createMemo,
   createReaction,
   createRoot,
   createSignal,
   flush,
   getObserver,
+  omit,
   onSettled,
   runWithOwner,
   untrack,
@@ -26,8 +27,25 @@ export interface ReadingListEvents {
 }
 
 export default function ReadingList(
-  props: ReadingListProps & ReadingListEvents & { class?: string; style?: JSX.CSSProperties },
+  props: ReadingListProps &
+    ReadingListEvents &
+    Omit<ComponentProps<"section">, "shelves" | "class" | "style"> & {
+      class?: string;
+      style?: JSX.CSSProperties;
+    },
 ) {
+  const others = omit(
+    props,
+    "shelves",
+    "onRequested",
+    "onCancelled",
+    "onFound",
+    "onStarted",
+    "onChecked",
+    "onRefreshed",
+    "class",
+  );
+
   const [query, setQuery] = createState("");
   const [books, setBooks] = createState<string[]>([]);
   const [searching, setSearching] = createState(false);
@@ -101,8 +119,7 @@ export default function ReadingList(
     <section
       class={props.class ? `reading-list ${props.class}` : "reading-list"}
       aria-label="Reading list"
-      style={props.style}
-      {...scopeAttributes(props)}
+      {...others}
     >
       <label>
         Search
@@ -159,51 +176,6 @@ export default function ReadingList(
       </ul>
       <p>{refreshing() ? "Refreshing" : "Up to date"}</p>
     </section>
-  );
-}
-
-/** An enumerated attribute's value: a boolean as `"true"` or `"false"`, as Vue writes it. */
-function enumeratedValue<T>(value: T): T extends boolean ? `${T}` : T {
-  return (typeof value === "boolean" ? String(value) : value) as T extends boolean ? `${T}` : T;
-}
-
-/** The scope attributes of the styled parents that render this component, for its root. */
-function scopeAttributes(props: object): Record<string, ""> {
-  const scope: Record<string, ""> = {};
-  for (const name of Object.keys(props)) if (name.startsWith("data-uf-")) scope[name] = "";
-  return scope;
-}
-
-/** A list whose rows follow their keys, so a row keeps its element while the list reorders and while its item is replaced. */
-function KeyedFor<T>(props: {
-  each: readonly T[];
-  by: (item: T, index: number) => unknown;
-  children: (row: { readonly value: T; readonly index: number }) => JSX.Element;
-}): JSX.Element {
-  const items = createMemo(() => {
-    const rows = new Map<unknown, T>();
-    props.each.forEach((item, index) => {
-      const key = props.by(item, index);
-      rows.set(rows.has(key) ? {} : key, item);
-    });
-    return rows;
-  });
-  return (
-    <For each={[...items().keys()]}>
-      {(key, index) => {
-        const item = createMemo(() => items().get(key) as T);
-        return untrack(() =>
-          props.children({
-            get value() {
-              return item();
-            },
-            get index() {
-              return index();
-            },
-          }),
-        );
-      }}
-    </For>
   );
 }
 

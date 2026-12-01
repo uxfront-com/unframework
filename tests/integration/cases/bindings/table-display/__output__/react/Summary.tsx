@@ -1,4 +1,5 @@
-import type { CSSProperties } from "react";
+import { cx } from "./_unframework/cx";
+import type { ComponentPropsWithRef } from "react";
 
 export interface SummaryProps {
   name: string;
@@ -6,10 +7,10 @@ export interface SummaryProps {
   seats: number;
 }
 
-export interface SummaryAttributes {
-  className?: string;
-  style?: CSSProperties;
-}
+export type SummaryAttributes = Omit<
+  ComponentPropsWithRef<"div">,
+  "name" | "plan" | "seats" | "children"
+>;
 
 export default function Summary({
   name,
@@ -23,7 +24,7 @@ export default function Summary({
     <div
       className={cx("summary", className)}
       style={{ display: "table", borderSpacing: "8px 4px", ...style }}
-      {...scopeAttributes(attributes)}
+      {...attributes}
     >
       <div style={{ display: "table-caption", fontWeight: "700" }}>Account</div>
       <div style={{ display: "table-row" }}>
@@ -41,28 +42,4 @@ export default function Summary({
       </p>
     </div>
   );
-}
-
-/** Joins class names, and the keys of an object's truthy entries, into one `className`. */
-function cx(...parts: unknown[]): string {
-  const names: string[] = [];
-  for (const part of parts) {
-    if (typeof part === "string") {
-      if (part) names.push(part);
-    } else if (part && typeof part === "object") {
-      for (const [key, on] of Object.entries(part)) {
-        if (on) names.push(key);
-      }
-    }
-  }
-  return names.join(" ");
-}
-
-/** The scope attributes of the styled parents that render this component, for its root. */
-function scopeAttributes(props: object): Record<string, ""> {
-  const scope: Record<string, ""> = {};
-  for (const key of Object.keys(props)) {
-    if (key.startsWith("data-uf-")) scope[key] = "";
-  }
-  return scope;
 }

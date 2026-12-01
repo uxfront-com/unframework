@@ -1,0 +1,397 @@
+{
+  "irVersion": 1,
+  "file": "fallthrough/root-component-own-values/Base.uf.tsx",
+  "components": [
+    {
+      "name": "Base",
+      "span": {
+        "start": 103,
+        "end": 529
+      },
+      "props": [
+        {
+          "name": "text",
+          "optional": false,
+          "type": {
+            "code": "string",
+            "span": {
+              "start": 166,
+              "end": 172
+            }
+          },
+          "binding": "text@134",
+          "span": {
+            "start": 160,
+            "end": 173
+          }
+        },
+        {
+          "name": "tone",
+          "optional": true,
+          "type": {
+            "code": "Tone",
+            "span": {
+              "start": 181,
+              "end": 185
+            }
+          },
+          "default": {
+            "code": "\"plain\"",
+            "span": {
+              "start": 147,
+              "end": 154
+            },
+            "refs": []
+          },
+          "binding": "tone@140",
+          "span": {
+            "start": 174,
+            "end": 185
+          }
+        }
+      ],
+      "propsParameter": {
+        "form": "destructured",
+        "type": {
+          "code": "{ text: string; tone?: Tone }",
+          "span": {
+            "start": 158,
+            "end": 187
+          }
+        },
+        "span": {
+          "start": 132,
+          "end": 187
+        }
+      },
+      "types": [],
+      "emits": {
+        "binding": "emit@199",
+        "type": {
+          "code": "{ click: [count: number] }",
+          "span": {
+            "start": 218,
+            "end": 244
+          }
+        },
+        "events": [
+          {
+            "name": "click",
+            "parameters": [
+              {
+                "name": "count",
+                "type": {
+                  "code": "number",
+                  "span": {
+                    "start": 235,
+                    "end": 241
+                  }
+                },
+                "span": {
+                  "start": 228,
+                  "end": 241
+                }
+              }
+            ],
+            "span": {
+              "start": 220,
+              "end": 242
+            }
+          }
+        ],
+        "span": {
+          "start": 193,
+          "end": 248
+        }
+      },
+      "bindings": [
+        {
+          "id": "text@134",
+          "name": "text",
+          "kind": "prop",
+          "span": {
+            "start": 134,
+            "end": 138
+          }
+        },
+        {
+          "id": "tone@140",
+          "name": "tone",
+          "kind": "prop",
+          "span": {
+            "start": 140,
+            "end": 144
+          }
+        },
+        {
+          "id": "emit@199",
+          "name": "emit",
+          "kind": "emit",
+          "span": {
+            "start": 199,
+            "end": 203
+          }
+        },
+        {
+          "id": "value@257",
+          "name": "value",
+          "kind": "model",
+          "span": {
+            "start": 257,
+            "end": 262
+          }
+        },
+        {
+          "id": "press@327",
+          "name": "press",
+          "kind": "localFn",
+          "span": {
+            "start": 327,
+            "end": 332
+          }
+        }
+      ],
+      "setup": [
+        {
+          "kind": "Model",
+          "binding": "value@257",
+          "name": "value",
+          "type": {
+            "code": "string",
+            "span": {
+              "start": 277,
+              "end": 283
+            }
+          },
+          "default": {
+            "code": "\"idle\"",
+            "span": {
+              "start": 305,
+              "end": 311
+            },
+            "refs": []
+          },
+          "span": {
+            "start": 251,
+            "end": 315
+          }
+        },
+        {
+          "kind": "Function",
+          "binding": "press@327",
+          "form": "declaration",
+          "function": {
+            "parameters": [],
+            "body": {
+              "code": "{\n    value.value = \"pressed\";\n    emit(\"click\", 42);\n  }",
+              "span": {
+                "start": 335,
+                "end": 392
+              },
+              "refs": [
+                {
+                  "kind": "Write",
+                  "binding": "value@257",
+                  "operator": "=",
+                  "span": {
+                    "start": 341,
+                    "end": 364
+                  },
+                  "target": {
+                    "start": 341,
+                    "end": 352
+                  },
+                  "value": {
+                    "start": 355,
+                    "end": 364
+                  }
+                },
+                {
+                  "kind": "Emit",
+                  "binding": "emit@199",
+                  "event": "click",
+                  "span": {
+                    "start": 370,
+                    "end": 387
+                  },
+                  "arguments": [
+                    {
+                      "start": 384,
+                      "end": 386
+                    }
+                  ]
+                }
+              ]
+            },
+            "span": {
+              "start": 332,
+              "end": 392
+            }
+          },
+          "span": {
+            "start": 318,
+            "end": 392
+          }
+        }
+      ],
+      "render": {
+        "kind": "Element",
+        "tag": "button",
+        "attributes": [
+          {
+            "kind": "Static",
+            "name": "type",
+            "value": "button",
+            "span": {
+              "start": 416,
+              "end": 429
+            }
+          },
+          {
+            "kind": "Static",
+            "name": "class",
+            "value": "base own",
+            "span": {
+              "start": 430,
+              "end": 446
+            }
+          },
+          {
+            "kind": "Bound",
+            "name": "data-tone",
+            "value": {
+              "code": "tone",
+              "span": {
+                "start": 458,
+                "end": 462
+              },
+              "refs": [
+                {
+                  "kind": "Binding",
+                  "binding": "tone@140",
+                  "span": {
+                    "start": 458,
+                    "end": 462
+                  }
+                }
+              ]
+            },
+            "span": {
+              "start": 447,
+              "end": 463
+            }
+          },
+          {
+            "kind": "Event",
+            "event": "click",
+            "handler": {
+              "kind": "Function",
+              "binding": "press@327",
+              "span": {
+                "start": 473,
+                "end": 478
+              }
+            },
+            "span": {
+              "start": 464,
+              "end": 479
+            }
+          }
+        ],
+        "children": [
+          {
+            "kind": "Interpolation",
+            "value": {
+              "code": "text",
+              "span": {
+                "start": 488,
+                "end": 492
+              },
+              "refs": [
+                {
+                  "kind": "Binding",
+                  "binding": "text@134",
+                  "span": {
+                    "start": 488,
+                    "end": 492
+                  }
+                }
+              ]
+            },
+            "span": {
+              "start": 487,
+              "end": 493
+            }
+          },
+          {
+            "kind": "Text",
+            "value": ": ",
+            "span": {
+              "start": 493,
+              "end": 495
+            }
+          },
+          {
+            "kind": "Interpolation",
+            "value": {
+              "code": "value.value",
+              "span": {
+                "start": 496,
+                "end": 507
+              },
+              "refs": [
+                {
+                  "kind": "Binding",
+                  "binding": "value@257",
+                  "span": {
+                    "start": 496,
+                    "end": 507
+                  }
+                }
+              ]
+            },
+            "span": {
+              "start": 495,
+              "end": 508
+            }
+          }
+        ],
+        "span": {
+          "start": 408,
+          "end": 522
+        }
+      }
+    }
+  ],
+  "exports": [
+    {
+      "kind": "default",
+      "name": "default",
+      "local": "Base",
+      "span": {
+        "start": 103,
+        "end": 529
+      }
+    }
+  ],
+  "types": [],
+  "typeImports": [
+    {
+      "specifier": "./tone",
+      "names": [
+        {
+          "imported": "Tone",
+          "local": "Tone",
+          "span": {
+            "start": 80,
+            "end": 84
+          }
+        }
+      ],
+      "span": {
+        "start": 66,
+        "end": 101
+      }
+    }
+  ]
+}

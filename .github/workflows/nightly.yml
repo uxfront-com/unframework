@@ -6,9 +6,10 @@ name: Nightly
 # (ci.yml). Each engine's parity matrix goes to the job summary and to an artefact. A difference
 # fails its engine's job, and becomes an issue, never a quarantine entry.
 #
-# Every canary too (ADR-0073), in Chromium: a pull request runs them only when it changes a path
-# that can change a canary's answer (ci.yml), and this is the backstop for one that changes it
-# anyway.
+# Every canary too (ADR-0073), in Chromium: the merge queue runs them only when a group changes a
+# path that can change a canary's answer, and a pull request only when it changes the harness
+# (ci.yml, ADR-0123). This is the backstop for a change that changes one anyway, and for a merge
+# that bypasses the queue.
 on:
   schedule:
     - cron: "23 3 * * *"
@@ -29,7 +30,7 @@ jobs:
     # memory (exit 137). harness/nightly.unit.test.ts checks the batches.
     timeout-minutes: 120
     container:
-      image: mcr.microsoft.com/playwright:v1.63.0-noble
+      image: mcr.microsoft.com/playwright:v1.65.1-noble
     strategy:
       fail-fast: false
       matrix:
@@ -45,7 +46,7 @@ jobs:
 
       # The image ships every engine, so the postinstall skips its browser install in CI.
       - name: Setup
-        uses: ./.github/actions/setup
+        uses: uxfront-com/.github/.github/actions/setup@35f7cdaf9b3c62c04b411c6c454c6f75ae43e54b # main
 
       # scripts/run.ts runs the projects, then the summary, which appends the engine's matrix to
       # the job summary whatever the result. Firefox refuses a $HOME that belongs to another
@@ -107,7 +108,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     container:
-      image: mcr.microsoft.com/playwright:v1.63.0-noble
+      image: mcr.microsoft.com/playwright:v1.65.1-noble
     strategy:
       fail-fast: false
       matrix:
@@ -163,9 +164,13 @@ jobs:
           - canaries: L12-unwired-listener
             shard: 2/2
           - canaries: L13-console-warn
-            shard: 1/2
+            shard: 1/4
           - canaries: L13-console-warn
-            shard: 2/2
+            shard: 2/4
+          - canaries: L13-console-warn
+            shard: 3/4
+          - canaries: L13-console-warn
+            shard: 4/4
           - canaries: L13-qwik-handler-throws
             shard: 1/2
           - canaries: L13-qwik-handler-throws
@@ -184,7 +189,7 @@ jobs:
           persist-credentials: false
 
       - name: Setup
-        uses: ./.github/actions/setup
+        uses: uxfront-com/.github/.github/actions/setup@35f7cdaf9b3c62c04b411c6c454c6f75ae43e54b # main
 
       - name: Canaries
         run: pnpm test:canaries ${{ matrix.canaries }}${{ matrix.shard && format(' --shard {0}', matrix.shard) || '' }}

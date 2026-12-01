@@ -1,0 +1,5 @@
+- region "Switcher":
+  - paragraph:
+    - text: one, two
+    - emphasis: fill
+  - button "Switch"

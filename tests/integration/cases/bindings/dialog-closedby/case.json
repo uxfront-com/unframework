@@ -1,0 +1,11 @@
+{
+	"description": "`closedby` on an open `<dialog>`, static and bound to a prop typed by its three keywords. Qwik's types lack it, so Qwik writes it as an object spread (ADR-0132).",
+	"ssr": {
+		"close-request": {
+			"props": { "closedBy": "closerequest" }
+		},
+		"locked": {
+			"props": { "closedBy": "none" }
+		}
+	}
+}

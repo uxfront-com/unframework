@@ -1,60 +1,12 @@
-import {
-  Component,
-  DestroyRef,
-  Directive,
-  ElementRef,
-  type OnInit,
-  Renderer2,
-  inject,
-  input,
-  output,
-  signal,
-} from "@angular/core";
-
-/** The scope attributes taken off each host, for the roots its component renders later. */
-const scopes = new WeakMap<Element, string[]>();
-
-/**
- * Gives a root node of its component the scope attributes the component's styled parents put on
- * its host (ADR-0063), and takes them off the host, which keeps only `display: contents`.
- */
-@Directive({ selector: "[ufScope]" })
-export class ScopeAttributes implements OnInit {
-  readonly ufScope = input.required<HTMLElement>();
-  private readonly element = inject<ElementRef<Element>>(ElementRef);
-  private readonly renderer = inject(Renderer2);
-
-  ngOnInit(): void {
-    const host = this.ufScope();
-    let names = scopes.get(host);
-    if (!names) {
-      names = host.getAttributeNames().filter((name) => name.startsWith("data-uf-"));
-      for (const name of names) this.renderer.removeAttribute(host, name);
-      scopes.set(host, names);
-    }
-    for (const name of names) this.renderer.setAttribute(this.element.nativeElement, name, "");
-  }
-}
-
-@Directive({ selector: "[ufKeydownOnce]" })
-export class KeydownOnce {
-  readonly ufKeydownOnce = output<KeyboardEvent>();
-
-  constructor() {
-    const element: HTMLElement = inject(ElementRef).nativeElement;
-    const stop = inject(Renderer2).listen(
-      element,
-      "keydown",
-      (event: KeyboardEvent) => this.ufKeydownOnce.emit(event),
-      { once: true },
-    );
-    inject(DestroyRef).onDestroy(stop);
-  }
-}
+import { Fallthrough } from "./_unframework/Fallthrough";
+import { KeydownOnce } from "./_unframework/KeydownOnce";
+import type { Listeners } from "./_unframework/Listeners";
+import { ScopeAttributes } from "./_unframework/ScopeAttributes";
+import { Component, ElementRef, inject, input, signal, viewChild } from "@angular/core";
 
 @Component({
   selector: "uf-reply-box",
-  imports: [KeydownOnce, ScopeAttributes],
+  imports: [KeydownOnce, ScopeAttributes, Fallthrough],
   host: { "[attr.class]": "null", "[attr.style]": "'display: contents;'" },
   preserveWhitespaces: false,
   template: `
@@ -66,7 +18,9 @@ export class KeydownOnce {
       aria-label="Reply"
       [class]="this.class()"
       [style]="this.style()"
+      [ufFallthrough]="{ attributes: this.ufAttributes(), listeners: this.ufListeners() }"
       [ufScope]="this.host"
+      #ufElement
     >
       <label>Message<textarea name="message" (ufKeydownOnce)="onMessageKeydown($event)"></textarea></label>
       <p>{{ started ? "Started" : "Not started" }}</p>
@@ -83,6 +37,9 @@ export class KeydownOnce {
 export default class ReplyBox {
   readonly class = input<string>();
   readonly style = input<Record<string, string | null | undefined>>();
+  readonly ufAttributes = input<Record<string, unknown>>();
+  readonly ufListeners = input<Listeners>();
+  readonly ufElement = viewChild<ElementRef<HTMLElement>>("ufElement");
   protected readonly started = signal(false);
   protected readonly suggesting = signal(false);
   protected readonly accepted = signal(0);

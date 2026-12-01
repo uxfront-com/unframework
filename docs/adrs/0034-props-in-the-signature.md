@@ -1,6 +1,6 @@
 # ADR-0034: Props are a typed signature parameter with local types and static defaults
 
-- **Status:** Accepted, amended by ADR-0045, ADR-0049, ADR-0054, ADR-0067, ADR-0068 and ADR-0094
+- **Status:** Accepted, amended by ADR-0045, ADR-0049, ADR-0054, ADR-0067, ADR-0068, ADR-0094 and ADR-0118
 - **Date:** 2026-10-05
 - **Plan:** §4.1, §4.2, §6 (signature props), §9 M1; P2, P3, P4, P6; R5, R6; ADR-0001, ADR-0007,
   ADR-0033; amends ADR-0032
@@ -122,17 +122,17 @@ through silently (P2, P4):
 
 ```tsx
 export interface BadgeProps {
-  label: string;
-  tone?: "info" | "warn";
-  count?: number;
+	label: string;
+	tone?: "info" | "warn";
+	count?: number;
 }
 
 export default function Badge({ label, tone = "info", count }: BadgeProps) {
-  return (
-    <span data-tone={tone}>
-      {label} {count}
-    </span>
-  );
+	return (
+		<span data-tone={tone}>
+			{label} {count}
+		</span>
+	);
 }
 ```
 

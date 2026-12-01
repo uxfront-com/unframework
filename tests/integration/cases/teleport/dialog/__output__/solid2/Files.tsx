@@ -1,6 +1,7 @@
 import ConfirmDialog from "./ConfirmDialog";
-import { type JSX, Portal } from "@solidjs/web";
-import { Show, createSignal, flush, getObserver, onSettled, untrack } from "solid-js";
+import { createState } from "./_unframework/createState";
+import { type ComponentProps, type JSX, Portal } from "@solidjs/web";
+import { Show, createSignal, flush, omit, onSettled, untrack } from "solid-js";
 
 export interface FilesProps {
   file: string;
@@ -11,8 +12,15 @@ export interface FilesEvents {
 }
 
 export default function Files(
-  props: FilesProps & FilesEvents & { class?: string; style?: JSX.CSSProperties },
+  props: FilesProps &
+    FilesEvents &
+    Omit<ComponentProps<"section">, "file" | "class" | "style"> & {
+      class?: string;
+      style?: JSX.CSSProperties;
+    },
 ) {
+  const others = omit(props, "file", "onDelete", "class");
+
   const [open, setOpen] = createState(false);
 
   function confirm() {
@@ -21,12 +29,7 @@ export default function Files(
   }
 
   return (
-    <section
-      class={props.class ? `files ${props.class}` : "files"}
-      aria-label="Files"
-      style={props.style}
-      {...scopeAttributes(props)}
-    >
+    <section class={props.class ? `files ${props.class}` : "files"} aria-label="Files" {...others}>
       <p>{props.file}</p>
       <button type="button" onClick={() => setOpen(true)}>
         Delete {props.file}
@@ -44,13 +47,6 @@ export default function Files(
       </Show>
     </section>
   );
-}
-
-/** The scope attributes of the styled parents that render this component, for its root. */
-function scopeAttributes(props: object): Record<string, ""> {
-  const scope: Record<string, ""> = {};
-  for (const name of Object.keys(props)) if (name.startsWith("data-uf-")) scope[name] = "";
-  return scope;
 }
 
 /** The teleports rendered and not yet mounted, in the order they rendered. */
@@ -75,26 +71,4 @@ function Teleport(props: { to: string; children: JSX.Element }): JSX.Element {
   return (
     <Show when={target()}>{(mount) => <Portal mount={mount()}>{props.children}</Portal>}</Show>
   );
-}
-
-/**
- * Vue's `ref`: a signal whose read returns the value last written, as Vue's does, and tracks the
- * signal where something observes it. Solid applies a write when it flushes.
- */
-function createState<T>(): [() => T | undefined, (value: T | undefined) => void];
-function createState<T>(initial: T): [() => T, (value: T) => void];
-function createState<T>(initial?: T): [() => T | undefined, (value: T | undefined) => void] {
-  let current = initial;
-  // A version, never the value: `createSignal` would take a function for a computation.
-  const [tracked, notify] = createSignal(0, { ownedWrite: true });
-  function read(): T | undefined {
-    if (getObserver()) tracked();
-    return current;
-  }
-  function write(value: T | undefined): void {
-    if (Object.is(value, current)) return;
-    current = value;
-    notify((version) => version + 1);
-  }
-  return [read, write];
 }

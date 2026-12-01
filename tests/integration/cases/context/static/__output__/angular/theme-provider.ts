@@ -1,14 +1,8 @@
+import { Fallthrough } from "./_unframework/Fallthrough";
+import type { Listeners } from "./_unframework/Listeners";
+import { ScopeAttributes } from "./_unframework/ScopeAttributes";
 import Badge from "./badge";
-import {
-  Component,
-  Directive,
-  ElementRef,
-  InjectionToken,
-  type OnInit,
-  Renderer2,
-  inject,
-  input,
-} from "@angular/core";
+import { Component, ElementRef, InjectionToken, inject, input, viewChild } from "@angular/core";
 
 export interface Theme {
   accent: string;
@@ -17,34 +11,9 @@ export interface Theme {
 
 export const ThemeKey = new InjectionToken<Theme>("uf.theme");
 
-/** The scope attributes taken off each host, for the roots its component renders later. */
-const scopes = new WeakMap<Element, string[]>();
-
-/**
- * Gives a root node of its component the scope attributes the component's styled parents put on
- * its host (ADR-0063), and takes them off the host, which keeps only `display: contents`.
- */
-@Directive({ selector: "[ufScope]" })
-export class ScopeAttributes implements OnInit {
-  readonly ufScope = input.required<HTMLElement>();
-  private readonly element = inject<ElementRef<Element>>(ElementRef);
-  private readonly renderer = inject(Renderer2);
-
-  ngOnInit(): void {
-    const host = this.ufScope();
-    let names = scopes.get(host);
-    if (!names) {
-      names = host.getAttributeNames().filter((name) => name.startsWith("data-uf-"));
-      for (const name of names) this.renderer.removeAttribute(host, name);
-      scopes.set(host, names);
-    }
-    for (const name of names) this.renderer.setAttribute(this.element.nativeElement, name, "");
-  }
-}
-
 @Component({
   selector: "uf-theme-provider",
-  imports: [Badge, ScopeAttributes],
+  imports: [Badge, ScopeAttributes, Fallthrough],
   providers: [{ provide: ThemeKey, useValue: { accent: "teal", label: "Teal" } }],
   host: { "[attr.class]": "null", "[attr.style]": "'display: contents;'" },
   preserveWhitespaces: false,
@@ -53,7 +22,9 @@ export class ScopeAttributes implements OnInit {
       aria-label="Themed"
       [class]="this.class()"
       [style]="this.style()"
+      [ufFallthrough]="{ attributes: this.ufAttributes(), listeners: this.ufListeners() }"
       [ufScope]="this.host"
+      #ufElement
     >
       <uf-badge [text]="'New'" />
     </section>
@@ -62,5 +33,8 @@ export class ScopeAttributes implements OnInit {
 export default class ThemeProvider {
   readonly class = input<string>();
   readonly style = input<Record<string, string | null | undefined>>();
+  readonly ufAttributes = input<Record<string, unknown>>();
+  readonly ufListeners = input<Listeners>();
+  readonly ufElement = viewChild<ElementRef<HTMLElement>>("ufElement");
   protected readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
 }

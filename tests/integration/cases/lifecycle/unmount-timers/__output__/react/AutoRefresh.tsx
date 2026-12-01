@@ -1,5 +1,6 @@
+import { cx } from "./_unframework/cx";
 import {
-  type CSSProperties,
+  type ComponentPropsWithRef,
   useEffect,
   useEffectEvent,
   useLayoutEffect,
@@ -16,10 +17,10 @@ export interface AutoRefreshEvents {
   onRefresh?: (count: number) => void;
 }
 
-export interface AutoRefreshAttributes {
-  className?: string;
-  style?: CSSProperties;
-}
+export type AutoRefreshAttributes = Omit<
+  ComponentPropsWithRef<"section">,
+  "interval" | "onRefresh" | "children"
+>;
 
 export default function AutoRefresh({
   interval,
@@ -65,7 +66,7 @@ export default function AutoRefresh({
       className={cx("auto-refresh", className)}
       aria-label="Auto-refresh"
       style={style}
-      {...scopeAttributes(attributes)}
+      {...attributes}
     >
       <button type="button" aria-pressed={enabled} onClick={toggle}>
         Auto-refresh
@@ -73,28 +74,4 @@ export default function AutoRefresh({
       <p role="status">{enabled ? "Refreshing" : "Paused"}</p>
     </section>
   );
-}
-
-/** Joins class names, and the keys of an object's truthy entries, into one `className`. */
-function cx(...parts: unknown[]): string {
-  const names: string[] = [];
-  for (const part of parts) {
-    if (typeof part === "string") {
-      if (part) names.push(part);
-    } else if (part && typeof part === "object") {
-      for (const [key, on] of Object.entries(part)) {
-        if (on) names.push(key);
-      }
-    }
-  }
-  return names.join(" ");
-}
-
-/** The scope attributes of the styled parents that render this component, for its root. */
-function scopeAttributes(props: object): Record<string, ""> {
-  const scope: Record<string, ""> = {};
-  for (const key of Object.keys(props)) {
-    if (key.startsWith("data-uf-")) scope[key] = "";
-  }
-  return scope;
 }

@@ -1,39 +1,35 @@
-import type { JSX } from "@solidjs/web";
-import { createSignal, getObserver } from "solid-js";
+import type { ComponentProps, JSX } from "@solidjs/web";
+import { createSignal, getObserver, omit } from "solid-js";
 
 import { TickChild } from "./TickChild";
 
 export interface TickParentEvents {
-  onChecked?: (seen: number) => void;
+	onChecked?: (seen: number) => void;
 }
 
 export default function TickParent(
-  props: TickParentEvents & { class?: string; style?: JSX.CSSProperties },
+	props: TickParentEvents &
+		Omit<ComponentProps<"div">, "class" | "style"> & { class?: string; style?: JSX.CSSProperties },
 ) {
-  const [count, setCount] = createState(0);
-  const [seen, setSeen] = createState(0);
+	const others = omit(props, "onChecked");
 
-  async function bump() {
-    setCount(count() + 1);
-    await nextTick();
-    props.onChecked?.(seen());
-  }
+	const [count, setCount] = createState(0);
+	const [seen, setSeen] = createState(0);
 
-  return (
-    <div class={props.class} style={props.style} {...scopeAttributes(props)}>
-      <TickChild count={count()} onSeen={(value: number) => setSeen(value)} />
-      <button type="button" onClick={bump}>
-        Bump
-      </button>
-    </div>
-  );
-}
+	async function bump() {
+		setCount(count() + 1);
+		await nextTick();
+		props.onChecked?.(seen());
+	}
 
-/** The scope attributes of the styled parents that render this component, for its root. */
-function scopeAttributes(props: object): Record<string, ""> {
-  const scope: Record<string, ""> = {};
-  for (const name of Object.keys(props)) if (name.startsWith("data-uf-")) scope[name] = "";
-  return scope;
+	return (
+		<div {...others}>
+			<TickChild count={count()} onSeen={(value: number) => setSeen(value)} />
+			<button type="button" onClick={bump}>
+				Bump
+			</button>
+		</div>
+	);
 }
 
 /**
@@ -41,7 +37,7 @@ function scopeAttributes(props: object): Record<string, ""> {
  * queued at the first write, which queues the watchers of a write the component didn't make.
  */
 function nextTick(): Promise<void> {
-  return new Promise((resolve) => queueMicrotask(() => queueMicrotask(resolve)));
+	return new Promise((resolve) => queueMicrotask(() => queueMicrotask(resolve)));
 }
 
 /**
@@ -51,17 +47,17 @@ function nextTick(): Promise<void> {
 function createState<T>(): [() => T | undefined, (value: T | undefined) => void];
 function createState<T>(initial: T): [() => T, (value: T) => void];
 function createState<T>(initial?: T): [() => T | undefined, (value: T | undefined) => void] {
-  let current = initial;
-  // A version, never the value: `createSignal` would take a function for a computation.
-  const [tracked, notify] = createSignal(0, { ownedWrite: true });
-  function read(): T | undefined {
-    if (getObserver()) tracked();
-    return current;
-  }
-  function write(value: T | undefined): void {
-    if (Object.is(value, current)) return;
-    current = value;
-    notify((version) => version + 1);
-  }
-  return [read, write];
+	let current = initial;
+	// A version, never the value: `createSignal` would take a function for a computation.
+	const [tracked, notify] = createSignal(0, { ownedWrite: true });
+	function read(): T | undefined {
+		if (getObserver()) tracked();
+		return current;
+	}
+	function write(value: T | undefined): void {
+		if (Object.is(value, current)) return;
+		current = value;
+		notify((version) => version + 1);
+	}
+	return [read, write];
 }

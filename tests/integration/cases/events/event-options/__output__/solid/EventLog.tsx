@@ -1,6 +1,11 @@
-import { For, type JSX, createMemo, createSignal, untrack } from "solid-js";
+import { KeyedFor } from "./_unframework/KeyedFor";
+import { type ComponentProps, type JSX, createSignal, splitProps } from "solid-js";
 
-export default function EventLog(props: { class?: string; style?: JSX.CSSProperties }) {
+export default function EventLog(
+  props: Omit<ComponentProps<"section">, "style"> & { style?: JSX.CSSProperties },
+) {
+  const [, others] = splitProps(props, ["class"]);
+
   const [log, setLog] = createSignal<string[]>([]);
   const [volume, setVolume] = createSignal(5);
 
@@ -20,8 +25,7 @@ export default function EventLog(props: { class?: string; style?: JSX.CSSPropert
     <section
       class={props.class ? `event-log ${props.class}` : "event-log"}
       aria-label="Event options"
-      style={props.style}
-      {...scopeAttributes(props)}
+      {...others}
     >
       <div
         class="panel"
@@ -75,45 +79,5 @@ export default function EventLog(props: { class?: string; style?: JSX.CSSPropert
         </KeyedFor>
       </ol>
     </section>
-  );
-}
-
-/** The scope attributes of the styled parents that render this component, for its root. */
-function scopeAttributes(props: object): Record<string, ""> {
-  const scope: Record<string, ""> = {};
-  for (const name of Object.keys(props)) if (name.startsWith("data-uf-")) scope[name] = "";
-  return scope;
-}
-
-/** A list whose rows follow their keys, so a row keeps its element while the list reorders and while its item is replaced. */
-function KeyedFor<T>(props: {
-  each: readonly T[];
-  by: (item: T, index: number) => unknown;
-  children: (row: { readonly value: T; readonly index: number }) => JSX.Element;
-}): JSX.Element {
-  const items = createMemo(() => {
-    const rows = new Map<unknown, T>();
-    props.each.forEach((item, index) => {
-      const key = props.by(item, index);
-      rows.set(rows.has(key) ? {} : key, item);
-    });
-    return rows;
-  });
-  return (
-    <For each={[...items().keys()]}>
-      {(key, index) => {
-        const item = createMemo(() => items().get(key) as T);
-        return untrack(() =>
-          props.children({
-            get value() {
-              return item();
-            },
-            get index() {
-              return index();
-            },
-          }),
-        );
-      }}
-    </For>
   );
 }

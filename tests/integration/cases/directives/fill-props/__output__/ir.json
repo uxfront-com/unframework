@@ -205,13 +205,25 @@
               {
                 "name": "option",
                 "optional": true,
-                "props": "{ option: { id: string; label: string } }"
+                "props": "{ option: { id: string; label: string } }",
+                "repeated": true
               }
             ],
             "exposes": [],
             "inheritAttrs": true,
             "root": "element",
-            "rootTag": "div"
+            "rootTag": "div",
+            "fallthroughTag": "div",
+            "fallthroughOwn": {
+              "attributes": [
+                {
+                  "name": "class",
+                  "value": "picker"
+                }
+              ],
+              "listeners": []
+            },
+            "refTag": "div"
           }
         ],
         "keys": []

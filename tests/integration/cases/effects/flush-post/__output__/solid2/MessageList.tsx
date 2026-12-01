@@ -1,16 +1,15 @@
-import type { JSX } from "@solidjs/web";
+import { KeyedFor } from "./_unframework/KeyedFor";
+import { clearedRef } from "./_unframework/clearedRef";
+import type { ComponentProps, JSX } from "@solidjs/web";
 import {
-  For,
-  createMemo,
   createReaction,
   createRoot,
   createSignal,
   flush,
   getObserver,
-  onCleanup,
+  omit,
   onSettled,
   runWithOwner,
-  untrack,
 } from "solid-js";
 
 export interface MessageListEvents {
@@ -18,8 +17,14 @@ export interface MessageListEvents {
 }
 
 export default function MessageList(
-  props: MessageListEvents & { class?: string; style?: JSX.CSSProperties },
+  props: MessageListEvents &
+    Omit<ComponentProps<"section">, "class" | "style"> & {
+      class?: string;
+      style?: JSX.CSSProperties;
+    },
 ) {
+  const others = omit(props, "onRendered", "class");
+
   const [messages, setMessages] = createState(["Welcome to the team"]);
   let list: HTMLUListElement | null = null;
 
@@ -35,8 +40,7 @@ export default function MessageList(
     <section
       class={props.class ? `message-list ${props.class}` : "message-list"}
       aria-label="Messages"
-      style={props.style}
-      {...scopeAttributes(props)}
+      {...others}
     >
       <ul
         ref={clearedRef(
@@ -56,46 +60,6 @@ export default function MessageList(
         Add a message
       </button>
     </section>
-  );
-}
-
-/** The scope attributes of the styled parents that render this component, for its root. */
-function scopeAttributes(props: object): Record<string, ""> {
-  const scope: Record<string, ""> = {};
-  for (const name of Object.keys(props)) if (name.startsWith("data-uf-")) scope[name] = "";
-  return scope;
-}
-
-/** A list whose rows follow their keys, so a row keeps its element while the list reorders and while its item is replaced. */
-function KeyedFor<T>(props: {
-  each: readonly T[];
-  by: (item: T, index: number) => unknown;
-  children: (row: { readonly value: T; readonly index: number }) => JSX.Element;
-}): JSX.Element {
-  const items = createMemo(() => {
-    const rows = new Map<unknown, T>();
-    props.each.forEach((item, index) => {
-      const key = props.by(item, index);
-      rows.set(rows.has(key) ? {} : key, item);
-    });
-    return rows;
-  });
-  return (
-    <For each={[...items().keys()]}>
-      {(key, index) => {
-        const item = createMemo(() => items().get(key) as T);
-        return untrack(() =>
-          props.children({
-            get value() {
-              return item();
-            },
-            get index() {
-              return index();
-            },
-          }),
-        );
-      }}
-    </For>
   );
 }
 
@@ -168,12 +132,6 @@ function createWatcher<T>(
     for (const cleanup of cleanups.splice(0)) cleanup();
     callback(value, previous, (cleanup) => cleanups.push(cleanup));
   }
-}
-
-/** A `ref` that calls `callback` with its element, and `clear` once the element is removed. */
-function clearedRef<T>(callback: (element: T) => void, clear: () => void): (element: T) => void {
-  onCleanup(clear);
-  return callback;
 }
 
 /**

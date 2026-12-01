@@ -1,18 +1,18 @@
-import { type CSSProperties, type SubmitEvent, useRef, useState } from "react";
+import { cx } from "./_unframework/cx";
+import { listen } from "./_unframework/listen";
+import { type ComponentPropsWithRef, type SubmitEvent, useRef, useState } from "react";
 
 export interface SignupFormEvents {
   onSignup?: (fullName: string, email: string, plan: string, newsletter: boolean) => void;
 }
 
-export interface SignupFormAttributes {
-  className?: string;
-  style?: CSSProperties;
-}
+export type SignupFormAttributes = Omit<ComponentPropsWithRef<"form">, "onSignup" | "children">;
 
 export default function SignupForm({
   onSignup,
   className,
   style,
+  onSubmit,
   ...attributes
 }: SignupFormEvents & SignupFormAttributes) {
   const [fullName, setFullName] = useState("");
@@ -51,9 +51,12 @@ export default function SignupForm({
     <form
       className={cx("signup-form", className)}
       aria-label="Sign up"
-      onSubmit={submit}
+      onSubmit={(event) => {
+        submit(event);
+        onSubmit?.(event);
+      }}
       style={style}
-      {...scopeAttributes(attributes)}
+      {...attributes}
     >
       <label>
         Name
@@ -110,42 +113,4 @@ export default function SignupForm({
       <button type="submit">Sign up</button>
     </form>
   );
-}
-
-/** Joins class names, and the keys of an object's truthy entries, into one `className`. */
-function cx(...parts: unknown[]): string {
-  const names: string[] = [];
-  for (const part of parts) {
-    if (typeof part === "string") {
-      if (part) names.push(part);
-    } else if (part && typeof part === "object") {
-      for (const [key, on] of Object.entries(part)) {
-        if (on) names.push(key);
-      }
-    }
-  }
-  return names.join(" ");
-}
-
-/**
- * Listens to a DOM event natively, where React's synthetic event would not keep the DOM's
- * semantics, and gives back what stops it: the cleanup a ref callback returns.
- */
-function listen<K extends keyof HTMLElementEventMap>(
-  element: EventTarget | null,
-  type: K,
-  listener: (event: HTMLElementEventMap[K]) => void,
-  options?: AddEventListenerOptions,
-): () => void {
-  element?.addEventListener(type, listener as EventListener, options);
-  return () => element?.removeEventListener(type, listener as EventListener, options);
-}
-
-/** The scope attributes of the styled parents that render this component, for its root. */
-function scopeAttributes(props: object): Record<string, ""> {
-  const scope: Record<string, ""> = {};
-  for (const key of Object.keys(props)) {
-    if (key.startsWith("data-uf-")) scope[key] = "";
-  }
-  return scope;
 }

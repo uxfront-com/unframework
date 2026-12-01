@@ -1,92 +1,14 @@
-import {
-  Component,
-  DestroyRef,
-  Directive,
-  ElementRef,
-  type OnInit,
-  Renderer2,
-  inject,
-  input,
-  output,
-  signal,
-} from "@angular/core";
-
-/** The scope attributes taken off each host, for the roots its component renders later. */
-const scopes = new WeakMap<Element, string[]>();
-
-/**
- * Gives a root node of its component the scope attributes the component's styled parents put on
- * its host (ADR-0063), and takes them off the host, which keeps only `display: contents`.
- */
-@Directive({ selector: "[ufScope]" })
-export class ScopeAttributes implements OnInit {
-  readonly ufScope = input.required<HTMLElement>();
-  private readonly element = inject<ElementRef<Element>>(ElementRef);
-  private readonly renderer = inject(Renderer2);
-
-  ngOnInit(): void {
-    const host = this.ufScope();
-    let names = scopes.get(host);
-    if (!names) {
-      names = host.getAttributeNames().filter((name) => name.startsWith("data-uf-"));
-      for (const name of names) this.renderer.removeAttribute(host, name);
-      scopes.set(host, names);
-    }
-    for (const name of names) this.renderer.setAttribute(this.element.nativeElement, name, "");
-  }
-}
-
-@Directive({ selector: "[ufClickCapture]" })
-export class ClickCapture {
-  readonly ufClickCapture = output<PointerEvent>();
-
-  constructor() {
-    const element: HTMLElement = inject(ElementRef).nativeElement;
-    const stop = inject(Renderer2).listen(
-      element,
-      "click",
-      (event: PointerEvent) => this.ufClickCapture.emit(event),
-      { capture: true },
-    );
-    inject(DestroyRef).onDestroy(stop);
-  }
-}
-
-@Directive({ selector: "[ufClickOnce]" })
-export class ClickOnce {
-  readonly ufClickOnce = output<PointerEvent>();
-
-  constructor() {
-    const element: HTMLElement = inject(ElementRef).nativeElement;
-    const stop = inject(Renderer2).listen(
-      element,
-      "click",
-      (event: PointerEvent) => this.ufClickOnce.emit(event),
-      { once: true },
-    );
-    inject(DestroyRef).onDestroy(stop);
-  }
-}
-
-@Directive({ selector: "[ufWheelPassive]" })
-export class WheelPassive {
-  readonly ufWheelPassive = output<WheelEvent>();
-
-  constructor() {
-    const element: HTMLElement = inject(ElementRef).nativeElement;
-    const stop = inject(Renderer2).listen(
-      element,
-      "wheel",
-      (event: WheelEvent) => this.ufWheelPassive.emit(event),
-      { passive: true },
-    );
-    inject(DestroyRef).onDestroy(stop);
-  }
-}
+import { ClickCapture } from "./_unframework/ClickCapture";
+import { ClickOnce } from "./_unframework/ClickOnce";
+import { Fallthrough } from "./_unframework/Fallthrough";
+import type { Listeners } from "./_unframework/Listeners";
+import { ScopeAttributes } from "./_unframework/ScopeAttributes";
+import { WheelPassive } from "./_unframework/WheelPassive";
+import { Component, ElementRef, inject, input, signal, viewChild } from "@angular/core";
 
 @Component({
   selector: "uf-listener-order",
-  imports: [ClickCapture, ClickOnce, WheelPassive, ScopeAttributes],
+  imports: [ClickCapture, ClickOnce, WheelPassive, ScopeAttributes, Fallthrough],
   host: { "[attr.class]": "null", "[attr.style]": "'display: contents;'" },
   preserveWhitespaces: false,
   template: `
@@ -97,7 +19,9 @@ export class WheelPassive {
       aria-label="Listener order"
       [class]="this.class()"
       [style]="this.style()"
+      [ufFallthrough]="{ attributes: this.ufAttributes(), listeners: this.ufListeners() }"
       [ufScope]="this.host"
+      #ufElement
     >
       <div class="toolbar" role="presentation" (click)="record('toolbar')">
         <button
@@ -146,6 +70,9 @@ export class WheelPassive {
 export default class ListenerOrder {
   readonly class = input<string>();
   readonly style = input<Record<string, string | null | undefined>>();
+  readonly ufAttributes = input<Record<string, unknown>>();
+  readonly ufListeners = input<Listeners>();
+  readonly ufElement = viewChild<ElementRef<HTMLElement>>("ufElement");
   protected readonly log = signal<string[]>([]);
   protected readonly resets = signal(0);
   protected readonly clickOnce = new WeakSet<EventTarget>();

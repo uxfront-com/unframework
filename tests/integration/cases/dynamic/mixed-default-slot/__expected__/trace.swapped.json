@@ -1,0 +1,41 @@
+{
+  "version": 1,
+  "steps": [
+    {
+      "action": "click getByRole('button', { name: 'Switch' })",
+      "dom": [
+        "<section aria-label=\"Switcher\">",
+        "  <ul aria-label=\"Rows\" class=\"rows\">",
+        "    <li>",
+        "      \"one \"",
+        "      <em>",
+        "        \"fill\"",
+        "      </em>",
+        "    </li>",
+        "    <li>",
+        "      \"two \"",
+        "      <em>",
+        "        \"fill\"",
+        "      </em>",
+        "    </li>",
+        "  </ul>",
+        "  <button type=\"button\" uf:focused=\"\">",
+        "    \"Switch\"",
+        "  </button>",
+        "</section>"
+      ],
+      "aria": [
+        "- region \"Switcher\":",
+        "  - list \"Rows\":",
+        "    - listitem:",
+        "      - text: one",
+        "      - emphasis: fill",
+        "    - listitem:",
+        "      - text: two",
+        "      - emphasis: fill",
+        "  - button \"Switch\""
+      ],
+      "events": {}
+    }
+  ]
+}

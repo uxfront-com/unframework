@@ -1,4 +1,13 @@
-import { For, type JSX, createMemo, createSignal, onCleanup, untrack } from "solid-js";
+import { KeyedFor } from "./_unframework/KeyedFor";
+import {
+  type ComponentProps,
+  type JSX,
+  createMemo,
+  createSignal,
+  onCleanup,
+  splitProps,
+  untrack,
+} from "solid-js";
 
 export interface Task {
   id: number;
@@ -25,8 +34,11 @@ function sizeSummary(event: Event) {
 }
 
 export default function TaskBoard(
-  props: TaskBoardProps & { class?: string; style?: JSX.CSSProperties },
+  props: TaskBoardProps &
+    Omit<ComponentProps<"section">, "initial" | "style"> & { style?: JSX.CSSProperties },
 ) {
+  const [, others] = splitProps(props, ["initial", "class"]);
+
   const [tasks, setTasks] = createSignal(untrack(() => props.initial));
   const [filters, setFilters] = createSignal<Filters>({ query: "", tags: [] });
   let notes: HTMLTextAreaElement | null = null;
@@ -106,8 +118,7 @@ export default function TaskBoard(
     <section
       class={props.class ? `task-board ${props.class}` : "task-board"}
       aria-label="Tasks"
-      style={props.style}
-      {...scopeAttributes(props)}
+      {...others}
     >
       <ol aria-label="Open">
         <KeyedFor each={open()} by={(task) => task.id}>
@@ -167,45 +178,5 @@ export default function TaskBoard(
         <textarea name="summary" class="summary" onInput={sizeSummary} />
       </label>
     </section>
-  );
-}
-
-/** The scope attributes of the styled parents that render this component, for its root. */
-function scopeAttributes(props: object): Record<string, ""> {
-  const scope: Record<string, ""> = {};
-  for (const name of Object.keys(props)) if (name.startsWith("data-uf-")) scope[name] = "";
-  return scope;
-}
-
-/** A list whose rows follow their keys, so a row keeps its element while the list reorders and while its item is replaced. */
-function KeyedFor<T>(props: {
-  each: readonly T[];
-  by: (item: T, index: number) => unknown;
-  children: (row: { readonly value: T; readonly index: number }) => JSX.Element;
-}): JSX.Element {
-  const items = createMemo(() => {
-    const rows = new Map<unknown, T>();
-    props.each.forEach((item, index) => {
-      const key = props.by(item, index);
-      rows.set(rows.has(key) ? {} : key, item);
-    });
-    return rows;
-  });
-  return (
-    <For each={[...items().keys()]}>
-      {(key, index) => {
-        const item = createMemo(() => items().get(key) as T);
-        return untrack(() =>
-          props.children({
-            get value() {
-              return item();
-            },
-            get index() {
-              return index();
-            },
-          }),
-        );
-      }}
-    </For>
   );
 }

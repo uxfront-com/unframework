@@ -1,3 +1,6 @@
+import { Fallthrough } from "./_unframework/Fallthrough";
+import type { Listeners } from "./_unframework/Listeners";
+import { ScopeAttributes } from "./_unframework/ScopeAttributes";
 import {
   type AnimationCallbackEvent,
   Component,
@@ -5,38 +8,13 @@ import {
   Directive,
   ElementRef,
   type OnInit,
-  Renderer2,
   ViewEncapsulation,
   afterNextRender,
   inject,
   input,
   signal,
+  viewChild,
 } from "@angular/core";
-
-/** The scope attributes taken off each host, for the roots its component renders later. */
-const scopes = new WeakMap<Element, string[]>();
-
-/**
- * Gives a root node of its component the scope attributes the component's styled parents put on
- * its host (ADR-0063), and takes them off the host, which keeps only `display: contents`.
- */
-@Directive({ selector: "[ufScope]" })
-export class ScopeAttributes implements OnInit {
-  readonly ufScope = input.required<HTMLElement>();
-  private readonly element = inject<ElementRef<Element>>(ElementRef);
-  private readonly renderer = inject(Renderer2);
-
-  ngOnInit(): void {
-    const host = this.ufScope();
-    let names = scopes.get(host);
-    if (!names) {
-      names = host.getAttributeNames().filter((name) => name.startsWith("data-uf-"));
-      for (const name of names) this.renderer.removeAttribute(host, name);
-      scopes.set(host, names);
-    }
-    for (const name of names) this.renderer.setAttribute(this.element.nativeElement, name, "");
-  }
-}
 
 /** A transition's conditional: the branch it shows, and whether it has rendered once. */
 @Directive({ selector: "ng-container[ufTransitionRegion]" })
@@ -147,7 +125,7 @@ export class Transition implements OnInit {
 
 @Component({
   selector: "uf-accordion",
-  imports: [ScopeAttributes, Transition, TransitionRegion],
+  imports: [ScopeAttributes, Fallthrough, Transition, TransitionRegion],
   host: { "[attr.class]": "null", "[attr.style]": "'display: contents;'" },
   preserveWhitespaces: false,
   template: `
@@ -156,8 +134,10 @@ export class Transition implements OnInit {
       aria-label="Shipping"
       [class]="this.class()"
       [style]="this.style()"
+      [ufFallthrough]="{ attributes: this.ufAttributes(), listeners: this.ufListeners() }"
       data-uf-357b6b1f=""
       [ufScope]="this.host"
+      #ufElement
     >
       <button
         type="button"
@@ -187,6 +167,9 @@ export class Transition implements OnInit {
 export default class Accordion {
   readonly class = input<string>();
   readonly style = input<Record<string, string | null | undefined>>();
+  readonly ufAttributes = input<Record<string, unknown>>();
+  readonly ufListeners = input<Listeners>();
+  readonly ufElement = viewChild<ElementRef<HTMLElement>>("ufElement");
   protected readonly open = signal(true);
 
   protected onShipping() {

@@ -1,4 +1,14 @@
-import { type JSX, createReaction, createSignal, onCleanup, onMount, untrack } from "solid-js";
+import { nextTick } from "./_unframework/nextTick";
+import {
+  type ComponentProps,
+  type JSX,
+  createReaction,
+  createSignal,
+  onCleanup,
+  onMount,
+  splitProps,
+  untrack,
+} from "solid-js";
 
 export interface MailboxProps {
   folder: string;
@@ -12,8 +22,21 @@ export interface MailboxEvents {
 }
 
 export default function Mailbox(
-  props: MailboxProps & MailboxEvents & { class?: string; style?: JSX.CSSProperties },
+  props: MailboxProps &
+    MailboxEvents &
+    Omit<ComponentProps<"section">, "folder" | "onProgress" | "style"> & {
+      style?: JSX.CSSProperties;
+    },
 ) {
+  const [, others] = splitProps(props, [
+    "folder",
+    "onLoaded",
+    "onProgress",
+    "onSeen",
+    "onNoted",
+    "class",
+  ]);
+
   const [name, setName] = createSignal("Loading");
   const [unread, setUnread] = createSignal(0);
   const [status, setStatus] = createSignal("idle");
@@ -89,8 +112,7 @@ export default function Mailbox(
     <section
       class={props.class ? `mailbox ${props.class}` : "mailbox"}
       aria-label="Mailbox"
-      style={props.style}
-      {...scopeAttributes(props)}
+      {...others}
     >
       <h2>{name()}</h2>
       <p role="status">{summary()}</p>
@@ -109,13 +131,6 @@ export default function Mailbox(
       </button>
     </section>
   );
-}
-
-/** The scope attributes of the styled parents that render this component, for its root. */
-function scopeAttributes(props: object): Record<string, ""> {
-  const scope: Record<string, ""> = {};
-  for (const name of Object.keys(props)) if (name.startsWith("data-uf-")) scope[name] = "";
-  return scope;
 }
 
 /**
@@ -249,11 +264,3 @@ function createWatchEffect(
 
 /** The values of an array of sources, in order, as a tuple the callback may annotate as it is. */
 type WatchedValues<S> = { -readonly [K in keyof S]: S[K] extends () => infer V ? V : never };
-
-/**
- * Resolves once the DOM has updated and the watchers have run: Solid applies writes as it makes
- * them, and the watchers run in a microtask queued at the first write, before this one.
- */
-function nextTick(): Promise<void> {
-  return Promise.resolve();
-}

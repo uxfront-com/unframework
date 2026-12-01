@@ -697,7 +697,18 @@
             "exposes": [],
             "inheritAttrs": true,
             "root": "element",
-            "rootTag": "div"
+            "rootTag": "div",
+            "fallthroughTag": "div",
+            "fallthroughOwn": {
+              "attributes": [
+                {
+                  "name": "class",
+                  "value": "choice"
+                }
+              ],
+              "listeners": []
+            },
+            "refTag": "div"
           }
         ],
         "keys": []
@@ -740,13 +751,20 @@
               {
                 "name": "item",
                 "optional": true,
-                "props": "{ item: string }"
+                "props": "{ item: string }",
+                "repeated": true
               }
             ],
             "exposes": [],
             "inheritAttrs": true,
             "root": "element",
-            "rootTag": "ol"
+            "rootTag": "ol",
+            "fallthroughTag": "ol",
+            "fallthroughOwn": {
+              "attributes": [],
+              "listeners": []
+            },
+            "refTag": "ol"
           }
         ],
         "keys": []
@@ -811,13 +829,29 @@
             "slots": [
               {
                 "name": "row",
-                "optional": true
+                "optional": true,
+                "repeated": true
               }
             ],
             "exposes": [],
             "inheritAttrs": true,
             "root": "element",
-            "rootTag": "section"
+            "rootTag": "section",
+            "fallthroughTag": "section",
+            "fallthroughOwn": {
+              "attributes": [
+                {
+                  "name": "class",
+                  "value": "wrapper"
+                },
+                {
+                  "name": "aria-label",
+                  "value": "Rows"
+                }
+              ],
+              "listeners": []
+            },
+            "refTag": "section"
           }
         ],
         "keys": []

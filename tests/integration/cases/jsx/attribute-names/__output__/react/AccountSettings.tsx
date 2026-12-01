@@ -1,4 +1,5 @@
-import type { CSSProperties } from "react";
+import { cx } from "./_unframework/cx";
+import type { ComponentPropsWithRef } from "react";
 
 export interface AccountSettingsProps {
   charset: string;
@@ -10,10 +11,17 @@ export interface AccountSettingsProps {
   helpOrder: number;
 }
 
-export interface AccountSettingsAttributes {
-  className?: string;
-  style?: CSSProperties;
-}
+export type AccountSettingsAttributes = Omit<
+  ComponentPropsWithRef<"div">,
+  | "charset"
+  | "bioId"
+  | "bioLimit"
+  | "locked"
+  | "bannerCors"
+  | "seatColumns"
+  | "helpOrder"
+  | "children"
+>;
 
 export default function AccountSettings({
   charset,
@@ -28,11 +36,7 @@ export default function AccountSettings({
   ...attributes
 }: AccountSettingsProps & AccountSettingsAttributes) {
   return (
-    <div
-      className={cx("account-settings", className)}
-      style={style}
-      {...scopeAttributes(attributes)}
-    >
+    <div className={cx("account-settings", className)} style={style} {...attributes}>
       <form acceptCharset="utf-8" aria-label="Profile">
         <img
           src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='40'%3E%3Crect width='40' height='40' fill='%23345'/%3E%3C/svg%3E"
@@ -82,28 +86,4 @@ export default function AccountSettings({
       </form>
     </div>
   );
-}
-
-/** Joins class names, and the keys of an object's truthy entries, into one `className`. */
-function cx(...parts: unknown[]): string {
-  const names: string[] = [];
-  for (const part of parts) {
-    if (typeof part === "string") {
-      if (part) names.push(part);
-    } else if (part && typeof part === "object") {
-      for (const [key, on] of Object.entries(part)) {
-        if (on) names.push(key);
-      }
-    }
-  }
-  return names.join(" ");
-}
-
-/** The scope attributes of the styled parents that render this component, for its root. */
-function scopeAttributes(props: object): Record<string, ""> {
-  const scope: Record<string, ""> = {};
-  for (const key of Object.keys(props)) {
-    if (key.startsWith("data-uf-")) scope[key] = "";
-  }
-  return scope;
 }

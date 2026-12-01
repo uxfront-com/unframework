@@ -1,5 +1,6 @@
+import { cx } from "./_unframework/cx";
 import {
-  type CSSProperties,
+  type ComponentPropsWithRef,
   useEffect,
   useEffectEvent,
   useLayoutEffect,
@@ -12,10 +13,10 @@ export interface ShortcutTipEvents {
   onShortcut?: (key: string, count: number) => void;
 }
 
-export interface ShortcutTipAttributes {
-  className?: string;
-  style?: CSSProperties;
-}
+export type ShortcutTipAttributes = Omit<
+  ComponentPropsWithRef<"section">,
+  "onDismissed" | "onShortcut" | "children"
+>;
 
 export default function ShortcutTip({
   onDismissed,
@@ -92,7 +93,7 @@ export default function ShortcutTip({
       className={cx("shortcut-tip", className)}
       aria-label="Shortcuts"
       style={style}
-      {...scopeAttributes(attributes)}
+      {...attributes}
     >
       <p>{open ? "Press Escape to hide this tip." : "Tip hidden."}</p>
       <button type="button" aria-pressed={enabled} onClick={toggle}>
@@ -101,28 +102,4 @@ export default function ShortcutTip({
       <p role="status">Used: {count}</p>
     </section>
   );
-}
-
-/** Joins class names, and the keys of an object's truthy entries, into one `className`. */
-function cx(...parts: unknown[]): string {
-  const names: string[] = [];
-  for (const part of parts) {
-    if (typeof part === "string") {
-      if (part) names.push(part);
-    } else if (part && typeof part === "object") {
-      for (const [key, on] of Object.entries(part)) {
-        if (on) names.push(key);
-      }
-    }
-  }
-  return names.join(" ");
-}
-
-/** The scope attributes of the styled parents that render this component, for its root. */
-function scopeAttributes(props: object): Record<string, ""> {
-  const scope: Record<string, ""> = {};
-  for (const key of Object.keys(props)) {
-    if (key.startsWith("data-uf-")) scope[key] = "";
-  }
-  return scope;
 }

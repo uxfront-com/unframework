@@ -1,4 +1,5 @@
-import type { JSX } from "solid-js";
+import { cx } from "./_unframework/cx";
+import { type ComponentProps, type JSX, splitProps } from "solid-js";
 
 interface LinkAttributes {
   class?: string;
@@ -20,14 +21,18 @@ export interface TextLinkProps {
 }
 
 export default function TextLink(
-  props: TextLinkProps & { class?: string; style?: JSX.CSSProperties },
+  props: TextLinkProps &
+    Omit<ComponentProps<"p">, "href" | "label" | "strong" | "link" | "row" | "style"> & {
+      style?: JSX.CSSProperties;
+    },
 ) {
+  const [, others] = splitProps(props, ["href", "label", "strong", "link", "row", "class"]);
+
   return (
     <p
       id={props.row.id}
       class={cx("link-row", { "link-row-strong": props.strong }, props.row.class, props.class)}
-      style={props.style}
-      {...scopeAttributes(props)}
+      {...others}
     >
       <a
         href={props.href}
@@ -39,23 +44,4 @@ export default function TextLink(
       </a>
     </p>
   );
-}
-
-/** Joins class names: strings as they are, and the names of an object's truthy entries. */
-function cx(...parts: unknown[]): string {
-  const names: string[] = [];
-  for (const part of parts) {
-    if (typeof part === "string") names.push(part);
-    else if (part && typeof part === "object") {
-      for (const [name, on] of Object.entries(part)) if (on) names.push(name);
-    }
-  }
-  return names.join(" ");
-}
-
-/** The scope attributes of the styled parents that render this component, for its root. */
-function scopeAttributes(props: object): Record<string, ""> {
-  const scope: Record<string, ""> = {};
-  for (const name of Object.keys(props)) if (name.startsWith("data-uf-")) scope[name] = "";
-  return scope;
 }

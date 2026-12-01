@@ -1,4 +1,6 @@
-import { For, type JSX, Match, Switch, createMemo, untrack } from "solid-js";
+import { KeyedFor } from "./_unframework/KeyedFor";
+import { cx } from "./_unframework/cx";
+import { type ComponentProps, type JSX, Match, Switch, splitProps } from "solid-js";
 
 export interface UploadStep {
   id: string;
@@ -14,8 +16,22 @@ export interface UploadStatusProps {
 }
 
 export default function UploadStatus(
-  props: UploadStatusProps & { class?: string; style?: JSX.CSSProperties },
+  props: UploadStatusProps &
+    Omit<
+      ComponentProps<"section">,
+      "fileName" | "state" | "percent" | "steps" | "error" | "style"
+    > & { style?: JSX.CSSProperties },
 ) {
+  const [, others] = splitProps(props, [
+    "fileName",
+    "state",
+    "percent",
+    "steps",
+    "error",
+    "class",
+    "style",
+  ]);
+
   return (
     <section
       class={cx("upload", `upload-${props.state}`, props.class)}
@@ -27,7 +43,7 @@ export default function UploadStatus(
         },
         ...props.style,
       }}
-      {...scopeAttributes(props)}
+      {...others}
     >
       <h2>{props.fileName}</h2>
       <div
@@ -53,57 +69,5 @@ export default function UploadStatus(
         </KeyedFor>
       </ol>
     </section>
-  );
-}
-
-/** Joins class names: strings as they are, and the names of an object's truthy entries. */
-function cx(...parts: unknown[]): string {
-  const names: string[] = [];
-  for (const part of parts) {
-    if (typeof part === "string") names.push(part);
-    else if (part && typeof part === "object") {
-      for (const [name, on] of Object.entries(part)) if (on) names.push(name);
-    }
-  }
-  return names.join(" ");
-}
-
-/** The scope attributes of the styled parents that render this component, for its root. */
-function scopeAttributes(props: object): Record<string, ""> {
-  const scope: Record<string, ""> = {};
-  for (const name of Object.keys(props)) if (name.startsWith("data-uf-")) scope[name] = "";
-  return scope;
-}
-
-/** A list whose rows follow their keys, so a row keeps its element while the list reorders and while its item is replaced. */
-function KeyedFor<T>(props: {
-  each: readonly T[];
-  by: (item: T, index: number) => unknown;
-  children: (row: { readonly value: T; readonly index: number }) => JSX.Element;
-}): JSX.Element {
-  const items = createMemo(() => {
-    const rows = new Map<unknown, T>();
-    props.each.forEach((item, index) => {
-      const key = props.by(item, index);
-      rows.set(rows.has(key) ? {} : key, item);
-    });
-    return rows;
-  });
-  return (
-    <For each={[...items().keys()]}>
-      {(key, index) => {
-        const item = createMemo(() => items().get(key) as T);
-        return untrack(() =>
-          props.children({
-            get value() {
-              return item();
-            },
-            get index() {
-              return index();
-            },
-          }),
-        );
-      }}
-    </For>
   );
 }

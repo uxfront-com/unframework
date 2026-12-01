@@ -1,14 +1,16 @@
+import { Fallthrough } from "./_unframework/Fallthrough";
+import type { Listeners } from "./_unframework/Listeners";
+import { ScopeAttributes } from "./_unframework/ScopeAttributes";
 import { NgTemplateOutlet } from "@angular/common";
 import {
   Component,
   Directive,
   ElementRef,
-  type OnInit,
-  Renderer2,
   TemplateRef,
   contentChild,
   inject,
   input,
+  viewChild,
 } from "@angular/core";
 
 /** What a template of `Legend`'s `swatch` slot reads: the slot's props. */
@@ -39,44 +41,21 @@ export class LegendCaption {
   }
 }
 
-/** The scope attributes taken off each host, for the roots its component renders later. */
-const scopes = new WeakMap<Element, string[]>();
-
-/**
- * Gives a root node of its component the scope attributes the component's styled parents put on
- * its host (ADR-0063), and takes them off the host, which keeps only `display: contents`.
- */
-@Directive({ selector: "[ufScope]" })
-export class ScopeAttributes implements OnInit {
-  readonly ufScope = input.required<HTMLElement>();
-  private readonly element = inject<ElementRef<Element>>(ElementRef);
-  private readonly renderer = inject(Renderer2);
-
-  ngOnInit(): void {
-    const host = this.ufScope();
-    let names = scopes.get(host);
-    if (!names) {
-      names = host.getAttributeNames().filter((name) => name.startsWith("data-uf-"));
-      for (const name of names) this.renderer.removeAttribute(host, name);
-      scopes.set(host, names);
-    }
-    for (const name of names) this.renderer.setAttribute(this.element.nativeElement, name, "");
-  }
-}
-
 @Component({
   selector: "uf-legend",
-  imports: [NgTemplateOutlet, ScopeAttributes],
+  imports: [NgTemplateOutlet, ScopeAttributes, Fallthrough],
   host: { "[attr.class]": "null", "[attr.style]": "'display: contents;'" },
   preserveWhitespaces: false,
   template: `
     @let items = this.items();
     @let label = this.label();
     <ul
-      [attr.aria-label]="label"
+      [attr.aria-label]="'aria-label' in (this.ufAttributes() ?? {}) ? this.ufAttributes()?.['aria-label'] : label"
       [class]="this.class()"
       [style]="this.style()"
+      [ufFallthrough]="{ attributes: this.ufAttributes(), listeners: this.ufListeners() }"
       [ufScope]="this.host"
+      #ufElement
     >
       @for (item of items; track item) {
         <li>
@@ -99,7 +78,10 @@ export default class Legend {
   readonly label = input.required<string>();
   readonly class = input<string>();
   readonly style = input<Record<string, string | null | undefined>>();
+  readonly ufAttributes = input<Record<string, unknown>>();
+  readonly ufListeners = input<Listeners>();
   protected readonly swatchTemplate = contentChild(LegendSwatch, { read: TemplateRef });
   protected readonly captionTemplate = contentChild(LegendCaption, { read: TemplateRef });
+  readonly ufElement = viewChild<ElementRef<HTMLUListElement>>("ufElement");
   protected readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
 }

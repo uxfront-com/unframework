@@ -1,4 +1,12 @@
-import { type CSSProperties, type KeyboardEvent, type MouseEvent, useRef, useState } from "react";
+import { cx } from "./_unframework/cx";
+import { useOnce } from "./_unframework/useOnce";
+import {
+  type ComponentPropsWithRef,
+  type KeyboardEvent,
+  type MouseEvent,
+  useRef,
+  useState,
+} from "react";
 
 export interface CommentComposerEvents {
   onSent?: (text: string) => void;
@@ -6,10 +14,10 @@ export interface CommentComposerEvents {
   onFirstSave?: () => void;
 }
 
-export interface CommentComposerAttributes {
-  className?: string;
-  style?: CSSProperties;
-}
+export type CommentComposerAttributes = Omit<
+  ComponentPropsWithRef<"section">,
+  "onSent" | "onSaved" | "onFirstSave" | "children"
+>;
 
 export default function CommentComposer({
   onSent,
@@ -77,7 +85,7 @@ export default function CommentComposer({
       className={cx("comment-composer", className)}
       aria-label="Composer"
       style={style}
-      {...scopeAttributes(attributes)}
+      {...attributes}
     >
       <label>
         Comment
@@ -226,39 +234,4 @@ export default function CommentComposer({
       </ol>
     </section>
   );
-}
-
-/** Joins class names, and the keys of an object's truthy entries, into one `className`. */
-function cx(...parts: unknown[]): string {
-  const names: string[] = [];
-  for (const part of parts) {
-    if (typeof part === "string") {
-      if (part) names.push(part);
-    } else if (part && typeof part === "object") {
-      for (const [key, on] of Object.entries(part)) {
-        if (on) names.push(key);
-      }
-    }
-  }
-  return names.join(" ");
-}
-
-/** The guard of a listener that runs once per element, as `{ once: true }` makes it. */
-function useOnce(): (event: { currentTarget: EventTarget | null }) => boolean {
-  const fired = useRef(new WeakSet<EventTarget>());
-  return (event) => {
-    const target = event.currentTarget;
-    if (!target || fired.current.has(target)) return false;
-    fired.current.add(target);
-    return true;
-  };
-}
-
-/** The scope attributes of the styled parents that render this component, for its root. */
-function scopeAttributes(props: object): Record<string, ""> {
-  const scope: Record<string, ""> = {};
-  for (const key of Object.keys(props)) {
-    if (key.startsWith("data-uf-")) scope[key] = "";
-  }
-  return scope;
 }

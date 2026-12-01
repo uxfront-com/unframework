@@ -1,4 +1,5 @@
-import { type CSSProperties, type KeyboardEvent, useRef, useState } from "react";
+import { cx } from "./_unframework/cx";
+import { type ComponentPropsWithRef, type KeyboardEvent, useRef, useState } from "react";
 
 export interface CommandMenuProps {
   commands: string[];
@@ -9,10 +10,10 @@ export interface CommandMenuEvents {
   onDismiss?: () => void;
 }
 
-export interface CommandMenuAttributes {
-  className?: string;
-  style?: CSSProperties;
-}
+export type CommandMenuAttributes = Omit<
+  ComponentPropsWithRef<"section">,
+  "commands" | "onRun" | "onDismiss" | "children"
+>;
 
 export default function CommandMenu({
   commands,
@@ -55,7 +56,7 @@ export default function CommandMenu({
       className={cx("command-menu", className)}
       aria-label="Command menu"
       style={style}
-      {...scopeAttributes(attributes)}
+      {...attributes}
     >
       <form role="search" aria-label="Commands">
         <label>
@@ -87,28 +88,4 @@ export default function CommandMenu({
       </label>
     </section>
   );
-}
-
-/** Joins class names, and the keys of an object's truthy entries, into one `className`. */
-function cx(...parts: unknown[]): string {
-  const names: string[] = [];
-  for (const part of parts) {
-    if (typeof part === "string") {
-      if (part) names.push(part);
-    } else if (part && typeof part === "object") {
-      for (const [key, on] of Object.entries(part)) {
-        if (on) names.push(key);
-      }
-    }
-  }
-  return names.join(" ");
-}
-
-/** The scope attributes of the styled parents that render this component, for its root. */
-function scopeAttributes(props: object): Record<string, ""> {
-  const scope: Record<string, ""> = {};
-  for (const key of Object.keys(props)) {
-    if (key.startsWith("data-uf-")) scope[key] = "";
-  }
-  return scope;
 }
