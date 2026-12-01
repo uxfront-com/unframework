@@ -166,6 +166,9 @@ export function lowerComponentAs(
 			continue;
 		}
 		if (item.name.type === "JSXNamespacedName") {
+			if (reachesRootDeclaration(item, item.name, api, render)) {
+				continue;
+			}
 			const binding = lowerModelBinding(item, item.name, api, info, render, items);
 			if (binding) {
 				attributes.push(binding);
@@ -211,11 +214,14 @@ export function lowerComponentAs(
 			);
 			continue;
 		}
+		// A name that reaches a root component's own declaration, which does not pass on, whether
+		// or not the fallthrough element takes it (ADR-0130).
+		if (reachesRootDeclaration(item, item.name, api, render)) {
+			continue;
+		}
 		if (/^on[A-Z]/.test(attribute)) {
 			if (passesListener(attribute, api)) {
-				if (!reachesRootDeclaration(item, item.name, api, info, render)) {
-					fallthrough.push(item);
-				}
+				fallthrough.push(item);
 				continue;
 			}
 			const listener = lowerComponentListener(item, item.name, api, info, render, items);
@@ -228,9 +234,7 @@ export function lowerComponentAs(
 			continue;
 		}
 		if (passesAttribute(attribute, api)) {
-			if (!reachesRootDeclaration(item, item.name, api, info, render)) {
-				fallthrough.push(item);
-			}
+			fallthrough.push(item);
 			continue;
 		}
 		const prop = lowerProp(item, item.name, api, info, render, items);
@@ -759,39 +763,51 @@ function kebabMember(
 }
 
 /**
- * A name a consumer passes that would fall through, and that a root component declares
- * (ADR-0118): `onClick` on a component whose root component emits `click`. The targets do not
- * agree whether it reaches that component's own prop, model or event, or its element, so it is
- * reported (UF1002). Returns whether it reported.
+ * A name a consumer passes that would fall through, and that reaches a root component's own
+ * declaration that does not pass on (ADR-0130): `v-model:value` on a component that binds its
+ * root component's model `value` itself, or `onClick` on one whose root component is generic and
+ * emits `click`. It is reported (UF1002). Returns whether it reported.
  */
 function reachesRootDeclaration(
 	item: AST.JSXAttribute,
-	name: AST.JSXIdentifier,
+	name: AST.JSXIdentifier | AST.JSXNamespacedName,
 	api: ComponentApi,
-	info: ComponentInfo,
 	render: RenderContext,
 ): boolean {
-	const listener = /^on[A-Z]/.test(name.name);
-	const event = listener ? eventName(withoutOption(name.name)) : undefined;
+	const written =
+		name.type === "JSXIdentifier" ? name.name : `${name.namespace.name}:${name.name.name}`;
+	if (name.type === "JSXNamespacedName" && name.namespace.name !== "v-model") {
+		return false;
+	}
+	const model = name.type === "JSXNamespacedName" ? name.name.name : undefined;
+	const listener = model === undefined && /^on[A-Z]/.test(written);
+	const event = listener ? eventName(withoutOption(written)) : undefined;
 	const declaration = api.rootDeclarations?.find((each) =>
-		each.kind === "event"
-			? each.name === event
-			: !listener && (each.name === name.name || each.name === camelize(name.name)),
+		model !== undefined
+			? each.kind === "model" && each.name === model
+			: each.kind === "event"
+				? each.name === event
+				: !listener && (each.name === written || each.name === camelize(written)),
 	);
 	if (!declaration) {
 		return false;
 	}
+	const { component, through } = declaration;
 	const what =
 		declaration.kind === "event"
 			? `\`${declaration.name}\` event`
 			: `${declaration.kind} \`${declaration.name}\``;
-	render.reporter.unsupported(
-		item.name,
-		`\`${name.name}\` reaches ${declaration.component}'s own ${what} through ${info.name}'s root, and what falls through to a root component's own declarations is not supported yet (ADR-0118).`,
-		{
-			help: `Pass it to ${declaration.component} directly, or declare it on ${info.name}.`,
-		},
-	);
+	const [message, help] =
+		declaration.reason === "bound"
+			? [
+					`\`${written}\` reaches ${component}'s own ${what}, which ${through} binds on its root itself: a model a consumer binds too would have two owners, which drift apart (ADR-0130).`,
+					`Declare the model on ${through}, and bind it on ${component} with ${through}'s own.`,
+				]
+			: [
+					`\`${written}\` reaches ${component}'s own ${what} through ${through}'s root, and ${component} has type parameters, which the targets cannot give a consumer's value alike (ADR-0130).`,
+					`Declare it on ${through} with its type, and pass it to ${component}.`,
+				];
+	render.reporter.unsupported(item.name, message, { help });
 	return true;
 }
 

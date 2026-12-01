@@ -161,6 +161,10 @@
           "const": false,
           "description": "Set by `defineOptions({ inheritAttrs: false })`: nothing falls through to the root. What a consumer passes reaches the element that spreads the props' rest, if one does (ADR-0118)."
         },
+        "forwards": {
+          "$ref": "#/definitions/ApiForwards",
+          "description": "What the component passes on to its root component's own props, models and events (ADR-0130), as its API's `forwards`: none of them is in `props`, `emits` or the setup's models. A name the component also sets on its root component is passed on too, the consumer's value winning and both listeners running, the component's own first. Absent where it passes on nothing."
+        },
         "bindings": {
           "type": "array",
           "items": {
@@ -741,6 +745,117 @@
       ],
       "additionalProperties": false,
       "description": "What a component exposes with `defineExpose({ focus, clear })` (ADR-0054)."
+    },
+    "ApiForwards": {
+      "type": "object",
+      "properties": {
+        "props": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/ApiMember"
+          }
+        },
+        "models": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/ApiMember"
+          }
+        },
+        "events": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/ApiEvent"
+          }
+        }
+      },
+      "required": [
+        "props",
+        "models",
+        "events"
+      ],
+      "additionalProperties": false,
+      "description": "What a component passes on to its root component's own declarations (ADR-0130), each as the root component's API writes it, in its order."
+    },
+    "ApiMember": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "optional": {
+          "type": "boolean"
+        },
+        "type": {
+          "type": "string"
+        },
+        "references": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "The names its type references, in order of their first use (ADR-0067), so a parent imports what it prints. Absent when it references none."
+        },
+        "literals": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "The literals a prop's type resolves to when it is a union of literals the text as written does not spell, as an alias does (`tone?: Tone`), each as TypeScript writes it (`\"info\"`, `2`, `true`), so a parent checks a literal it passes against them (UF3039). Absent otherwise."
+        },
+        "default": {
+          "type": "string",
+          "description": "A model's `default`, as written: a static value (UF2028), which a component that passes the model on copies (ADR-0130). Absent without one, and on a prop."
+        }
+      },
+      "required": [
+        "name",
+        "optional",
+        "type"
+      ],
+      "additionalProperties": false,
+      "description": "A prop or a model of a child's API: its name, its optionality and its type as written."
+    },
+    "ApiEvent": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "pattern": "^[a-z][A-Za-z0-9]*$"
+        },
+        "parameters": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/ApiEventParameter"
+          }
+        }
+      },
+      "required": [
+        "name",
+        "parameters"
+      ],
+      "additionalProperties": false,
+      "description": "An event of a child's API: its name and its payload's members, which a target's listener spreads (Angular's tuple payload rule, ADR-0047)."
+    },
+    "ApiEventParameter": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "optional": {
+          "type": "boolean",
+          "const": true
+        },
+        "type": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "type"
+      ],
+      "additionalProperties": false,
+      "description": "A member of an event's payload in a child's API."
     },
     "Binding": {
       "type": "object",
@@ -3408,12 +3523,16 @@
           "$ref": "#/definitions/ApiFallthroughOwn",
           "description": "The fallthrough element's own attributes and listeners (ADR-0118): a listener a consumer passes is checked as that element would be checked with it, its `role`, its `tabindex` and its own key handlers included (UF3030). A `dynamic` root's are its `<component is>`'s, which each tag it may render is checked with (ADR-0122). Absent where nothing falls through."
         },
+        "forwards": {
+          "$ref": "#/definitions/ApiForwards",
+          "description": "What the component passes on to its root component's own declarations (ADR-0130): the props, models and events the root component declares, through a chain of root components, that this component does not declare itself. Each is also in `props`, `models` or `events`, after the component's own, so a parent checks and lowers it as declared. Absent where it passes on nothing."
+        },
         "rootDeclarations": {
           "type": "array",
           "items": {
             "$ref": "#/definitions/ApiRootDeclaration"
           },
-          "description": "What the components the root renders declare, through a chain of root components, nearest first (ADR-0118): a name a consumer passes that would fall through reaches that component's own prop, model or event instead, which the targets do not pass alike, so a parent reports it (UF1002). Absent where the root is no component, or nothing falls through to it."
+          "description": "What the components the root renders declare that does not pass on to them, through a chain of root components, nearest first (ADR-0130): a model this component or one in the chain binds on its root itself, and every name of a root component with type parameters. A name a consumer passes that would reach one is reported (UF1002). Absent where there is none."
         },
         "exposingRoot": {
           "type": "string",
@@ -3472,83 +3591,6 @@
       ],
       "additionalProperties": false,
       "description": "What a parent reads of a child component (ADR-0053, ADR-0055)."
-    },
-    "ApiMember": {
-      "type": "object",
-      "properties": {
-        "name": {
-          "type": "string"
-        },
-        "optional": {
-          "type": "boolean"
-        },
-        "type": {
-          "type": "string"
-        },
-        "references": {
-          "type": "array",
-          "items": {
-            "type": "string"
-          },
-          "description": "The names its type references, in order of their first use (ADR-0067), so a parent imports what it prints. Absent when it references none."
-        },
-        "literals": {
-          "type": "array",
-          "items": {
-            "type": "string"
-          },
-          "description": "The literals a prop's type resolves to when it is a union of literals the text as written does not spell, as an alias does (`tone?: Tone`), each as TypeScript writes it (`\"info\"`, `2`, `true`), so a parent checks a literal it passes against them (UF3039). Absent otherwise."
-        }
-      },
-      "required": [
-        "name",
-        "optional",
-        "type"
-      ],
-      "additionalProperties": false,
-      "description": "A prop or a model of a child's API: its name, its optionality and its type as written."
-    },
-    "ApiEvent": {
-      "type": "object",
-      "properties": {
-        "name": {
-          "type": "string",
-          "pattern": "^[a-z][A-Za-z0-9]*$"
-        },
-        "parameters": {
-          "type": "array",
-          "items": {
-            "$ref": "#/definitions/ApiEventParameter"
-          }
-        }
-      },
-      "required": [
-        "name",
-        "parameters"
-      ],
-      "additionalProperties": false,
-      "description": "An event of a child's API: its name and its payload's members, which a target's listener spreads (Angular's tuple payload rule, ADR-0047)."
-    },
-    "ApiEventParameter": {
-      "type": "object",
-      "properties": {
-        "name": {
-          "type": "string"
-        },
-        "optional": {
-          "type": "boolean",
-          "const": true
-        },
-        "type": {
-          "type": "string"
-        }
-      },
-      "required": [
-        "name",
-        "type"
-      ],
-      "additionalProperties": false,
-      "description": "A member of an event's payload in a child's API."
     },
     "ApiSlot": {
       "type": "object",
@@ -3651,15 +3693,29 @@
         "component": {
           "type": "string",
           "description": "The root component that declares it."
+        },
+        "through": {
+          "type": "string",
+          "description": "The component whose root `component` is."
+        },
+        "reason": {
+          "type": "string",
+          "enum": [
+            "bound",
+            "generic"
+          ],
+          "description": "Why it does not pass on: `bound`, a model `through` binds on its root itself, which two owners would drift apart on; `generic`, a root component with type parameters, whose types the targets cannot give a consumer alike."
         }
       },
       "required": [
         "name",
         "kind",
-        "component"
+        "component",
+        "through",
+        "reason"
       ],
       "additionalProperties": false,
-      "description": "A prop, a model or an event that a component's root component declares (ADR-0118)."
+      "description": "A prop, a model or an event that a component's root component declares, and that does not pass on to it (ADR-0130)."
     },
     "ComponentStylesApi": {
       "type": "object",

@@ -2,8 +2,10 @@
 // checked against the child's fallthrough element; a ref on a child that exposes nothing, typed as
 // its root element; and the props' rest, with `inheritAttrs: false`, spread whole on one element.
 import type { ComponentNode } from "@unframework.dev/ir";
+import { parseModule } from "@unframework.dev/parser";
 import { describe, expect, it } from "vitest";
 
+import { fillRootComponents } from "../src/api.ts";
 import { applyAndRecheck, codes, problems, run } from "./helpers.ts";
 
 const API =
@@ -332,26 +334,168 @@ describe("what a parent cannot pass, and how it is told", () => {
 		).toEqual(["cx", "stroke-width"]);
 	});
 
-	it("reports what reaches a root component's own declarations through the root", () => {
+	it("passes a root component's own props, models and events on, through a chain", () => {
+		const source = `import { defineEmits, defineModel, ref } from "@uxfront/unframework";
+type Tone = "plain" | "loud";
+function Base({ text, tone = "plain" }: { text: string; tone?: Tone }) {
+  const emit = defineEmits<{ click: [count: number] }>();
+  const value = defineModel<string>("value", { default: "idle" });
+  return <button type="button" data-tone={tone} onClick={() => emit("click", 42)}>{text}: {value.value}</button>;
+}
+function Primary({ text }: { text: string }) {
+  return <Base text={text} />;
+}
+function Launch({ text }: { text: string }) {
+  return <Primary text={text} />;
+}
+export function Page() {
+  const one = ref("a");
+  const two = ref("b");
+  const got = ref(0);
+  return <div><Primary text="1" tone="loud" v-model:value={one.value} onClick={(count) => (got.value = count)} /><Launch text="2" tone="loud" v-model:value={two.value} onClick={(count) => (got.value = count)} /><p>{got.value}</p></div>;
+}
+`;
+		const result = run(source);
+		expect(result.diagnostics).toEqual([]);
+		const forwards = {
+			props: [
+				{
+					name: "tone",
+					optional: true,
+					type: "Tone",
+					references: ["Tone"],
+					literals: ['"plain"', '"loud"'],
+				},
+			],
+			models: [{ name: "value", optional: true, type: "string", default: '"idle"' }],
+			events: [{ name: "click", parameters: [{ name: "count", type: "number" }] }],
+		};
+		for (const name of ["Primary", "Launch"]) {
+			const api = apiOf(result, name);
+			expect(api.forwards).toEqual(forwards);
+			expect(api.props.map((each) => each.name)).toEqual(["text", "tone"]);
+			expect(api.rootDeclarations).toBeUndefined();
+			// The lowering copies them, and keeps them out of the component's own props.
+			const lowered = result.module!.components.find((each) => each.name === name)!;
+			expect(lowered.forwards).toEqual(forwards);
+			expect(lowered.props.map((each) => each.name)).toEqual(["text"]);
+		}
+		// A parent passes them as declared: a prop, a model binding and an event's listener.
+		const page = result.module!.components.find((each) => each.name === "Page")!;
+		const passed = page.render.kind === "Element" ? page.render.children : [];
+		expect(
+			passed.flatMap((child) =>
+				child.kind === "Component" ? [child.attributes.map((each) => each.kind)] : [],
+			),
+		).toEqual([
+			["Prop", "Prop", "ModelBinding", "Listener"],
+			["Prop", "Prop", "ModelBinding", "Listener"],
+		]);
+	});
+
+	it("passes on a prop and an event the component also sets on its root component", () => {
 		const source = module(
-			'function Base({ text, tone }: { text: string; tone?: string }) {\n  const emit = defineEmits<{ click: [n: number] }>();\n  return <button type="button" title={tone} onClick={() => emit("click", 42)}>{text}</button>;\n}\nfunction Primary({ text }: { text: string }) {\n  return <Base text={text} />;\n}\nfunction Outer({ text }: { text: string }) {\n  return <Primary text={text} />;\n}\nexport function Page() {\n  const out = ref("");\n  return <div><Primary text="go" onClick={(event) => (out.value = String(event.clientX))} /><Outer text="go" title="t" onClick={() => {}} /><p>{out.value}</p></div>;\n}\n',
+			'function Base({ text, tone }: { text: string; tone?: string }) {\n  const emit = defineEmits<{ click: [n: number] }>();\n  return <button type="button" title={tone} onClick={() => emit("click", 42)}>{text}</button>;\n}\nfunction Accent() {\n  const emit = defineEmits<{ pressed: [] }>();\n  return <Base text="go" tone="loud" onClick={() => emit("pressed")} />;\n}\nexport function Page() {\n  const out = ref(0);\n  return <div><Accent text="mine" tone="soft" onPressed={() => {}} onClick={(n) => (out.value = n)} /><p>{out.value}</p></div>;\n}\n',
 		);
 		const result = run(source);
-		expect(apiOf(result, "Outer").rootDeclarations).toEqual([
-			{ name: "text", kind: "prop", component: "Primary" },
-			{ name: "text", kind: "prop", component: "Base" },
-			{ name: "tone", kind: "prop", component: "Base" },
-			{ name: "click", kind: "event", component: "Base" },
+		expect(result.diagnostics).toEqual([]);
+		// Optional, since the component sets them, and a consumer may leave them out.
+		expect(apiOf(result, "Accent").forwards!.props).toEqual([
+			{ name: "text", optional: true, type: "string" },
+			{ name: "tone", optional: true, type: "string" },
 		]);
-		expect(problems(source, result.diagnostics)).toEqual(["UF1002 onClick", "UF1002 onClick"]);
+		expect(apiOf(result, "Accent").events.map((each) => each.name)).toEqual(["pressed", "click"]);
+	});
+
+	it("checks a misspelt name against what passes on", () => {
+		const source = module(
+			'function Base({ tone, dataNote }: { tone?: string; dataNote?: string }) {\n  const emit = defineEmits<{ click: [n: number] }>();\n  return <button type="button" title={tone ?? dataNote} onClick={() => emit("click", 1)}>x</button>;\n}\nfunction Primary() {\n  return <Base />;\n}\nexport function Page() {\n  return <div><Primary tnoe="x" /><Primary onClik={() => {}} /><Primary data-note="n" /></div>;\n}\n',
+		);
+		const { diagnostics } = run(source);
+		expect(problems(source, diagnostics)).toEqual([
+			"UF3035 tnoe",
+			"UF3036 onClik",
+			"UF3035 data-note",
+		]);
+		expect(diagnostics.map((each) => each.message.match(/Did you mean `([^`]+)`/)?.[1])).toEqual([
+			"tone",
+			"onClick",
+			undefined,
+		]);
+		// As for a prop of its own (UF3035's kebab-case rule).
+		expect(diagnostics[2]!.help).toBe("Pass the prop by its own name, `dataNote`.");
+	});
+
+	it("reports a model the component binds itself, and what reaches a generic root", () => {
+		const source = `import { defineEmits, defineModel, ref } from "@uxfront/unframework";
+function Base({ text }: { text: string }) {
+  const value = defineModel<string>("value", { default: "idle" });
+  return <button type="button">{text}: {value.value}</button>;
+}
+function Held() {
+  const own = ref("a");
+  return <Base text="x" v-model:value={own.value} />;
+}
+function Outer() {
+  return <Held />;
+}
+function List<T>({ items }: { items: Array<T> }) {
+  const emit = defineEmits<{ pick: [item: T] }>();
+  return <button type="button" onClick={() => emit("pick", items[0]!)}>{items.length}</button>;
+}
+function Users() {
+  return <List items={[1, 2]} />;
+}
+export function Page() {
+  const mine = ref("b");
+  return <div><Held v-model:value={mine.value} /><Outer v-model:value={mine.value} /><Users items={[3]} onPick={() => {}} /></div>;
+}
+`;
+		const result = run(source);
+		expect(problems(source, result.diagnostics)).toEqual([
+			"UF1002 v-model:value",
+			"UF1002 v-model:value",
+			"UF1002 items",
+			"UF1002 onPick",
+		]);
 		expect(result.diagnostics[0]!.message).toBe(
-			"`onClick` reaches Base's own `click` event through Primary's root, and what falls through to a root component's own declarations is not supported yet (ADR-0118).",
+			"`v-model:value` reaches Base's own model `value`, which Held binds on its root itself: a model a consumer binds too would have two owners, which drift apart (ADR-0130).",
 		);
-		// A prop's name, in kebab case too.
-		const prop = module(
-			'function Base({ dataNote }: { dataNote?: string }) {\n  return <button type="button">{dataNote}</button>;\n}\nfunction Primary() {\n  return <Base />;\n}\nexport function Page() {\n  return <Primary id="p" data-note="n" />;\n}\n',
+		expect(result.diagnostics[0]!.help).toBe(
+			"Declare the model on Held, and bind it on Base with Held's own.",
 		);
-		expect(problems(prop, run(prop).diagnostics)).toEqual(["UF1002 data-note"]);
+		expect(result.diagnostics[3]!.message).toBe(
+			"`onPick` reaches List's own `pick` event through Users's root, and List has type parameters, which the targets cannot give a consumer's value alike (ADR-0130).",
+		);
+		expect(apiOf(result, "Held").forwards).toEqual({
+			props: [{ name: "text", optional: true, type: "string" }],
+			models: [],
+			events: [],
+		});
+		expect(apiOf(result, "Outer").rootDeclarations).toEqual([
+			{ name: "value", kind: "model", component: "Base", through: "Held", reason: "bound" },
+		]);
+		expect(apiOf(result, "Users").forwards).toBeUndefined();
+	});
+
+	it("gives the same API when it fills it again", () => {
+		const source = module(
+			'function Base({ tone }: { tone?: string }) {\n  const emit = defineEmits<{ click: [n: number] }>();\n  return <button type="button" title={tone} onClick={() => emit("click", 1)}>x</button>;\n}\nfunction Primary() {\n  return <Base />;\n}\nexport function Launch() {\n  return <Primary />;\n}\n',
+		);
+		const result = run(source);
+		const apis = result.api!.components;
+		const before = JSON.stringify(apis);
+		const program = parseModule("Test.uf.tsx", source).program;
+		const nodes = program.body.flatMap((statement) => {
+			const fn = statement.type === "ExportNamedDeclaration" ? statement.declaration : statement;
+			return fn?.type === "FunctionDeclaration" && fn.id ? [fn] : [];
+		});
+		fillRootComponents(
+			nodes.map((node) => ({ node, api: apis.find((each) => each.name === node.id!.name)! })),
+			(name) => apis.find((each) => each.name === name.name),
+		);
+		expect(JSON.stringify(apis)).toBe(before);
+		expect(apiOf(result, "Launch").props.map((each) => each.name)).toEqual(["tone"]);
 	});
 
 	it("checks a fallthrough listener's accessibility with the root's own attributes", () => {
@@ -374,12 +518,13 @@ describe("what a parent cannot pass, and how it is told", () => {
 
 	it("suggests no name that would be rejected too", () => {
 		const source = module(
-			'function Card() {\n  const slots = defineSlots<{ title?(): any }>();\n  return <button type="button">{slots.title?.()}</button>;\n}\nfunction Tag({ ariaLabel }: { ariaLabel?: string }) {\n  return <span>{ariaLabel}</span>;\n}\nfunction Base({ text }: { text: string }) {\n  const emit = defineEmits<{ click: [n: number] }>();\n  return <button type="button" onClick={() => emit("click", 1)}>{text}</button>;\n}\nfunction Primary({ text }: { text: string }) {\n  return <Base text={text} />;\n}\nexport function Page() {\n  return <div><Card titel="x" /><Tag aria-labl="x" /><Primary text="go" onClik={() => {}} /></div>;\n}\n',
+			'function Card() {\n  const slots = defineSlots<{ title?(): any }>();\n  return <button type="button">{slots.title?.()}</button>;\n}\nfunction Tag({ ariaLabel }: { ariaLabel?: string }) {\n  return <span>{ariaLabel}</span>;\n}\nfunction Base<T>({ text }: { text: string; item?: T }) {\n  const emit = defineEmits<{ click: [n: number] }>();\n  return <button type="button" onClick={() => emit("click", 1)}>{text}</button>;\n}\nfunction Primary({ text }: { text: string }) {\n  return <Base text={text} />;\n}\nexport function Page() {\n  return <div><Card titel="x" /><Tag aria-labl="x" /><Primary text="go" onClik={() => {}} /></div>;\n}\n',
 		);
 		const meant = run(source).diagnostics.map(
 			(each) => each.message.match(/Did you mean `([^`]+)`/)?.[1] ?? null,
 		);
-		// Not the slot `title`, nor `aria-label` for the prop `ariaLabel`, nor Base's own `click`.
+		// Not the slot `title`, nor `aria-label` for the prop `ariaLabel`, nor the generic Base's own
+		// `click`, which does not pass on (ADR-0130).
 		expect(meant).toEqual([null, "ariaLabel", null]);
 	});
 

@@ -2396,6 +2396,8 @@ function analyzeComponent(candidate: Candidate, module: ComponentModule): UfComp
 	const componentTypes = types.declarations
 		.filter((declaration) => names.has(declaration.name))
 		.map((declaration) => declaration.name);
+	// What it passes on to its root component's own declarations is its API's (ADR-0130).
+	const forwards = fn.id ? module.components.get(fn.id)?.api.forwards : undefined;
 	return createComponent(
 		candidate.name,
 		root,
@@ -2411,6 +2413,7 @@ function analyzeComponent(candidate: Candidate, module: ComponentModule): UfComp
 			...(setup.slots ? { slots: setup.slots } : {}),
 			...(setup.exposes ? { exposes: setup.exposes } : {}),
 			...(setup.inheritAttrs ? {} : { inheritAttrs: false as const }),
+			...(forwards ? { forwards } : {}),
 		},
 	);
 }

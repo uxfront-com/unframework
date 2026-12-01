@@ -1,0 +1,4 @@
+{
+	"description": "A prop and an event a component sets on its root component itself pass on too: the consumer's prop wins, `undefined` included, and both listeners run, the component's own first.",
+	"main": "Panel.uf.tsx"
+}
