@@ -475,14 +475,54 @@ export default function Greeting({ user }: { user?: User }) {
 			expect(contents).toContain("))(count.value)");
 		});
 
-		it("keeps a `<component is>` choice, declared before the render returns, on the binding", async () => {
+		// What the render declares before it returns, it declares in the arrow, beside the parameters.
+		it("declares a `<component is>` choice in the arrow", async () => {
 			const contents = await fallback(
 				`label.value ? <b>{slots.default?.() ?? <component is={label.value ? "a" : "button"}>{label.value}</component>}</b> : null`,
 				'const label = ref("Go");',
 			);
-			expect(contents).toContain('const Tag = label.value ? "a" : "button";');
-			expect(contents).toContain("((labelValue) => ( <Tag>{labelValue}</Tag> ))(label.value)");
+			expect(contents).toContain('const label = useSignal("Go"); return (');
+			expect(contents).toContain(
+				'((labelValue) => { const Tag = labelValue ? "a" : "button"; return <Tag>{labelValue}</Tag>; })(label.value)',
+			);
 		});
+
+		it("declares a form control's model value in the arrow", async () => {
+			const contents = await fallback(
+				`user ? <b>{slots.default?.() ?? <input aria-label={user.name} v-model={text.value} />}</b> : null`,
+				'const text = ref("");',
+			);
+			expect(contents).toContain('const text = useSignal(""); return (');
+			expect(contents).toContain(
+				"((user, textValue) => { const currentText = textValue; return ( <input aria-label={user.name} value={currentText}",
+			);
+			expect(contents).toContain("(text.value = element.value)");
+			expect(contents).toContain("})(user, text.value)");
+		});
+
+		it(
+			"emits fallbacks with declarations that type-check and lint clean",
+			async () => {
+				// One `<Slot>` each: two at once would make the slot a render prop (ADR-0128).
+				const field = (body: string) => `import { defineSlots, ref } from "@uxfront/unframework";
+import type { Element } from "@uxfront/unframework";
+
+export default function Field({ label }: { label?: string }) {
+  const slots = defineSlots<{ default?(): Element }>();
+  const text = ref("");
+  return <p>{${body}}</p>;
+}`;
+				await expectCheckedClean([
+					field(
+						`label ? <b>{slots.default?.() ?? <input aria-label={label} v-model={text.value} />}</b> : <i>{slots.default?.() ?? "None"}</i>`,
+					),
+					field(
+						`text.value ? <b>{slots.default?.() ?? <component is={text.value ? "a" : "button"}>{text.value}</component>}</b> : null`,
+					),
+				]);
+			},
+			CHECKED,
+		);
 
 		it("keeps a fallback that reads no value as it is", async () => {
 			const contents = await fallback(`slots.default?.() ?? <em>Nothing to report.</em>`);

@@ -321,11 +321,12 @@ export function slotOutlet(
 	context: JsxContext,
 	plan: CompositionPlan,
 	slotComponent: () => string,
+	locals: RenderLocals,
 	fresh: (name: string) => string,
 ): AstExpression {
 	const local = plan.slots.get(node.slot);
 	if (local === undefined) {
-		return js.jsxElement(slotComponent(), [], slotFallback(node, context, fresh));
+		return js.jsxElement(slotComponent(), [], slotFallback(node, context, locals, fresh));
 	}
 	const props = jsxSlotProps(node, context);
 	const args = props ? [props] : [];
@@ -354,74 +355,61 @@ const REACTIVE_KINDS: ReadonlySet<Binding["kind"]> = new Set([
  * holds no signal: Qwik's scheduler loops forever when a signal in a `<Slot>`'s fallback changes
  * in the update in which the component's own render removes the `<Slot>` (ADR-0131). A prop
  * keeps its name, which TypeScript narrows through the call as the branch does; a signal's
- * value takes a name of its own, so a listener in the fallback still writes the signal.
+ * value takes a name of its own, so a listener in the fallback still writes the signal. What
+ * the render declares before it returns (`const Tag = …`, a control's `const currentText = …`)
+ * the arrow declares, beside the parameters it reads.
  */
 function slotFallback(
 	node: SlotOutletNode,
 	context: JsxContext,
+	locals: RenderLocals,
 	fresh: (name: string) => string,
 ): ReturnType<typeof jsxChildren> {
+	const { component } = context;
 	const within = (span: Span) =>
 		node.fallback.some((child) => child.span.start <= span.start && span.end <= child.span.end);
-	// A `<component is>`'s choice is declared before the render returns (`const Tag = …`), outside
-	// the arrow, so it keeps reading the binding.
-	const declared = new Set<Expression>();
-	for (const child of node.fallback) {
-		walk(child, {
-			enter(each) {
-				if (each.kind === "Dynamic") {
-					declared.add(each.is);
-				}
-			},
-		});
-	}
-	const parameters = new Map<BindingId, { name: string; value: string }>();
-	// The references the arrow's body prints, by their start.
-	const passed = new Set<number>();
-	const rules = context.rules!;
-	for (const { expression } of expressionsOf(context.component)) {
-		if (!within(expression.span) || declared.has(expression)) {
-			continue;
-		}
-		for (const reference of expression.refs) {
-			if (reference.kind !== "Binding") {
-				continue;
-			}
-			const binding = bindingOf(context.component, reference.binding);
-			if (!REACTIVE_KINDS.has(binding.kind)) {
-				continue;
-			}
-			passed.add(reference.span.start);
-			if (parameters.has(reference.binding)) {
-				continue;
-			}
-			const written = expression.code.slice(
-				reference.span.start - expression.span.start,
-				reference.span.end - expression.span.start,
-			);
-			const value = rules.binding(reference, binding, written, "render");
-			const name = IDENTIFIER.test(value) ? value : fresh(`${binding.name}Value`);
-			parameters.set(reference.binding, { name, value });
-		}
-	}
-	if (!parameters.size) {
+	const reactive = expressionsOf(component).some(
+		({ expression }) =>
+			within(expression.span) &&
+			expression.refs.some(
+				(reference) =>
+					reference.kind === "Binding" &&
+					REACTIVE_KINDS.has(bindingOf(component, reference.binding).kind),
+			),
+	);
+	if (!reactive) {
 		return jsxChildren(node.fallback, context);
 	}
+	// A parameter for each reactive binding the body prints, in the order it prints them.
+	const parameters = new Map<BindingId, { name: string; value: string }>();
+	const rules = context.rules!;
+	locals.enter(false, true);
 	const body = jsxBranch(node.fallback, {
 		...context,
 		rules: {
 			...rules,
-			binding: (reference, binding, written, site) =>
-				(passed.has(reference.span.start) && parameters.get(binding.id)?.name) ||
-				rules.binding(reference, binding, written, site),
+			binding(reference, binding, written, site) {
+				const value = rules.binding(reference, binding, written, site);
+				if (site !== "render" || !REACTIVE_KINDS.has(binding.kind)) {
+					return value;
+				}
+				let parameter = parameters.get(binding.id);
+				if (parameter === undefined) {
+					const name = IDENTIFIER.test(value) ? value : fresh(`${binding.name}Value`);
+					parameter = { name, value };
+					parameters.set(binding.id, parameter);
+				}
+				return parameter.name;
+			},
 		},
 	});
 	const values = [...parameters.values()];
+	const arrow = js.arrowFunction(
+		values.map(({ name }) => context.placeholders.parameter(name)),
+		body,
+	);
 	const call = js.callExpression(
-		js.arrowFunction(
-			values.map(({ name }) => context.placeholders.parameter(name)),
-			body,
-		),
+		withLocals(arrow, locals.leave(), context),
 		values.map(({ value }) => context.placeholders.expression(value)),
 	);
 	return [js.jsxExpressionContainer(call)];
@@ -523,33 +511,54 @@ export class RenderLocals {
 		statements: Array<string>;
 		fill: boolean;
 		functions: Map<string, string>;
+		/** Whether it takes what the render declares, a slot's fallback's arrow (ADR-0131). */
+		captures: boolean;
+		declared: Map<string, string>;
 	}> = [];
 
 	constructor(plan: SetupPlan) {
 		this.#plan = plan;
 	}
 
-	/** `const Tag = …;`, under a fresh name: in the innermost callback where `local`. */
+	/**
+	 * `const Tag = …;`, under a fresh name: in the innermost callback where `local`, and otherwise
+	 * in the innermost one that captures the render's declarations.
+	 */
 	declare(base: string, code: string, local = false): string {
 		const name = this.#plan.names.fresh(base);
-		const scope = local ? this.#scopes.at(-1) : undefined;
+		const scope = local ? this.#scopes.at(-1) : this.#capturing();
 		(scope?.statements ?? this.statements).push(`const ${name} = ${code};`);
 		return name;
 	}
 
 	/** A read of a model's value in render, declared once: `const currentName = name.value;`. */
 	current(read: string, base: string): string {
-		let name = this.#declared.get(read);
+		// Declared where it is read first: a capturing callback's own is visible only inside it.
+		const declared = this.#capturing()?.declared ?? this.#declared;
+		let name = this.#declared.get(read) ?? declared.get(read);
 		if (name === undefined) {
 			name = this.declare(`current${capitalized(base)}`, read);
-			this.#declared.set(read, name);
+			declared.set(read, name);
 		}
 		return name;
 	}
 
-	/** Starts printing a callback: a list's, or a fill's (a `$` scope). */
-	enter(fill: boolean): void {
-		this.#scopes.push({ statements: [], fill, functions: new Map() });
+	/**
+	 * Starts printing a callback: a list's, a fill's (a `$` scope), or one that `captures` what the
+	 * render would declare before it returns.
+	 */
+	enter(fill: boolean, captures = false): void {
+		this.#scopes.push({
+			statements: [],
+			fill,
+			functions: new Map(),
+			captures,
+			declared: new Map(),
+		});
+	}
+
+	#capturing() {
+		return this.#scopes.findLast((scope) => scope.captures);
 	}
 
 	/** Ends the callback {@link enter} started: what it declares, its functions first. */

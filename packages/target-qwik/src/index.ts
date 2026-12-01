@@ -1767,6 +1767,7 @@ function qwikDialect(
 				context,
 				composition,
 				() => plan.names.core("Slot"),
+				locals,
 				(name) => plan.names.fresh(name),
 			),
 		modelBinding(attribute, _node, context) {

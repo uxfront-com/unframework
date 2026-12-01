@@ -84,8 +84,11 @@ calls in place**, so the fallback holds no signal for Qwik to mark dirty:
 - **A plain prop is wrapped too,** as in `((label) => label)(label)`. Under a ternary or a
   `<component is>`, the component's own render can remove the slot, and Qwik's optimiser makes a
   signal of a bare prop read there as well.
-- **A `<component is>` in the fallback keeps reading the binding** for its choice of tag, since that
-  `const Tag = …` is declared before the render returns, outside the arrow.
+- **The arrow declares what the render would declare before it returns,** like a
+  `<component is>`'s `const Tag = …` or a form control's `const currentText = …`, so those
+  declarations read the parameters too. Declared above the return, they would name a parameter
+  outside its arrow.
+- **Only the bindings the fallback's markup prints are parameters,** so none is left unused.
 - **The fallback stays reactive.** The call reads the prop while the component renders, so the
   component renders again when it changes, and the fallback's text follows.
 - The `default$` render prop of ADR-0128 is unchanged, since its `default$?.() ?? fallback` sits
