@@ -1693,7 +1693,7 @@ class ScriptWriter {
 				const quoted = (names: ReadonlyArray<string>) =>
 					[...new Set(names)].map((name) => JSON.stringify(name)).join(" | ");
 				const base = forwards
-					? `${scope.import("svelte", "ComponentProps", { type: true })}<typeof ${root!.component}>`
+					? `${scope.import("svelte", "ComponentProps", { type: true })}<typeof ${root.component}>`
 					: undefined;
 				const passed =
 					base === undefined

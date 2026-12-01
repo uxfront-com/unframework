@@ -485,7 +485,7 @@ export function solidListeners(
 
 	/** A composed handler's parameter, `base`, unless the code it holds reads that name. */
 	function eventName(texts: ReadonlyArray<string>, base = "event"): string {
-		const read = new RegExp(`(?<![\\w$.])${base.replaceAll("$", "\\$")}(?![\\w$])`);
+		const read = new RegExp(`(?<![\\w$.])${base.replaceAll("$", String.raw`\$`)}(?![\\w$])`);
 		return texts.some((text) => read.test(text)) ? imports.claim(base) : base;
 	}
 }
