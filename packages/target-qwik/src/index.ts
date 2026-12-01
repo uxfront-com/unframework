@@ -81,7 +81,9 @@ import {
 	fillExpressions,
 	keyType,
 	fillAttribute,
+	candidatesOf,
 	isRenderProp,
+	projectedFill,
 	modelAttribute,
 	modelCallback,
 	modelOptions,
@@ -472,7 +474,7 @@ export const qwik: Target = defineTarget({
 		for (const node of replacedBeforeSiblings(render)) {
 			followed.add(node);
 		}
-		for (const attribute of listsInFills(render)) {
+		for (const attribute of listsInFills(render, module)) {
 			listeners.explicit.add(attribute);
 		}
 		const setup = printSetup(plan);
@@ -987,7 +989,7 @@ function elementProps(plan: SetupPlan): string | undefined {
 	// then need not pass.
 	const root = passed.rootComponent;
 	if (root) {
-		for (const name of setByRoot(root)) {
+		for (const name of setByRoot(root, plan.module)) {
 			omitted.add(name);
 		}
 	}
@@ -995,7 +997,7 @@ function elementProps(plan: SetupPlan): string | undefined {
 	// attributes, without what that component declares, whose types are its own.
 	const generic = passed.genericRoot;
 	if (generic) {
-		for (const name of setByRoot(generic)) {
+		for (const name of setByRoot(generic, plan.module)) {
 			omitted.add(name);
 		}
 		const declared = declaredBy(plan.module, generic.component);
@@ -1024,7 +1026,7 @@ function elementProps(plan: SetupPlan): string | undefined {
  * slots. The attributes and listeners it passes on to its own element are left in, as a
  * consumer's win over them (ADR-0118).
  */
-function setByRoot(root: ComponentNode): Array<string> {
+function setByRoot(root: ComponentNode, module: UfModule): Array<string> {
 	const names = root.attributes.flatMap((attribute) => {
 		switch (attribute.kind) {
 			case "Prop":
@@ -1037,9 +1039,9 @@ function setByRoot(root: ComponentNode): Array<string> {
 				return [];
 		}
 	});
-	// A default fill without a parameter is the projected children, and any other a render prop.
+	// A default fill the child projects is its children, and any other a render prop.
 	for (const fill of root.fills) {
-		if (fill.slot !== "default" || fill.parameter) {
+		if (!projectedFill(fill, module, root.component)) {
 			names.push(slotProp(fill.slot));
 		}
 	}
@@ -1667,7 +1669,7 @@ function qwikDialect(
 	};
 	const namespaceOf = (element: ElementNode) =>
 		namespaces.get(element) ?? (element.tag === "svg" ? "svg" : "html");
-	const fills = fillExpressions(component);
+	const fills = fillExpressions(component, module);
 	/**
 	 * `style={value}`, or `style={styleObject(value)}` where an object spread merges it: on the
 	 * element that takes a consumer's style, and on a component or a `<component is>`, whose root
@@ -1702,6 +1704,7 @@ function qwikDialect(
 			];
 		},
 		fillAttribute: (fill, _node, context) => fillAttribute(fill, context, composition, locals),
+		defaultFillAsProp: (fill, node) => !projectedFill(fill, module, node.component),
 		list(node, context) {
 			locals.enter(false);
 			const call = mapCall(node, context);
@@ -1959,7 +1962,10 @@ function candidateBranches(
  * The listeners and models of the elements and `<component is>` nodes in a render-prop fill and
  * in a list, the fill's own or one around its component (see `Listeners.explicit`).
  */
-function listsInFills(root: ElementNode | FragmentNode): Set<EventAttribute | ModelAttribute> {
+function listsInFills(
+	root: ElementNode | FragmentNode,
+	module: UfModule,
+): Set<EventAttribute | ModelAttribute> {
 	const found = new Set<EventAttribute | ModelAttribute>();
 	const visit = (node: RenderNode, fill: boolean, list: boolean): void => {
 		// A component's native listeners fall through to its root (ADR-0118), printed as an
@@ -1978,8 +1984,8 @@ function listsInFills(root: ElementNode | FragmentNode): Set<EventAttribute | Mo
 		if (node.kind === "Component" || node.kind === "Dynamic") {
 			const fills = node.kind === "Component" ? node.fills : (node.fills ?? []);
 			for (const each of fills) {
-				// The default slot's plain fill is projected: it renders in the component's own segment.
-				const own = each.slot === "default" && !each.parameter;
+				// A projected fill renders in the component's own segment.
+				const own = candidatesOf(node).every((child) => projectedFill(each, module, child));
 				for (const child of each.children) {
 					visit(child, own ? fill : true, list);
 				}

@@ -31,6 +31,8 @@ import type {
 	Binding,
 	BindingId,
 	BoundAttribute,
+	ComponentNode,
+	DynamicNode,
 	ElementNode,
 	Expression,
 	FragmentNode,
@@ -46,7 +48,7 @@ import type {
 } from "@unframework.dev/ir";
 
 import { qwikEventProp } from "./events.ts";
-import { Passed, classAndStyleRoot } from "./fallthrough.ts";
+import { Passed, classAndStyleRoot, importedApi } from "./fallthrough.ts";
 import { genericModelType } from "./generics.ts";
 import { unreachable } from "./plan.ts";
 import type { OutputNames, SetupPlan } from "./plan.ts";
@@ -232,13 +234,46 @@ export function modelCallback(model: string): string {
 
 /**
  * Whether a slot is rendered as a QRL render prop: every slot but a default one without props,
- * which `<Slot />` projects.
+ * which `<Slot />` projects. A `<Slot />` projects once, and in a fill a child renders it
+ * projects the child's content: a default slot the component renders more than once at a time,
+ * or inside such a fill, is a render prop too (ADR-0128).
  */
 export function isRenderProp(component: UfComponent, slot: string): boolean {
 	if (slot !== "default") {
 		return true;
 	}
-	return component.slots?.slots.some((each) => each.name === slot && each.props) ?? false;
+	const declared = component.slots?.slots.find((each) => each.name === slot);
+	return Boolean(declared && (declared.props || projectsOnce(declared)));
+}
+
+/** Whether a default slot without props is `default$` for `<Slot />` projects once (ADR-0128). */
+function projectsOnce(slot: { repeated?: true; inFill?: true }): boolean {
+	return Boolean(slot.repeated || slot.inFill);
+}
+
+/**
+ * Whether a fill is the children a child projects: the default slot's without a parameter, but
+ * for a child whose default slot is the render prop `default$` because it's `repeated` or
+ * `inFill` (ADR-0128). The child's API says so, or its declaration where the module declares it.
+ */
+export function projectedFill(fill: SlotFill, module: UfModule, child: string): boolean {
+	if (fill.slot !== "default" || fill.parameter) {
+		return false;
+	}
+	const api = importedApi(module, child);
+	const slots =
+		api === null
+			? module.components.find((each) => each.name === child)?.slots?.slots
+			: api?.slots;
+	const slot = slots?.find((each) => each.name === "default");
+	return !(slot && projectsOnce(slot));
+}
+
+/** The components a component element or a `<component is>` may render, by their local names. */
+export function candidatesOf(node: ComponentNode | DynamicNode): Array<string> {
+	return node.kind === "Component"
+		? [node.component]
+		: node.candidates.flatMap((each) => (each.kind === "Component" ? [each.component] : []));
 }
 
 /**
@@ -477,15 +512,19 @@ export function readsRenderLocal(expression: Expression, component: UfComponent)
  * The expressions of the fills a component passes as render props: Qwik's optimizer makes each
  * fill a `$` scope, which declares a copy of each setup function it calls, as a listener does.
  */
-export function fillExpressions(component: UfComponent): Set<Expression> {
+export function fillExpressions(component: UfComponent, module: UfModule): Set<Expression> {
 	const found = new Set<Expression>();
 	walk(component.render, {
 		enter(node) {
 			if (node.kind !== "Component" && node.kind !== "Dynamic") {
 				return;
 			}
+			const children = candidatesOf(node);
 			for (const fill of node.kind === "Component" ? node.fills : (node.fills ?? [])) {
-				if (fill.forward !== undefined || (fill.slot === "default" && !fill.parameter)) {
+				if (
+					fill.forward !== undefined ||
+					children.every((child) => projectedFill(fill, module, child))
+				) {
 					continue;
 				}
 				const render: FragmentNode = { kind: "Fragment", children: fill.children, span: fill.span };

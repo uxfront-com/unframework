@@ -468,6 +468,7 @@ export function createSlotDeclaration(
 	props?: TypeText,
 	references: Array<string> = [],
 	repeated = false,
+	inFill = false,
 ): SlotDeclaration {
 	return {
 		name,
@@ -475,6 +476,7 @@ export function createSlotDeclaration(
 		...(props ? { props } : {}),
 		...(references.length ? { references } : {}),
 		...(repeated ? { repeated: true as const } : {}),
+		...(inFill ? { inFill: true as const } : {}),
 		span: at,
 	};
 }

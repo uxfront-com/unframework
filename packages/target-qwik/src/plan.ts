@@ -249,7 +249,7 @@ export function planSetup(
 	const args = new Map(composable?.parameters.map((parameter) => [parameter.binding, parameter]));
 	const returned = new Set(composable?.returns.map((member) => member.binding));
 	const hoisted = hoistable(component, returned, !importsModuleValues(module, component.name));
-	const functions = planFunctions(component, hoisted, names, returned);
+	const functions = planFunctions(component, module, hoisted, names, returned);
 	const consts = planConsts(component, hoisted, args);
 	const qrls = new Set<string>();
 	for (const plan of functions.values()) {
@@ -337,7 +337,7 @@ export function planSetup(
 		eventFunctions,
 		emptyFunctions,
 		listeners,
-		declared: declaredQrls(component, functions, listeners, returned),
+		declared: declaredQrls(component, module, functions, listeners, returned),
 		promiseQrls,
 		qrlFunctions,
 		stable,
@@ -1009,6 +1009,7 @@ function planListeners(component: UfComponent, module: UfModule): ListenerPlan {
  */
 function declaredQrls(
 	component: UfComponent,
+	module: UfModule,
 	functions: ReadonlyMap<BindingId, FunctionPlan>,
 	listeners: ListenerPlan,
 	returned: ReadonlySet<BindingId>,
@@ -1090,7 +1091,7 @@ function declaredQrls(
 		}
 	}
 	// A fill declares a copy of each setup function it calls (./composition.ts `fillExpressions`).
-	for (const expression of fillExpressions(component)) {
+	for (const expression of fillExpressions(component, module)) {
 		for (const reference of expression.refs) {
 			if (reference.kind !== "Binding" || !client(reference.binding)) {
 				continue;
@@ -1641,6 +1642,7 @@ function hoistable(
  */
 function planFunctions(
 	component: UfComponent,
+	module: UfModule,
 	hoisted: ReadonlySet<BindingId>,
 	names: OutputNames,
 	returned: ReadonlySet<BindingId>,
@@ -1663,7 +1665,7 @@ function planFunctions(
 		}
 	};
 	// A fill's code runs as a `$` scope (./composition.ts `fillExpressions`): client code.
-	const fills = fillExpressions(component);
+	const fills = fillExpressions(component, module);
 	// A directive's value is read in its visible task (./directive.ts): client code.
 	const directed = new Set<Expression>();
 	walk(component.render, {
