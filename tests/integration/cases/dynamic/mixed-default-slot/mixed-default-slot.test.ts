@@ -11,7 +11,7 @@ describeTargets("dynamic/mixed-default-slot", () => {
 	it("renders the fill once in the component that renders it once", async () => {
 		const view = await mount(Switcher);
 		await view.expectParity("initial");
-		await expect.element(view.getByText("one, two")).toBeVisible();
+		await expect.element(view.getByRole("paragraph")).toHaveTextContent("one, two fill");
 		expect(view.getByText("fill").elements()).toHaveLength(1);
 		expect(view.getByText("fill").element().closest(".plain")).not.toBeNull();
 	});
