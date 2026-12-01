@@ -245,4 +245,29 @@ export default function Card() {
 			"UF2003: `ufElement` names the member that holds the root element a ref on the component holds on Angular. Rename the prop.",
 		]);
 	});
+
+	it("reports a name passed on to the root component that one of its own takes, and declares it once (UF2003)", () => {
+		const source = `import { defineSlots } from "@uxfront/unframework";
+import type { Element } from "@uxfront/unframework";
+function Base({ titleTemplate, tone }: { titleTemplate?: string; tone?: string }) {
+  const slots = defineSlots<{ default?(): Element }>();
+  return <button type="button" title={titleTemplate} data-tone={tone}>{slots.default?.()}</button>;
+}
+export default function Primary() {
+  const slots = defineSlots<{ title?(): Element }>();
+  return <Base>{slots.title?.()}</Base>;
+}`;
+		expect(reportedFor(source)).toEqual([
+			"UF2003: `titleTemplate`, of the prop `titleTemplate` Primary passes on to Base, names the query of the `title` slot on Angular (ADR-0130).",
+		]);
+		const module = lower(source);
+		const emitted = target.emit(module.components.at(-1)!, {
+			module,
+			options: undefined,
+			report: () => {},
+		});
+		const primary = emitted.find((file) => file.path === "primary.ts")!.contents;
+		expect(primary.match(/readonly titleTemplate = /g)).toHaveLength(1);
+		expect(primary).toContain('readonly tone = input<ReturnType<Base["tone"]> | undefined>();');
+	});
 });
