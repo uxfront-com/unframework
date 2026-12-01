@@ -53,7 +53,6 @@ export const UNDECLARED_ATTRIBUTES: ReadonlyMap<
 			popovertarget: ["Vue"],
 			popovertargetaction: ["Vue"],
 		},
-		dialog: { closedby: ["Vue"] },
 		form: { rel: ["Vue"] },
 		img: { ismap: ["React", "Vue"] },
 		input: {

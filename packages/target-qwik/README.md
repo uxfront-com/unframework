@@ -56,7 +56,7 @@ export default component$<BadgeProps>(({ label, tone = "info" }) => {
   Qwik types as a number (`tabIndex={0}`, `colSpan={2}`), booleans for `spellcheck` and
   `draggable` (`{false}`), and HTML's boolean attributes bare. An attribute Qwik's types declare
   under no name on that element (`<input form>`, `<input list>`, `enterkeyhint` but on
-  inputs) is an object spread, `{...{ list: "colours" }}`, whose keys
+  inputs, `<dialog closedby>`) is an object spread, `{...{ list: "colours" }}`, whose keys
   TypeScript leaves unchecked; so is a static `contenteditable` that `contentEditable` does not
   take (`"plaintext-only"`).
 - An SVG `<title>` with one child that types as `string | undefined`: Qwik types `<title>`'s

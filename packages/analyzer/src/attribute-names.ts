@@ -431,6 +431,7 @@ export const STRING_ATTRIBUTES: ReadonlyMap<string, ReadonlySet<string>> = new M
 		button: "form formaction formenctype formmethod formtarget name type",
 		del: "cite datetime",
 		details: "name",
+		dialog: "closedby",
 		embed: "src type",
 		fieldset: "form name",
 		form: "accept-charset action autocomplete enctype method name target",

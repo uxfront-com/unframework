@@ -102,13 +102,15 @@ type Elements = { readonly on: ReadonlyArray<string> } | { readonly except: Read
 
 /**
  * HTML attributes the analyser accepts that Qwik 2.0.0-rc.5's JSX types declare under no
- * name on some elements: their DOM property is read-only (`<input form>`, `<input list>`), or
- * Qwik declares it on a few elements only (`enterkeyhint`). Qwik
- * renders them as written, so the target writes each as an object spread, whose keys TypeScript
- * does not check against the element's (`<input {...{ list: "colours" }} />`). Pinned by
- * test/attributes.test.ts, which type-checks every attribute the analyser accepts.
+ * name on some elements: their DOM property is read-only (`<input form>`, `<input list>`),
+ * Qwik declares it on a few elements only (`enterkeyhint`), or its types predate it
+ * (`<dialog closedby>`, ADR-0131). Qwik renders them as written, so the target writes each as
+ * an object spread, whose keys TypeScript does not check against the element's
+ * (`<input {...{ list: "colours" }} />`). Pinned by test/attributes.test.ts, which type-checks
+ * every attribute the analyser accepts.
  */
 export const QWIK_UNTYPED_ATTRIBUTES: Readonly<Record<string, Elements>> = {
+	closedby: { on: ["dialog"] },
 	enterkeyhint: { except: ["input", "textarea"] },
 	form: { on: ["input"] },
 	list: { on: ["input"] },

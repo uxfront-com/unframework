@@ -138,16 +138,16 @@ export function isBooleanAttribute(name: string): boolean {
 
 /**
  * The boolean attributes a value can be bound to (ADR-0037): the ones both Vue's `isBooleanAttr`
- * (3.5) and Svelte's `DOM_BOOLEAN_ATTRIBUTES` (5.57) know, so both render `false` as no
- * attribute. Bound to the others (`hidden`, `itemscope`, `playsinline`, `shadowroot*`), Vue's
- * server or Svelte renders `="false"` and their types reject `""`: the analyser reports them
- * (UF1002), and no IR binds one. Some of these are form state or unrendered (`checked`,
- * `autofocus`), which stay invalid bound or static (`portability.ts`).
+ * (3.5.46, which added `playsinline`, ADR-0131) and Svelte's `DOM_BOOLEAN_ATTRIBUTES` (5.57)
+ * know, so both render `false` as no attribute. Bound to the others (`hidden`, `itemscope`,
+ * `shadowroot*`), Vue's server or Svelte renders `="false"` and their types reject `""`: the
+ * analyser reports them (UF1002), and no IR binds one. Some of these are form state or
+ * unrendered (`checked`, `autofocus`), which stay invalid bound or static (`portability.ts`).
  */
 export const BINDABLE_BOOLEAN_ATTRIBUTES: ReadonlySet<string> = words(`
   allowfullscreen async autofocus autoplay checked controls default defer disabled
-  formnovalidate inert ismap loop multiple muted nomodule novalidate open readonly required
-  reversed selected
+  formnovalidate inert ismap loop multiple muted nomodule novalidate open playsinline readonly
+  required reversed selected
 `);
 
 /** Whether an element is void. */

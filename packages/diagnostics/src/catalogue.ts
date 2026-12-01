@@ -78,7 +78,7 @@ const entries: Array<CatalogueEntry> = [
 			"",
 			"Some attributes wait for a target: a name a target's element types do not declare fails",
 			"that target's type-check whatever its value (`writingsuggestions`, `commandfor` and",
-			"`dirname` in React's; `popover` and `closedby` in Vue's, which are also the authoring",
+			"`dirname` in React's; `popover` in Vue's, which are also the authoring",
 			"types; ARIA 1.3's `aria-description` in Vue's and Svelte's), and a bound",
 			"`size` or `multiple` on a `<select>`, or `disabled` on an `<option>` or `<optgroup>`,",
 			"decides which option starts selected, which some clients settle before they bind it (form",
