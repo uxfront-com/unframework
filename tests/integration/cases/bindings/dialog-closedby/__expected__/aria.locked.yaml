@@ -1,0 +1,4 @@
+- dialog "Tip":
+  - paragraph: Press Escape or click outside to close this tip.
+- dialog "Cookies":
+  - paragraph: We use cookies to remember your settings.

@@ -1,0 +1,19 @@
+---
+import type { HTMLAttributes } from "astro/types";
+
+export interface ProductClipProps {
+  inline: boolean;
+}
+
+interface Props extends ProductClipProps, Omit<HTMLAttributes<"figure">, "inline"> {
+  class?: string;
+  style?: Record<string, string | number | undefined>;
+}
+
+const { inline, class: className, style, ...attrs } = Astro.props;
+---
+
+<figure class:list={["product-clip", className]} style={style} {...attrs}>
+  <video playsinline={inline} width="320" height="180" aria-label="Product clip"></video>
+  <figcaption>The desk, assembled in two minutes.</figcaption>
+</figure>
