@@ -364,8 +364,10 @@ Vitest 5.1 shares one budget of tester pages among the browser projects of a
 `min(12, cpus − 1)`, times its projects, up to 28 pages in all (`groupPages`, ADR-0129). A canary
 run's eight browser projects get 3 pages each on CI's 4 vCPUs, the count they were measured on. A
 group with a node project keeps Vitest's default, as does a run outside Chromium, and a
-`--maxWorkers` you pass sizes every project. So `pnpm test:canaries` runs a canary's node projects
-before its page projects, in a Vitest run of their own (`canaryRuns`).
+`--maxWorkers` you pass sizes every project.
+
+So `pnpm test:canaries` runs a canary's node projects before its page projects, in a Vitest run of
+their own (`canaryRuns`).
 
 No project caches transformed modules across runs (`fsModuleCache: false`, ADR-0129): the cache's
 key leaves out the compiler's sources and `UF_CANARY`, so a run would test modules an earlier run
