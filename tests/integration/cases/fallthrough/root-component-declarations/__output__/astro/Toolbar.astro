@@ -1,0 +1,30 @@
+---
+import Launch from "./Launch.astro";
+import Primary from "./Primary.astro";
+import type { HTMLAttributes } from "astro/types";
+
+interface Props extends HTMLAttributes<"div"> {
+  class?: string;
+  style?: Record<string, string | number | undefined>;
+}
+
+const { class: className, style, role, "aria-label": ariaLabel, ...attrs } = Astro.props;
+
+const one = "ready" as string;
+const two = "ready" as string;
+const got = 0 as number;
+---
+
+<div
+  role={"role" in Astro.props ? role : "toolbar"}
+  aria-label={"aria-label" in Astro.props ? ariaLabel : "Actions"}
+  class:list={[className]}
+  style={style}
+  {...attrs}
+>
+  <Primary text="One" tone="loud" value={one} />
+  <Launch text="Two" tone="loud" value={two} />
+  <Primary text="Three" />
+  <p>Got {got}, one {one}, two {two}</p>
+  <button type="button">Reset</button>
+</div>

@@ -12,6 +12,7 @@ export { createHelperModules, HELPER_DIRECTORY } from "./helper-modules.ts";
 export type { HelperModules } from "./helper-modules.ts";
 export type { ScopedStylesheet } from "./scoper.ts";
 export { childStyles, scopeAttribute, scopeRoots, slottedAttribute } from "./scope.ts";
+export { requiredSetOn } from "./forwards.ts";
 export { eventCalls, handedControls, handlerControls, ownControls } from "./controls.ts";
 export type { ControlTest, EventCall, HandlerControls, LiftedControl } from "./controls.ts";
 export type {

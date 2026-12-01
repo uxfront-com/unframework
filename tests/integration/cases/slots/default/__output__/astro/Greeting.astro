@@ -1,8 +1,11 @@
 ---
 import Panel from "./Panel.astro";
-import type { HTMLAttributes } from "astro/types";
+import type { ComponentProps } from "astro/types";
 
-interface Props extends Omit<HTMLAttributes<"section">, "name" | "title"> {
+interface Props
+  extends
+    Omit<ComponentProps<typeof Panel>, "name" | "title">,
+    Partial<Pick<ComponentProps<typeof Panel>, "title">> {
   name: string;
   class?: string;
   style?: Record<string, string | number | undefined>;

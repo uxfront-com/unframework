@@ -1,8 +1,11 @@
 ---
 import Caption from "./Caption.astro";
-import type { HTMLAttributes } from "astro/types";
+import type { ComponentProps } from "astro/types";
 
-interface Props extends Omit<HTMLAttributes<"p">, "label" | "text"> {
+interface Props
+  extends
+    Omit<ComponentProps<typeof Caption>, "label" | "text">,
+    Partial<Pick<ComponentProps<typeof Caption>, "text">> {
   label: string;
   class?: string;
   style?: Record<string, string | number | undefined>;

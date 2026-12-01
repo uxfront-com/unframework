@@ -192,7 +192,7 @@ describe("fallthrough (ADR-0118)", () => {
 		);
 	});
 
-	it("takes a root component's tag for `Props`, its props left out, and passes the rest to it", () => {
+	it("takes a root component's props for `Props`, what it passes on optional, and passes the rest to it", () => {
 		const source = [
 			"function Base({ text }: { text: string }) {",
 			'  return <a href="/">{text}</a>;',
@@ -203,7 +203,10 @@ describe("fallthrough (ADR-0118)", () => {
 			"}",
 		].join("\n");
 		const link = outputs(source, "Link.uf.tsx")["Link.astro"]!;
-		expect(link).toContain('interface Props extends Omit<HTMLAttributes<"a">, "label" | "text"> {');
+		// Base's `text`, which Link sets itself, passes on (ADR-0130).
+		expect(link).toContain(
+			'interface Props extends Omit<ComponentProps<typeof Base>, "label" | "text">, Partial<Pick<ComponentProps<typeof Base>, "text">> {',
+		);
 		expect(link).toContain(
 			"<Base text={label} class:list={[className]} style={style} {...attrs} />",
 		);

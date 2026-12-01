@@ -1,0 +1,4 @@
+{
+	"description": "A prop, a model and an event a root component declares, passed to the component that renders it, reach that declaration, through a chain of two root components too.",
+	"main": "Toolbar.uf.tsx"
+}

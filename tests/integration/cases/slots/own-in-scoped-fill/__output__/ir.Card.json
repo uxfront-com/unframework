@@ -75,6 +75,18 @@
           "end": 437
         }
       },
+      "forwards": {
+        "props": [
+          {
+            "name": "text",
+            "optional": false,
+            "type": "string",
+            "held": true
+          }
+        ],
+        "models": [],
+        "events": []
+      },
       "bindings": [
         {
           "id": "label@334",

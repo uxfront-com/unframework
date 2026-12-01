@@ -1,0 +1,14 @@
+---
+import Base from "./Base.astro";
+import type { ComponentProps } from "astro/types";
+
+interface Props extends Omit<ComponentProps<typeof Base>, "text"> {
+  text: string;
+  class?: string;
+  style?: Record<string, string | number | undefined>;
+}
+
+const { text, class: className, style, ...attrs } = Astro.props;
+---
+
+<Base text={text} class:list={[className]} style={style} {...attrs} />

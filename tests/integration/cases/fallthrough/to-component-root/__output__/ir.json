@@ -137,14 +137,7 @@
               ],
               "listeners": []
             },
-            "refTag": "button",
-            "rootDeclarations": [
-              {
-                "name": "text",
-                "kind": "prop",
-                "component": "Base"
-              }
-            ]
+            "refTag": "button"
           }
         ],
         "keys": []

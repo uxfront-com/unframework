@@ -41,6 +41,18 @@
         }
       },
       "types": [],
+      "forwards": {
+        "props": [
+          {
+            "name": "title",
+            "optional": false,
+            "type": "string",
+            "held": true
+          }
+        ],
+        "models": [],
+        "events": []
+      },
       "bindings": [
         {
           "id": "name@72",

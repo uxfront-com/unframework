@@ -1,0 +1,893 @@
+{
+  "irVersion": 1,
+  "file": "fallthrough/root-component-declarations/Toolbar.uf.tsx",
+  "components": [
+    {
+      "name": "Toolbar",
+      "span": {
+        "start": 124,
+        "end": 867
+      },
+      "props": [],
+      "types": [],
+      "bindings": [
+        {
+          "id": "one@168",
+          "name": "one",
+          "kind": "state",
+          "span": {
+            "start": 168,
+            "end": 171
+          }
+        },
+        {
+          "id": "two@196",
+          "name": "two",
+          "kind": "state",
+          "span": {
+            "start": 196,
+            "end": 199
+          }
+        },
+        {
+          "id": "got@224",
+          "name": "got",
+          "kind": "state",
+          "span": {
+            "start": 224,
+            "end": 227
+          }
+        },
+        {
+          "id": "reset@249",
+          "name": "reset",
+          "kind": "localFn",
+          "span": {
+            "start": 249,
+            "end": 254
+          }
+        }
+      ],
+      "setup": [
+        {
+          "kind": "State",
+          "binding": "one@168",
+          "initial": {
+            "code": "\"ready\"",
+            "span": {
+              "start": 178,
+              "end": 185
+            },
+            "refs": []
+          },
+          "span": {
+            "start": 162,
+            "end": 187
+          }
+        },
+        {
+          "kind": "State",
+          "binding": "two@196",
+          "initial": {
+            "code": "\"ready\"",
+            "span": {
+              "start": 206,
+              "end": 213
+            },
+            "refs": []
+          },
+          "span": {
+            "start": 190,
+            "end": 215
+          }
+        },
+        {
+          "kind": "State",
+          "binding": "got@224",
+          "initial": {
+            "code": "0",
+            "span": {
+              "start": 234,
+              "end": 235
+            },
+            "refs": []
+          },
+          "span": {
+            "start": 218,
+            "end": 237
+          }
+        },
+        {
+          "kind": "Function",
+          "binding": "reset@249",
+          "form": "declaration",
+          "function": {
+            "parameters": [],
+            "body": {
+              "code": "{\n    one.value = \"reset\";\n    two.value = \"reset\";\n  }",
+              "span": {
+                "start": 257,
+                "end": 312
+              },
+              "refs": [
+                {
+                  "kind": "Write",
+                  "binding": "one@168",
+                  "operator": "=",
+                  "span": {
+                    "start": 263,
+                    "end": 282
+                  },
+                  "target": {
+                    "start": 263,
+                    "end": 272
+                  },
+                  "value": {
+                    "start": 275,
+                    "end": 282
+                  }
+                },
+                {
+                  "kind": "Write",
+                  "binding": "two@196",
+                  "operator": "=",
+                  "span": {
+                    "start": 288,
+                    "end": 307
+                  },
+                  "target": {
+                    "start": 288,
+                    "end": 297
+                  },
+                  "value": {
+                    "start": 300,
+                    "end": 307
+                  }
+                }
+              ]
+            },
+            "span": {
+              "start": 254,
+              "end": 312
+            }
+          },
+          "span": {
+            "start": 240,
+            "end": 312
+          }
+        }
+      ],
+      "render": {
+        "kind": "Element",
+        "tag": "div",
+        "attributes": [
+          {
+            "kind": "Static",
+            "name": "role",
+            "value": "toolbar",
+            "span": {
+              "start": 333,
+              "end": 347
+            }
+          },
+          {
+            "kind": "Static",
+            "name": "aria-label",
+            "value": "Actions",
+            "span": {
+              "start": 348,
+              "end": 368
+            }
+          }
+        ],
+        "children": [
+          {
+            "kind": "Component",
+            "component": "Primary",
+            "attributes": [
+              {
+                "kind": "Prop",
+                "name": "text",
+                "value": {
+                  "code": "\"One\"",
+                  "span": {
+                    "start": 398,
+                    "end": 403
+                  },
+                  "refs": []
+                },
+                "span": {
+                  "start": 393,
+                  "end": 403
+                }
+              },
+              {
+                "kind": "Prop",
+                "name": "tone",
+                "value": {
+                  "code": "\"loud\"",
+                  "span": {
+                    "start": 417,
+                    "end": 423
+                  },
+                  "refs": []
+                },
+                "span": {
+                  "start": 412,
+                  "end": 423
+                }
+              },
+              {
+                "kind": "ModelBinding",
+                "model": "value",
+                "value": {
+                  "code": "one.value",
+                  "span": {
+                    "start": 447,
+                    "end": 456
+                  },
+                  "refs": [
+                    {
+                      "kind": "Binding",
+                      "binding": "one@168",
+                      "span": {
+                        "start": 447,
+                        "end": 456
+                      }
+                    }
+                  ]
+                },
+                "span": {
+                  "start": 432,
+                  "end": 457
+                }
+              },
+              {
+                "kind": "Listener",
+                "event": "click",
+                "handler": {
+                  "kind": "Inline",
+                  "function": {
+                    "parameters": [
+                      {
+                        "name": "count",
+                        "span": {
+                          "start": 476,
+                          "end": 481
+                        }
+                      }
+                    ],
+                    "body": {
+                      "code": "(got.value = count)",
+                      "span": {
+                        "start": 486,
+                        "end": 505
+                      },
+                      "refs": [
+                        {
+                          "kind": "Write",
+                          "binding": "got@224",
+                          "operator": "=",
+                          "span": {
+                            "start": 486,
+                            "end": 505
+                          },
+                          "target": {
+                            "start": 487,
+                            "end": 496
+                          },
+                          "value": {
+                            "start": 499,
+                            "end": 504
+                          },
+                          "arrowBody": true
+                        }
+                      ]
+                    },
+                    "expression": true,
+                    "span": {
+                      "start": 475,
+                      "end": 505
+                    }
+                  },
+                  "span": {
+                    "start": 475,
+                    "end": 505
+                  }
+                },
+                "span": {
+                  "start": 466,
+                  "end": 506
+                }
+              }
+            ],
+            "fills": [],
+            "span": {
+              "start": 376,
+              "end": 515
+            }
+          },
+          {
+            "kind": "Component",
+            "component": "Launch",
+            "attributes": [
+              {
+                "kind": "Prop",
+                "name": "text",
+                "value": {
+                  "code": "\"Two\"",
+                  "span": {
+                    "start": 543,
+                    "end": 548
+                  },
+                  "refs": []
+                },
+                "span": {
+                  "start": 538,
+                  "end": 548
+                }
+              },
+              {
+                "kind": "Prop",
+                "name": "tone",
+                "value": {
+                  "code": "\"loud\"",
+                  "span": {
+                    "start": 562,
+                    "end": 568
+                  },
+                  "refs": []
+                },
+                "span": {
+                  "start": 557,
+                  "end": 568
+                }
+              },
+              {
+                "kind": "ModelBinding",
+                "model": "value",
+                "value": {
+                  "code": "two.value",
+                  "span": {
+                    "start": 592,
+                    "end": 601
+                  },
+                  "refs": [
+                    {
+                      "kind": "Binding",
+                      "binding": "two@196",
+                      "span": {
+                        "start": 592,
+                        "end": 601
+                      }
+                    }
+                  ]
+                },
+                "span": {
+                  "start": 577,
+                  "end": 602
+                }
+              },
+              {
+                "kind": "Listener",
+                "event": "click",
+                "handler": {
+                  "kind": "Inline",
+                  "function": {
+                    "parameters": [
+                      {
+                        "name": "count",
+                        "span": {
+                          "start": 621,
+                          "end": 626
+                        }
+                      }
+                    ],
+                    "body": {
+                      "code": "(got.value = count + 1)",
+                      "span": {
+                        "start": 631,
+                        "end": 654
+                      },
+                      "refs": [
+                        {
+                          "kind": "Write",
+                          "binding": "got@224",
+                          "operator": "=",
+                          "span": {
+                            "start": 631,
+                            "end": 654
+                          },
+                          "target": {
+                            "start": 632,
+                            "end": 641
+                          },
+                          "value": {
+                            "start": 644,
+                            "end": 653
+                          },
+                          "arrowBody": true
+                        }
+                      ]
+                    },
+                    "expression": true,
+                    "span": {
+                      "start": 620,
+                      "end": 654
+                    }
+                  },
+                  "span": {
+                    "start": 620,
+                    "end": 654
+                  }
+                },
+                "span": {
+                  "start": 611,
+                  "end": 655
+                }
+              }
+            ],
+            "fills": [],
+            "span": {
+              "start": 522,
+              "end": 664
+            }
+          },
+          {
+            "kind": "Component",
+            "component": "Primary",
+            "attributes": [
+              {
+                "kind": "Prop",
+                "name": "text",
+                "value": {
+                  "code": "\"Three\"",
+                  "span": {
+                    "start": 685,
+                    "end": 692
+                  },
+                  "refs": []
+                },
+                "span": {
+                  "start": 680,
+                  "end": 692
+                }
+              }
+            ],
+            "fills": [],
+            "span": {
+              "start": 671,
+              "end": 695
+            }
+          },
+          {
+            "kind": "Element",
+            "tag": "p",
+            "attributes": [],
+            "children": [
+              {
+                "kind": "Text",
+                "value": "Got ",
+                "span": {
+                  "start": 705,
+                  "end": 718
+                }
+              },
+              {
+                "kind": "Interpolation",
+                "value": {
+                  "code": "got.value",
+                  "span": {
+                    "start": 719,
+                    "end": 728
+                  },
+                  "refs": [
+                    {
+                      "kind": "Binding",
+                      "binding": "got@224",
+                      "span": {
+                        "start": 719,
+                        "end": 728
+                      }
+                    }
+                  ]
+                },
+                "span": {
+                  "start": 718,
+                  "end": 729
+                }
+              },
+              {
+                "kind": "Text",
+                "value": ", one ",
+                "span": {
+                  "start": 729,
+                  "end": 735
+                }
+              },
+              {
+                "kind": "Interpolation",
+                "value": {
+                  "code": "one.value",
+                  "span": {
+                    "start": 736,
+                    "end": 745
+                  },
+                  "refs": [
+                    {
+                      "kind": "Binding",
+                      "binding": "one@168",
+                      "span": {
+                        "start": 736,
+                        "end": 745
+                      }
+                    }
+                  ]
+                },
+                "span": {
+                  "start": 735,
+                  "end": 746
+                }
+              },
+              {
+                "kind": "Text",
+                "value": ", two ",
+                "span": {
+                  "start": 746,
+                  "end": 752
+                }
+              },
+              {
+                "kind": "Interpolation",
+                "value": {
+                  "code": "two.value",
+                  "span": {
+                    "start": 753,
+                    "end": 762
+                  },
+                  "refs": [
+                    {
+                      "kind": "Binding",
+                      "binding": "two@196",
+                      "span": {
+                        "start": 753,
+                        "end": 762
+                      }
+                    }
+                  ]
+                },
+                "span": {
+                  "start": 752,
+                  "end": 763
+                }
+              }
+            ],
+            "span": {
+              "start": 702,
+              "end": 774
+            }
+          },
+          {
+            "kind": "Element",
+            "tag": "button",
+            "attributes": [
+              {
+                "kind": "Static",
+                "name": "type",
+                "value": "button",
+                "span": {
+                  "start": 789,
+                  "end": 802
+                }
+              },
+              {
+                "kind": "Event",
+                "event": "click",
+                "handler": {
+                  "kind": "Function",
+                  "binding": "reset@249",
+                  "span": {
+                    "start": 812,
+                    "end": 817
+                  }
+                },
+                "span": {
+                  "start": 803,
+                  "end": 818
+                }
+              }
+            ],
+            "children": [
+              {
+                "kind": "Text",
+                "value": "Reset",
+                "span": {
+                  "start": 819,
+                  "end": 840
+                }
+              }
+            ],
+            "span": {
+              "start": 781,
+              "end": 849
+            }
+          }
+        ],
+        "span": {
+          "start": 328,
+          "end": 860
+        }
+      }
+    }
+  ],
+  "exports": [
+    {
+      "kind": "default",
+      "name": "default",
+      "local": "Toolbar",
+      "span": {
+        "start": 124,
+        "end": 867
+      }
+    }
+  ],
+  "types": [],
+  "imports": [
+    {
+      "specifier": "./Launch.uf.tsx",
+      "file": "Launch.uf.tsx",
+      "api": {
+        "file": "Launch.uf.tsx",
+        "components": [
+          {
+            "name": "Launch",
+            "export": "default",
+            "props": [
+              {
+                "name": "text",
+                "optional": false,
+                "type": "string"
+              },
+              {
+                "name": "tone",
+                "optional": true,
+                "type": "Tone",
+                "references": [
+                  "Tone"
+                ],
+                "literals": [
+                  "\"plain\"",
+                  "\"loud\"",
+                  "\"soft\""
+                ]
+              }
+            ],
+            "events": [
+              {
+                "name": "click",
+                "parameters": [
+                  {
+                    "name": "count",
+                    "type": "number"
+                  }
+                ]
+              }
+            ],
+            "models": [
+              {
+                "name": "value",
+                "optional": true,
+                "type": "string",
+                "default": "\"idle\""
+              }
+            ],
+            "slots": [],
+            "exposes": [],
+            "inheritAttrs": true,
+            "root": "component",
+            "fallthroughTag": "button",
+            "fallthroughOwn": {
+              "attributes": [
+                {
+                  "name": "type",
+                  "value": "button"
+                },
+                {
+                  "name": "class",
+                  "value": "base"
+                },
+                {
+                  "name": "data-tone"
+                }
+              ],
+              "listeners": [
+                "click"
+              ]
+            },
+            "refTag": "button",
+            "forwards": {
+              "props": [
+                {
+                  "name": "tone",
+                  "optional": true,
+                  "type": "Tone",
+                  "references": [
+                    "Tone"
+                  ],
+                  "literals": [
+                    "\"plain\"",
+                    "\"loud\"",
+                    "\"soft\""
+                  ]
+                }
+              ],
+              "models": [
+                {
+                  "name": "value",
+                  "optional": true,
+                  "type": "string",
+                  "default": "\"idle\""
+                }
+              ],
+              "events": [
+                {
+                  "name": "click",
+                  "parameters": [
+                    {
+                      "name": "count",
+                      "type": "number"
+                    }
+                  ]
+                }
+              ]
+            }
+          }
+        ],
+        "keys": []
+      },
+      "names": [
+        {
+          "kind": "Component",
+          "imported": "default",
+          "local": "Launch",
+          "span": {
+            "start": 52,
+            "end": 58
+          }
+        }
+      ],
+      "span": {
+        "start": 45,
+        "end": 82
+      }
+    },
+    {
+      "specifier": "./Primary.uf.tsx",
+      "file": "Primary.uf.tsx",
+      "api": {
+        "file": "Primary.uf.tsx",
+        "components": [
+          {
+            "name": "Primary",
+            "export": "default",
+            "props": [
+              {
+                "name": "text",
+                "optional": false,
+                "type": "string"
+              },
+              {
+                "name": "tone",
+                "optional": true,
+                "type": "Tone",
+                "references": [
+                  "Tone"
+                ],
+                "literals": [
+                  "\"plain\"",
+                  "\"loud\"",
+                  "\"soft\""
+                ]
+              }
+            ],
+            "events": [
+              {
+                "name": "click",
+                "parameters": [
+                  {
+                    "name": "count",
+                    "type": "number"
+                  }
+                ]
+              }
+            ],
+            "models": [
+              {
+                "name": "value",
+                "optional": true,
+                "type": "string",
+                "default": "\"idle\""
+              }
+            ],
+            "slots": [],
+            "exposes": [],
+            "inheritAttrs": true,
+            "root": "component",
+            "fallthroughTag": "button",
+            "fallthroughOwn": {
+              "attributes": [
+                {
+                  "name": "type",
+                  "value": "button"
+                },
+                {
+                  "name": "class",
+                  "value": "base"
+                },
+                {
+                  "name": "data-tone"
+                }
+              ],
+              "listeners": [
+                "click"
+              ]
+            },
+            "refTag": "button",
+            "forwards": {
+              "props": [
+                {
+                  "name": "tone",
+                  "optional": true,
+                  "type": "Tone",
+                  "references": [
+                    "Tone"
+                  ],
+                  "literals": [
+                    "\"plain\"",
+                    "\"loud\"",
+                    "\"soft\""
+                  ]
+                }
+              ],
+              "models": [
+                {
+                  "name": "value",
+                  "optional": true,
+                  "type": "string",
+                  "default": "\"idle\""
+                }
+              ],
+              "events": [
+                {
+                  "name": "click",
+                  "parameters": [
+                    {
+                      "name": "count",
+                      "type": "number"
+                    }
+                  ]
+                }
+              ]
+            }
+          }
+        ],
+        "keys": []
+      },
+      "names": [
+        {
+          "kind": "Component",
+          "imported": "default",
+          "local": "Primary",
+          "span": {
+            "start": 90,
+            "end": 97
+          }
+        }
+      ],
+      "span": {
+        "start": 83,
+        "end": 122
+      }
+    }
+  ]
+}

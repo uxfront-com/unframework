@@ -1,7 +1,8 @@
 import Level from "./Level";
 import type { ComponentPropsWithRef } from "react";
 
-export type OutlineAttributes = Omit<ComponentPropsWithRef<typeof Level>, "children" | "title">;
+export type OutlineAttributes = Omit<ComponentPropsWithRef<typeof Level>, "children" | "title"> &
+  Partial<Pick<ComponentPropsWithRef<typeof Level>, "title">>;
 
 export default function Outline({ className, style, ...attributes }: OutlineAttributes) {
   return (

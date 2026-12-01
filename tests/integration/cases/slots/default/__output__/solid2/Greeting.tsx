@@ -3,7 +3,9 @@ import type { ComponentProps } from "@solidjs/web";
 import { omit } from "solid-js";
 
 export default function Greeting(
-  props: { name: string } & Omit<ComponentProps<typeof Panel>, "name" | "children" | "title">,
+  props: { name: string } & Omit<ComponentProps<typeof Panel>, "name" | "title" | "children"> & {
+      title?: ComponentProps<typeof Panel>["title"];
+    },
 ) {
   const others = omit(props, "name");
 

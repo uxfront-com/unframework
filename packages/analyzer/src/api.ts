@@ -7,6 +7,7 @@
 
 import type {
 	ApiEvent,
+	ApiForwards,
 	ApiMember,
 	ApiRootDeclaration,
 	ApiSlot,
@@ -148,9 +149,10 @@ export function componentApi(candidate: ApiCandidate, context: ApiContext): Comp
  * Fills the fallthrough and ref tags of the components whose root is a component (ADR-0118):
  * each takes its root component's own, through a chain of root components in the module, and
  * from an imported one's API, which the resolver read with its own imports. With them, what a
- * parent cannot pass through such a root: the names the chain declares, and the root component
- * that exposes, which a ref cannot reach through. `rootApi` gives the API of the component a
- * root names, if it is known.
+ * consumer passes on to the root component's own declarations (ADR-0130), and what it cannot:
+ * the root component that exposes, which a ref cannot reach through, and the names `heldOf`
+ * gives. `rootApi` gives the API of the component a root names, if it is known. Filling it again
+ * gives the same API.
  */
 export function fillRootComponents(
 	apis: ReadonlyArray<{ node: ComponentFunction; api: ComponentApi }>,
@@ -160,13 +162,15 @@ export function fillRootComponents(
 		if (api.root !== "component") {
 			return [];
 		}
-		const name = rootElementOf(node)?.openingElement.name;
-		return name?.type === "JSXIdentifier" ? [{ api, name }] : [];
+		const opening = rootElementOf(node)?.openingElement;
+		return opening?.name.type === "JSXIdentifier"
+			? [{ api, name: opening.name, opening, own: ownMembers(api) }]
+			: [];
 	});
 	// A chain in the module is as long as its components at most.
 	for (let round = 0; round <= roots.length; round++) {
 		let changed = false;
-		for (const { api, name } of roots) {
+		for (const { api, name, opening, own } of roots) {
 			const child = rootApi(name);
 			if (!child) {
 				continue;
@@ -199,10 +203,9 @@ export function fillRootComponents(
 				api.refTags = child.refTags;
 				changed = true;
 			}
-			// What a consumer passes reaches the root component, whose declarations take it first.
-			const declarations = api.inheritAttrs ? declarationsOf(child) : [];
-			if (declarations.length !== (api.rootDeclarations?.length ?? 0)) {
-				api.rootDeclarations = declarations;
+			// What a consumer passes reaches the root component, whose declarations take it first: it
+			// passes on to them, but for what `heldOf` holds back (ADR-0130).
+			if (api.inheritAttrs && passOn(api, own, child, opening)) {
 				changed = true;
 			}
 			const exposing = api.exposes.length
@@ -221,18 +224,137 @@ export function fillRootComponents(
 	}
 }
 
+/** A component's own props, models and events: its API's, without what it passes on. */
+function ownMembers(api: ComponentApi): ApiForwards {
+	const { forwards } = api;
+	return {
+		props: api.props.slice(0, api.props.length - (forwards?.props.length ?? 0)),
+		models: api.models.slice(0, api.models.length - (forwards?.models.length ?? 0)),
+		events: api.events.slice(0, api.events.length - (forwards?.events.length ?? 0)),
+	};
+}
+
 /**
- * What a root component declares (ADR-0118), its own names then its own root's, through which
- * the names a consumer passes to the component that renders it would fall through.
+ * Sets what a component passes on to its root component's own props, models and events
+ * (ADR-0130), after its own in its API, and what it holds back, with its root component's own.
+ * Each call replaces what the last one set. Returns whether anything changed.
  */
-function declarationsOf(child: ComponentApi): Array<ApiRootDeclaration> {
-	const component = child.name;
-	return [
-		...child.props.map(({ name }) => ({ name, kind: "prop" as const, component })),
-		...child.models.map(({ name }) => ({ name, kind: "model" as const, component })),
-		...child.events.map(({ name }) => ({ name, kind: "event" as const, component })),
-		...(child.rootDeclarations ?? []),
+function passOn(
+	api: ComponentApi,
+	own: ApiForwards,
+	child: ComponentApi,
+	opening: AST.JSXOpeningElement,
+): boolean {
+	const held = heldOf(api, own, child, opening);
+	const declared = new Set([
+		...own.props.map(({ name }) => name),
+		...own.models.map(({ name }) => name),
+		...api.slots.map(({ name }) => name),
+		...api.exposes,
+	]);
+	const emitted = new Set(own.events.map(({ name }) => name));
+	const kept = (kind: ApiRootDeclaration["kind"], name: string) =>
+		!held.some((each) => each.kind === kind && each.name === name && each.through === api.name);
+	// A prop it sets on the root component itself is held (ADR-0130), as is one its root holds.
+	const set = new Set(setOn(opening));
+	const forwards: ApiForwards = {
+		props: child.props.flatMap((member) =>
+			declared.has(member.name) || !kept("prop", member.name)
+				? []
+				: [set.has(member.name) ? { ...member, held: true as const } : member],
+		),
+		models: child.models.filter(
+			(member) => !declared.has(member.name) && kept("model", member.name),
+		),
+		events: child.events.filter((event) => !emitted.has(event.name) && kept("event", event.name)),
+	};
+	const rootDeclarations = [...held, ...(child.rootDeclarations ?? [])];
+	const passes = forwards.props.length || forwards.models.length || forwards.events.length;
+	const before = JSON.stringify([api.forwards, api.rootDeclarations]);
+	const after = JSON.stringify([
+		passes ? forwards : undefined,
+		rootDeclarations.length ? rootDeclarations : undefined,
+	]);
+	if (before === after) {
+		return false;
+	}
+	// A prop it sets on the root component itself is optional to its consumer, which may leave it
+	// out: its root component's own optionality stays in \`forwards\`, which the targets type with.
+	api.props = [
+		...own.props,
+		...forwards.props.map((member) =>
+			set.has(member.name) ? { ...member, optional: true } : member,
+		),
 	];
+	api.models = [...own.models, ...forwards.models];
+	api.events = [...own.events, ...forwards.events];
+	if (passes) {
+		api.forwards = forwards;
+	} else {
+		delete api.forwards;
+	}
+	if (rootDeclarations.length) {
+		api.rootDeclarations = rootDeclarations;
+	} else {
+		delete api.rootDeclarations;
+	}
+	return true;
+}
+
+/**
+ * What a component's root component declares that does not pass on to it (ADR-0130), but for
+ * the names the component declares itself, which a consumer's value reaches first: a model the
+ * component binds on its root itself, which two owners would drift apart on, and every name of a
+ * root component with type parameters, whose types the targets cannot give a consumer alike.
+ */
+function heldOf(
+	api: ComponentApi,
+	own: ApiForwards,
+	child: ComponentApi,
+	opening: AST.JSXOpeningElement,
+): Array<ApiRootDeclaration> {
+	const through = api.name;
+	const component = child.name;
+	const ownNames = new Set([...own.props, ...own.models].map(({ name }) => name));
+	const ownEvents = new Set(own.events.map(({ name }) => name));
+	if (child.typeParameters?.length) {
+		const reason = "generic" as const;
+		return [
+			...child.props.flatMap(({ name }) =>
+				ownNames.has(name) ? [] : [{ name, kind: "prop" as const, component, through, reason }],
+			),
+			...child.models.flatMap(({ name }) =>
+				ownNames.has(name) ? [] : [{ name, kind: "model" as const, component, through, reason }],
+			),
+			...child.events.flatMap(({ name }) =>
+				ownEvents.has(name) ? [] : [{ name, kind: "event" as const, component, through, reason }],
+			),
+		];
+	}
+	const bound = new Set(boundModels(opening));
+	return child.models.flatMap(({ name }) =>
+		bound.has(name) && !ownNames.has(name)
+			? [{ name, kind: "model" as const, component, through, reason: "bound" as const }]
+			: [],
+	);
+}
+
+/** The props a component's root component node sets, by name, as its source writes them. */
+function setOn(opening: AST.JSXOpeningElement): Array<string> {
+	return opening.attributes.flatMap((item) =>
+		item.type === "JSXAttribute" && item.name.type === "JSXIdentifier" ? [item.name.name] : [],
+	);
+}
+
+/** The models a component's root component node binds, `v-model:value={…}`. */
+function boundModels(opening: AST.JSXOpeningElement): Array<string> {
+	return opening.attributes.flatMap((item) =>
+		item.type === "JSXAttribute" &&
+		item.name.type === "JSXNamespacedName" &&
+		item.name.namespace.name === "v-model"
+			? [item.name.name.name]
+			: [],
+	);
 }
 
 /** The JSX element a component returns, without parentheses. */
@@ -666,14 +788,16 @@ function modelOf(call: AST.CallExpression, context: ApiContext): ApiMember | und
 	};
 	const required = option("required");
 	const isRequired = required?.type === "Literal" && required.value === true;
+	const fallback = option("default");
+	const withDefault = fallback ? { default: text(fallback, context.source) } : {};
 	const [type] = call.typeArguments?.params ?? [];
 	if (!type) {
-		return { name: name.value, optional: !isRequired, type: "unknown" };
+		return { name: name.value, optional: !isRequired, type: "unknown", ...withDefault };
 	}
 	const members = type.type === "TSUnionType" ? type.types : [type];
 	const undefinable =
 		!isRequired &&
-		!option("default") &&
+		!fallback &&
 		!members.some(
 			(member) =>
 				member.type === "TSUndefinedKeyword" ||
@@ -692,6 +816,7 @@ function modelOf(call: AST.CallExpression, context: ApiContext): ApiMember | und
 		optional: !isRequired,
 		type: undefinable ? `${written} | undefined` : written,
 		...withReferences(written),
+		...withDefault,
 	};
 }
 

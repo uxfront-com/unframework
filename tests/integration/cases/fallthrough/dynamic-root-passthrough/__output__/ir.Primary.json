@@ -57,6 +57,17 @@
         }
       },
       "types": [],
+      "forwards": {
+        "props": [
+          {
+            "name": "disabled",
+            "optional": true,
+            "type": "boolean"
+          }
+        ],
+        "models": [],
+        "events": []
+      },
       "bindings": [
         {
           "id": "href@163",

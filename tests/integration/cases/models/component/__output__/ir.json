@@ -270,7 +270,8 @@
               {
                 "name": "value",
                 "optional": true,
-                "type": "number"
+                "type": "number",
+                "default": "0"
               }
             ],
             "slots": [],

@@ -24,7 +24,7 @@ import type {
 	UseItem,
 } from "@unframework.dev/ir";
 
-import { childApi, FALLTHROUGH_MEMBERS } from "./fallthrough.ts";
+import { childApi, FALLTHROUGH_MEMBERS, forwardedMembers } from "./fallthrough.ts";
 import { assertedSetup } from "./narrowing.ts";
 import { outputName } from "./outputs.ts";
 
@@ -258,6 +258,7 @@ export function planComponent(declared: UfComponent, module: UfModule, shares = 
 		...component.props.map(({ name }) => name),
 		...component.bindings.filter(({ kind }) => !isLoopVariable(kind)).map(({ name }) => name),
 		...[...events.keys()].map(outputName),
+		...forwardedMembers(component),
 	];
 	const members = new NameScope(memberNames);
 	// A recipe's member takes no name a member has, those composition declares (the `class` and
@@ -296,6 +297,7 @@ export function planComponent(declared: UfComponent, module: UfModule, shares = 
 	// module name, which class code reads, and the template reads it through another member.
 	const declaredMembers = new Set([
 		...[...events.keys()].map(outputName),
+		...forwardedMembers(component),
 		...FALLTHROUGH_MEMBERS,
 		...(component.slots?.slots.map(({ name }) => slotQuery(name)) ?? []),
 	]);
@@ -428,9 +430,12 @@ function withOutputNames(component: UfComponent, module: UfModule): UfComponent 
 		...FALLTHROUGH_MEMBERS,
 		...(component.slots?.slots.map(({ name }) => slotQuery(name)) ?? []),
 	]);
+	// And those it declares for what it passes on to its root component (ADR-0130), which a
+	// binding the class declares too would take: a fill's parameter is the template's own.
+	const forwarded = new Set(forwardedMembers(component));
 	const clashing = component.bindings.filter(
 		({ name, kind }) =>
-			(events.has(name) || declared.has(name)) &&
+			(events.has(name) || declared.has(name) || (forwarded.has(name) && kind !== "slotScope")) &&
 			kind !== "prop" &&
 			kind !== "emit" &&
 			!isModuleBinding(kind) &&

@@ -352,12 +352,14 @@
               {
                 "name": "min",
                 "optional": true,
-                "type": "number"
+                "type": "number",
+                "default": "0"
               },
               {
                 "name": "max",
                 "optional": true,
-                "type": "number"
+                "type": "number",
+                "default": "100"
               }
             ],
             "slots": [],

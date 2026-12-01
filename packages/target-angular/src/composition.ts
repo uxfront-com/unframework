@@ -313,7 +313,8 @@ export function tokenType(key: InjectionKeyDeclaration | KeyApi): string {
 
 /**
  * The event a child declares under a name: from its module's API, or from the module's own
- * component, as `ApiEvent`.
+ * component, as `ApiEvent`: one it declares, or one it passes on to its root component's
+ * (ADR-0130).
  */
 export function childEvent(plan: Plan, local: string, event: string): ApiEvent {
 	const { module } = plan;
@@ -333,6 +334,10 @@ export function childEvent(plan: Plan, local: string, event: string): ApiEvent {
 		}
 	}
 	const own = module.components.find((each) => each.name === local);
+	const passed = own?.forwards?.events.find((each) => each.name === event);
+	if (passed) {
+		return passed;
+	}
 	const declared = own?.emits?.events.find((each) => each.name === event);
 	if (!declared) {
 		throw new Error(`${local} declares no event ${event}.`);

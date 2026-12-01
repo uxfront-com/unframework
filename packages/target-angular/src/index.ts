@@ -79,8 +79,11 @@ import {
 	childApi,
 	ELEMENT_MEMBER,
 	fallthroughDirectiveCode,
+	fallthroughRoot,
 	LISTENERS_INPUT,
 	literalAttribute,
+	PASSED_INPUT,
+	passedOn,
 	planFallthrough,
 	planRootElement,
 	tagElements,
@@ -504,7 +507,15 @@ function emitComponent(component: UfComponent, context: EmitContext): OutputFile
 	// (ADR-0056, ADR-0118). An element Angular can bind nothing on (`{{` in an attribute,
 	// ADR-0037) takes none of them.
 	const clearsHost = fallthrough !== undefined || component.inheritAttrs === false;
-	reportApiClashes(component, composition, fallthrough, rootElement !== undefined, context);
+	const clashing = reportApiClashes(
+		component,
+		composition,
+		fallthrough,
+		rootElement !== undefined,
+		context,
+	);
+	// What it passes on to its root component, but what UF2003 reports (ADR-0130).
+	const passed = passedOn(component, module, clashing);
 	// The directive the element that takes the records binds, and their listeners' type, shared
 	// in `_unframework/` with `helper` (ADR-0121).
 	const passes = !fallthrough?.passes
@@ -608,6 +619,7 @@ function emitComponent(component: UfComponent, context: EmitContext): OutputFile
 		...(fallthrough === undefined
 			? {}
 			: { fallthrough: { passes: passes !== undefined, listeners: passes?.listeners ?? "" } }),
+		...(passed === undefined ? {} : { passedOn: passed }),
 		...(rootElement === undefined
 			? {}
 			: {
@@ -686,7 +698,7 @@ function emitComponent(component: UfComponent, context: EmitContext): OutputFile
 		[
 			"template",
 			js.templateLiteral(
-				`\n${template(plan, listeners, reads, composition, models, { ...(fallthrough === undefined ? {} : { plan: fallthrough }), ...(rootElement === undefined ? {} : { rootElement }) }, scope && { roots, host: scope.host }, teleportHost, transition, defaultSlot)}\n  `,
+				`\n${template(plan, listeners, reads, composition, models, { ...(fallthrough === undefined ? {} : { plan: fallthrough }), ...(rootElement === undefined ? {} : { rootElement }), ...(passed === undefined ? {} : { passedOn: passed }) }, scope && { roots, host: scope.host }, teleportHost, transition, defaultSlot)}\n  `,
 			),
 		],
 		// The sheet `compile()` emits beside the source, already scoped (ADR-0063): Angular's own
@@ -1020,7 +1032,7 @@ function reportApiClashes(
 	fallthrough: FallthroughPlan | undefined,
 	rootElement: boolean,
 	context: EmitContext,
-): void {
+): Set<string> {
 	const taken = new Map<string, string>();
 	const key = ({ space, name }: ApiName) => `${space} ${name}`;
 	const declare = (names: Array<ApiName>) => {
@@ -1058,6 +1070,14 @@ function reportApiClashes(
 				{ space: "input", name, what },
 			]);
 		}
+	}
+	// Reserved on every component, so a name is UF2003 or not by its own source alone (ADR-0130).
+	{
+		const what = "the input of the props a chain of root components holds";
+		declare([
+			{ space: "member", name: PASSED_INPUT, what },
+			{ space: "input", name: PASSED_INPUT, what },
+		]);
 	}
 	if (rootElement) {
 		const what = "the member that holds the root element a ref on the component holds";
@@ -1135,6 +1155,62 @@ function reportApiClashes(
 			span,
 		});
 	}
+	// What it passes on to its root component, which it declares too (ADR-0130): one another name
+	// takes is reported at the root component's tag, and declared once, as the other.
+	const clashing = new Set<string>();
+	const root = fallthroughRoot(component.render);
+	const { forwards } = component;
+	if (!forwards || root?.kind !== "Component") {
+		return clashing;
+	}
+	const passed = [
+		...forwards.props.map(({ name }) => ({
+			label: name,
+			kind: "prop",
+			names: [
+				{ space: "member" as const, name, what: `the prop \`${name}\`` },
+				{ space: "input" as const, name, what: `the prop \`${name}\`` },
+			],
+		})),
+		...forwards.models.map(({ name }) => ({
+			label: name,
+			kind: "model",
+			names: [
+				{ space: "input" as const, name, what: `the model \`${name}\`` },
+				{
+					space: "output" as const,
+					name: `${name}Change`,
+					what: `the output of the model \`${name}\``,
+				},
+			],
+		})),
+		...forwards.events.map(({ name: event }) => {
+			const name = outputName(event);
+			return {
+				label: event,
+				kind: "event",
+				names: [
+					{ space: "member" as const, name, what: `the output of the event \`${event}\`` },
+					{ space: "output" as const, name, what: `the output of the event \`${event}\`` },
+				],
+			};
+		}),
+	];
+	for (const { label, kind, names } of passed) {
+		const clash = names.find((name) => taken.has(key(name)));
+		if (clash === undefined) {
+			declare(names);
+			continue;
+		}
+		clashing.add(label);
+		context.report({
+			code: "UF2003",
+			severity: "error",
+			message: `\`${clash.name}\`, of the ${kind} \`${label}\` ${component.name} passes on to ${root.component}, names ${taken.get(key(clash))} on Angular (ADR-0130).`,
+			span: root.span,
+		});
+	}
+	return clashing;
 }
 
 /**

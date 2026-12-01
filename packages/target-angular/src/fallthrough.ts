@@ -11,6 +11,8 @@
 import { angularDialect, candidateAttributes } from "@unframework.dev/codegen";
 import { walk } from "@unframework.dev/ir";
 import type {
+	ApiEvent,
+	ApiMember,
 	ComponentApi,
 	ComponentNode,
 	DynamicNode,
@@ -21,11 +23,18 @@ import type {
 } from "@unframework.dev/ir";
 
 import { ELEMENT_INTERFACES } from "./elements.ts";
+import { outputName } from "./outputs.ts";
 
 /** The input that takes the consumer's attributes, each by its name. */
 export const ATTRIBUTES_INPUT = "ufAttributes";
 /** The input that takes the consumer's native listeners, each by its event's name. */
 export const LISTENERS_INPUT = "ufListeners";
+/**
+ * The input that takes, by name, the box of each held prop a component further up a chain passes
+ * on (ADR-0130): present or absent, so "not bound" crosses a component that can't leave a binding
+ * out.
+ */
+export const PASSED_INPUT = "ufPassed";
 /** The member that holds the element a ref on the component holds, where it exposes nothing. */
 export const ELEMENT_MEMBER = "ufElement";
 /** The template ref the root carries for {@link ELEMENT_MEMBER}'s query. */
@@ -44,6 +53,7 @@ export const FALLTHROUGH_MEMBERS: ReadonlyArray<string> = [
 	ATTRIBUTES_INPUT,
 	LISTENERS_INPUT,
 	ELEMENT_MEMBER,
+	PASSED_INPUT,
 ];
 
 /**
@@ -68,6 +78,111 @@ export function fallthroughRoot(
 	return only?.kind === "Dynamic" && only.candidates.every((each) => each.kind === "Tag")
 		? only
 		: undefined;
+}
+
+/**
+ * What a component passes on to its root component's own props, models and events (ADR-0130),
+ * which it declares as its own inputs, models and outputs, typed as the root component's class
+ * types them, and binds on the root component. Angular has no input spread.
+ */
+export interface PassedOn {
+	/** The root component's class, whose members type them: `ReturnType<Base["tone"]>`. */
+	className: string;
+	props: ReadonlyArray<ApiMember>;
+	models: ReadonlyArray<ApiMember>;
+	events: ReadonlyArray<ApiEvent>;
+	/**
+	 * The props the root component sets itself: an input can't tell a consumer's `undefined` from
+	 * no binding, so each holds the consumer's value in a box, `{ value }`, absent until it binds
+	 * one, and the root takes the own value while it is absent.
+	 */
+	boxed: ReadonlySet<string>;
+	/** The events the root component listens to itself, whose listener emits the output after. */
+	chained: ReadonlySet<string>;
+	/**
+	 * The props held (`ApiMember.held`): those `boxed`, and those the root component holds, which
+	 * the component boxes too, and passes on in the root component's `ufPassed` record rather than
+	 * binding them, so their absence crosses it. A held prop reads its own box, else the record's.
+	 */
+	held: ReadonlySet<string>;
+	/** The props the root component holds, whose input reads a box (`ReturnType` is the box). */
+	rootHeld: ReadonlySet<string>;
+}
+
+/**
+ * What a component passes on to its root component (ADR-0130), but the names in `clashing`,
+ * which another name of its API takes on Angular (UF2003). None where it passes nothing on.
+ */
+export function passedOn(
+	component: UfComponent,
+	module: UfModule,
+	clashing: ReadonlySet<string>,
+): PassedOn | undefined {
+	const { forwards } = component;
+	const root = forwards && fallthroughRoot(component.render);
+	if (!forwards || root?.kind !== "Component") {
+		return undefined;
+	}
+	const kept = <T extends { name: string }>(members: ReadonlyArray<T>) =>
+		members.filter(({ name }) => !clashing.has(name));
+	const props = kept(forwards.props);
+	const events = kept(forwards.events);
+	const rootHeld = heldBy(module, root.component);
+	return {
+		className: root.component,
+		held: new Set(props.flatMap(({ name, held }) => (held ? [name] : []))),
+		rootHeld: new Set(props.flatMap(({ name }) => (rootHeld.has(name) ? [name] : []))),
+		props,
+		models: kept(forwards.models),
+		events,
+		boxed: new Set(
+			root.attributes.flatMap((attribute) =>
+				attribute.kind === "Prop" && props.some(({ name }) => name === attribute.name)
+					? [attribute.name]
+					: [],
+			),
+		),
+		chained: new Set(
+			root.attributes.flatMap((attribute) =>
+				attribute.kind === "Listener" && events.some(({ name }) => name === attribute.event)
+					? [attribute.event]
+					: [],
+			),
+		),
+	};
+}
+
+/**
+ * The props a child holds (`ApiMember.held`, ADR-0130), by the local name the template renders it
+ * by: from its import's API, or from the module's own component.
+ */
+function heldBy(module: UfModule, local: string): Set<string> {
+	const held = (members: ReadonlyArray<ApiMember> | undefined) =>
+		new Set((members ?? []).flatMap(({ name, held: each }) => (each ? [name] : [])));
+	for (const entry of module.imports ?? []) {
+		const imported = entry.names.find((name) => name.kind === "Component" && name.local === local);
+		if (imported) {
+			const api = entry.api.components.find((each) =>
+				imported.imported === "default"
+					? each.export === "default"
+					: each.export === "named" && each.name === imported.imported,
+			);
+			return held(api?.props);
+		}
+	}
+	return held(module.components.find((each) => each.name === local)?.forwards?.props);
+}
+
+/** The members a component declares for what it passes on to its root component (ADR-0130). */
+export function forwardedMembers(component: UfComponent): Array<string> {
+	const { forwards } = component;
+	return forwards
+		? [
+				...forwards.props.map(({ name }) => name),
+				...forwards.models.map(({ name }) => name),
+				...forwards.events.map(({ name }) => outputName(name)),
+			]
+		: [];
 }
 
 /** How a component takes what its consumer passes it. */

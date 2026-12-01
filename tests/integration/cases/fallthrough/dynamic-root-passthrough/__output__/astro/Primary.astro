@@ -1,11 +1,8 @@
 ---
 import Base from "./Base.astro";
-import type { HTMLAttributes } from "astro/types";
+import type { ComponentProps } from "astro/types";
 
-interface Props extends Omit<
-  HTMLAttributes<"a"> & HTMLAttributes<"button">,
-  "href" | "text" | "disabled"
-> {
+interface Props extends Omit<ComponentProps<typeof Base>, "href" | "text"> {
   href?: string;
   text: string;
   class?: string;

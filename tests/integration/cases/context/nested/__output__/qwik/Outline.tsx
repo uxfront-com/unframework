@@ -2,10 +2,8 @@ import Level from "./Level";
 import { type CSSProperties, type ClassList, type PropsOf, component$ } from "@qwik.dev/core";
 
 export default component$<
-  Omit<PropsOf<typeof Level>, "class" | "style" | "title"> & {
-    class?: ClassList;
-    style?: CSSProperties;
-  }
+  Omit<PropsOf<typeof Level>, "class" | "style" | "title"> &
+    Partial<Pick<PropsOf<typeof Level>, "title">> & { class?: ClassList; style?: CSSProperties }
 >(({ class: className, style, ...attributes }) => {
   return (
     <>

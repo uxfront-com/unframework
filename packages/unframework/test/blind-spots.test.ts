@@ -14,16 +14,19 @@ const FILE = "allowed/blind-spots.uf.tsx";
 
 /** Each spot's line, the code its comment names, and a mark that the line still holds it. */
 const SPOTS = [
-	{ line: 33, code: "UF3036", mark: "onChnage", spot: "an unknown event" },
+	{ line: 34, code: "UF3036", mark: "onChnage", spot: "an unknown event" },
 	{
-		line: 35,
+		line: 36,
 		code: "UF3038",
 		mark: "Unexpected children",
 		spot: "children without a default slot",
 	},
-	{ line: 37, code: "UF3037", mark: "v-model:opne", spot: "an unknown model" },
-	{ line: 39, code: "UF3038", mark: "footer:", spot: "an undeclared slot key" },
-	{ line: 89, code: "UF3051", mark: "innerHTML=", spot: "markup rendered unescaped" },
+	{ line: 38, code: "UF3037", mark: "v-model:opne", spot: "an unknown model" },
+	{ line: 40, code: "UF3038", mark: "footer:", spot: "an undeclared slot key" },
+	{ line: 65, code: "UF3035", mark: "intial=", spot: "a misspelt prop" },
+	{ line: 66, code: "UF3035", mark: "onchange=", spot: "a listener in Svelte's casing" },
+	{ line: 67, code: "UF3035", mark: "count=", spot: "a prop an `Omit` leaves out" },
+	{ line: 96, code: "UF3051", mark: "innerHTML=", spot: "markup rendered unescaped" },
 ];
 
 const readFixture = (path: string) => readFile(path, "utf8").catch(() => undefined);

@@ -2,10 +2,8 @@ import Panel from "./Panel";
 import { type CSSProperties, type ClassList, type PropsOf, component$ } from "@qwik.dev/core";
 
 export default component$<
-  { name: string } & Omit<PropsOf<typeof Panel>, "name" | "class" | "style" | "title"> & {
-      class?: ClassList;
-      style?: CSSProperties;
-    }
+  { name: string } & Omit<PropsOf<typeof Panel>, "name" | "class" | "style" | "title"> &
+    Partial<Pick<PropsOf<typeof Panel>, "title">> & { class?: ClassList; style?: CSSProperties }
 >(({ name, class: className, style, ...attributes }) => {
   return (
     <>
