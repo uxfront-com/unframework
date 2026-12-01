@@ -19,27 +19,29 @@ export default component$<
 
   return (
     <section class={["shelf", className]} style={style} {...attributes}>
-      <RowList label="Produce" items={["Apples", "Pears", "Plums"]}>
-        <em>fresh</em>
-      </RowList>
-      <FramedNote title="Release notes">
-        <strong>Draft</strong>
-      </FramedNote>
-      <TagList ordered={true} label="Ranked" items={["gold", "silver"]}>
-        <span>Medal</span>
-      </TagList>
-      <TagList ordered={false} label="Unranked" items={["red", "blue"]}>
-        <span>Colour</span>
-      </TagList>
-      <OnceAction href="#once" label="Once">
-        Open once
-      </OnceAction>
-      <OnceAction label="Single">Press once</OnceAction>
-      <EachAction href="#each" items={["one", "two"]}>
-        Open each
-      </EachAction>
-      <EachAction items={["three", "four"]}>Press each</EachAction>
-      <FadeFace bold={bold.value}>Face</FadeFace>
+      <RowList
+        label="Produce"
+        items={["Apples", "Pears", "Plums"]}
+        default$={() => <em>fresh</em>}
+      />
+      <FramedNote title="Release notes" default$={() => <strong>Draft</strong>} />
+      <TagList
+        ordered={true}
+        label="Ranked"
+        items={["gold", "silver"]}
+        default$={() => <span>Medal</span>}
+      />
+      <TagList
+        ordered={false}
+        label="Unranked"
+        items={["red", "blue"]}
+        default$={() => <span>Colour</span>}
+      />
+      <OnceAction href="#once" label="Once" default$={() => "Open once"} />
+      <OnceAction label="Single" default$={() => "Press once"} />
+      <EachAction href="#each" items={["one", "two"]} default$={() => "Open each"} />
+      <EachAction items={["three", "four"]} default$={() => "Press each"} />
+      <FadeFace bold={bold.value} default$={() => "Face"} />
       <button type="button" onClick$={() => (bold.value = !bold.value)}>
         Swap face
       </button>

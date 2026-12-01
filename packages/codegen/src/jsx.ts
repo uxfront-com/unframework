@@ -189,7 +189,8 @@ export interface JsxDialect {
 	/**
 	 * A fill of a child's slot as a prop (ADR-0054): by default `title={<h2 />}`, a scoped one
 	 * `item={({ item }) => …}`, and a forwarded one `title={…}` with {@link slotValue}'s value.
-	 * The default slot's fill without a parameter is the children instead, never this.
+	 * The default slot's fill without a parameter is the children instead, unless
+	 * {@link defaultFillAsProp} says otherwise.
 	 */
 	fillAttribute?(
 		fill: SlotFill,
@@ -201,6 +202,12 @@ export interface JsxDialect {
 	 * `title`, Solid's `props.title`, Qwik's `title$`). No default: each target names its slots.
 	 */
 	slotValue?(slot: string, context: JsxContext): AST.Expression;
+	/**
+	 * Whether a component takes `fill`, the default slot's without a parameter, through
+	 * {@link fillAttribute}, not as its children: Qwik's, where the child renders that slot as a
+	 * render prop (ADR-0128). By default, never.
+	 */
+	defaultFillAsProp?(fill: SlotFill, node: ComponentNode, context: JsxContext): boolean;
 	/**
 	 * Where the component renders one of its slots, with its props and fallback (ADR-0054). No
 	 * default: each target renders a slot its own way ({@link jsxSlotProps} and {@link jsxBranch}
@@ -606,7 +613,12 @@ function componentElement(
 	};
 	const content: Array<AST.JSXChild> = [];
 	for (const fill of node.fills) {
-		if (fill.slot === "default" && fill.forward === undefined && !fill.parameter) {
+		if (
+			fill.slot === "default" &&
+			fill.forward === undefined &&
+			!fill.parameter &&
+			!dialect.defaultFillAsProp?.(fill, node, context)
+		) {
 			content.push(...jsxChildren(fill.children, fillContext));
 		} else {
 			attributes.push(

@@ -419,7 +419,7 @@ function isGeneric(module: UfModule, local: string): boolean {
 }
 
 /** An imported child's API, by its local name: `null` where the module does not import it. */
-function importedApi(module: UfModule, local: string): ComponentApi | undefined | null {
+export function importedApi(module: UfModule, local: string): ComponentApi | undefined | null {
 	for (const entry of module.imports ?? []) {
 		const imported = entry.names.find((name) => name.kind === "Component" && name.local === local);
 		if (!imported) {

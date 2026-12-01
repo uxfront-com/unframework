@@ -2730,6 +2730,43 @@
         }
       }
     },
+    "dynamic/mixed-default-slot": {
+      "time": 11.09,
+      "sizes": {
+        "react": {
+          "raw": 2559,
+          "gzip": 1613
+        },
+        "vue": {
+          "raw": 1304,
+          "gzip": 947
+        },
+        "svelte": {
+          "raw": 2288,
+          "gzip": 1441
+        },
+        "solid": {
+          "raw": 1937,
+          "gzip": 1253
+        },
+        "solid2": {
+          "raw": 1994,
+          "gzip": 1299
+        },
+        "angular": {
+          "raw": 7552,
+          "gzip": 3560
+        },
+        "qwik": {
+          "raw": 2467,
+          "gzip": 1854
+        },
+        "astro": {
+          "raw": 1588,
+          "gzip": 1053
+        }
+      }
+    },
     "dynamic/prop-union": {
       "time": 23.79,
       "sizes": {
@@ -7573,8 +7610,8 @@
           "gzip": 12176
         },
         "qwik": {
-          "raw": 10222,
-          "gzip": 6701
+          "raw": 11532,
+          "gzip": 7943
         },
         "astro": {
           "raw": 5513,

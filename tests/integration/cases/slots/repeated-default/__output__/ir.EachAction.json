@@ -71,6 +71,7 @@
             "name": "default",
             "optional": true,
             "repeated": true,
+            "inFill": true,
             "span": {
               "start": 419,
               "end": 438

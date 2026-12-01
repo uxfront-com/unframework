@@ -1,0 +1,237 @@
+{
+  "irVersion": 1,
+  "file": "dynamic/mixed-default-slot/Rows.uf.tsx",
+  "components": [
+    {
+      "name": "Rows",
+      "span": {
+        "start": 149,
+        "end": 449
+      },
+      "props": [
+        {
+          "name": "items",
+          "optional": false,
+          "type": {
+            "code": "string[]",
+            "span": {
+              "start": 198,
+              "end": 206
+            }
+          },
+          "binding": "items@180",
+          "span": {
+            "start": 191,
+            "end": 206
+          }
+        }
+      ],
+      "propsParameter": {
+        "form": "destructured",
+        "type": {
+          "code": "{ items: string[] }",
+          "span": {
+            "start": 189,
+            "end": 208
+          }
+        },
+        "span": {
+          "start": 178,
+          "end": 208
+        }
+      },
+      "types": [],
+      "slots": {
+        "binding": "slots@220",
+        "type": {
+          "code": "{ default?(): Element }",
+          "span": {
+            "start": 240,
+            "end": 263
+          }
+        },
+        "slots": [
+          {
+            "name": "default",
+            "optional": true,
+            "repeated": true,
+            "span": {
+              "start": 242,
+              "end": 261
+            }
+          }
+        ],
+        "span": {
+          "start": 214,
+          "end": 267
+        }
+      },
+      "bindings": [
+        {
+          "id": "items@180",
+          "name": "items",
+          "kind": "prop",
+          "span": {
+            "start": 180,
+            "end": 185
+          }
+        },
+        {
+          "id": "slots@220",
+          "name": "slots",
+          "kind": "slots",
+          "span": {
+            "start": 220,
+            "end": 225
+          }
+        },
+        {
+          "id": "item@337",
+          "name": "item",
+          "kind": "loopVar",
+          "span": {
+            "start": 337,
+            "end": 341
+          }
+        }
+      ],
+      "setup": [],
+      "render": {
+        "kind": "Element",
+        "tag": "ul",
+        "attributes": [
+          {
+            "kind": "Static",
+            "name": "class",
+            "value": "rows",
+            "span": {
+              "start": 287,
+              "end": 299
+            }
+          },
+          {
+            "kind": "Static",
+            "name": "aria-label",
+            "value": "Rows",
+            "span": {
+              "start": 300,
+              "end": 317
+            }
+          }
+        ],
+        "children": [
+          {
+            "kind": "For",
+            "source": {
+              "code": "items",
+              "span": {
+                "start": 326,
+                "end": 331
+              },
+              "refs": [
+                {
+                  "kind": "Binding",
+                  "binding": "items@180",
+                  "span": {
+                    "start": 326,
+                    "end": 331
+                  }
+                }
+              ]
+            },
+            "item": "item@337",
+            "key": {
+              "code": "item",
+              "span": {
+                "start": 365,
+                "end": 369
+              },
+              "refs": [
+                {
+                  "kind": "Binding",
+                  "binding": "item@337",
+                  "span": {
+                    "start": 365,
+                    "end": 369
+                  }
+                }
+              ]
+            },
+            "body": {
+              "kind": "Element",
+              "tag": "li",
+              "attributes": [],
+              "children": [
+                {
+                  "kind": "Interpolation",
+                  "value": {
+                    "code": "item",
+                    "span": {
+                      "start": 383,
+                      "end": 387
+                    },
+                    "refs": [
+                      {
+                        "kind": "Binding",
+                        "binding": "item@337",
+                        "span": {
+                          "start": 383,
+                          "end": 387
+                        }
+                      }
+                    ]
+                  },
+                  "span": {
+                    "start": 382,
+                    "end": 388
+                  }
+                },
+                {
+                  "kind": "Text",
+                  "value": " ",
+                  "span": {
+                    "start": 388,
+                    "end": 389
+                  }
+                },
+                {
+                  "kind": "SlotOutlet",
+                  "slot": "default",
+                  "fallback": [],
+                  "span": {
+                    "start": 389,
+                    "end": 408
+                  }
+                }
+              ],
+              "span": {
+                "start": 356,
+                "end": 422
+              }
+            },
+            "span": {
+              "start": 326,
+              "end": 431
+            }
+          }
+        ],
+        "span": {
+          "start": 283,
+          "end": 442
+        }
+      }
+    }
+  ],
+  "exports": [
+    {
+      "kind": "default",
+      "name": "default",
+      "local": "Rows",
+      "span": {
+        "start": 149,
+        "end": 449
+      }
+    }
+  ],
+  "types": []
+}

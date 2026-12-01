@@ -1,0 +1,165 @@
+{
+  "irVersion": 1,
+  "file": "dynamic/mixed-default-slot/Plain.uf.tsx",
+  "components": [
+    {
+      "name": "Plain",
+      "span": {
+        "start": 171,
+        "end": 384
+      },
+      "props": [
+        {
+          "name": "items",
+          "optional": false,
+          "type": {
+            "code": "string[]",
+            "span": {
+              "start": 221,
+              "end": 229
+            }
+          },
+          "binding": "items@203",
+          "span": {
+            "start": 214,
+            "end": 229
+          }
+        }
+      ],
+      "propsParameter": {
+        "form": "destructured",
+        "type": {
+          "code": "{ items: string[] }",
+          "span": {
+            "start": 212,
+            "end": 231
+          }
+        },
+        "span": {
+          "start": 201,
+          "end": 231
+        }
+      },
+      "types": [],
+      "slots": {
+        "binding": "slots@243",
+        "type": {
+          "code": "{ default?(): Element }",
+          "span": {
+            "start": 263,
+            "end": 286
+          }
+        },
+        "slots": [
+          {
+            "name": "default",
+            "optional": true,
+            "span": {
+              "start": 265,
+              "end": 284
+            }
+          }
+        ],
+        "span": {
+          "start": 237,
+          "end": 290
+        }
+      },
+      "bindings": [
+        {
+          "id": "items@203",
+          "name": "items",
+          "kind": "prop",
+          "span": {
+            "start": 203,
+            "end": 208
+          }
+        },
+        {
+          "id": "slots@243",
+          "name": "slots",
+          "kind": "slots",
+          "span": {
+            "start": 243,
+            "end": 248
+          }
+        }
+      ],
+      "setup": [],
+      "render": {
+        "kind": "Element",
+        "tag": "p",
+        "attributes": [
+          {
+            "kind": "Static",
+            "name": "class",
+            "value": "plain",
+            "span": {
+              "start": 309,
+              "end": 322
+            }
+          }
+        ],
+        "children": [
+          {
+            "kind": "Interpolation",
+            "value": {
+              "code": "items.join(\", \")",
+              "span": {
+                "start": 331,
+                "end": 347
+              },
+              "refs": [
+                {
+                  "kind": "Binding",
+                  "binding": "items@203",
+                  "span": {
+                    "start": 331,
+                    "end": 336
+                  }
+                }
+              ]
+            },
+            "span": {
+              "start": 330,
+              "end": 348
+            }
+          },
+          {
+            "kind": "Text",
+            "value": " ",
+            "span": {
+              "start": 348,
+              "end": 349
+            }
+          },
+          {
+            "kind": "SlotOutlet",
+            "slot": "default",
+            "fallback": [],
+            "span": {
+              "start": 349,
+              "end": 368
+            }
+          }
+        ],
+        "span": {
+          "start": 306,
+          "end": 377
+        }
+      }
+    }
+  ],
+  "exports": [
+    {
+      "kind": "default",
+      "name": "default",
+      "local": "Plain",
+      "span": {
+        "start": 171,
+        "end": 384
+      }
+    }
+  ],
+  "types": []
+}

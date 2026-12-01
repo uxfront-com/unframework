@@ -7,20 +7,26 @@ import {
 import {
   type CSSProperties,
   type ClassList,
+  type JSXOutput,
   type PropsOf,
-  Slot,
+  type QRL,
   component$,
   useConstant,
   useSignal,
   useVisibleTask$,
 } from "@qwik.dev/core";
 
+export interface FadeFaceSlots {
+  default$?: QRL<() => JSXOutput>;
+}
+
 export default component$<
-  { bold: boolean } & Omit<PropsOf<"div">, "bold" | "class" | "style"> & {
+  { bold: boolean } & FadeFaceSlots &
+    Omit<PropsOf<"div">, "bold" | "default$" | "class" | "style"> & {
       class?: ClassList;
       style?: CSSProperties;
     }
->(({ bold, class: className, style, ...attributes }) => {
+>(({ bold, default$, class: className, style, ...attributes }) => {
   const faceState = useConstant((): TransitionState => ({
     current: bold ? 0 : 1,
     elements: [],
@@ -67,12 +73,12 @@ export default component$<
       <>
         {faceShown.value.includes(0) && (
           <b class="face" ref={transition(faceState, "face", 0, false)}>
-            <Slot />
+            {default$?.()}
           </b>
         )}
         {faceShown.value.includes(1) && (
           <i class="face" ref={transition(faceState, "face", 1, false)}>
-            <Slot />
+            {default$?.()}
           </i>
         )}
       </>

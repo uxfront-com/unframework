@@ -759,7 +759,8 @@
               {
                 "name": "default",
                 "optional": true,
-                "repeated": true
+                "repeated": true,
+                "inFill": true
               }
             ],
             "exposes": [],
@@ -947,7 +948,8 @@
             "slots": [
               {
                 "name": "default",
-                "optional": true
+                "optional": true,
+                "inFill": true
               }
             ],
             "exposes": [],

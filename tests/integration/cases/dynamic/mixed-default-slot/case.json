@@ -1,0 +1,4 @@
+{
+	"description": "`<component is>` chooses between a component that renders its default slot in each row of a list and one that renders it once: the fill renders in each place of whichever renders, and the parent switches from one to the other.",
+	"main": "Switcher.uf.tsx"
+}
