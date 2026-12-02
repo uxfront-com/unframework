@@ -78,13 +78,13 @@ merge queue for a change on `CANARY_PATHS` (`tests/integration/scripts/canary-pa
 `test:full` does. `pnpm test:full --list` names each step and the jobs it leaves out.
 
 ```sh
-pnpm format                           # oxfmt; pnpm lint:fix for oxlint's fixes
+pnpm format   # oxfmt; pnpm lint:fix for oxlint's fixes
 pnpm exec oxlint <files> && pnpm exec oxfmt --check <files>   # lint and format the files you touched
-pnpm test:quick                       # the changed packages' tests, the repo invariants and the compile project
-pnpm test:quick --base <ref>          # changed since the merge base of <ref> and HEAD, not origin/main
-pnpm --filter @unframework.dev/analyzer test                          # one package's own tests
-pnpm --filter @unframework.dev/integration test -- --project compile  # L1 and L2 only: the fastest corpus check
-pnpm new:package <dir> "<description>"         # a new package; then add it to LAYERS
+pnpm test:quick   # the changed packages' tests, the repo invariants and the compile project
+pnpm test:quick --base <ref>   # changed since the merge base of <ref> and HEAD, not origin/main
+pnpm --filter @unframework.dev/analyzer test   # one package's own tests
+pnpm --filter @unframework.dev/integration test -- --project compile   # L1 and L2 only: the fastest corpus check
+pnpm new:package <dir> "<description>"   # a new package; then add it to LAYERS
 ```
 
 Use `pnpm test:quick` while you work. It runs the unit tests of the packages changed since the
@@ -197,14 +197,14 @@ corpus's and the e2e apps' own are in their `AGENTS.md`.
 
 ## Things that change together
 
-Some files are contracts other code reads, so a change to one carries what depends on it, or
-merges in order with the change it would collide with:
+Some files are contracts, so a change to one carries what depends on it, or merges in order with the
+change it would collide with:
 
 - **The IR:** `packages/ir/src/types.ts`, the builders, `walk`, the invariants and
   `packages/ir/schema/`. An IR change lands before the analyser and target changes that use it.
 - **A capability:** `CapabilityName` and `CAPABILITY_NAMES` in `packages/codegen/src/target.ts`,
   and `packages/codegen/src/capabilities.ts`. A new one needs a cell in every target and in
-  `apps/web/content/docs/3.reference/1.targets.md`, one capability per pull request.
+  `apps/web/content/docs/3.reference/1.targets.md`, and two changes that each add one merge in order.
 - **A diagnostic:** `packages/diagnostics/src/catalogue.ts` and
   `apps/web/content/docs/3.reference/2.diagnostics.md`. Codes go in order and are never reused,
   so two changes that add codes merge in order.
@@ -212,13 +212,13 @@ merges in order with the change it would collide with:
   case's `reference` target in `case.json`, ADR-0057), so a change to Vue's rendering goes first,
   and two changes never regenerate the same cases at once.
 - **A package or a version:** `LAYERS`, the `catalog:` in `pnpm-workspace.yaml`, `turbo.json` and
-  `pnpm-lock.yaml`. One new package or version bump per pull request. A new package is
-  `pnpm new:package`, `pnpm install` and its `LAYERS` slot in one change, and `tests/repo` fails
-  one that drifts from the template (`.github/CONTRIBUTING.md`, "Adding a package").
+  `pnpm-lock.yaml`. Two changes that each add a package or bump a version merge in order. A new
+  package is `pnpm new:package`, `pnpm install` and its `LAYERS` slot in one change, and `tests/repo`
+  fails one that drifts from the template (`.github/CONTRIBUTING.md`, "Adding a package").
 - **An ADR:** `docs/adrs/` and its index. Two changes never take one number.
 - **A docs example** changes with the output it quotes.
-- Merge in order two changes to `harness/coverage-exemptions.ts`, to one
-  `harness/quarantine/<target>.ts` or `packages/target-<name>/src`, to
+- Merge in order two changes to `harness/coverage-exemptions.ts` (or name the entries each owns), to
+  one `harness/quarantine/<target>.ts` or `packages/target-<name>/src`, to
   `packages/analyzer/src/expressions.ts`, to `docs/status.md` or to `.github/workflows/ci.yml`
   (the harness's canary tests read it).
 
