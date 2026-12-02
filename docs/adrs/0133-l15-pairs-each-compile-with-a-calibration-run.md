@@ -15,7 +15,9 @@ On a loaded machine, L15 failed many cases at once on unchanged code. A full `pn
 change of only Markdown failed 151 `bench` cells, about 19 cases, at a load average of 5 to 11.
 
 One bad `basics/hello` run can't do that: the divisor is a median of about 270 medians. The cause is
-that thread CPU time isn't independent of load. On an Apple M4 Max, with performance and efficiency
+that thread CPU time isn't independent of load.
+
+On an Apple M4 Max, with performance and efficiency
 cores, the same `basics/hello` compile took a median of 0.97 to 1.37 ms with light load, and 1.42 to
 6.0 ms within one run under load. A thread on an efficiency core, or on a down-clocked or cache-cold
 one, uses more CPU time for the same work. Each case's median reflects the machine during its own few

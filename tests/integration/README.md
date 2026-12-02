@@ -302,7 +302,7 @@ compiles of every case, so a run without it fills each L15 cell with `skip(not i
 
 `pnpm test:budgets:update` measures every cell and writes `budgets.json`,
 which is never edited by hand: a change that adds a case or changes an output's size runs it again.
-A time is the main thread's CPU time, as a ratio with the `basics/hello` compile run just before
+A time is the main thread's CPU time, as a ratio with the `basics/hello` compile run right before
 each iteration, so both see the same load and `basics/hello`'s own never fails (ADR-0133).
 A size is the target's framework compile (`frameworkEmit` in its toolchain), bundled and minified by
 rolldown, with the framework, each `.css` and each `passThrough` import left external. Each output
