@@ -3,10 +3,13 @@
 // `.reports/measure/<label>.json`. The memory is the process tree's summed RSS, sampled at 1 Hz
 // with `ps`, and the tool stops the tree at the ceiling. Summed RSS counts shared pages once per
 // process: it is a method to repeat, before and after a change, not the memory the machine lost.
+// On macOS each sample also reads the tree's physical footprint with `top`, which counts what the
+// compressor holds, and its `chrome-headless-shell` processes. Every sample reads the CPU time of
+// the processes outside the tree, since the machine is shared (ADR-0135).
 import { spawn, spawnSync } from "node:child_process";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { constants } from "node:os";
-import { join } from "node:path";
+import { basename, join } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
 
 import { REPORTS_DIR } from "../harness/paths.ts";
@@ -20,6 +23,18 @@ const STOP_GRACE_MS = 3000;
 const LEFTOVER_GRACE_MS = 2000;
 const POLL_MS = 100;
 const KIB_PER_GIB = 1024 * 1024;
+/** Only macOS's `top` reports physical footprint, and only its `ps` names a whole executable. */
+const MACOS = process.platform === "darwin";
+/** The executable of each Chromium process a browser project starts. */
+const CHROMIUM = "chrome-headless-shell";
+/** KiB in one unit of `top`'s `MEM` column. */
+const TOP_UNIT_KIB: Readonly<Record<string, number>> = {
+	B: 1 / 1024,
+	K: 1,
+	M: 1024,
+	G: 1024 * 1024,
+	T: 1024 * 1024 * 1024,
+};
 
 /** One live process, as `ps` lists it. */
 export interface ProcessInfo {
@@ -29,6 +44,14 @@ export interface ProcessInfo {
 	rssKib: number;
 	/** When it started: with the PID, what tells it from a later process on a reused PID. */
 	started: string;
+}
+
+/** One live process's CPU time and executable, as `ps -o pid= -o time= -o comm=` lists them. */
+export interface ProcessUsage {
+	pid: number;
+	cpuSeconds: number;
+	/** The executable's path on macOS, and its first 15 characters on Linux. */
+	command: string;
 }
 
 /** What `.reports/measure/<label>.json` holds. */
@@ -41,6 +64,18 @@ export interface MeasureReport {
 	exitStatus: number;
 	wallSeconds: number;
 	peakRssGib: number;
+	/**
+	 * The most physical footprint the tree held at one sample, summed over its processes: what
+	 * Activity Monitor shows, compressed memory included. `null` off macOS, or if no sample read it.
+	 */
+	peakFootprintGib: number | null;
+	/** The most `chrome-headless-shell` processes the tree held at one sample. `null` off macOS. */
+	peakChromiumProcesses: number | null;
+	/**
+	 * The mean CPU cores the processes outside the tree used over the run, this tool included. A
+	 * lower bound: a process that lives less than a sample is missed. `null` under two samples.
+	 */
+	otherCpuCores: number | null;
 	maxRssGib: number;
 	samples: number;
 	/**
@@ -73,6 +108,97 @@ export function parseProcesses(output: string): Array<ProcessInfo> {
 		});
 	}
 	return processes;
+}
+
+/** Reads `ps -o time=`: `[[dd-]hh:]mm:ss[.ff]`, as macOS and Linux print it. */
+export function parseCpuTime(text: string): number {
+	const match = /^(?:(?:(\d+)-)?(\d+):)?(\d+):(\d+(?:\.\d+)?)$/.exec(text);
+	if (!match) {
+		throw new Error(`Cannot read this CPU time of ps: ${JSON.stringify(text)}`);
+	}
+	const [, days = "0", hours = "0", minutes, seconds] = match;
+	return ((Number(days) * 24 + Number(hours)) * 60 + Number(minutes)) * 60 + Number(seconds);
+}
+
+/** Reads `ps -o pid= -o time= -o comm=`. The executable is last, since its path may hold spaces. */
+export function parseUsage(output: string): Array<ProcessUsage> {
+	const usage: Array<ProcessUsage> = [];
+	for (const line of output.split("\n")) {
+		if (!line.trim()) {
+			continue;
+		}
+		const match = /^\s*(\d+)\s+(\S+)\s+(.+?)\s*$/.exec(line);
+		if (!match) {
+			throw new Error(`Cannot read this line of ps: ${JSON.stringify(line)}`);
+		}
+		usage.push({
+			pid: Number(match[1]),
+			cpuSeconds: parseCpuTime(match[2]!),
+			command: match[3]!,
+		});
+	}
+	return usage;
+}
+
+/** Reads `top -l 1 -stats pid,mem`: each process's physical footprint in KiB, by PID. */
+export function parseFootprints(output: string): Map<number, number> {
+	const lines = output.split("\n");
+	const header = lines.findIndex((line) => /^\s*PID\s+MEM\s*$/.test(line));
+	if (header === -1) {
+		throw new Error("Cannot find the PID and MEM columns in top's output");
+	}
+	const footprints = new Map<number, number>();
+	for (const line of lines.slice(header + 1)) {
+		if (!line.trim()) {
+			continue;
+		}
+		// `top` marks a value that grew or shrank since its last sample with `+` or `-`.
+		const match = /^\s*(\d+)\s+(\d+(?:\.\d+)?)([BKMGT])[+-]?\s*$/.exec(line);
+		if (!match) {
+			throw new Error(`Cannot read this line of top: ${JSON.stringify(line)}`);
+		}
+		footprints.set(Number(match[1]), Number(match[2]) * TOP_UNIT_KIB[match[3]!]!);
+	}
+	return footprints;
+}
+
+/** The tree's summed footprint in KiB. A member `top` did not list, being newer, counts 0. */
+export function footprintOf(
+	members: ReadonlyArray<Pick<ProcessInfo, "pid">>,
+	footprints: ReadonlyMap<number, number>,
+): number {
+	return members.reduce((sum, member) => sum + (footprints.get(member.pid) ?? 0), 0);
+}
+
+/** How many members run the executable `name`, whatever its directory. */
+export function countExecutable(
+	members: ReadonlyArray<Pick<ProcessInfo, "pid">>,
+	usage: ReadonlyArray<ProcessUsage>,
+	name: string,
+): number {
+	const named = new Set(
+		usage.filter((entry) => basename(entry.command) === name).map((entry) => entry.pid),
+	);
+	return members.filter((member) => named.has(member.pid)).length;
+}
+
+/**
+ * The CPU seconds that processes outside the tree used between two samples, each keyed by
+ * {@link identityOf}. A process in only one of them is left out, so the sum is a lower bound.
+ */
+export function otherCpuSeconds(
+	previous: ReadonlyMap<string, number>,
+	current: ReadonlyMap<string, number>,
+	members: ReadonlySet<string>,
+): number {
+	let sum = 0;
+	for (const [identity, seconds] of current) {
+		const before = previous.get(identity);
+		if (before !== undefined && !members.has(identity)) {
+			sum += seconds - before;
+		}
+	}
+	return sum;
 }
 
 /** What tells a process from a later one on the same PID. */
@@ -133,18 +259,35 @@ export function parseArgs(argv: ReadonlyArray<string>): {
 	return { label, maxRssGib, command };
 }
 
-function listProcesses(): Array<ProcessInfo> {
-	const fields = ["pid", "ppid", "pgid", "rss", "stat", "lstart"];
-	// One -o per field: POSIX reads everything after `=` in one as that field's header.
-	const args = ["-A", ...fields.flatMap((field) => ["-o", `${field}=`])];
-	const result = spawnSync("ps", args, { encoding: "utf8", maxBuffer: 64 * 1024 * 1024 });
+/** Runs a sampler and returns its output, or throws what went wrong. */
+function read(command: string, args: ReadonlyArray<string>): string {
+	const result = spawnSync(command, args, { encoding: "utf8", maxBuffer: 64 * 1024 * 1024 });
 	if (result.error) {
 		throw result.error;
 	}
 	if (result.status !== 0) {
-		throw new Error(`ps exited ${result.status}: ${result.stderr}`);
+		throw new Error(`${command} exited ${result.status}: ${result.stderr}`);
 	}
-	return parseProcesses(result.stdout);
+	return result.stdout;
+}
+
+// One -o per field: POSIX reads everything after `=` in one as that field's header.
+const psFields = (fields: ReadonlyArray<string>) => [
+	"-A",
+	...fields.flatMap((field) => ["-o", `${field}=`]),
+];
+
+function listProcesses(): Array<ProcessInfo> {
+	return parseProcesses(read("ps", psFields(["pid", "ppid", "pgid", "rss", "stat", "lstart"])));
+}
+
+/** A second listing: `lstart` and `comm` both hold spaces, so each needs the end of a line. */
+function listUsage(): Array<ProcessUsage> {
+	return parseUsage(read("ps", psFields(["pid", "time", "comm"])));
+}
+
+function listFootprints(): Map<number, number> {
+	return parseFootprints(read("top", ["-l", "1", "-stats", "pid,mem"]));
 }
 
 const round = (value: number) => Math.round(value * 1000) / 1000;
@@ -182,8 +325,8 @@ async function measure(options: ReturnType<typeof parseArgs>): Promise<number> {
 	const root = child.pid;
 	const seen = new Set<string>();
 	/** The tree now. What it finds stays known, so an orphan is still found once it reparents. */
-	const observe = (pid: number): Array<ProcessInfo> => {
-		const members = membersOf(listProcesses(), pid, seen);
+	const observe = (pid: number, processes = listProcesses()): Array<ProcessInfo> => {
+		const members = membersOf(processes, pid, seen);
 		for (const member of members) {
 			seen.add(identityOf(member));
 		}
@@ -192,6 +335,46 @@ async function measure(options: ReturnType<typeof parseArgs>): Promise<number> {
 
 	let peakKib = 0;
 	let samples = 0;
+	let peakFootprintKib: number | null = null;
+	let peakChromium: number | null = null;
+	let otherCpu = 0;
+	let previousCpu: Map<string, number> | undefined;
+	let cpuFrom = 0;
+	let cpuTo = 0;
+	let extrasFailed = false;
+	/** The report's other figures. None sets the ceiling, so a failed read only leaves it out. */
+	const sampleExtras = (processes: ReadonlyArray<ProcessInfo>, members: Array<ProcessInfo>) => {
+		try {
+			const usage = listUsage();
+			const now = performance.now();
+			const startedOf = new Map(processes.map((entry) => [entry.pid, entry.started]));
+			const cpu = new Map<string, number>();
+			for (const entry of usage) {
+				const started = startedOf.get(entry.pid);
+				if (started !== undefined) {
+					cpu.set(identityOf({ pid: entry.pid, started }), entry.cpuSeconds);
+				}
+			}
+			if (previousCpu) {
+				otherCpu += otherCpuSeconds(previousCpu, cpu, new Set(members.map(identityOf)));
+			} else {
+				cpuFrom = now;
+			}
+			previousCpu = cpu;
+			cpuTo = now;
+			if (MACOS) {
+				peakChromium = Math.max(peakChromium ?? 0, countExecutable(members, usage, CHROMIUM));
+				peakFootprintKib = Math.max(peakFootprintKib ?? 0, footprintOf(members, listFootprints()));
+			}
+		} catch (error) {
+			if (!extrasFailed) {
+				console.error(
+					`[uf] ${label}: cannot read the footprint, the executables or the CPU time (${(error as Error).message}). The report leaves out each sample that misses them.`,
+				);
+			}
+			extrasFailed = true;
+		}
+	};
 	let stopping: Promise<void> | undefined;
 	let timer: NodeJS.Timeout | undefined;
 	const stop = (pid: number, reason: string) => {
@@ -203,9 +386,11 @@ async function measure(options: ReturnType<typeof parseArgs>): Promise<number> {
 		stopping = stopTree(pid, observe);
 	};
 	const sample = (pid: number) => {
+		let processes: Array<ProcessInfo>;
 		let members: Array<ProcessInfo>;
 		try {
-			members = observe(pid);
+			processes = listProcesses();
+			members = observe(pid, processes);
 		} catch (error) {
 			// No sample means no ceiling, so the run must not go on.
 			stop(pid, `cannot sample its memory (${(error as Error).message})`);
@@ -218,6 +403,7 @@ async function measure(options: ReturnType<typeof parseArgs>): Promise<number> {
 			const gib = (kib / KIB_PER_GIB).toFixed(1);
 			stop(pid, `${gib} GiB reached the ${maxRssGib} GiB ceiling`);
 		}
+		sampleExtras(processes, members);
 	};
 
 	if (root !== undefined) {
@@ -257,6 +443,9 @@ async function measure(options: ReturnType<typeof parseArgs>): Promise<number> {
 		exitStatus,
 		wallSeconds: round(wallSeconds),
 		peakRssGib: round(peakKib / KIB_PER_GIB),
+		peakFootprintGib: peakFootprintKib === null ? null : round(peakFootprintKib / KIB_PER_GIB),
+		peakChromiumProcesses: peakChromium,
+		otherCpuCores: cpuTo > cpuFrom ? round(otherCpu / ((cpuTo - cpuFrom) / 1000)) : null,
 		maxRssGib,
 		samples,
 		leftover,

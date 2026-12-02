@@ -38,6 +38,16 @@ describe("the script", () => {
 		expect(report!.peakRssGib).toBeGreaterThan(0);
 	});
 
+	it("reports the footprint and the Chromium processes on macOS, where the system reads them", () => {
+		const { report } = measure(["sh", "-c", "sleep 2.2"]);
+		const macos = process.platform === "darwin";
+		expect({
+			footprint: macos ? report!.peakFootprintGib! > 0 : report!.peakFootprintGib,
+			chromium: report!.peakChromiumProcesses,
+		}).toEqual({ footprint: macos ? true : null, chromium: macos ? 0 : null });
+		expect(report!.otherCpuCores).toBeGreaterThanOrEqual(0);
+	});
+
 	it("sums the tree's RSS: neither process alone reaches what it reports", () => {
 		// 110 MiB each: 0.107 GiB for one, 0.215 for both. This process, outside the tree, declares
 		// 1 GiB, so a sum of what is not the tree's reads 1.2 or more.
