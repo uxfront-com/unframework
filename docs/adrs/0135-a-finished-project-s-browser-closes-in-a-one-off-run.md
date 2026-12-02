@@ -28,9 +28,9 @@ read 20.1 GiB for that run. It also named no process and couldn't say how busy t
 
 - A pnpm patch of `vitest@5.1.2` (`patches/vitest@5.1.2.patch`, in `patchedDependencies`) stops a
   worker in the pool's `schedule()` as soon as it finishes, when all of these hold:
-  - the run is one-off (`vitest.config.watch` is false), since a watch rerun reuses the pages;
-  - the project is headless, since someone watches a headed browser;
-  - no queued task is for the same project.
+  - The run is one-off (`vitest.config.watch` is false), since a watch rerun reuses the pages.
+  - The project is headless, since someone watches a headed browser.
+  - No queued task is for the same project.
 - The stop goes through the pool's own `stopWorker`, without `keepWarm`, so the browser process
   closes too: no later project would take it. A failed stop is logged as Vitest logs its own, and
   `close()` waits for it. `DEBUG=vitest:browser:pool` prints "closing the browser of `<project>`:
