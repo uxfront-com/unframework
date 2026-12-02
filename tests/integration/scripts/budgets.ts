@@ -5,7 +5,9 @@
 //   pnpm test:budgets:update                         measures, and writes `budgets.json`
 //
 // A compile's time is a ratio with `basics/hello` on the same machine, since an absolute time
-// would measure the runner as much as the compiler. A size is each target's framework compile,
+// would measure the runner as much as the compiler. Each of a case's compiles is paired with a
+// `basics/hello` compile run just before it, so both see the same core and the same load
+// (ADR-0133). A size is each target's framework compile,
 // bundled and minified with what its consumer already has left external.
 import { readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, posix } from "node:path";
@@ -16,7 +18,6 @@ import { compile, TARGET_NAMES } from "@unframework.dev/compiler";
 import type { CompilerPlugin, TargetName } from "@unframework.dev/compiler";
 import { rolldown } from "rolldown";
 import type { Plugin } from "rolldown";
-import { Bench } from "tinybench";
 
 import { errorState, listCases } from "../harness/cases.ts";
 import type { CaseInfo } from "../harness/cases.ts";
@@ -123,50 +124,69 @@ export function budgetedCases(cases: ReadonlyArray<CaseInfo>): Array<CaseInfo> {
 	return cases.filter((info) => TARGET_NAMES.some((target) => errorState(info, target) === false));
 }
 
+/** One timed iteration of a case: a {@link CALIBRATION} compile, then the case's, back to back. */
+export interface TimedPair {
+	calibration: number;
+	time: number;
+}
+
+/**
+ * A case's ratio from its timed pairs: the median of each pair's time over its calibration. A pair
+ * runs within milliseconds on one core, so a machine that slows down slows both alike, and the
+ * median leaves out the pair that straddled a change of core (ADR-0133).
+ */
+export function pairedRatio(pairs: ReadonlyArray<TimedPair>): number {
+	if (!pairs.length) {
+		throw new Error("A ratio needs at least one timed pair, and there are no timed pairs.");
+	}
+	const ratios = pairs.map((pair) => pair.time / pair.calibration).toSorted((a, b) => a - b);
+	const middle = ratios.length >> 1;
+	return ratios.length % 2 ? ratios[middle]! : (ratios[middle - 1]! + ratios[middle]!) / 2;
+}
+
 /**
  * Each case's compile time as a ratio of {@link CALIBRATION}'s: every source of the case, to all
- * seven targets with formatting, the median of {@link ITERATIONS} after a warm-up. The calibration
- * case runs before each case, and a ratio divides by the median of those runs: it's the shortest
- * compile of all, so one run alone is noisy, and the run's first would still be warming up.
+ * seven targets with formatting. Each iteration compiles the calibration case, then the case, and
+ * the ratio is the {@link pairedRatio} of {@link ITERATIONS} pairs after a warm-up. A divisor taken
+ * across the whole run would read a case measured while the machine was slow up to 3 × too high
+ * (ADR-0133).
  */
 export async function measureTimes(
 	cases: ReadonlyArray<CaseInfo>,
 	casesDir: string,
 	plugins: () => ReadonlyArray<CompilerPlugin> = () => [],
 ): Promise<Map<string, number>> {
-	const bench = new Bench({
-		iterations: ITERATIONS,
-		time: 0,
-		warmup: true,
-		warmupIterations: WARMUP_ITERATIONS,
-		warmupTime: 0,
-		throws: true,
-		now: cpuTime,
-	});
 	const calibration = cases.find((info) => info.id === CALIBRATION);
 	if (!calibration) {
 		throw new Error(`The corpus has no ${CALIBRATION}, which every time divides.`);
 	}
-	const measured = cases.filter((info) => info !== calibration);
-	const before = (id: string) => `${CALIBRATION} before ${id}`;
-	for (const info of measured) {
-		bench.add(before(info.id), compileCase(calibration, casesDir, plugins));
-		bench.add(info.id, compileCase(info, casesDir, plugins));
-	}
-	await bench.run();
-	const median = (name: string): number => {
-		const result = bench.getTask(name)?.result;
-		if (result?.state !== "completed") {
-			throw new Error(`The compile "${name}" did not complete.`);
+	const compileCalibration = compileCase(calibration, casesDir, plugins);
+	const times = new Map([[CALIBRATION, 1]]);
+	for (const info of cases) {
+		if (info === calibration) {
+			continue;
 		}
-		return result.latency.p50;
-	};
-	const calibrations = measured.map((info) => median(before(info.id))).toSorted((a, b) => a - b);
-	const divisor = calibrations[calibrations.length >> 1]!;
-	return new Map([
-		[CALIBRATION, 1],
-		...measured.map((info) => [info.id, median(info.id) / divisor] as const),
-	]);
+		const compileMeasured = compileCase(info, casesDir, plugins);
+		const pairs: Array<TimedPair> = [];
+		for (let iteration = 0; iteration < WARMUP_ITERATIONS + ITERATIONS; iteration++) {
+			const pair = {
+				calibration: await timed(compileCalibration),
+				time: await timed(compileMeasured),
+			};
+			if (iteration >= WARMUP_ITERATIONS) {
+				pairs.push(pair);
+			}
+		}
+		times.set(info.id, pairedRatio(pairs));
+	}
+	return times;
+}
+
+/** The {@link cpuTime} one run of a compile takes. */
+async function timed(run: () => Promise<void>): Promise<number> {
+	const start = cpuTime();
+	await run();
+	return cpuTime() - start;
 }
 
 /**
