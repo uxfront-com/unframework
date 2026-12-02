@@ -1,6 +1,6 @@
 # ADR-0092: Browser spec files share a page, but on Vue
 
-- **Status:** Accepted, amended by ADR-0106 and ADR-0129
+- **Status:** Accepted, amended by ADR-0106, ADR-0129 and ADR-0135
 - **Date:** 2026-11-12
 - **Plan:** §7.3, §7.6, P2; ADR-0018, ADR-0061, ADR-0078, ADR-0081, ADR-0083, ADR-0091
 

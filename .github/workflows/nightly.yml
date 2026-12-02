@@ -25,9 +25,11 @@ jobs:
     # One job runs all eight browser projects, because live L10 needs the reference's capture in
     # the same run. ci.yml gives Chromium ten minutes per target; these engines are slower, and
     # run one browser project and one spec file at a time (ADR-0081), so the job gets two hours.
-    # WebKit runs them in four Vitest runs, each with the reference: Vitest keeps every
-    # project's browser alive until its run ends, and five WebKit browsers ran the runner out of
-    # memory (exit 137). harness/nightly.unit.test.ts checks the batches.
+    # WebKit runs them in four Vitest runs, each with the reference: Vitest kept every project's
+    # browser alive until its run ended, and five WebKit browsers ran the runner out of memory
+    # (exit 137). A one-off run now closes a finished project's browser (ADR-0135), and the
+    # batches stay until a nightly measures WebKit without them. harness/nightly.unit.test.ts
+    # checks the batches.
     timeout-minutes: 120
     container:
       image: mcr.microsoft.com/playwright:v1.65.1-noble
