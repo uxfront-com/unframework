@@ -28,7 +28,9 @@ pnpm test:budgets:update              # remeasure and rewrite tests/integration/
 
 A run that names a project, applies a filter or sets `UF_TARGETS` is a partial run. Its summary
 judges only what ran. `UF_TARGETS` still runs a case on the target the case names as its own
-reference (ADR-0057). CI's parity job requires every (case, target, layer) cell. The matrix is in
+reference (ADR-0057). CI's parity job requires every (case, target, layer) cell.
+
+The matrix is in
 `tests/integration/.reports/parity-matrix.md`, visual diffs in `.reports/diffs` and failure
 screenshots in `.reports/failures`, which CI's `Integration: browser (<target>)` uploads as
 `visual-diffs-<target>` when it fails. A path filter drops the `compile`, `ssr` and `toolchain`
@@ -69,10 +71,10 @@ node --input-type=module -e 'import {readFileSync} from "node:fs";import {compil
 
 ## Probes
 
-Inputs that broke past changes, as a floor. Try the ones a change could mishandle, each in a
-throwaway case or scratch file that you delete after, and run it through `compile`, every live
-target's `toolchain:` project and lint (L5): most fail only in a framework's own type-checker or
-linter, with no compiler diagnostic.
+Try each input a change could mishandle in a throwaway case or scratch file that you delete after,
+and run it through `compile`, every live target's `toolchain:` project and lint (L5). Most fail only
+in a framework's own type-checker or linter, with no compiler diagnostic. These inputs broke past
+changes, so treat them as a floor:
 
 - **Names.** A binding named like a reserved word or a framework's own name (`switch`, `props`,
   `ngValue`, `Astro`, `Props`), or like an import, prop, slot, emit or generated helper

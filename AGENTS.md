@@ -50,9 +50,11 @@ docs/              plan.md, status.md and adrs/
 
 Each `packages/<dir>` is the public `@unframework.dev/<dir>`, but for `unframework`, which is
 `@uxfront/unframework` (the umbrella, with the `unframework` bin), and `create-unframework`. The
-private ones are `@unframework.dev/integration`, `e2e` and `repo-tests` (the three under `tests/`),
+private ones are those under `tests/`, like `@unframework.dev/integration`, `e2e` and `repo-tests`,
 `web` and the root, `unframework-monorepo`. Builds write each package's `dist/` and the site's
-`apps/web/dist`. `@unframework.dev/repo-tests#test` never caches. `packages/compiler-v1` is the
+`apps/web/dist`. `@unframework.dev/repo-tests#test` never caches.
+
+`packages/compiler-v1` is the
 gitignored v1 compiler, kept as a reference only. Never import it, and never add it to the
 workspace.
 
@@ -89,8 +91,10 @@ Use `pnpm test:quick` while you work. It runs the unit tests of the packages cha
 merge base of `origin/main` and HEAD, the repo invariants and the corpus's `compile` project, so
 fetch `origin/main` first. It runs no `browser:*`, `ssr:*` or `toolchain:*` project and no e2e app:
 those are for the gate. A change to `turbo.json` or `tsconfig.base.json` counts every package as
-changed, so `test:quick` then runs every unit suite. `pnpm lint` reports warnings, and only errors
-fail it. Never start `pnpm dev`, `pnpm --filter web dev` or `pnpm --filter web preview` in a
+changed, so `test:quick` then runs every unit suite.
+
+Only errors fail `pnpm lint`, never
+warnings. Never start `pnpm dev`, `pnpm --filter web dev` or `pnpm --filter web preview` in a
 script or a check: they don't exit.
 
 ## Rules
@@ -223,8 +227,9 @@ merges in order with the change it would collide with:
 
 A merge to `main` deploys unframework.dev through Cloudflare Workers Builds (`apps/web/README.md`).
 Packages release from `.github/workflows/changesets.yml`: a merge with a changeset opens or updates
-the "Version Packages" pull request, and merging that one publishes (`.changeset/README.md`). So a
-change to a published package needs `pnpm changeset`, and a new package starts private at `0.0.0`.
+the "Version Packages" pull request, and merging that one publishes (`.changeset/README.md`).
+
+A change to a published package needs `pnpm changeset`, and a new package starts private at `0.0.0`.
 Never rename `changesets.yml`, which npm's trusted publishing is bound to. Once a release of
 `@uxfront/unframework` is out, its changelog entry follows in a pull request of its own
 (`.github/CONTRIBUTING.md`, "Releases").
@@ -244,7 +249,7 @@ The plan describes the target state, and the code is the truth for what is built
 `packages/ir/src/types.ts`, capabilities in `packages/codegen/src/target.ts`, live layers in
 `LIVE_LAYERS` (`tests/integration/harness/quarantine.ts`) and diagnostic codes in
 `packages/diagnostics/src/catalogue.ts`. Anything outside the built subset is rejected as UF1002
-(`unsupported-syntax`) until its milestone lands.
+(`unsupported-syntax`) until its milestone lands. Read these as the work needs them:
 
 - `docs/plan.md`: the architecture, cited as §n, P1–P8, G1–G7, L1–L15, M0–M10, C1–C4, D1–D13
   and R1–R14.
