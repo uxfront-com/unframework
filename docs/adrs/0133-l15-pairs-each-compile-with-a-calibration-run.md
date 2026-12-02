@@ -47,7 +47,9 @@ wrote, every case would fail only at about 2.5 × its real cost.
   leaves the dependencies.
 - **The time budgets in `budgets.json` were measured again** with the paired method, by
   `pnpm test:budgets:update`. Keeping the old ones would have widened every case's tolerance by about
-  25% with no reason. No size changed, and no size was measured differently.
+  25% with no reason. Sizes are measured as before. The same run wrote 1,080 size values that
+  had gone stale on `main`, all within their budgets plus 5%: `main`'s own update gives the same
+  sizes, byte for byte.
 - `TIME_MARGIN` stays at 2, `SIZE_MARGIN` at 5%, and the iteration and warm-up counts as they were.
 
 ## Consequences
