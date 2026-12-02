@@ -1,0 +1,98 @@
+# The integration corpus
+
+How to run, extend and keep honest the corpus that verifies every output. `README.md` beside this
+file is the full guide: a case, the layers and the rules that keep it honest.
+
+## Commands
+
+```sh
+pnpm --filter @unframework.dev/integration test -- --project compile  # L1 and L2 only: the fastest corpus check
+pnpm --filter @unframework.dev/integration test -- --project "toolchain:angular"   # L3, L4 and L5, one target
+pnpm --filter @unframework.dev/integration test -- --project "ssr:svelte"          # L6, one target
+pnpm --filter @unframework.dev/integration test -- --project "browser:vue"         # L7 to L11, and L13
+pnpm --filter @unframework.dev/integration test -- --project 'browser:*' cases/state/counter   # one case, every browser project
+pnpm --filter @unframework.dev/integration test -- --project compile -t 'state/counter'        # one case, a node project
+UF_TARGETS=vue,react pnpm --filter @unframework.dev/integration test  # some targets only
+UF_BROWSER=firefox pnpm --filter @unframework.dev/integration test -- --project 'browser:*'   # the nightly's run, in firefox or webkit
+pnpm --filter @unframework.dev/integration budgets                   # L15: compile time and output size against budgets.json
+
+# Commands that write artefacts (never in CI)
+pnpm test:update                      # golden outputs and shared expectations; needs vue among the targets
+pnpm test:baselines                   # the Linux screenshots and geometry, in Docker
+pnpm test:baselines:download          # or the ones CI's Baselines job generated for this branch
+pnpm test:baselines:check             # compare with them as CI does, in Docker
+pnpm test:canaries                    # after a harness change: every live layer must catch its corruption
+pnpm test:canaries L5 L8              # the canaries of some layers
+pnpm test:budgets:update              # remeasure and rewrite tests/integration/budgets.json
+```
+
+A run that names a project, applies a filter or sets `UF_TARGETS` is a partial run. Its summary
+judges only what ran. `UF_TARGETS` still runs a case on the target the case names as its own
+reference (ADR-0057). CI's parity job requires every (case, target, layer) cell. The matrix is in
+`tests/integration/.reports/parity-matrix.md`, visual diffs in `.reports/diffs` and failure
+screenshots in `.reports/failures`, which CI's `Integration: browser (<target>)` uploads as
+`visual-diffs-<target>` when it fails. A path filter drops the `compile`, `ssr` and `toolchain`
+projects, whose test files sit in `harness/`, not in a case's folder, so use `-t` for those.
+
+`pnpm test:update` refuses while `CI` or `UF_CANARY` is set, and it deletes stale artefacts, so run
+it on your own branch, after a commit, and read `git status` after. `pnpm test:baselines:download`
+needs `gh`, and takes a `<run-id>` for an older run. A push cancels the CI run in progress, the
+`Baselines` job with it, and starts again on the new head.
+
+To read every target's output for one file without the harness, from `tests/integration`:
+
+```sh
+node --input-type=module -e 'import {readFileSync} from "node:fs";import {compile} from "@unframework.dev/compiler";const f="cases/state/counter/Counter.uf.tsx";const r=await compile(readFileSync(f,"utf8"),{filename:f,targets:["react","vue","svelte","solid","angular","qwik","astro"]});console.log(r.diagnostics);for(const[t,fs]of Object.entries(r.outputs))for(const o of fs)console.log("==",t,o.path,"\n"+o.contents)'
+```
+
+## Never weaken a check
+
+- A known failure goes in its target's `harness/quarantine/<target>.ts`, with a reason and an issue.
+  A quarantined cell still runs and must still fail. An entry that starts to pass fails the run, so
+  the list only shrinks.
+- `harness/coverage-exemptions.ts` follows the same rule. Every IR kind, capability and diagnostic
+  code needs a case, or an exemption with a reason.
+
+## Add a corpus case
+
+1. Create `tests/integration/cases/<area>/<name>/<Name>.uf.tsx`. A case may hold several sources,
+   such as a child and its parent: `case.json` then names the main one, `"main": "Form.uf.tsx"`,
+   and a test that needs slots or models mounts a harness parent written in `.uf.tsx` (ADR-0057).
+2. Add `<name>.test.ts`, unless the case is in `diagnostics/`. Optionally add `case.json` for SSR
+   scenarios and the expected axe rules.
+3. Write the area, the name and every scenario in kebab-case. Name each scenario of `expectParity`
+   with a string literal.
+4. Run `pnpm test:update`.
+5. Run `pnpm test:baselines:download` after CI's `Baselines` job, or `pnpm test:baselines`, for
+   the screenshots and the geometry.
+6. Review every new file.
+
+## Probes
+
+Inputs that broke past changes, as a floor. Try the ones a change could mishandle, each in a
+throwaway case or scratch file that you delete after, and run it through `compile`, every live
+target's `toolchain:` project and lint (L5): most fail only in a framework's own type-checker or
+linter, with no compiler diagnostic.
+
+- **Names.** A binding named like a reserved word or a framework's own name (`switch`, `props`,
+  `ngValue`, `Astro`, `Props`), or like an import, prop, slot, emit or generated helper
+  (`scopeAttributes`, `OwnProps`). Then the same name shadowed in a nested scope: a `switch` case,
+  a `.map((step) => …)` parameter, a nested function.
+- **Types.** A type reached only through `typeof`, `satisfies`, a constraint or a default. A type
+  only a module constant uses, which the output must import, and export from the right file. A
+  generic component whose helpers name `T`, a three-step constraint chain
+  (`<T extends U, U extends V, V extends string>`), and both quote kinds in one constraint. Mapped,
+  recursive and intersection types, enums, `readonly` and tuple rests, and a type-only import of a
+  `.uf.tsx` file.
+- **Functions.** A getter aliased or passed uncalled, an optional callback guarded before its call
+  (`if (onPick) onPick(1)`), a parameter typed through an alias, `Function` or a call signature,
+  and a callback called inside a nested synchronous callback.
+- **Styles.** `:deep()` and `:slotted()` around nested rules, universal and escaped attribute
+  selectors, quoted and `!important` animation names, unknown at-rules, fallback declarations, a
+  `url()` holding `/*`, nested class arrays, style objects inside ternaries and a file name with a
+  quote in it.
+- **Shapes.** Declaration merging, method overloads, an `extends` cycle, `Omit` and `Pick` with
+  numeric keys, `#` subpath imports and two copies of one package in the graph.
+- **Sources and projects.** Two components in one source, a module constant holding a `---` line, a
+  file created after the first compile, a workspace package reached through a symlink, a package
+  imported under an npm alias and a nested `package.json` like a dual build's `dist/esm`.

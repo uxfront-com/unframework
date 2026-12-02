@@ -1105,7 +1105,7 @@ layer. Sizes are relative effort: S is about a week, M two to three weeks, L fou
 | M9        | Agent tooling                                   | M    | -                           | Next    |
 | M10       | Design-system acceptance and 1.0                | L    | ~233                        | Planned |
 
-`AGENTS.md` ("Where the project is") summarises what each built milestone delivered. The case
+`docs/status.md` ("Where the project is") summarises what each built milestone delivered. The case
 counts are this plan's estimates.
 
 **How the work fans out.** After M0, each milestone splits into a core lane (parser, analyzer, IR),
