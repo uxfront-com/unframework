@@ -68,14 +68,14 @@ pnpm install   # also installs the Chromium the browser tests use, and runs nuxt
 pnpm format:check && pnpm lint && pnpm check-types && pnpm build && pnpm --filter web check:seo && pnpm test:full   # the gate
 ```
 
-The gate runs everything CI runs on a pull request that your machine can, whatever its base. These
-stay with CI: `Baselines` (Docker: `pnpm test:baselines:check` runs it, and on macOS the browser
+CI runs on every pull request, whatever its base, and the gate runs all of it that your machine can.
+These stay with CI: `Baselines` (Docker: `pnpm test:baselines:check` runs it, and on macOS the browser
 projects compare the targets live), `Parity matrix` (it merges CI's artefacts, and the corpus step's
 own summary judges a local run), `Changes` and `Merge gate` (they read other jobs), Lighthouse
 (nightly, and on a pull request only when `lighthouse.yml` changes) and the Workers Builds preview.
 CI runs the canaries on a pull request only when it changes the harness (`HARNESS_PATHS`), and in the
-merge queue for a change on `CANARY_PATHS` (`tests/integration/scripts/canary-paths.ts`), which
-`test:full` runs them for. `pnpm test:full --list` names each step and the jobs it leaves out.
+merge queue for a change on `CANARY_PATHS` (`tests/integration/scripts/canary-paths.ts`), as
+`test:full` does. `pnpm test:full --list` names each step and the jobs it leaves out.
 
 ```sh
 pnpm format                           # oxfmt; pnpm lint:fix for oxlint's fixes
@@ -84,7 +84,7 @@ pnpm test:quick                       # the changed packages' tests, the repo in
 pnpm test:quick --base <ref>          # changed since the merge base of <ref> and HEAD, not origin/main
 pnpm --filter @unframework.dev/analyzer test                          # one package's own tests
 pnpm --filter @unframework.dev/integration test -- --project compile  # L1 and L2 only: the fastest corpus check
-pnpm new:package <dir> "<description>"         # a new package; then add it to LAYERS (see below)
+pnpm new:package <dir> "<description>"         # a new package; then add it to LAYERS
 ```
 
 Use `pnpm test:quick` while you work. It runs the unit tests of the packages changed since the
@@ -93,8 +93,7 @@ fetch `origin/main` first. It runs no `browser:*`, `ssr:*` or `toolchain:*` proj
 those are for the gate. A change to `turbo.json` or `tsconfig.base.json` counts every package as
 changed, so `test:quick` then runs every unit suite.
 
-Only errors fail `pnpm lint`, never
-warnings. Never start `pnpm dev`, `pnpm --filter web dev` or `pnpm --filter web preview` in a
+Only errors fail `pnpm lint`, never warnings. Never start `pnpm dev`, `pnpm --filter web dev` or `pnpm --filter web preview` in a
 script or a check: they don't exit.
 
 ## Rules
