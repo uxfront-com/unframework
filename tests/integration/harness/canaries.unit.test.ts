@@ -397,10 +397,15 @@ describe("canaries", () => {
 	it("run in CI only when the changes job says so, and that job fails loud (ADR-0073)", () => {
 		const job = workflowJob("ci.yml", "canaries");
 		expect(job).toMatch(/^ {4}needs: changes$/m);
-		expect(job).toMatch(/^ {4}if: \$\{\{ needs\.changes\.outputs\.canaries == 'true' \}\}$/m);
+		// A release-only change skips them too (ADR-0134), and a failed filter still does.
+		expect(job).toMatch(
+			/^ {4}if: \$\{\{ needs\.changes\.outputs\.canaries == 'true' && needs\.changes\.outputs\.source != 'false' \}\}$/m,
+		);
 		const changes = workflowJob("ci.yml", "changes");
 		expect(changes).toContain("canaries: ${{ steps.filter.outputs.canaries }}\n");
-		expect(changes).toMatch(/^ {10}fetch-depth: 2$/m);
+		// The shared action compares commits that can sit far below the head, and so does the
+		// merge queue's diff, so the job checks out the whole history.
+		expect(changes).toMatch(/^ {10}fetch-depth: 0$/m);
 		// A step with no `shell` has no pipefail: a failed diff would read as an empty list.
 		expect(changes).toMatch(/^ {8}shell: bash$/m);
 		expect(changes).toContain(
@@ -410,19 +415,50 @@ describe("canaries", () => {
 		expect(changes).not.toMatch(/\|\| true|continue-on-error/);
 	});
 
-	// ADR-0123: a merge group's base can sit several commits below its head, under the depth the
-	// checkout fetched, so the job fetches it before the diff. The diff is the group's net change.
-	it("diff a merge group's base against its head, after fetching the base (ADR-0123)", () => {
+	// ADR-0123: a merge group's base can sit several commits below its head, which the full
+	// checkout holds. The diff is the group's net change. A `--depth` fetch would make the clone
+	// shallow again, so the job fetches nothing more.
+	it("diff a merge group's base against its head (ADR-0123)", () => {
 		const changes = workflowJob("ci.yml", "changes");
 		expect(changes).toContain("BASE_SHA: ${{ github.event.merge_group.base_sha }}\n");
 		expect(changes).toContain(
 			[
 				'          elif [ "$EVENT_NAME" = "merge_group" ]; then',
-				'            git fetch --no-tags --depth=1 origin "$BASE_SHA"',
 				'            git diff --no-renames --name-only "$BASE_SHA" HEAD | node tests/integration/scripts/canary-paths.ts --event "$EVENT_NAME" >> "$GITHUB_OUTPUT"',
 			].join("\n"),
 		);
+		expect(changes).not.toContain("git fetch");
 		expect(workflowTriggers("ci.yml")).toContain("  merge_group:\n    types: [checks_requested]\n");
+	});
+
+	// ADR-0134: a push to main is judged by its own diff, from `before`, since the merge queue can
+	// land several PRs in one push. A push that creates the branch has an all-zero `before` and
+	// passes no diff, which runs every test job.
+	it("diff a push from its before, and pass no diff when it has none (ADR-0134)", () => {
+		const changes = workflowJob("ci.yml", "changes");
+		expect(changes).toContain("BEFORE_SHA: ${{ github.event.before }}\n");
+		expect(changes).toContain(
+			[
+				'          elif [ "$EVENT_NAME" = "push" ] && [[ ! "$BEFORE_SHA" =~ ^0+$ ]]; then',
+				'            git diff --no-renames --name-only "$BEFORE_SHA" HEAD | node tests/integration/scripts/canary-paths.ts --event "$EVENT_NAME" >> "$GITHUB_OUTPUT"',
+			].join("\n"),
+		);
+	});
+
+	// ADR-0134: the shared action, pinned to a commit on main like `setup`, decides whether the
+	// change is release-only. Dependabot moves the pin, so this holds its shape, not one commit.
+	// Its `source` reaches the jobs only when Filter succeeded, so a failed filter skips nothing as
+	// release-only.
+	it("ask the shared changes action whether the change is release-only (ADR-0134)", () => {
+		const changes = workflowJob("ci.yml", "changes");
+		expect(changes).toMatch(
+			/^ {6}- name: Release-only change\n {8}id: shared\n {8}uses: uxfront-com\/\.github\/\.github\/actions\/changes@[0-9a-f]{40} # main\n {8}with:\n {10}paths: "\*\*"\n/m,
+		);
+		expect(changes.indexOf("id: shared")).toBeGreaterThan(changes.indexOf("fetch-depth: 0"));
+		expect(changes).toContain(
+			"source: ${{ steps.filter.outcome == 'success' && steps.shared.outputs.source || '' }}\n",
+		);
+		expect(changes).toContain("build: ${{ steps.filter.outputs.build }}\n");
 	});
 
 	// The script decides for every event (resolveOutputs, canary-paths.unit.test.ts): a push to
@@ -439,7 +475,7 @@ describe("canaries", () => {
 			].join("\n"),
 		);
 		expect(changes).not.toMatch(/echo "(?:canaries|tests)=/);
-		expect(changes.match(/canary-paths\.ts --event "\$EVENT_NAME"/g)).toHaveLength(3);
+		expect(changes.match(/canary-paths\.ts --event "\$EVENT_NAME"/g)).toHaveLength(4);
 	});
 
 	// ADR-0123: the merge queue requires this one job, which carries every other job's result. A
@@ -468,11 +504,11 @@ describe("canaries", () => {
 		expect(workflowJob("ci.yml", "canaries")).not.toContain("event_name");
 	});
 
-	// ADR-0084: a docs-only pull request skips the test jobs. Every job but the required checks
-	// (the docs site is built from the docs), the filter itself and the canaries, which keep
-	// ADR-0073's gate, needs `changes` and runs unless it says `tests=false`, so a failed filter,
+	// ADR-0084, ADR-0134: a docs-only or release-only change skips the test jobs. Every job but
+	// Format, lint & types, Build, the filter itself and the canaries, which keep ADR-0073's gate,
+	// needs `changes` and runs unless it says `source=false` or `tests=false`, so a failed filter,
 	// whose outputs are empty, still runs them. A new job that doesn't opt out fails here.
-	it("leave out the test jobs only when the changes job says so, and run them if it fails (ADR-0084)", () => {
+	it("leave out the test jobs only when the changes job says so, and run them if it fails (ADR-0084, ADR-0134)", () => {
 		const ids = workflowJobIds("ci.yml");
 		// Merge gate reports on a docs-only pull request too, or the required check stays pending.
 		const ungated = new Set(["changes", "check", "build", "canaries", "gate"]);
@@ -485,11 +521,27 @@ describe("canaries", () => {
 			expect(needs.replaceAll(/[[\]\s]/g, "").split(","), id).toContain("changes");
 			const condition = /^ {4}if: \$\{\{ (.*) \}\}$/m.exec(job)?.[1] ?? "";
 			expect(condition, id).toMatch(/^!cancelled\(\) && /);
-			expect(condition, id).toContain("needs.changes.outputs.tests != 'false'");
+			expect(condition, id).toContain(
+				"needs.changes.outputs.source != 'false' && needs.changes.outputs.tests != 'false'",
+			);
 		}
-		for (const id of ["check", "build"]) {
-			expect(workflowJob("ci.yml", id), id).not.toContain("needs.changes");
-		}
+		// oxfmt checks every Markdown file and package.json, which are what a skipped change
+		// touches, so the required Format, lint & types always runs (ADR-0134).
+		const check = workflowJob("ci.yml", "check");
+		expect(check).not.toContain("needs.changes");
+		expect(check).not.toMatch(/^ {4}(?:needs|if):/m);
+	});
+
+	// ADR-0134: Build, a required check, runs unless the change is release-only or documentation
+	// that neither a test nor the docs site reads. A skip counts as passed, and a failed filter,
+	// whose outputs are empty, runs it.
+	it("build unless the changes job says neither the source nor the docs site changed (ADR-0134)", () => {
+		const build = workflowJob("ci.yml", "build");
+		expect(build).toMatch(/^ {4}name: Build$/m);
+		expect(build).toMatch(/^ {4}needs: changes$/m);
+		expect(build).toMatch(
+			/^ {4}if: \$\{\{ !cancelled\(\) && needs\.changes\.outputs\.source != 'false' && needs\.changes\.outputs\.build != 'false' \}\}$/m,
+		);
 	});
 
 	it("run every night with CI's matrix and run line (ADR-0073)", () => {

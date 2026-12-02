@@ -511,9 +511,11 @@ of them (`--project`, `pnpm test:baselines:check`) is a partial run.
   and every other project whole, and is judged on its cases alone. A pull request runs the matrix only when it changes a path that can change a
   canary's answer: `CANARY_PATHS` in `scripts/canary-paths.ts` lists them, Markdown left out, and a
   skipped job counts as passed. A push to `main` runs none of it, `workflow_dispatch` runs all of
-  it, and `nightly.yml` runs it whole every night, in Chromium (ADR-0073, ADR-0084). A pull request
-  that changes only documentation skips the test jobs too, unless it changes a page a test reads
-  (`TESTED_DOCS` in the same script).
+  it, and `nightly.yml` runs it whole every night, in Chromium (ADR-0073, ADR-0084). A change to
+  documentation alone skips the test jobs too, on a pull request, in the merge queue and on a push
+  to `main`, unless it changes a doc a test reads (`TESTED_DOCS` in the same script). `Build` still
+  runs for a page of the docs site. A release-only change, like the Version Packages pull request
+  and the push that merges it, skips the canaries, the test jobs and `Build` (ADR-0134).
 - **Qwik's listeners run as they do once each has run, and none is ordered by the harness.** A
   Qwik handler, task or local function runs once its QRL has resolved, and a QRL resolves on its
   first run, through the `import()` of its segment, which the browser answers in a later task,
