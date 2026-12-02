@@ -400,7 +400,8 @@ order, and each runs one spec file at a time (ADR-0081): parallel tester pages i
 the focus from each other, and five followers at once ran WebKit out of memory. Firefox's DOM
 writes `-webkit-box-orient` as `-moz-box-orient`, which the normaliser renames for Firefox alone.
 The nightly workflow runs both engines. WebKit runs in three Vitest runs, each with the
-reference, because Vitest keeps every project's browser alive until its run ends, and
+reference, because Vitest kept every project's browser alive until its run ended (they stay until
+a nightly measures WebKit with ADR-0135's patch, which closes a finished project's browser), and
 `summary -- --browser-only` merges them, expecting only the browser projects and their layers
 (ADR-0081). A difference there is an issue, never a quarantine entry. A cell is `pass`, `fail`,
 `skip(reason)` or `quarantined(issue)`; a skip on a live layer names a capability the target
@@ -583,7 +584,8 @@ of them (`--project`, `pnpm test:baselines:check`) is a partial run.
   takes its share by position, so Vitest runs one project's shards in parallel (ADR-0093): four
   corpus shards, and four ssr shards for Angular, whose renders wait on ngtsc, and one for every
   other target. `shards.unit.test.ts` holds the files on disk to the counts.
-- `harness/measure.unit.test.ts`: how `scripts/measure.ts` reads `ps` and its arguments, and
+- `harness/measure.unit.test.ts`: how `scripts/measure.ts` reads `ps`, `top` and its arguments,
+  and sums a sample's footprint, Chromium processes and other CPU, and
   `measure-report`, `measure-tree` and `measure-interrupt.unit.test.ts` the script itself on real
   commands, through `measure-script.ts`.
 - `@unframework.dev/testing`: the public API every spec imports from its root (`describeTargets`,
@@ -605,7 +607,10 @@ of them (`--project`, `pnpm test:baselines:check`) is a partial run.
   sit outside the toolchain directories (ADR-0042).
 - `scripts/measure.ts`: runs one command in the caller's directory, and writes its wall time, the
   summed RSS peak of its process tree, its exit status and the processes it left behind to
-  `.reports/measure/<label>.json`. `--max-rss-gib` (32 by default) sets the ceiling where it stops
+  `.reports/measure/<label>.json`. On macOS it also writes the tree's peak physical footprint
+  (`peakFootprintGib`, what Activity Monitor shows) and its most `chrome-headless-shell`
+  processes at once (`peakChromiumProcesses`), and everywhere the mean CPU cores the processes
+  outside the tree used (`otherCpuCores`), since the machine may be shared (ADR-0135). `--max-rss-gib` (32 by default) sets the ceiling where it stops
   the tree. The report reads `did-not-complete` when the command could not start, or the tool
   stopped it: at the ceiling, on a signal, or when it could not sample.
 - `scripts/matrix-diff.ts`: compares two parity matrices cell by cell, or with `--stable` two runs

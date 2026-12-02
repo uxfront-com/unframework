@@ -1,6 +1,6 @@
 # ADR-0081: The nightly engines run one project and one file at a time
 
-- **Status:** Accepted
+- **Status:** Accepted, amended by ADR-0135
 - **Date:** 2026-11-11
 - **Plan:** §7.3, §7.5, §7.6, §9 M4, P8, R10; amends ADR-0066 (the nightly's ordering,
   parallelism and timeout), ADR-0031 (noise is per target), ADR-0018 (rule 10, `groupOrder`) and
