@@ -1,0 +1,32 @@
+# The Solid 2 target
+
+What to watch for when you change `packages/target-solid2`, the Solid 2 target. The root `AGENTS.md`
+holds the rules every target follows (Targets and the IR).
+
+## Watch for
+
+These are the hard cells (plan §6). Each one has, or will have, its own `semantics/*` cases.
+
+`solid@2` (ADR-0102), a fork of the Solid target in `target-solid2`, opt-in, with Solid 2 installed
+only in `tests/toolchains/solid2`, from which every solid2 layer resolves it. As Solid but for what
+Solid 2 changed: a read sees a write only once Solid flushes, so state is the shared `createState`,
+whose read returns the last write, inline where watchers need their flush requested, a derived value
+is a function, and the watchers' scheduler is queued at the write and calls `flush()` between pre
+and post watchers; hooks run from `onSettled`, with a block body; defaults are `merge` getters,
+since `merge` takes `undefined` for a value; contexts default to `null` and are their own providers;
+an async setup is an async `createMemo` under `<Loading>`, hydrated with the server's values;
+`class` takes an array, a boolean ARIA or enumerated attribute goes through `enumeratedValue`,
+listeners with options are added from the `ref`, and a `ref` that creates a computation is a factory
+in a `ref` array, since Solid 2 refuses one inside the callback. What falls through splits with
+`omit`, which also leaves the scope attributes out of a props' rest spread on another element, by
+rule, and a ref on a child that exposes nothing goes through `clearedRef`, since the child's spread
+hands it the element from a `ref` callback, where Solid 2 refuses `onCleanup`. Watch the hydration
+keys: a primitive the client creates and the server doesn't (`createReaction`) shifts them, so it
+lives in a detached root.
+
+## Change what Solid 2 emits
+
+1. Edit `packages/target-solid2/src`.
+2. Run the target's own tests: `emit` and render-parity, which render through the real framework.
+3. Run `pnpm test:update`, and read the diff of `__output__/solid2/`.
+4. Run that target's `toolchain:`, `ssr:` and `browser:` projects.
