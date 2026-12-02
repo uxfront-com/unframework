@@ -16,6 +16,7 @@ import {
 	cpuTime,
 	measureSize,
 	measureTimes,
+	pairedRatio,
 	readBudgets,
 	staleBudgets,
 } from "../scripts/budgets.ts";
@@ -212,6 +213,24 @@ describe("staleBudgets", () => {
 		expect(
 			staleBudgets({ cases: { [lost.id]: { time: 1, sizes: { [target]: size } } } }, corpus),
 		).toEqual([`${lost.id} › ${target}`]);
+	});
+});
+
+describe("pairedRatio", () => {
+	const pairs = (count: number, calibration: number, time: number) =>
+		Array.from({ length: count }, () => ({ calibration, time }));
+
+	// A loaded machine slows a case and the calibration run beside it alike, so the ratio holds.
+	it("holds when the machine runs 4 × slower for half the pairs", () => {
+		expect(pairedRatio([...pairs(10, 1, 2), ...pairs(10, 4, 8)])).toBe(2);
+	});
+
+	it("moves no further than the median allows for one slow calibration run", () => {
+		expect(pairedRatio([...pairs(19, 1, 3), ...pairs(1, 10, 3)])).toBe(3);
+	});
+
+	it("refuses no pairs, rather than dividing by nothing", () => {
+		expect(() => pairedRatio([])).toThrow(/no timed pairs/);
 	});
 });
 
