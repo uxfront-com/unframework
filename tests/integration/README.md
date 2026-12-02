@@ -400,9 +400,9 @@ order, and each runs one spec file at a time (ADR-0081): parallel tester pages i
 the focus from each other, and five followers at once ran WebKit out of memory. Firefox's DOM
 writes `-webkit-box-orient` as `-moz-box-orient`, which the normaliser renames for Firefox alone.
 The nightly workflow runs both engines. WebKit runs in three Vitest runs, each with the
-reference, because Vitest kept every project's browser alive until its run ended. A one-off run
-now closes a finished project's browser (ADR-0135), and the batches stay until a nightly measures
-WebKit without them. `summary -- --browser-only` merges them, expecting only the browser projects and their layers
+reference, because Vitest kept every project's browser alive until its run ended (they stay until
+a nightly measures WebKit with ADR-0135's patch, which closes a finished project's browser), and
+`summary -- --browser-only` merges them, expecting only the browser projects and their layers
 (ADR-0081). A difference there is an issue, never a quarantine entry. A cell is `pass`, `fail`,
 `skip(reason)` or `quarantined(issue)`; a skip on a live layer names a capability the target
 lacks (`requires interactivity: …`) or a mechanical cause (no output, no spec, the live
