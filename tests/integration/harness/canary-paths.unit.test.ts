@@ -93,9 +93,18 @@ const TESTED_DOC_FILES: ReadonlyArray<string> = [
 
 const DOCS_PATTERNS: ReadonlyArray<RegExp> = DOCS_PATHS.map(globToRegExp);
 
-/** The repository's tracked files, as git lists them. */
+/**
+ * The repository's tracked files, as git lists them. The list passed spawnSync's default 1 MiB
+ * buffer, where Linux kills git and macOS keeps its status of 0, so the buffer is larger, and an
+ * error fails the test on either.
+ */
 function gitFiles(): ReadonlyArray<string> {
-	const git = spawnSync("git", ["ls-files", "-z"], { cwd: REPO_ROOT, encoding: "utf8" });
+	const git = spawnSync("git", ["ls-files", "-z"], {
+		cwd: REPO_ROOT,
+		encoding: "utf8",
+		maxBuffer: 64 * 1024 * 1024,
+	});
+	expect(git.error).toBeUndefined();
 	expect(git.status, git.stderr).toBe(0);
 	return git.stdout.split("\0").filter((file) => file !== "");
 }
