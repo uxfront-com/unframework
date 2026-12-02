@@ -64,7 +64,7 @@ jobs:
   unit:
     name: "Unit tests (${{ matrix.group }})"
     needs: changes
-    if: ${{ !cancelled() && needs.changes.outputs.tests != 'false' }}
+    if: ${{ !cancelled() && needs.changes.outputs.source != 'false' && needs.changes.outputs.tests != 'false' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     strategy:
@@ -101,7 +101,7 @@ jobs:
   integration-compile:
     name: "Integration: compile"
     needs: changes
-    if: ${{ !cancelled() && needs.changes.outputs.tests != 'false' }}
+    if: ${{ !cancelled() && needs.changes.outputs.source != 'false' && needs.changes.outputs.tests != 'false' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -133,7 +133,7 @@ jobs:
   integration-toolchains:
     name: "Integration: toolchain"
     needs: changes
-    if: ${{ !cancelled() && needs.changes.outputs.tests != 'false' }}
+    if: ${{ !cancelled() && needs.changes.outputs.source != 'false' && needs.changes.outputs.tests != 'false' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -163,7 +163,7 @@ jobs:
   integration-ssr:
     name: "Integration: SSR"
     needs: changes
-    if: ${{ !cancelled() && needs.changes.outputs.tests != 'false' }}
+    if: ${{ !cancelled() && needs.changes.outputs.source != 'false' && needs.changes.outputs.tests != 'false' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -198,7 +198,7 @@ jobs:
   integration-browser:
     name: "Integration: browser (${{ matrix.target }})"
     needs: changes
-    if: ${{ !cancelled() && needs.changes.outputs.tests != 'false' }}
+    if: ${{ !cancelled() && needs.changes.outputs.source != 'false' && needs.changes.outputs.tests != 'false' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     container:
@@ -250,7 +250,7 @@ jobs:
   integration-hydrate:
     name: "Integration: hydrate (${{ matrix.target }})"
     needs: changes
-    if: ${{ !cancelled() && needs.changes.outputs.tests != 'false' }}
+    if: ${{ !cancelled() && needs.changes.outputs.source != 'false' && needs.changes.outputs.tests != 'false' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     container:
@@ -295,7 +295,7 @@ jobs:
   baselines:
     name: Baselines
     needs: changes
-    if: ${{ !cancelled() && github.event_name != 'push' && github.event_name != 'merge_group' && needs.changes.outputs.tests != 'false' }}
+    if: ${{ !cancelled() && github.event_name != 'push' && github.event_name != 'merge_group' && needs.changes.outputs.source != 'false' && needs.changes.outputs.tests != 'false' }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     container:
@@ -322,21 +322,30 @@ jobs:
           overwrite: true
           retention-days: 7
 
-  # Decides whether the canaries run (ADR-0073, ADR-0123) and whether the test jobs run (ADR-0084).
-  # On a pull request it diffs the merge commit against its first parent: the PR's net change
-  # against the current base. In the merge queue it diffs the group's base against its head, the
-  # net change of every PR in the group, after fetching the base, which can sit several commits
-  # below the head. --no-renames lists both sides of a move, so moving a file off the list still
-  # counts. canary-paths.ts --event decides for each event: the merge queue runs the canaries on any
-  # path on CANARY_PATHS, a pull request only on the harness's own (HARNESS_PATHS), a push to main
-  # runs every test job and no canary, and workflow_dispatch runs them all. `shell: bash` sets
-  # errexit and pipefail, which a step with no `shell` lacks: a failed fetch, diff or script, or an
-  # event the script has no rule for, turns this job red and never passes as a skip (P2), and Merge
-  # gate fails on it. Each test job needs this one and runs unless `tests` is 'false', so a failed
-  # filter, whose outputs are empty, still runs the tests (fail-open), and a docs-only pull request
-  # skips them. A skipped job counts as passed. Format, lint & types and Build never wait for it,
-  # since the docs site is built from the docs. harness/canaries.unit.test.ts holds every new job to
-  # the same gate.
+  # Decides whether the canaries run (ADR-0073, ADR-0123), whether the test jobs run (ADR-0084)
+  # and whether Build runs (ADR-0134). Two steps decide, and a job runs only when both allow it:
+  # - The shared `changes` action sets `source` to 'false' for a release-only change: the Version
+  #   Packages pull request, by its branch, or a diff of only .changeset/, CHANGELOG.md files and
+  #   `version` lines in package.json files. It fails open, and needs the full history it compares
+  #   (fetch-depth: 0). With `paths: "**"`, every other change counts as source.
+  # - canary-paths.ts --event decides Unframework's own rules from the diff. On a pull request it
+  #   diffs the merge commit against its first parent: the PR's net change against the current
+  #   base. In the merge queue it diffs the group's base against its head, the net change of every
+  #   PR in the group. On a push to main it diffs `before` against the head, since the queue can
+  #   land several PRs in one push, and a push with no `before`, which creates the branch, passes
+  #   no diff, which runs everything. --no-renames lists both sides of a move, so moving a file off
+  #   a list still counts. The merge queue runs the canaries on any path on CANARY_PATHS, a pull
+  #   request only on the harness's own (HARNESS_PATHS), and a push to main none. Documentation
+  #   that no test reads skips the test jobs on every event but workflow_dispatch, which runs them
+  #   all, and Build runs too for the docs site's sources.
+  # `shell: bash` sets errexit and pipefail, which a step with no `shell` lacks: a failed diff or
+  # script, or an event the script has no rule for, turns this job red and never passes as a skip
+  # (P2), and Merge gate fails on it. `source` is empty unless Filter succeeded. Each gated job
+  # needs this one and runs unless `source`, `tests` or `build` is 'false', so a failed filter,
+  # whose outputs are empty, still runs them (fail-open). A skipped job counts as passed, a
+  # required check included. Format, lint & types never waits for it: oxfmt checks every Markdown
+  # file and package.json, which are what a release-only or docs-only change touches.
+  # harness/canaries.unit.test.ts holds every new job to the same gate.
   changes:
     name: Changes
     runs-on: ubuntu-latest
@@ -344,12 +353,20 @@ jobs:
     outputs:
       canaries: ${{ steps.filter.outputs.canaries }}
       tests: ${{ steps.filter.outputs.tests }}
+      build: ${{ steps.filter.outputs.build }}
+      source: ${{ steps.filter.outcome == 'success' && steps.shared.outputs.source || '' }}
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-          fetch-depth: 2
+          fetch-depth: 0
+
+      - name: Release-only change
+        id: shared
+        uses: uxfront-com/.github/.github/actions/changes@3e78f1f7d85d696f051a5deb47aa0438f6c7fe6e # main
+        with:
+          paths: "**"
 
       - name: Setup Node.js
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
@@ -362,12 +379,14 @@ jobs:
         env:
           EVENT_NAME: ${{ github.event_name }}
           BASE_SHA: ${{ github.event.merge_group.base_sha }}
+          BEFORE_SHA: ${{ github.event.before }}
         run: |
           if [ "$EVENT_NAME" = "pull_request" ]; then
             git diff --no-renames --name-only HEAD^1 HEAD | node tests/integration/scripts/canary-paths.ts --event "$EVENT_NAME" >> "$GITHUB_OUTPUT"
           elif [ "$EVENT_NAME" = "merge_group" ]; then
-            git fetch --no-tags --depth=1 origin "$BASE_SHA"
             git diff --no-renames --name-only "$BASE_SHA" HEAD | node tests/integration/scripts/canary-paths.ts --event "$EVENT_NAME" >> "$GITHUB_OUTPUT"
+          elif [ "$EVENT_NAME" = "push" ] && [[ ! "$BEFORE_SHA" =~ ^0+$ ]]; then
+            git diff --no-renames --name-only "$BEFORE_SHA" HEAD | node tests/integration/scripts/canary-paths.ts --event "$EVENT_NAME" >> "$GITHUB_OUTPUT"
           else
             node tests/integration/scripts/canary-paths.ts --event "$EVENT_NAME" < /dev/null >> "$GITHUB_OUTPUT"
           fi
@@ -383,8 +402,9 @@ jobs:
   # The merge queue runs them when its group changes a path that can change a canary's answer: the
   # list is CANARY_PATHS in tests/integration/scripts/canary-paths.ts, Markdown left out. A pull
   # request runs them only when it changes the harness itself (HARNESS_PATHS), where a canary is
-  # most likely to fail and where review reads them (ADR-0123). A skipped job counts as passed. A
-  # push to main runs none, and workflow_dispatch runs them all (ADR-0084). Unlike the test jobs,
+  # most likely to fail and where review reads them (ADR-0123). A release-only change runs none
+  # (ADR-0134). A skipped job counts as passed. A push to main runs none, and workflow_dispatch
+  # runs them all (ADR-0084). Unlike the test jobs,
   # they skip when the filter fails, as ADR-0073 decided, and Merge gate then fails. The
   # accepted risk (ADR-0073): a change to a compile package the list leaves out (ir, parser,
   # diagnostics, analyzer, type-oracle, type-oracle-tsgo, codegen and the targets apart from their
@@ -395,7 +415,7 @@ jobs:
   canaries:
     name: "Canaries (${{ matrix.canaries }}${{ matrix.shard && format(', shard {0}', matrix.shard) || '' }})"
     needs: changes
-    if: ${{ needs.changes.outputs.canaries == 'true' }}
+    if: ${{ needs.changes.outputs.canaries == 'true' && needs.changes.outputs.source != 'false' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     container:
@@ -503,7 +523,7 @@ jobs:
   bench:
     name: Bench
     needs: changes
-    if: ${{ !cancelled() && needs.changes.outputs.tests != 'false' }}
+    if: ${{ !cancelled() && needs.changes.outputs.source != 'false' && needs.changes.outputs.tests != 'false' }}
     runs-on: ubuntu-latest
     timeout-minutes: 40
     steps:
@@ -544,7 +564,7 @@ jobs:
         integration-hydrate,
         bench,
       ]
-    if: ${{ !cancelled() && needs.changes.outputs.tests != 'false' }}
+    if: ${{ !cancelled() && needs.changes.outputs.source != 'false' && needs.changes.outputs.tests != 'false' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -585,7 +605,7 @@ jobs:
   pack:
     name: Pack
     needs: changes
-    if: ${{ !cancelled() && needs.changes.outputs.tests != 'false' }}
+    if: ${{ !cancelled() && needs.changes.outputs.source != 'false' && needs.changes.outputs.tests != 'false' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -617,7 +637,7 @@ jobs:
   e2e:
     name: E2E
     needs: [changes, pack]
-    if: ${{ !cancelled() && needs.pack.result == 'success' && needs.changes.outputs.tests != 'false' }}
+    if: ${{ !cancelled() && needs.pack.result == 'success' && needs.changes.outputs.source != 'false' && needs.changes.outputs.tests != 'false' }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     container:
@@ -664,7 +684,7 @@ jobs:
   design-system:
     name: Design system
     needs: [changes, pack]
-    if: ${{ !cancelled() && needs.pack.result == 'success' && needs.changes.outputs.tests != 'false' }}
+    if: ${{ !cancelled() && needs.pack.result == 'success' && needs.changes.outputs.source != 'false' && needs.changes.outputs.tests != 'false' }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     container:
@@ -703,8 +723,13 @@ jobs:
           overwrite: true
           retention-days: 7
 
+  # Builds every package and the docs site. It runs unless the change is release-only, or
+  # documentation that neither a test nor the docs site reads (ADR-0134): its skip counts as passed
+  # for the required check, and a failed filter runs it.
   build:
     name: Build
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.source != 'false' && needs.changes.outputs.build != 'false' }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -727,8 +752,8 @@ jobs:
   # The one check the merge queue requires (ADR-0123): a matrix job can't be required by name, so
   # this job carries every other job's result into the merge rule, the canaries and the parity
   # matrix among them. It fails unless `changes` succeeded and every other job succeeded or was
-  # skipped, as ADR-0073 and ADR-0084 skip a job, so a failed, cancelled or timed-out job, or a
-  # failed filter whose skipped canaries would read as passed, blocks the merge.
+  # skipped, as ADR-0073, ADR-0084 and ADR-0134 skip a job, so a failed, cancelled or timed-out
+  # job, or a failed filter whose skipped canaries would read as passed, blocks the merge.
   # harness/canaries.unit.test.ts holds it to every other job of this file.
   gate:
     name: Merge gate

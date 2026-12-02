@@ -1,7 +1,8 @@
-// The nightly's WebKit batches (ADR-0081), read from nightly.yml: Vitest keeps every project's
-// browser alive until its run ends, so WebKit runs the browser projects in several runs. Each
-// must compare its followers with the reference's capture from the same run (ADR-0066), and
-// together they must run every target once.
+// The nightly's WebKit batches (ADR-0081), read from nightly.yml: Vitest kept every project's
+// browser alive until its run ended, so WebKit runs the browser projects in several runs. They
+// stay, though a one-off run now closes a finished project's browser (ADR-0135), until a nightly
+// measures WebKit without them. Each must compare its followers with the reference's capture from
+// the same run (ADR-0066), and together they must run every target once.
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 

@@ -1,6 +1,6 @@
 # ADR-0123: Canaries gate the merge queue
 
-- **Status:** Accepted
+- **Status:** Accepted, amended by ADR-0134
 - **Date:** 2026-11-25
 - **Plan:** §7.7, §7.9; P2; ADR-0052, ADR-0073, ADR-0084, ADR-0115; amends ADR-0073 and ADR-0084
 

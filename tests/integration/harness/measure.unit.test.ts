@@ -3,7 +3,18 @@
 // `measure-tree` and `measure-interrupt.unit.test.ts` (ADR-0093).
 import { describe, expect, it } from "vitest";
 
-import { identityOf, membersOf, parseArgs, parseProcesses } from "../scripts/measure.ts";
+import {
+	countExecutable,
+	footprintOf,
+	identityOf,
+	membersOf,
+	otherCpuSeconds,
+	parseArgs,
+	parseCpuTime,
+	parseFootprints,
+	parseProcesses,
+	parseUsage,
+} from "../scripts/measure.ts";
 import type { ProcessInfo } from "../scripts/measure.ts";
 
 const STARTED = "Fri Nov  6 21:42:00 2026";
@@ -77,6 +88,106 @@ describe("membersOf, on a sampled fake tree", () => {
 
 	it("holds nothing when no process of the tree is left", () => {
 		expect(membersOf(elsewhere, ROOT, new Set())).toEqual([]);
+	});
+});
+
+describe("parseCpuTime", () => {
+	it.each([
+		["0:00.03", 0.03],
+		["21:12.82", 1272.82],
+		["123:45.67", 7425.67],
+		["01:02:03", 3723],
+		["2-01:02:03", 176_523],
+	])("reads %s as %f seconds", (text, seconds) => {
+		expect(parseCpuTime(text)).toBeCloseTo(seconds, 6);
+	});
+
+	it.each([[""], ["12"], ["1:2:3:4"], ["a:00.00"]])("throws on %j", (text) => {
+		expect(() => parseCpuTime(text)).toThrow(/CPU time/);
+	});
+});
+
+describe("parseUsage", () => {
+	it("reads each process's CPU time and executable, spaces in its path included", () => {
+		const output = [
+			"    1   3:37.19 /sbin/launchd",
+			"  640   0:01.50 /Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
+			"",
+		].join("\n");
+		expect(parseUsage(output)).toEqual([
+			{ pid: 1, cpuSeconds: 217.19, command: "/sbin/launchd" },
+			{
+				pid: 640,
+				cpuSeconds: 1.5,
+				command: "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
+			},
+		]);
+	});
+
+	it("throws on a line it cannot read", () => {
+		expect(() => parseUsage("  1   3:37.19\n")).toThrow(/ps/);
+	});
+});
+
+describe("parseFootprints", () => {
+	const top = (...rows: Array<string>) =>
+		["Processes: 786 total", "PhysMem: 32G used", "", "PID    MEM  ", ...rows, ""].join("\n");
+
+	it("reads each process's footprint in KiB, in every unit and with a trend mark", () => {
+		const footprints = parseFootprints(
+			top("85903  40M  ", "85226  2976K", "700    1.5G+", "701    512B-", "702    2T"),
+		);
+		expect([...footprints]).toEqual([
+			[85_903, 40 * 1024],
+			[85_226, 2976],
+			[700, 1.5 * 1024 * 1024],
+			[701, 0.5],
+			[702, 2 * 1024 * 1024 * 1024],
+		]);
+	});
+
+	it("throws on a line it cannot read, and on output with no PID and MEM columns", () => {
+		expect(() => parseFootprints(top("85903  N/A"))).toThrow(/top/);
+		expect(() => parseFootprints("PID    COMMAND\n1      launchd\n")).toThrow(/PID and MEM/);
+	});
+});
+
+describe("the figures of one sample", () => {
+	const members = [proc(500, 90, 500), proc(501, 500, 500), proc(600, 501, 600)];
+
+	it("sums the footprint of the members only, a member top missed counting 0", () => {
+		const footprints = new Map([
+			[500, 1024],
+			[501, 2048],
+			[90, 1_000_000],
+		]);
+		expect(footprintOf(members, footprints)).toBe(3072);
+	});
+
+	it("counts the members that run an executable, by its name in any directory", () => {
+		const usage = [
+			{ pid: 501, cpuSeconds: 0, command: "/ms-playwright/chromium/chrome-headless-shell" },
+			{ pid: 600, cpuSeconds: 0, command: "chrome-headless-shell" },
+			{ pid: 601, cpuSeconds: 0, command: "/elsewhere/chrome-headless-shell" },
+			{ pid: 500, cpuSeconds: 0, command: "/bin/chrome-headless-shell-helper" },
+		];
+		expect(countExecutable(members, usage, "chrome-headless-shell")).toBe(2);
+	});
+
+	it("sums the CPU time processes outside the tree used, leaving out new and gone processes", () => {
+		const previous = new Map([
+			["90 a", 10],
+			["91 a", 5],
+			["500 a", 100],
+			["92 a", 7],
+		]);
+		const current = new Map([
+			["90 a", 12.5],
+			["91 a", 5.25],
+			["500 a", 160],
+			["93 a", 50],
+		]);
+		expect(otherCpuSeconds(previous, current, new Set(["500 a"]))).toBe(2.75);
 	});
 });
 

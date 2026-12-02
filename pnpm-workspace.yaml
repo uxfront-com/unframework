@@ -190,3 +190,9 @@ patchedDependencies:
   # (TS5115, microsoft/TypeScript#64605), so codegen's scoper fails check-types. The patch writes
   # out the same nodes as a union. Drop it once TypeScript or the package fixes the type.
   postcss-selector-parser@7.1.6: patches/postcss-selector-parser@7.1.6.patch
+  # Vitest's browser pool keeps a finished project's browser and pages open until the run ends,
+  # so a full corpus run held 21.4 GiB, against 10.3 GiB with the patch (ADR-0135). The patch
+  # closes a headless project's browser once it has no tests left, in a one-off run only: watch
+  # mode and headed browsers keep Vitest's behaviour. Drop it once Vitest closes them itself. A
+  # Vitest bump fails the install until the patch is made again for the new version or dropped.
+  vitest@5.1.2: patches/vitest@5.1.2.patch
