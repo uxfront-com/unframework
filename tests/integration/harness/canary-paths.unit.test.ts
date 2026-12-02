@@ -1,8 +1,8 @@
-// The rules that decide whether a run of ci.yml runs the canaries (ADR-0073, ADR-0123) and the
-// test jobs (ADR-0084).
+// The rules that decide whether a run of ci.yml runs the canaries (ADR-0073, ADR-0123), the test
+// jobs (ADR-0084) and Build (ADR-0134).
 import { spawnSync } from "node:child_process";
-import { globSync, readFileSync } from "node:fs";
-import { join } from "node:path";
+import { readFileSync } from "node:fs";
+import { join, posix } from "node:path";
 
 import { describe, expect, it } from "vitest";
 
@@ -13,8 +13,10 @@ import {
 	HARNESS_PATHS,
 	resolveOutputs,
 	runsCanaries,
+	runsBuild,
 	runsHarnessCanaries,
 	runsTests,
+	SITE_PATHS,
 	TESTED_DOCS,
 } from "../scripts/canary-paths.ts";
 import { REPO_ROOT, ROOT } from "./paths.ts";
@@ -66,33 +68,133 @@ const PR_147: ReadonlyArray<string> = [
 	"packages/unplugin/README.md",
 ];
 
-/** The changes that are documentation alone: neither the canaries nor the tests run. */
-const DOCS_ONLY: ReadonlyArray<readonly [string, ReadonlyArray<string>]> = [
-	["PR #147's files", PR_147],
-	["a README under a listed package", ["packages/testing/README.md"]],
-	["the harness's README", ["tests/integration/README.md"]],
-	["an asset of the docs site", ["apps/web/content/docs/logo.svg"]],
-	["a Markdown name git quotes", [String.raw`"docs/caf\303\251.md"`]],
+/**
+ * The changes that are documentation alone: neither the canaries nor the tests run, and Build runs
+ * only for the docs site's own sources (ADR-0134).
+ */
+const DOCS_ONLY: ReadonlyArray<readonly [string, boolean, ReadonlyArray<string>]> = [
+	["PR #147's files", true, PR_147],
+	["a README under a listed package", false, ["packages/testing/README.md"]],
+	["the harness's README", false, ["tests/integration/README.md"]],
+	["an asset of the docs site", true, ["apps/web/content/docs/logo.svg"]],
+	["a Markdown name git quotes", false, [String.raw`"docs/caf\303\251.md"`]],
+	["the agents' guide of the docs site", false, ["apps/web/AGENTS.md"]],
 ];
+
+/** What tests/repo, the e2e harness, the visual package and the changelog script read. */
+const TESTED_DOC_FILES: ReadonlyArray<string> = [
+	"apps/web/content/changelog/first-release.md",
+	"apps/web/content/docs/4.tooling/5.testing.md",
+	"apps/web/content/docs/4.tooling/6.visual.md",
+	"docs/adrs/0085-the-public-api-of-unframework-testing.md",
+	"docs/adrs/0113-preview-controls-reach-an-examples-components.md",
+	".github/CONTRIBUTING.md",
+];
+
+const DOCS_PATTERNS: ReadonlyArray<RegExp> = DOCS_PATHS.map(globToRegExp);
+
+/** The repository's tracked files, as git lists them. */
+function gitFiles(): ReadonlyArray<string> {
+	const git = spawnSync("git", ["ls-files", "-z"], { cwd: REPO_ROOT, encoding: "utf8" });
+	expect(git.status, git.stderr).toBe(0);
+	return git.stdout.split("\0").filter((file) => file !== "");
+}
+
+/**
+ * Where a test names more than it reads, the docs it does read, as globs, each with why: a key is
+ * `<test file>: <name it uses>`, and the name is a directory or a file name its tail matches.
+ */
+const READS: Readonly<Record<string, { docs: ReadonlyArray<string>; why: string }>> = {
+	"tests/repo/test/testing-api.test.ts: docs/adrs": {
+		docs: ["docs/adrs/0085-*.md"],
+		why: "it reads the one ADR whose name starts with 0085-",
+	},
+	"tests/e2e/harness/harness.unit.test.ts: apps/web/content/docs/4.tooling": {
+		docs: [
+			"apps/web/content/docs/4.tooling/5.testing.md",
+			"apps/web/content/docs/4.tooling/6.visual.md",
+		],
+		why: "it joins these two pages to the directory, and lists only a temporary one",
+	},
+	"tests/repo/test/template.test.ts: README.md": {
+		docs: [],
+		why: "it requires each package's README, which runsTests handles for a deletion",
+	},
+	"packages/cli/test/init.test.ts: AGENTS.md": {
+		docs: [],
+		why: "a fixture the test writes to a temporary project",
+	},
+	"packages/create-unframework/test/index.test.ts: AGENTS.md": {
+		docs: [],
+		why: "a fixture the test writes to a temporary project",
+	},
+	"packages/create-unframework/test/index.test.ts: a/b/AGENTS.md": {
+		docs: [],
+		why: "a fixture the test writes to a temporary project",
+	},
+	"packages/create-unframework/test/index.test.ts: app/AGENTS.md": {
+		docs: [],
+		why: "a fixture the test writes to a temporary project",
+	},
+};
+
+/**
+ * The docs, out of `docs`, that a test's text names: a quoted path or name ending in `.md`, and a
+ * path that `join`, `resolve` or `new URL` builds from string literals, to a Markdown file, or to a
+ * directory when the test lists one (`readdir`, `glob`). Leading `./` and `../` segments drop, so
+ * a path relative to the test still matches by its tail. An entry of READS narrows a name to what
+ * the test reads.
+ */
+function docsNamed(text: string, docs: ReadonlyArray<string>, file: string): ReadonlyArray<string> {
+	const literals = (source: string): Array<string> =>
+		[...source.matchAll(/["'`]([^"'`$\s]+)["'`]/g)].map(([, literal]) => literal!);
+	const names = new Set(literals(text).filter((literal) => literal.endsWith(".md")));
+	for (const [, args] of text.matchAll(/\b(?:join|resolve|new URL)\(([^)]*)\)/g)) {
+		names.add(literals(args!).join("/"));
+	}
+	const lists = /\b(?:readdir|glob)(?:Sync)?\(/.test(text);
+	const named = new Set<string>();
+	for (const name of names) {
+		const tail = posix
+			.normalize(name)
+			.replace(/^(?:\.\.?\/)+/, "")
+			.replace(/\/$/, "");
+		const read = READS[`${file}: ${tail}`];
+		const matches = read
+			? (doc: string) => read.docs.some((glob) => globToRegExp(glob).test(doc))
+			: tail.endsWith(".md")
+				? (doc: string) => doc === tail || doc.endsWith(`/${tail}`)
+				: lists && tail.includes("/")
+					? (doc: string) => doc.startsWith(`${tail}/`) || doc.includes(`/${tail}/`)
+					: () => false;
+		for (const doc of docs.filter(matches)) {
+			named.add(doc);
+		}
+	}
+	return [...named].toSorted();
+}
 
 describe("the canary path filter", () => {
 	it("prints the lines $GITHUB_OUTPUT takes", () => {
 		expect(
 			runScript("packages/target-vue/src/script.ts\npackages/analyzer/src/a.ts\n"),
-		).toMatchObject({ status: 0, stdout: "canaries=false\ntests=true\n" });
+		).toMatchObject({ status: 0, stdout: "canaries=false\ntests=true\nbuild=true\n" });
 		expect(
 			runScript("packages/analyzer/src/a.ts\ntests/integration/harness/guard.ts\n"),
-		).toMatchObject({ status: 0, stdout: "canaries=true\ntests=true\n" });
+		).toMatchObject({ status: 0, stdout: "canaries=true\ntests=true\nbuild=true\n" });
 		// stdin ends in a newline, so its last line is empty: that line is no file outside the docs.
 		expect(runScript(`${PR_147.join("\n")}\n`)).toMatchObject({
 			status: 0,
-			stdout: "canaries=false\ntests=false\n",
+			stdout: "canaries=false\ntests=false\nbuild=true\n",
 		});
-		expect(runScript("")).toMatchObject({ status: 0, stdout: "canaries=false\ntests=true\n" });
+		expect(runScript("")).toMatchObject({
+			status: 0,
+			stdout: "canaries=false\ntests=true\nbuild=true\n",
+		});
 	});
 
 	it.each<readonly [string, boolean, boolean, ReadonlyArray<string>]>([
-		...DOCS_ONLY.map(([name, files]) => [name, false, false, files] as const),
+		...DOCS_ONLY.map(([name, , files]) => [name, false, false, files] as const),
 		[
 			"the diagnostics page, which tests/repo compares with the catalogue",
 			false,
@@ -121,13 +223,54 @@ describe("the canary path filter", () => {
 			[String.raw`"tests/integration/harness/caf\303\251.ts"`],
 		],
 		["no file", false, true, []],
+		...TESTED_DOC_FILES.map(
+			(file) => [`${file}, which a test reads`, false, true, [file]] as const,
+		),
 	])("for %s, decides canaries=%s and tests=%s", (_, canaries, tests, files) => {
 		expect(runsCanaries(files)).toBe(canaries);
 		expect(runsTests(files)).toBe(tests);
 		expect(runScript(files.map((file) => `${file}\n`).join(""))).toMatchObject({
 			status: 0,
-			stdout: `canaries=${canaries}\ntests=${tests}\n`,
+			// The Build table below decides `build` for documentation alone.
+			stdout: `canaries=${canaries}\ntests=${tests}\nbuild=${runsBuild(files, tests)}\n`,
 		});
+	});
+
+	// ADR-0134: Build runs whenever the tests do, and for the docs site's own sources, which it
+	// builds. Documentation elsewhere is read by neither build.
+	it.each(DOCS_ONLY)("for %s, runs Build: %s", (_, build, files) => {
+		expect(runsTests(files)).toBe(false);
+		expect(runsBuild(files, false)).toBe(build);
+		expect(runsBuild(files, true)).toBe(true);
+		expect(resolveOutputs("push", files)).toEqual({ canaries: false, tests: false, build });
+	});
+
+	it("builds the docs site for a page it serves, and for nothing else that is documentation alone", () => {
+		expect(SITE_PATHS).toEqual(["apps/web/content/**"]);
+		const page = ["apps/web/content/docs/2.components/13.fallthrough.md"];
+		expect(resolveOutputs("pull_request", page)).toEqual({
+			canaries: false,
+			tests: false,
+			build: true,
+		});
+		expect(resolveOutputs("pull_request", ["docs/plan.md"])).toEqual({
+			canaries: false,
+			tests: false,
+			build: false,
+		});
+	});
+
+	// tests/repo/test/template.test.ts requires every package's README, so deleting one runs the
+	// tests, while an edit to one doesn't. The changes job checks out the head it judges.
+	it("runs the tests for a deleted package README, and not for an edited one", () => {
+		const readme = ["packages/ir/README.md"];
+		expect(runsTests(readme, () => false)).toBe(true);
+		expect(runsTests(readme, () => true)).toBe(false);
+		expect(runsTests(["packages/ir/docs/notes.md"], () => false)).toBe(false);
+		expect(runsTests(readme)).toBe(false);
+		expect(
+			runScript("packages/no-such-package/README.md\n", ["--event", "pull_request"]),
+		).toMatchObject({ status: 0, stdout: "canaries=false\ntests=true\nbuild=true\n" });
 	});
 
 	// The canaries job keeps its own gate (ADR-0073), so it must sit inside the tests' gate: a
@@ -136,7 +279,7 @@ describe("the canary path filter", () => {
 		for (const [glob, file] of ON_THE_LIST) {
 			expect(runsTests([file]), glob).toBe(true);
 		}
-		for (const [name, files] of DOCS_ONLY) {
+		for (const [name, , files] of DOCS_ONLY) {
 			expect(runsCanaries(files), name).toBe(false);
 		}
 	});
@@ -148,36 +291,91 @@ describe("the canary path filter", () => {
 		expect(DOCS_PATHS).toContain("**/*.md");
 	});
 
-	// TESTED_DOCS holds every page a test reads. A test that reads another page under the docs
-	// site or the corpus must add it there, or a change to that page alone would skip the test.
-	// This file names pages as data, so it is left out.
-	it("lists every page a test reads in TESTED_DOCS", () => {
+	// TESTED_DOCS holds every doc a test reads. A test that reads another doc must add it there, or
+	// a change to that doc alone would skip the test (ADR-0084, ADR-0134). This file names docs as
+	// data, so it is left out.
+	it("lists every doc a test reads in TESTED_DOCS", () => {
+		const tracked = gitFiles();
+		const docs = tracked.filter((file) => DOCS_PATTERNS.some((pattern) => pattern.test(file)));
 		const tested = TESTED_DOCS.map(globToRegExp);
+		const tests = tracked.filter(
+			(file) =>
+				file.endsWith(".test.ts") && file !== "tests/integration/harness/canary-paths.unit.test.ts",
+		);
+		expect(tests.length).toBeGreaterThan(0);
 		const named = new Set<string>();
 		const unlisted: Array<string> = [];
-		const files = globSync("**/*.test.ts", {
-			cwd: REPO_ROOT,
-			exclude: ["**/node_modules", "**/.git", "packages/compiler-v1"],
-		});
-		expect(files.length).toBeGreaterThan(0);
-		for (const file of files) {
-			if (file === join("tests", "integration", "harness", "canary-paths.unit.test.ts")) {
-				continue;
-			}
-			const text = readFileSync(join(REPO_ROOT, file), "utf8");
-			for (const [, path] of text.matchAll(
-				/["'`]((?:apps\/web\/content|tests\/integration\/cases)\/[^"'`\s]*\.md)["'`]/g,
-			)) {
-				named.add(path!);
-				if (!tested.some((pattern) => pattern.test(path!))) {
-					unlisted.push(`${file}: ${path!}`);
+		for (const file of tests) {
+			for (const doc of docsNamed(readFileSync(join(REPO_ROOT, file), "utf8"), docs, file)) {
+				named.add(doc);
+				if (!tested.some((pattern) => pattern.test(doc))) {
+					unlisted.push(`${file}: ${doc}`);
 				}
 			}
 		}
-		// The two pages tests/repo reads, so the search finds what it looks for.
-		expect(named).toContain("apps/web/content/docs/3.reference/1.targets.md");
-		expect(named).toContain("apps/web/content/docs/3.reference/2.diagnostics.md");
+		// A doc of each form the search must find, so it still finds what it looks for.
+		for (const doc of [
+			"apps/web/content/docs/3.reference/2.diagnostics.md",
+			"apps/web/content/docs/4.tooling/5.testing.md",
+			"apps/web/content/changelog/first-release.md",
+			"docs/adrs/0085-the-public-api-of-unframework-testing.md",
+			"docs/adrs/0113-preview-controls-reach-an-examples-components.md",
+			".github/CONTRIBUTING.md",
+		]) {
+			expect(named, doc).toContain(doc);
+		}
 		expect(unlisted).toEqual([]);
+	});
+
+	describe("finds the docs a test names", () => {
+		const docs = [
+			"apps/web/content/changelog/first-release.md",
+			"apps/web/content/docs/4.tooling/5.testing.md",
+			"apps/web/content/docs/index.md",
+			"docs/adrs/0085-the-public-api-of-unframework-testing.md",
+			"docs/adrs/0113-preview-controls-reach-an-examples-components.md",
+			"docs/plan.md",
+			"packages/ir/README.md",
+		];
+
+		it.each<readonly [string, string, ReadonlyArray<string>]>([
+			[
+				"a quoted path",
+				'readFileSync(join(root, "apps/web/content/docs/index.md"))',
+				["apps/web/content/docs/index.md"],
+			],
+			[
+				"a path joined from a directory and a name",
+				'const docs = join(root, "apps/web/content/docs/4.tooling");\nreadFileSync(join(docs, "5.testing.md"))',
+				["apps/web/content/docs/4.tooling/5.testing.md"],
+			],
+			[
+				"a path that new URL resolves against the test",
+				'new URL(\n\t"../../../docs/adrs/0113-preview-controls-reach-an-examples-components.md",\n\timport.meta.url,\n)',
+				["docs/adrs/0113-preview-controls-reach-an-examples-components.md"],
+			],
+			[
+				"a directory it reads",
+				'const DIR = join(import.meta.dirname, "..", "content", "changelog");\nreaddirSync(DIR)',
+				["apps/web/content/changelog/first-release.md"],
+			],
+			["a directory it doesn't list", 'const docs = join(root, "apps/web/content/docs");', []],
+			["a name no doc has", 'join(dir, "notes/todo.md")', []],
+			["a single directory name", 'join(root, "docs")', []],
+		])("as %s", (_, text, named) => {
+			expect(docsNamed(text, docs, "test/a.test.ts")).toEqual(named);
+		});
+
+		it("reads only what an entry of READS says a test reads", () => {
+			const text = 'const adrs = join(root, "docs/adrs");\nreaddirSync(adrs);';
+			expect(docsNamed(text, docs, "test/a.test.ts")).toEqual([
+				"docs/adrs/0085-the-public-api-of-unframework-testing.md",
+				"docs/adrs/0113-preview-controls-reach-an-examples-components.md",
+			]);
+			expect(docsNamed(text, docs, "tests/repo/test/testing-api.test.ts")).toEqual([
+				"docs/adrs/0085-the-public-api-of-unframework-testing.md",
+			]);
+		});
 	});
 
 	it.each([
@@ -294,26 +492,54 @@ describe("the canaries' rule for each event (ADR-0123)", () => {
 			expect(resolveOutputs("merge_group", [file]), file).toEqual({
 				canaries: runsCanaries([file]),
 				tests: runsTests([file]),
+				build: true,
 			});
 			expect(resolveOutputs("pull_request", [file]), file).toEqual({
 				canaries: runsHarnessCanaries([file]),
 				tests: runsTests([file]),
+				build: true,
 			});
 		}
 	});
 
-	it("leaves out the tests for documentation alone, in the merge queue as on a pull request", () => {
-		for (const event of ["merge_group", "pull_request"]) {
-			expect(resolveOutputs(event, PR_147), event).toEqual({ canaries: false, tests: false });
-			expect(resolveOutputs(event, []), event).toEqual({ canaries: false, tests: true });
+	it("leaves out the tests for documentation alone, in the merge queue, on a pull request and on a push (ADR-0134)", () => {
+		for (const event of ["merge_group", "pull_request", "push"]) {
+			expect(resolveOutputs(event, PR_147), event).toEqual({
+				canaries: false,
+				tests: false,
+				build: true,
+			});
+			expect(resolveOutputs(event, ["docs/plan.md"]), event).toEqual({
+				canaries: false,
+				tests: false,
+				build: false,
+			});
+			expect(resolveOutputs(event, []), event).toEqual({
+				canaries: false,
+				tests: true,
+				build: true,
+			});
 		}
 	});
 
-	it("runs every test job and no canary on a push to main, and everything by hand (ADR-0084)", () => {
+	// ADR-0134 amends ADR-0084: a push to main runs the test jobs and Build by its own diff, as the
+	// merge queue does, and still no canary. A push with no diff, as when it creates the branch,
+	// runs them (P2), and a run by hand runs everything.
+	it("runs no canary on a push to main, and the test jobs by its diff, and everything by hand", () => {
 		for (const files of [[], ["tests/integration/harness/guard.ts"], PR_147]) {
-			expect(resolveOutputs("push", files)).toEqual({ canaries: false, tests: true });
-			expect(resolveOutputs("workflow_dispatch", files)).toEqual({ canaries: true, tests: true });
+			expect(resolveOutputs("push", files)).toEqual({
+				canaries: false,
+				tests: runsTests(files),
+				build: runsBuild(files, runsTests(files)),
+			});
+			expect(resolveOutputs("workflow_dispatch", files)).toEqual({
+				canaries: true,
+				tests: true,
+				build: true,
+			});
 		}
+		expect(resolveOutputs("push", ["tests/integration/harness/guard.ts"]).tests).toBe(true);
+		expect(resolveOutputs("push", PR_147).tests).toBe(false);
 	});
 
 	it("throws for an event it has no rule for, so the changes job fails (P2)", () => {
@@ -325,19 +551,23 @@ describe("the canaries' rule for each event (ADR-0123)", () => {
 		const compiler = "packages/compiler/src/compile.ts\n";
 		expect(runScript(compiler, ["--event", "merge_group"])).toMatchObject({
 			status: 0,
-			stdout: "canaries=true\ntests=true\n",
+			stdout: "canaries=true\ntests=true\nbuild=true\n",
 		});
 		expect(runScript(compiler, ["--event", "pull_request"])).toMatchObject({
 			status: 0,
-			stdout: "canaries=false\ntests=true\n",
+			stdout: "canaries=false\ntests=true\nbuild=true\n",
 		});
 		expect(runScript("", ["--event", "push"])).toMatchObject({
 			status: 0,
-			stdout: "canaries=false\ntests=true\n",
+			stdout: "canaries=false\ntests=true\nbuild=true\n",
+		});
+		expect(runScript("docs/plan.md\n", ["--event", "push"])).toMatchObject({
+			status: 0,
+			stdout: "canaries=false\ntests=false\nbuild=false\n",
 		});
 		expect(runScript("", ["--event", "workflow_dispatch"])).toMatchObject({
 			status: 0,
-			stdout: "canaries=true\ntests=true\n",
+			stdout: "canaries=true\ntests=true\nbuild=true\n",
 		});
 		const unknown = runScript(compiler, ["--event", "schedule"]);
 		expect(unknown.status).not.toBe(0);
@@ -350,7 +580,7 @@ describe("the canaries' rule for each event (ADR-0123)", () => {
 	it("prints the CANARY_PATHS answer with no --event", () => {
 		expect(runScript("packages/compiler/src/compile.ts\n")).toMatchObject({
 			status: 0,
-			stdout: "canaries=true\ntests=true\n",
+			stdout: "canaries=true\ntests=true\nbuild=true\n",
 		});
 	});
 });
