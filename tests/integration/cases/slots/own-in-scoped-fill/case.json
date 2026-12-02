@@ -1,0 +1,16 @@
+{
+	"description": "A component renders its own default and named slots inside its child's scoped fills of the slots of the same names: the parent's fills where it gives them, and the fallbacks, which read the fills' props, where it does not.",
+	"main": "Shelf.uf.tsx",
+	"ssr": {
+		"filled": {
+			"props": {
+				"filled": true
+			}
+		},
+		"empty": {
+			"props": {
+				"filled": false
+			}
+		}
+	}
+}

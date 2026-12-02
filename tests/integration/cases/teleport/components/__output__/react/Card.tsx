@@ -1,13 +1,11 @@
-import { type CSSProperties, type ReactNode, useRef, useState } from "react";
+import { cx } from "./_unframework/cx";
+import { type ComponentPropsWithRef, type ReactNode, useRef, useState } from "react";
 
 export interface CardSlots {
   children?: ReactNode;
 }
 
-export interface CardAttributes {
-  className?: string;
-  style?: CSSProperties;
-}
+export type CardAttributes = Omit<ComponentPropsWithRef<"div">, "children">;
 
 export default function Card({
   children,
@@ -19,7 +17,7 @@ export default function Card({
   const openRef = useRef(open);
 
   return (
-    <div className={cx("card", className)} style={style} {...scopeAttributes(attributes)}>
+    <div className={cx("card", className)} style={style} {...attributes}>
       <button
         type="button"
         onClick={() => {
@@ -32,28 +30,4 @@ export default function Card({
       {open ? <div className="body">{children}</div> : null}
     </div>
   );
-}
-
-/** Joins class names, and the keys of an object's truthy entries, into one `className`. */
-function cx(...parts: unknown[]): string {
-  const names: string[] = [];
-  for (const part of parts) {
-    if (typeof part === "string") {
-      if (part) names.push(part);
-    } else if (part && typeof part === "object") {
-      for (const [key, on] of Object.entries(part)) {
-        if (on) names.push(key);
-      }
-    }
-  }
-  return names.join(" ");
-}
-
-/** The scope attributes of the styled parents that render this component, for its root. */
-function scopeAttributes(props: object): Record<string, ""> {
-  const scope: Record<string, ""> = {};
-  for (const key of Object.keys(props)) {
-    if (key.startsWith("data-uf-")) scope[key] = "";
-  }
-  return scope;
 }

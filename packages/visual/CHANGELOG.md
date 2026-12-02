@@ -1,5 +1,75 @@
 # @unframework.dev/visual
 
+## 0.6.1
+
+### Patch Changes
+
+- 666284a: Update `axe-core` to 4.14.1. `BASELINE_ENVIRONMENT` is now `mcr.microsoft.com/playwright:v1.65.1-noble linux/amd64`, the image of Playwright 1.65.1, so only a run in that image writes the committed visual baselines.
+
+  The preview's example and component trees name each group from its row alone, without `aria-labelledby`. axe-core 4.14.1 runs `label-content-name-mismatch` by default, and that rule failed a group item whose name left out the text of its nested items.
+
+- 666284a: Update the compiler's toolchain: `vite` 8.3.8, `rolldown` 1.3.3, `unplugin` 3.7.0, `astro` 7.4.13, `oxc-parser`, `oxc-codegen` and `@oxc-project/types` 0.160.0, and `@typescript-eslint/scope-manager` 8.74.0. `@unframework.dev/codegen` takes the oxc packages and the `vite` peer, `@unframework.dev/parser` and `@unframework.dev/type-oracle` take `oxc-parser`, `@unframework.dev/analyzer` takes the scope manager, `@unframework.dev/unplugin` takes `unplugin` and the `vite` and `astro` peers, and `@unframework.dev/visual` takes the `vite` peer. The compiled output doesn't change.
+
+  Since oxc 0.155, oxc's JSX decodes a surrogate reference as Babel and esbuild do, so the analyser now reads them the same way (ADR-0127). A surrogate pair written as two references, like `&#xD83D;&#xDE00;`, reads as 😀 with no diagnostic. A lone one, like `&#xD83D;`, is UF3010, as a raw lone surrogate already was, instead of UF3009.
+
+- 6c8556b: Move the `vitest` peer to 5.1.2, and the `@vitest/browser-playwright` peer of `@unframework.dev/testing` and `@unframework.dev/visual` to 5.1.2 too. Every project `defineTestConfig` builds, and so every project `unframework visual` runs, turns Vitest's module cache off (`fsModuleCache: false`): Vitest 5.1 turns it on by default, and its key leaves out `unframework.config.ts` and the compiler's version, so a run could test what an older compiler wrote. A toolchain that sets `test.fsModuleCache` now throws, as for any option `defineTestConfig` owns.
+- Updated dependencies [5b03f5d]
+- Updated dependencies [666284a]
+- Updated dependencies [666284a]
+- Updated dependencies [666284a]
+- Updated dependencies [4d4b2c9]
+- Updated dependencies [6bf7b6f]
+- Updated dependencies [666284a]
+- Updated dependencies [6c8556b]
+- Updated dependencies [666284a]
+- Updated dependencies [1d67ac9]
+  - @unframework.dev/ir@0.5.0
+  - @unframework.dev/codegen@0.5.0
+  - @unframework.dev/unplugin@0.4.2
+  - @unframework.dev/testing@0.3.5
+  - @unframework.dev/diagnostics@0.6.0
+  - @unframework.dev/parser@0.1.2
+  - @unframework.dev/compiler@0.4.2
+
+## 0.6.0
+
+### Minor Changes
+
+- 8b4ec12: Show what changed in the preview's controls panel, and put it back in one click. The panel is the same in `unframework preview`, a static preview build and an embed with `controls=true`, and it changes in five ways:
+
+  - A control that left its first value shows a dot, and its name reads "(changed)". Each group shows how many of its controls changed, with a **Reset** button, and the panel's status line shows the count for all of them, with **Reset all**.
+  - The unset choice reads "Default", and an optional text or number field shows "Default" as its placeholder.
+  - An optional boolean, or a union with at most 4 choices of at most 24 characters together, is a row of segments: one click, one Tab stop, and the arrow keys move the choice. A longer union stays a list, and a required boolean stays a checkbox.
+  - Each prop's name sits above its field at the panel's full width, and breaks only at its camelCase humps. Its type is on the right. When two groups have the same name, each shows its path on a row of its own.
+  - Each group folds, and its "Set by the example" and "Not controllable" lists sit in one closed disclosure that gives their counts. A prop the preview can't set gets a short reason, like "an object", then its type.
+
+## 0.5.3
+
+### Patch Changes
+
+- @unframework.dev/compiler@0.4.1
+  - @unframework.dev/testing@0.3.4
+  - @unframework.dev/unplugin@0.4.1
+
+## 0.5.2
+
+### Patch Changes
+
+- Updated dependencies [bde7690]
+- Updated dependencies [03b6dab]
+- Updated dependencies [bde7690]
+- Updated dependencies [bde7690]
+- Updated dependencies [bde7690]
+- Updated dependencies [18cd60b]
+- Updated dependencies [f29ccaa]
+- Updated dependencies [487bad7]
+  - @unframework.dev/ir@0.4.0
+  - @unframework.dev/diagnostics@0.5.0
+  - @unframework.dev/codegen@0.4.0
+  - @unframework.dev/compiler@0.4.0
+  - @unframework.dev/unplugin@0.4.0
+  - @unframework.dev/testing@0.3.3
+
 ## 0.5.1
 
 ### Patch Changes

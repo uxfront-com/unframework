@@ -177,19 +177,19 @@ merges them too, ADR-0044). The details are in `packages/testing/README.md` (Nor
    import Counter from "./Counter.uf.tsx";
 
    describeTargets("state/counter", () => {
-     it("renders the initial count", async () => {
-       const view = await mountScenario(Counter, "initial"); // case.json's ssr.initial.props
-       await view.expectParity("initial");
-       await expect.element(view.getByRole("status")).toHaveTextContent("2");
-     });
+   	it("renders the initial count", async () => {
+   		const view = await mountScenario(Counter, "initial"); // case.json's ssr.initial.props
+   		await view.expectParity("initial");
+   		await expect.element(view.getByRole("status")).toHaveTextContent("2");
+   	});
 
-     it("increments and emits the new value", { requires: ["interactivity"] }, async () => {
-       const view = await mountScenario(Counter, "initial");
-       await view.user.click(view.getByRole("button", { name: "+3" }));
-       await view.expectParity("after-increment");
-       await expect.element(view.getByRole("status")).toHaveTextContent("5");
-       expect(view.emitted("change")).toEqual([[5]]);
-     });
+   	it("increments and emits the new value", { requires: ["interactivity"] }, async () => {
+   		const view = await mountScenario(Counter, "initial");
+   		await view.user.click(view.getByRole("button", { name: "+3" }));
+   		await view.expectParity("after-increment");
+   		await expect.element(view.getByRole("status")).toHaveTextContent("5");
+   		expect(view.emitted("change")).toEqual([[5]]);
+   	});
    });
    ```
 
@@ -305,7 +305,10 @@ which is never edited by hand: a change that adds a case or changes an output's 
 A time is the main thread's CPU time, as a ratio with `basics/hello` measured in the same run, so
 `basics/hello`'s own never fails.
 A size is the target's framework compile (`frameworkEmit` in its toolchain), bundled and minified by
-rolldown, with the framework, each `.css` and each `passThrough` import left external.
+rolldown, with the framework, each `.css` and each `passThrough` import left external. Each output
+file is an entry, but for a shared helper module in `_unframework/` (ADR-0121), which only the
+files that import it reach, as in an app: inlined where one imports it, a shared chunk where
+several do.
 
 **L4's consumer check** (ADR-0059). A case may have consumer fixtures per target, hand-written in
 that target's language under `../toolchains/<target>/consumers/<area>/<case>/`: one correct
@@ -319,10 +322,14 @@ case's IR. A failure names the declaration's line from its IR span: its `.uf.tsx
 type re-exported from a case's `.ts` module, its line there (`types.ts:2`). A kind a target cannot
 check is declared in `CONSUMER_GAPS`, with its reason, and a directive of that kind fails; so is a
 finer part of one, a slot without props (`named-slot`) or a slot whose props name a type parameter
-of its component (`generic-slot-props`), which leaves the target's other slots checked. The
-`L4-consumer` canary types every output's props, events and slots `any`, and declares every
+of its component (`generic-slot-props`), which leaves the target's other slots checked.
+
+The `L4-consumer` canary types every output's props, events and slots `any`, and declares every
 exported `interface` and type alias, and each name of a type re-export, `any`, so every directive
-must go unmet. `../toolchains/README.md` has the layout and the notes per checker.
+must go unmet. On Vue it also turns `inheritAttrs` off and binds `v-bind="{ ...$attrs }"` for
+`v-bind="$attrs"`, since vue-tsc's `fallthroughAttributes` would still check a declared prop the
+root also takes, or a misspelt one, against the root's attributes (ADR-0118).
+`../toolchains/README.md` has the layout and the notes per checker.
 
 A browser project runs its spec files one after another on each of its tester pages, which keep
 their modules, so the testing setup and the framework load once per page (ADR-0092). The setup file
@@ -352,8 +359,22 @@ page, so their `hydration` cells are unsupported and their hydrate projects skip
 running mounted hooks on a page where one threw, and `sourcemaps/mounted-throws` throws on purpose.
 `FRESH_PAGE_PER_FILE` in `harness/projects.ts` lists each such target with its reason. In a live
 `browser:*` run, `browser:vue` runs alone before the followers, so it opens two tester pages per
-CPU. So does CI's `browser:vue` job, which selects it alone. A full run, where it shares its group
-with the node projects, and every other project keep Vitest's default (`referencePages`).
+CPU (`referencePages`).
+
+Vitest 5.1 shares one budget of tester pages among the browser projects of a
+`sequence.groupOrder` group: the group's `maxWorkers`. So a group of two or more page projects
+(`browser:*`, `hydrate:*`) and no node project gets each project's Vitest 5.0 count,
+`min(12, cpus − 1)`, times its projects, up to 28 pages in all (`groupPages`, ADR-0129). A canary
+run's eight browser projects get 3 pages each on CI's 4 vCPUs, the count they were measured on. A
+group with a node project keeps Vitest's default, as does a run outside Chromium, and a
+`--maxWorkers` you pass sizes every project.
+
+So `pnpm test:canaries` runs a canary's node projects before its page projects, in a Vitest run of
+their own (`canaryRuns`).
+
+No project caches transformed modules across runs (`fsModuleCache: false`, ADR-0129): the cache's
+key leaves out the compiler's sources and `UF_CANARY`, so a run would test modules an earlier run
+compiled.
 
 The hydrate projects share their pages on every target, Vue's included: a fresh frame for each
 spec file that a `-t` run skips stalled the tests it kept. The harness's sequencer

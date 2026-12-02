@@ -1,6 +1,8 @@
 ---
 import Badge from "./Badge.astro";
 import Tag from "./Tag.astro";
+import { styleObject } from "./_unframework/styleObject";
+import type { HTMLAttributes } from "astro/types";
 
 type NoticeLook = {
   color?: string;
@@ -18,44 +20,20 @@ export interface NoticeProps {
   vars?: NoticeVars;
 }
 
-interface Props extends NoticeProps {
+interface Props
+  extends NoticeProps, Omit<HTMLAttributes<"div">, "title" | "look" | "declarations" | "vars"> {
   class?: string;
   style?: Record<string, string | number | undefined>;
 }
 
-const { title, look, declarations, vars, class: className, style } = Astro.props;
-
-/** The scope attributes of the styled parents that render this component, for its root. */
-function scopeAttributes(props: object): Record<string, ""> {
-  const scope: Record<string, ""> = {};
-  for (const name of Object.keys(props)) if (name.startsWith("data-uf-")) scope[name] = "";
-  return scope;
-}
-
-/** A style bound to a value as an object: a declaration list becomes one. */
-function styleObject(style: object | string | null | undefined): Record<string, string> {
-  if (typeof style !== "string") return { ...style };
-  const object: Record<string, string> = {};
-  for (const declaration of style.replace(/\/\*[^]*?\*\//g, "").split(/;(?![^(]*\))/g)) {
-    const [property, value] = declaration.split(/:([^]+)/);
-    const key = property!.trim();
-    // A property is a custom property or a CSS identifier: anything else would reach the markup.
-    if (value === undefined || !/^(?:--[^\s"'<>&;:]+|-?[A-Za-z_][\w-]*)$/.test(key)) continue;
-    // A standard name is case-insensitive, as the browser reads it: COLOR is color.
-    const camel = key
-      .toLowerCase()
-      .replace(/-([a-z])/g, (_, letter: string) => letter.toUpperCase());
-    object[key.startsWith("--") ? key : camel] = value.trim();
-  }
-  return object;
-}
+const { title, look, declarations, vars, class: className, style, ...attrs } = Astro.props;
 
 const quiet = false as boolean;
 
 const Tag_1 = quiet ? Tag : Badge;
 ---
 
-<div class:list={["notice", className]} style={style} {...scopeAttributes(Astro.props)}>
+<div class:list={["notice", className]} style={style} {...attrs}>
   <p style={look}>{title}</p>
   <Badge
     label="Permanent"

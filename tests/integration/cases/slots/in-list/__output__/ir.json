@@ -175,13 +175,25 @@
             "slots": [
               {
                 "name": "marker",
-                "optional": true
+                "optional": true,
+                "repeated": true
               }
             ],
             "exposes": [],
             "inheritAttrs": true,
             "root": "element",
-            "rootTag": "ol"
+            "rootTag": "ol",
+            "fallthroughTag": "ol",
+            "fallthroughOwn": {
+              "attributes": [
+                {
+                  "name": "class",
+                  "value": "steps"
+                }
+              ],
+              "listeners": []
+            },
+            "refTag": "ol"
           }
         ],
         "keys": []

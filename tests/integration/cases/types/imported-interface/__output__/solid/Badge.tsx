@@ -1,36 +1,17 @@
+import { cx } from "./_unframework/cx";
 import type { BadgeProps } from "./types";
-import { type JSX, mergeProps } from "solid-js";
+import { type ComponentProps, type JSX, mergeProps, splitProps } from "solid-js";
 
 export default function Badge(
-  rawProps: BadgeProps & { class?: string; style?: JSX.CSSProperties },
+  rawProps: BadgeProps &
+    Omit<ComponentProps<"span">, "label" | "tone" | "style"> & { style?: JSX.CSSProperties },
 ) {
   const props = mergeProps({ tone: "info" } satisfies Partial<BadgeProps>, rawProps);
+  const [, others] = splitProps(props, ["label", "tone", "class"]);
+
   return (
-    <span
-      class={cx(`badge badge-${props.tone}`, props.class)}
-      style={props.style}
-      {...scopeAttributes(props)}
-    >
+    <span class={cx(`badge badge-${props.tone}`, props.class)} {...others}>
       {props.label}
     </span>
   );
-}
-
-/** Joins class names: strings as they are, and the names of an object's truthy entries. */
-function cx(...parts: unknown[]): string {
-  const names: string[] = [];
-  for (const part of parts) {
-    if (typeof part === "string") names.push(part);
-    else if (part && typeof part === "object") {
-      for (const [name, on] of Object.entries(part)) if (on) names.push(name);
-    }
-  }
-  return names.join(" ");
-}
-
-/** The scope attributes of the styled parents that render this component, for its root. */
-function scopeAttributes(props: object): Record<string, ""> {
-  const scope: Record<string, ""> = {};
-  for (const name of Object.keys(props)) if (name.startsWith("data-uf-")) scope[name] = "";
-  return scope;
 }

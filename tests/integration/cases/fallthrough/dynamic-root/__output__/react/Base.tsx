@@ -1,13 +1,30 @@
-import type { CSSProperties, MouseEvent } from "react";
+import { cx } from "./_unframework/cx";
+import { mergeRefs } from "./_unframework/mergeRefs";
+import {
+  type ComponentPropsWithoutRef,
+  type DOMAttributes,
+  type MouseEvent,
+  type Ref,
+  useMemo,
+} from "react";
 
 export interface BaseEvents {
   onPress?: () => void;
 }
 
-export interface BaseAttributes {
-  className?: string;
-  style?: CSSProperties;
-}
+export type BaseAttributes = Omit<
+  ComponentPropsWithoutRef<"a"> & ComponentPropsWithoutRef<"button">,
+  | "href"
+  | "disabled"
+  | "text"
+  | "onPress"
+  | "children"
+  | keyof DOMAttributes<HTMLAnchorElement | HTMLButtonElement>
+> &
+  Omit<
+    DOMAttributes<HTMLAnchorElement | HTMLButtonElement>,
+    "children" | "dangerouslySetInnerHTML" | "onPress"
+  > & { ref?: Ref<HTMLAnchorElement | HTMLButtonElement> };
 
 export default function Base({
   href,
@@ -16,12 +33,16 @@ export default function Base({
   onPress,
   className,
   style,
+  onClick,
+  ref,
   ...attributes
 }: { href?: string; disabled?: boolean; text: string } & BaseEvents & BaseAttributes) {
   function press(event: MouseEvent) {
     event.preventDefault();
     onPress?.();
   }
+
+  const rootRef = useMemo(() => mergeRefs(ref), [ref]);
 
   const Tag = href ? "a" : "button";
 
@@ -31,34 +52,14 @@ export default function Base({
       disabled={Tag === "button" ? disabled : undefined}
       className={cx("base", className)}
       style={{ padding: "4px 8px", ...style }}
-      onClick={press}
-      {...scopeAttributes(attributes)}
+      onClick={(event) => {
+        press(event);
+        onClick?.(event);
+      }}
+      ref={rootRef}
+      {...attributes}
     >
       {text}
     </Tag>
   );
-}
-
-/** Joins class names, and the keys of an object's truthy entries, into one `className`. */
-function cx(...parts: unknown[]): string {
-  const names: string[] = [];
-  for (const part of parts) {
-    if (typeof part === "string") {
-      if (part) names.push(part);
-    } else if (part && typeof part === "object") {
-      for (const [key, on] of Object.entries(part)) {
-        if (on) names.push(key);
-      }
-    }
-  }
-  return names.join(" ");
-}
-
-/** The scope attributes of the styled parents that render this component, for its root. */
-function scopeAttributes(props: object): Record<string, ""> {
-  const scope: Record<string, ""> = {};
-  for (const key of Object.keys(props)) {
-    if (key.startsWith("data-uf-")) scope[key] = "";
-  }
-  return scope;
 }

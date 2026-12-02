@@ -1,60 +1,12 @@
-import {
-  Component,
-  DestroyRef,
-  Directive,
-  ElementRef,
-  type OnInit,
-  Renderer2,
-  inject,
-  input,
-  output,
-  signal,
-} from "@angular/core";
-
-/** The scope attributes taken off each host, for the roots its component renders later. */
-const scopes = new WeakMap<Element, string[]>();
-
-/**
- * Gives a root node of its component the scope attributes the component's styled parents put on
- * its host (ADR-0063), and takes them off the host, which keeps only `display: contents`.
- */
-@Directive({ selector: "[ufScope]" })
-export class ScopeAttributes implements OnInit {
-  readonly ufScope = input.required<HTMLElement>();
-  private readonly element = inject<ElementRef<Element>>(ElementRef);
-  private readonly renderer = inject(Renderer2);
-
-  ngOnInit(): void {
-    const host = this.ufScope();
-    let names = scopes.get(host);
-    if (!names) {
-      names = host.getAttributeNames().filter((name) => name.startsWith("data-uf-"));
-      for (const name of names) this.renderer.removeAttribute(host, name);
-      scopes.set(host, names);
-    }
-    for (const name of names) this.renderer.setAttribute(this.element.nativeElement, name, "");
-  }
-}
-
-@Directive({ selector: "[ufClickCapture]" })
-export class ClickCapture {
-  readonly ufClickCapture = output<PointerEvent>();
-
-  constructor() {
-    const element: HTMLElement = inject(ElementRef).nativeElement;
-    const stop = inject(Renderer2).listen(
-      element,
-      "click",
-      (event: PointerEvent) => this.ufClickCapture.emit(event),
-      { capture: true },
-    );
-    inject(DestroyRef).onDestroy(stop);
-  }
-}
+import { ClickCapture } from "./_unframework/ClickCapture";
+import { Fallthrough } from "./_unframework/Fallthrough";
+import type { Listeners } from "./_unframework/Listeners";
+import { ScopeAttributes } from "./_unframework/ScopeAttributes";
+import { Component, ElementRef, inject, input, output, signal, viewChild } from "@angular/core";
 
 @Component({
   selector: "uf-tally",
-  imports: [ClickCapture, ScopeAttributes],
+  imports: [ClickCapture, ScopeAttributes, Fallthrough],
   host: { "[attr.class]": "null", "[attr.style]": "'display: contents;'" },
   preserveWhitespaces: false,
   template: `
@@ -65,7 +17,9 @@ export class ClickCapture {
       aria-label="Tally"
       [class]="this.class()"
       [style]="this.style()"
+      [ufFallthrough]="{ attributes: this.ufAttributes(), listeners: this.ufListeners() }"
       [ufScope]="this.host"
+      #ufElement
     >
       <p role="status">Count: {{ count }}</p>
       <button type="button" (click)="addTwice()">Add two</button>
@@ -84,9 +38,12 @@ export class ClickCapture {
 export default class Tally {
   readonly class = input<string>();
   readonly style = input<Record<string, string | null | undefined>>();
+  readonly ufAttributes = input<Record<string, unknown>>();
+  readonly ufListeners = input<Listeners>();
   readonly total = output<number>();
   readonly steps = output<number[]>();
   readonly logged = output<string[]>();
+  readonly ufElement = viewChild<ElementRef<HTMLElement>>("ufElement");
   protected readonly count = signal(0);
   protected readonly trail = signal<string[]>([]);
 

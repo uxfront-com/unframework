@@ -1,14 +1,21 @@
-import { type CSSProperties, type KeyboardEvent, type UIEvent, useRef, useState } from "react";
+import { cx } from "./_unframework/cx";
+import {
+  type ComponentPropsWithRef,
+  type KeyboardEvent,
+  type UIEvent,
+  useRef,
+  useState,
+} from "react";
 
 export interface NoteEditorEvents {
   onSaved?: (count: number) => void;
   onTagged?: (tag: string, via: string) => void;
 }
 
-export interface NoteEditorAttributes {
-  className?: string;
-  style?: CSSProperties;
-}
+export type NoteEditorAttributes = Omit<
+  ComponentPropsWithRef<"section">,
+  "onSaved" | "onTagged" | "children"
+>;
 
 export default function NoteEditor({
   onSaved,
@@ -57,7 +64,7 @@ export default function NoteEditor({
       className={cx("note-editor", className)}
       aria-label="Note"
       style={style}
-      {...scopeAttributes(attributes)}
+      {...attributes}
     >
       <button type="button" onClick={save}>
         Save
@@ -94,28 +101,4 @@ export default function NoteEditor({
       <p>Tags: {tags.join(", ")}</p>
     </section>
   );
-}
-
-/** Joins class names, and the keys of an object's truthy entries, into one `className`. */
-function cx(...parts: unknown[]): string {
-  const names: string[] = [];
-  for (const part of parts) {
-    if (typeof part === "string") {
-      if (part) names.push(part);
-    } else if (part && typeof part === "object") {
-      for (const [key, on] of Object.entries(part)) {
-        if (on) names.push(key);
-      }
-    }
-  }
-  return names.join(" ");
-}
-
-/** The scope attributes of the styled parents that render this component, for its root. */
-function scopeAttributes(props: object): Record<string, ""> {
-  const scope: Record<string, ""> = {};
-  for (const key of Object.keys(props)) {
-    if (key.startsWith("data-uf-")) scope[key] = "";
-  }
-  return scope;
 }

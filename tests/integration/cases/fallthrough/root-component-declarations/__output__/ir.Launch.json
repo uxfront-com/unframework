@@ -1,0 +1,281 @@
+{
+  "irVersion": 1,
+  "file": "fallthrough/root-component-declarations/Launch.uf.tsx",
+  "components": [
+    {
+      "name": "Launch",
+      "span": {
+        "start": 117,
+        "end": 213
+      },
+      "props": [
+        {
+          "name": "text",
+          "optional": false,
+          "type": {
+            "code": "string",
+            "span": {
+              "start": 166,
+              "end": 172
+            }
+          },
+          "binding": "text@150",
+          "span": {
+            "start": 160,
+            "end": 172
+          }
+        }
+      ],
+      "propsParameter": {
+        "form": "destructured",
+        "type": {
+          "code": "{ text: string }",
+          "span": {
+            "start": 158,
+            "end": 174
+          }
+        },
+        "span": {
+          "start": 148,
+          "end": 174
+        }
+      },
+      "types": [],
+      "forwards": {
+        "props": [
+          {
+            "name": "tone",
+            "optional": true,
+            "type": "Tone",
+            "references": [
+              "Tone"
+            ],
+            "literals": [
+              "\"plain\"",
+              "\"loud\"",
+              "\"soft\""
+            ]
+          }
+        ],
+        "models": [
+          {
+            "name": "value",
+            "optional": true,
+            "type": "string",
+            "default": "\"idle\""
+          }
+        ],
+        "events": [
+          {
+            "name": "click",
+            "parameters": [
+              {
+                "name": "count",
+                "type": "number"
+              }
+            ]
+          }
+        ]
+      },
+      "bindings": [
+        {
+          "id": "text@150",
+          "name": "text",
+          "kind": "prop",
+          "span": {
+            "start": 150,
+            "end": 154
+          }
+        }
+      ],
+      "setup": [],
+      "render": {
+        "kind": "Fragment",
+        "children": [
+          {
+            "kind": "Component",
+            "component": "Primary",
+            "attributes": [
+              {
+                "kind": "Prop",
+                "name": "text",
+                "value": {
+                  "code": "text",
+                  "span": {
+                    "start": 202,
+                    "end": 206
+                  },
+                  "refs": [
+                    {
+                      "kind": "Binding",
+                      "binding": "text@150",
+                      "span": {
+                        "start": 202,
+                        "end": 206
+                      }
+                    }
+                  ]
+                },
+                "span": {
+                  "start": 196,
+                  "end": 207
+                }
+              }
+            ],
+            "fills": [],
+            "span": {
+              "start": 187,
+              "end": 210
+            }
+          }
+        ],
+        "span": {
+          "start": 187,
+          "end": 210
+        }
+      }
+    }
+  ],
+  "exports": [
+    {
+      "kind": "default",
+      "name": "default",
+      "local": "Launch",
+      "span": {
+        "start": 117,
+        "end": 213
+      }
+    }
+  ],
+  "types": [],
+  "imports": [
+    {
+      "specifier": "./Primary.uf.tsx",
+      "file": "Primary.uf.tsx",
+      "api": {
+        "file": "Primary.uf.tsx",
+        "components": [
+          {
+            "name": "Primary",
+            "export": "default",
+            "props": [
+              {
+                "name": "text",
+                "optional": false,
+                "type": "string"
+              },
+              {
+                "name": "tone",
+                "optional": true,
+                "type": "Tone",
+                "references": [
+                  "Tone"
+                ],
+                "literals": [
+                  "\"plain\"",
+                  "\"loud\"",
+                  "\"soft\""
+                ]
+              }
+            ],
+            "events": [
+              {
+                "name": "click",
+                "parameters": [
+                  {
+                    "name": "count",
+                    "type": "number"
+                  }
+                ]
+              }
+            ],
+            "models": [
+              {
+                "name": "value",
+                "optional": true,
+                "type": "string",
+                "default": "\"idle\""
+              }
+            ],
+            "slots": [],
+            "exposes": [],
+            "inheritAttrs": true,
+            "root": "component",
+            "fallthroughTag": "button",
+            "fallthroughOwn": {
+              "attributes": [
+                {
+                  "name": "type",
+                  "value": "button"
+                },
+                {
+                  "name": "class",
+                  "value": "base"
+                },
+                {
+                  "name": "data-tone"
+                }
+              ],
+              "listeners": [
+                "click"
+              ]
+            },
+            "refTag": "button",
+            "forwards": {
+              "props": [
+                {
+                  "name": "tone",
+                  "optional": true,
+                  "type": "Tone",
+                  "references": [
+                    "Tone"
+                  ],
+                  "literals": [
+                    "\"plain\"",
+                    "\"loud\"",
+                    "\"soft\""
+                  ]
+                }
+              ],
+              "models": [
+                {
+                  "name": "value",
+                  "optional": true,
+                  "type": "string",
+                  "default": "\"idle\""
+                }
+              ],
+              "events": [
+                {
+                  "name": "click",
+                  "parameters": [
+                    {
+                      "name": "count",
+                      "type": "number"
+                    }
+                  ]
+                }
+              ]
+            }
+          }
+        ],
+        "keys": []
+      },
+      "names": [
+        {
+          "kind": "Component",
+          "imported": "default",
+          "local": "Primary",
+          "span": {
+            "start": 7,
+            "end": 14
+          }
+        }
+      ],
+      "span": {
+        "start": 0,
+        "end": 39
+      }
+    }
+  ]
+}

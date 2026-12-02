@@ -1,7 +1,9 @@
+import { nextTick } from "./_unframework/nextTick";
 import {
   $,
   type CSSProperties,
   type ClassList,
+  type PropsOf,
   type QRL,
   component$,
   useSignal,
@@ -37,7 +39,25 @@ async function validate(value: string): Promise<boolean> {
 }
 
 export default component$<
-  SyncDeskProps & SyncDeskEvents & { class?: ClassList; style?: CSSProperties }
+  SyncDeskProps &
+    SyncDeskEvents &
+    Omit<
+      PropsOf<"section">,
+      | "files"
+      | "onChecked$"
+      | "onSummary$"
+      | "onFocused$"
+      | "onProgress$"
+      | "onSaveState$"
+      | "onSavedName$"
+      | "onImportState$"
+      | "onSettled$"
+      | "onSending$"
+      | "onSent$"
+      | "onClamped$"
+      | "class"
+      | "style"
+    > & { class?: ClassList; style?: CSSProperties }
 >(
   ({
     files,
@@ -306,8 +326,8 @@ export default component$<
       <section
         class={["sync-desk", className]}
         aria-label="Sync desk"
-        {...scopeAttributes(attributes)}
         style={style}
+        {...attributes}
       >
         <button type="button" onClick$={suggest}>
           Suggest
@@ -373,20 +393,3 @@ export default component$<
     );
   },
 );
-
-/**
- * Resolves once Qwik has rendered the writes made before it: Qwik renders them in a microtask,
- * so they are in the DOM by the next task.
- */
-function nextTick(): Promise<void> {
-  return new Promise((resolve) => setTimeout(resolve));
-}
-
-/** The scope attributes of the styled parents that render this component, for its root. */
-function scopeAttributes(props: object): Record<string, ""> {
-  const scope: Record<string, ""> = {};
-  for (const key of Object.keys(props)) {
-    if (key.startsWith("data-uf-")) scope[key] = "";
-  }
-  return scope;
-}

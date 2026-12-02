@@ -1,5 +1,59 @@
 # @unframework.dev/unplugin
 
+## 0.4.2
+
+### Patch Changes
+
+- 666284a: Update `csstype` to 3.2.4 in `@uxfront/unframework`, `magic-string` to 1.4.5 in `@unframework.dev/codegen` and `@unframework.dev/unplugin`, and `parse5` to 8.1.1 in `@unframework.dev/testing`. The new ranges are `^3.2.4`, `^1.4.5` and `^8.1.1`.
+- 666284a: Update the compiler's toolchain: `vite` 8.3.8, `rolldown` 1.3.3, `unplugin` 3.7.0, `astro` 7.4.13, `oxc-parser`, `oxc-codegen` and `@oxc-project/types` 0.160.0, and `@typescript-eslint/scope-manager` 8.74.0. `@unframework.dev/codegen` takes the oxc packages and the `vite` peer, `@unframework.dev/parser` and `@unframework.dev/type-oracle` take `oxc-parser`, `@unframework.dev/analyzer` takes the scope manager, `@unframework.dev/unplugin` takes `unplugin` and the `vite` and `astro` peers, and `@unframework.dev/visual` takes the `vite` peer. The compiled output doesn't change.
+
+  Since oxc 0.155, oxc's JSX decodes a surrogate reference as Babel and esbuild do, so the analyser now reads them the same way (ADR-0127). A surrogate pair written as two references, like `&#xD83D;&#xDE00;`, reads as 😀 with no diagnostic. A lone one, like `&#xD83D;`, is UF3010, as a raw lone surrogate already was, instead of UF3009.
+
+- Updated dependencies [5b03f5d]
+- Updated dependencies [666284a]
+- Updated dependencies [666284a]
+- Updated dependencies [4d4b2c9]
+- Updated dependencies [6bf7b6f]
+- Updated dependencies [666284a]
+- Updated dependencies [666284a]
+- Updated dependencies [1d67ac9]
+  - @unframework.dev/codegen@0.5.0
+  - @unframework.dev/diagnostics@0.6.0
+  - @unframework.dev/parser@0.1.2
+  - @unframework.dev/compiler@0.4.2
+
+## 0.4.1
+
+### Patch Changes
+
+- @unframework.dev/compiler@0.4.1
+
+## 0.4.0
+
+### Minor Changes
+
+- 18cd60b: Angular shares its helpers in `_unframework/` (ADR-0121). `ScopeAttributes`, `TextCaret`, `TrustedHtmlPipe`, `styleObject`, the model helpers, `queueHook` and one directive per listener event and option are modules of their own, which every component imports and lists in its `imports`. `Transition` and `TransitionRegion` stay inline, because `inject` finds a region across component hosts. `api.getCompiled` in the unplugin now also gives a shared helper module's text, so Angular's ngtsc reads each one and compiles it ahead of time.
+- f29ccaa: A shared helper module's id in the unplugin now names its target: `<helper root>/_unframework/<target>/<file>`. Two plugins for different targets in one Vite server, like React and Solid islands in one Astro app, no longer share one module where both emit a helper of one name, such as `cx.ts`. Outputs still import `_unframework/<file>`, and `api.getCompiled` takes that path or the new id. Angular's ngtsc step and Astro's render server read the new ids.
+
+  Angular shares its `Fallthrough` directive in `_unframework/` (ADR-0121), with the types of its listeners' record in `Listeners.ts`: `Listeners`, and `SvgListeners` for an SVG element. Each component that takes what its consumer passes imports them, the types with `import type`.
+
+  `lintWithEslint` in `@unframework.dev/codegen/toolchain-node` sends ESLint its request on standard input, not as one command-line argument. A large file list no longer fails with `spawn E2BIG` on Linux.
+
+- 487bad7: Helpers live in shared modules (ADR-0121). A target puts each helper it emits for a missing primitive through `EmitContext.helper` into one module per helper, `_unframework/<file>` at the root of the output tree, which every output imports. React shares its helpers this way, so a tree holds each once. `compile()` now returns the helper modules beside the components, lists their paths in `CompileResult.helpers`, and takes a `helperRoot` option. A caller that writes only the component files must write the helper modules too. The CLI writes each once per tree, `--package` carries them, and the unplugin loads each from one virtual id per graph, with a `helperRoot` option. UF1104 also covers a shared module that would take a helper module's place.
+
+### Patch Changes
+
+- Updated dependencies [bde7690]
+- Updated dependencies [03b6dab]
+- Updated dependencies [bde7690]
+- Updated dependencies [bde7690]
+- Updated dependencies [bde7690]
+- Updated dependencies [f29ccaa]
+- Updated dependencies [487bad7]
+  - @unframework.dev/diagnostics@0.5.0
+  - @unframework.dev/codegen@0.4.0
+  - @unframework.dev/compiler@0.4.0
+
 ## 0.3.1
 
 ### Patch Changes

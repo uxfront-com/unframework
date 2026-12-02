@@ -1,12 +1,13 @@
+import { KeyedFor } from "./_unframework/KeyedFor";
 import {
-  For,
+  type ComponentProps,
   type JSX,
-  createMemo,
   createReaction,
   createSignal,
   mergeProps,
   onCleanup,
   onMount,
+  splitProps,
   untrack,
 } from "solid-js";
 
@@ -28,9 +29,24 @@ function isAnswer(value: string): value is "yes" | "no" {
 }
 
 export default function Ballot(
-  rawProps: BallotProps & BallotEvents & { class?: string; style?: JSX.CSSProperties },
+  rawProps: BallotProps &
+    BallotEvents &
+    Omit<ComponentProps<"section">, "limit" | "label" | "choices" | "style"> & {
+      style?: JSX.CSSProperties;
+    },
 ) {
   const props = mergeProps({ label: "Vote" } satisfies Partial<BallotProps>, rawProps);
+  const [, others] = splitProps(props, [
+    "limit",
+    "label",
+    "choices",
+    "onVoted",
+    "onMoved",
+    "onReport",
+    "onCounted",
+    "class",
+  ]);
+
   const [votes, setVotes] = createSignal(untrack(() => props.limit));
   const [picked, setPicked] = createSignal("none");
   let remaining = untrack(() => props.limit);
@@ -72,8 +88,7 @@ export default function Ballot(
     <section
       class={props.class ? `ballot ${props.class}` : "ballot"}
       aria-label={props.label}
-      style={props.style}
-      {...scopeAttributes(props)}
+      {...others}
     >
       <p role="status">{votes()} votes left</p>
       <p>Picked: {picked()}</p>
@@ -92,46 +107,6 @@ export default function Ballot(
         Count the answers
       </button>
     </section>
-  );
-}
-
-/** The scope attributes of the styled parents that render this component, for its root. */
-function scopeAttributes(props: object): Record<string, ""> {
-  const scope: Record<string, ""> = {};
-  for (const name of Object.keys(props)) if (name.startsWith("data-uf-")) scope[name] = "";
-  return scope;
-}
-
-/** A list whose rows follow their keys, so a row keeps its element while the list reorders and while its item is replaced. */
-function KeyedFor<T>(props: {
-  each: readonly T[];
-  by: (item: T, index: number) => unknown;
-  children: (row: { readonly value: T; readonly index: number }) => JSX.Element;
-}): JSX.Element {
-  const items = createMemo(() => {
-    const rows = new Map<unknown, T>();
-    props.each.forEach((item, index) => {
-      const key = props.by(item, index);
-      rows.set(rows.has(key) ? {} : key, item);
-    });
-    return rows;
-  });
-  return (
-    <For each={[...items().keys()]}>
-      {(key, index) => {
-        const item = createMemo(() => items().get(key) as T);
-        return untrack(() =>
-          props.children({
-            get value() {
-              return item();
-            },
-            get index() {
-              return index();
-            },
-          }),
-        );
-      }}
-    </For>
   );
 }
 

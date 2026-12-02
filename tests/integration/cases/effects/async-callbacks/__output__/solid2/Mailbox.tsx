@@ -1,10 +1,12 @@
-import type { JSX } from "@solidjs/web";
+import { nextTick } from "./_unframework/nextTick";
+import type { ComponentProps, JSX } from "@solidjs/web";
 import {
   createReaction,
   createRoot,
   createSignal,
   flush,
   getObserver,
+  omit,
   onSettled,
   runWithOwner,
   untrack,
@@ -22,8 +24,15 @@ export interface MailboxEvents {
 }
 
 export default function Mailbox(
-  props: MailboxProps & MailboxEvents & { class?: string; style?: JSX.CSSProperties },
+  props: MailboxProps &
+    MailboxEvents &
+    Omit<ComponentProps<"section">, "folder" | "onProgress" | "class" | "style"> & {
+      class?: string;
+      style?: JSX.CSSProperties;
+    },
 ) {
+  const others = omit(props, "folder", "onLoaded", "onProgress", "onSeen", "onNoted", "class");
+
   const [name, setName] = createState("Loading");
   const [unread, setUnread] = createState(0);
   const [status, setStatus] = createState("idle");
@@ -99,8 +108,7 @@ export default function Mailbox(
     <section
       class={props.class ? `mailbox ${props.class}` : "mailbox"}
       aria-label="Mailbox"
-      style={props.style}
-      {...scopeAttributes(props)}
+      {...others}
     >
       <h2>{name()}</h2>
       <p role="status">{summary()}</p>
@@ -119,13 +127,6 @@ export default function Mailbox(
       </button>
     </section>
   );
-}
-
-/** The scope attributes of the styled parents that render this component, for its root. */
-function scopeAttributes(props: object): Record<string, ""> {
-  const scope: Record<string, ""> = {};
-  for (const name of Object.keys(props)) if (name.startsWith("data-uf-")) scope[name] = "";
-  return scope;
 }
 
 /**
@@ -272,14 +273,6 @@ function createWatchEffect(
 
 /** The values of an array of sources, in order, as a tuple the callback may annotate as it is. */
 type WatchedValues<S> = { -readonly [K in keyof S]: S[K] extends () => infer V ? V : never };
-
-/**
- * Resolves once the DOM has updated and the watchers have run: Solid applies writes on a microtask
- * queued at the first write, which queues the watchers of a write the component didn't make.
- */
-function nextTick(): Promise<void> {
-  return new Promise((resolve) => queueMicrotask(() => queueMicrotask(resolve)));
-}
 
 /**
  * Vue's `ref`: a signal whose read returns the value last written, as Vue's does, and tracks the

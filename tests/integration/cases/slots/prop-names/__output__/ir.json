@@ -312,13 +312,25 @@
               {
                 "name": "row",
                 "optional": true,
-                "props": "{ name: string; \"data-id\": string; index: number }"
+                "props": "{ name: string; \"data-id\": string; index: number }",
+                "repeated": true
               }
             ],
             "exposes": [],
             "inheritAttrs": true,
             "root": "element",
-            "rootTag": "ol"
+            "rootTag": "ol",
+            "fallthroughTag": "ol",
+            "fallthroughOwn": {
+              "attributes": [
+                {
+                  "name": "aria-label",
+                  "value": "People"
+                }
+              ],
+              "listeners": []
+            },
+            "refTag": "ol"
           }
         ],
         "keys": []

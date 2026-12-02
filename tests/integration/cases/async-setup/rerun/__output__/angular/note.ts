@@ -1,13 +1,14 @@
+import { Fallthrough } from "./_unframework/Fallthrough";
+import type { Listeners } from "./_unframework/Listeners";
+import { ScopeAttributes } from "./_unframework/ScopeAttributes";
 import { loadUser } from "./api";
 import {
   Component,
   DestroyRef,
-  Directive,
   ElementRef,
   Injector,
   type OnInit,
   PendingTasks,
-  Renderer2,
   afterNextRender,
   inject,
   input as input_1,
@@ -16,34 +17,9 @@ import {
   viewChild,
 } from "@angular/core";
 
-/** The scope attributes taken off each host, for the roots its component renders later. */
-const scopes = new WeakMap<Element, string[]>();
-
-/**
- * Gives a root node of its component the scope attributes the component's styled parents put on
- * its host (ADR-0063), and takes them off the host, which keeps only `display: contents`.
- */
-@Directive({ selector: "[ufScope]" })
-export class ScopeAttributes implements OnInit {
-  readonly ufScope = input_1.required<HTMLElement>();
-  private readonly element = inject<ElementRef<Element>>(ElementRef);
-  private readonly renderer = inject(Renderer2);
-
-  ngOnInit(): void {
-    const host = this.ufScope();
-    let names = scopes.get(host);
-    if (!names) {
-      names = host.getAttributeNames().filter((name) => name.startsWith("data-uf-"));
-      for (const name of names) this.renderer.removeAttribute(host, name);
-      scopes.set(host, names);
-    }
-    for (const name of names) this.renderer.setAttribute(this.element.nativeElement, name, "");
-  }
-}
-
 @Component({
   selector: "uf-note",
-  imports: [ScopeAttributes],
+  imports: [ScopeAttributes, Fallthrough],
   host: { "[attr.class]": "null", "[attr.style]": "'display: contents;'" },
   preserveWhitespaces: false,
   template: `
@@ -53,7 +29,9 @@ export class ScopeAttributes implements OnInit {
         aria-label="Note"
         [class]="this.class()"
         [style]="this.style()"
+        [ufFallthrough]="{ attributes: this.ufAttributes(), listeners: this.ufListeners() }"
         [ufScope]="this.host"
+        #ufElement
       >
         <label>Note for {{ user.name }}&ngsp;<input #input type="text" /></label>
       </form>
@@ -64,8 +42,11 @@ export default class Note implements OnInit {
   readonly id = input_1.required<string>();
   readonly class = input_1<string>();
   readonly style = input_1<Record<string, string | null | undefined>>();
+  readonly ufAttributes = input_1<Record<string, unknown>>();
+  readonly ufListeners = input_1<Listeners>();
   readonly ready = output<string>();
   private readonly input = viewChild<ElementRef<HTMLInputElement>>("input");
+  readonly ufElement = viewChild<ElementRef<HTMLFormElement>>("ufElement");
   private readonly injector = inject(Injector);
   private readonly pendingTasks = inject(PendingTasks);
   private readonly destroyRef = inject(DestroyRef);

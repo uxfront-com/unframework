@@ -1,4 +1,6 @@
-import { type CSSProperties, useMemo, useRef, useState } from "react";
+import { cx } from "./_unframework/cx";
+import { useOnce } from "./_unframework/useOnce";
+import { type ComponentPropsWithRef, useMemo, useRef, useState } from "react";
 
 export interface Meeting {
   id: number;
@@ -21,10 +23,10 @@ export interface MeetingListEvents {
   onTrack?: (name: string, count: number) => void;
 }
 
-export interface MeetingListAttributes {
-  className?: string;
-  style?: CSSProperties;
-}
+export type MeetingListAttributes = Omit<
+  ComponentPropsWithRef<"section">,
+  "meetings" | "organiser" | "onOpened" | "onThanked" | "onTrack" | "children"
+>;
 
 export default function MeetingList({
   meetings,
@@ -75,7 +77,7 @@ export default function MeetingList({
       className={cx("meeting-list", className)}
       aria-label="Meetings"
       style={style}
-      {...scopeAttributes(attributes)}
+      {...attributes}
     >
       <ul aria-label="Upcoming">
         {upcoming.map((event) => (
@@ -159,39 +161,4 @@ export default function MeetingList({
       </ol>
     </section>
   );
-}
-
-/** Joins class names, and the keys of an object's truthy entries, into one `className`. */
-function cx(...parts: unknown[]): string {
-  const names: string[] = [];
-  for (const part of parts) {
-    if (typeof part === "string") {
-      if (part) names.push(part);
-    } else if (part && typeof part === "object") {
-      for (const [key, on] of Object.entries(part)) {
-        if (on) names.push(key);
-      }
-    }
-  }
-  return names.join(" ");
-}
-
-/** The guard of a listener that runs once per element, as `{ once: true }` makes it. */
-function useOnce(): (event: { currentTarget: EventTarget | null }) => boolean {
-  const fired = useRef(new WeakSet<EventTarget>());
-  return (event) => {
-    const target = event.currentTarget;
-    if (!target || fired.current.has(target)) return false;
-    fired.current.add(target);
-    return true;
-  };
-}
-
-/** The scope attributes of the styled parents that render this component, for its root. */
-function scopeAttributes(props: object): Record<string, ""> {
-  const scope: Record<string, ""> = {};
-  for (const key of Object.keys(props)) {
-    if (key.startsWith("data-uf-")) scope[key] = "";
-  }
-  return scope;
 }

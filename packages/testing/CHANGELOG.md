@@ -1,5 +1,79 @@
 # @unframework.dev/testing
 
+## 0.3.5
+
+### Patch Changes
+
+- 666284a: Update `csstype` to 3.2.4 in `@uxfront/unframework`, `magic-string` to 1.4.5 in `@unframework.dev/codegen` and `@unframework.dev/unplugin`, and `parse5` to 8.1.1 in `@unframework.dev/testing`. The new ranges are `^3.2.4`, `^1.4.5` and `^8.1.1`.
+- 666284a: Update `axe-core` to 4.14.1. `BASELINE_ENVIRONMENT` is now `mcr.microsoft.com/playwright:v1.65.1-noble linux/amd64`, the image of Playwright 1.65.1, so only a run in that image writes the committed visual baselines.
+
+  The preview's example and component trees name each group from its row alone, without `aria-labelledby`. axe-core 4.14.1 runs `label-content-name-mismatch` by default, and that rule failed a group item whose name left out the text of its nested items.
+
+- 6c8556b: Move the `vitest` peer to 5.1.2, and the `@vitest/browser-playwright` peer of `@unframework.dev/testing` and `@unframework.dev/visual` to 5.1.2 too. Every project `defineTestConfig` builds, and so every project `unframework visual` runs, turns Vitest's module cache off (`fsModuleCache: false`): Vitest 5.1 turns it on by default, and its key leaves out `unframework.config.ts` and the compiler's version, so a run could test what an older compiler wrote. A toolchain that sets `test.fsModuleCache` now throws, as for any option `defineTestConfig` owns.
+- Updated dependencies [5b03f5d]
+- Updated dependencies [3b65d8c]
+- Updated dependencies [5b03f5d]
+- Updated dependencies [666284a]
+- Updated dependencies [666284a]
+- Updated dependencies [4d4b2c9]
+- Updated dependencies [fbd7ba2]
+- Updated dependencies [6bf7b6f]
+- Updated dependencies [5b03f5d]
+- Updated dependencies [666284a]
+- Updated dependencies [666284a]
+- Updated dependencies [1d67ac9]
+  - @unframework.dev/target-angular@0.5.0
+  - @unframework.dev/ir@0.5.0
+  - @unframework.dev/codegen@0.5.0
+  - @unframework.dev/unplugin@0.4.2
+  - @unframework.dev/target-qwik@0.5.0
+  - @unframework.dev/target-astro@0.5.0
+  - @unframework.dev/target-react@0.5.0
+  - @unframework.dev/target-solid@0.5.0
+  - @unframework.dev/target-solid2@0.4.0
+  - @unframework.dev/target-svelte@0.5.0
+  - @unframework.dev/compiler@0.4.2
+  - @unframework.dev/target-vue@0.3.1
+
+## 0.3.4
+
+### Patch Changes
+
+- Updated dependencies [dd73170]
+- Updated dependencies [d3925a2]
+  - @unframework.dev/target-astro@0.4.1
+  - @unframework.dev/target-angular@0.4.1
+  - @unframework.dev/compiler@0.4.1
+  - @unframework.dev/unplugin@0.4.1
+
+## 0.3.3
+
+### Patch Changes
+
+- Updated dependencies [bde7690]
+- Updated dependencies [03b6dab]
+- Updated dependencies [bde7690]
+- Updated dependencies [bde7690]
+- Updated dependencies [bde7690]
+- Updated dependencies [18cd60b]
+- Updated dependencies [f29ccaa]
+- Updated dependencies [3c69c42]
+- Updated dependencies [487bad7]
+- Updated dependencies [0932da7]
+- Updated dependencies [d051eaa]
+  - @unframework.dev/ir@0.4.0
+  - @unframework.dev/codegen@0.4.0
+  - @unframework.dev/compiler@0.4.0
+  - @unframework.dev/target-react@0.4.0
+  - @unframework.dev/target-vue@0.3.0
+  - @unframework.dev/target-svelte@0.4.0
+  - @unframework.dev/target-solid@0.4.0
+  - @unframework.dev/target-solid2@0.3.0
+  - @unframework.dev/target-angular@0.4.0
+  - @unframework.dev/target-qwik@0.4.0
+  - @unframework.dev/target-astro@0.4.0
+  - @unframework.dev/unplugin@0.4.0
+
 ## 0.3.2
 
 ### Patch Changes

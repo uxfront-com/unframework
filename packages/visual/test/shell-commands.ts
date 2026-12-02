@@ -2,25 +2,26 @@
 // shell's browser test see them: `shell-fixture.ts` implements the commands in Node.
 
 /**
- * The design system's catalogue, a project whose examples nest and order by metadata, and two
- * whose examples have controls (ADR-0113).
+ * The design system's catalogue, a project whose examples nest and order by metadata, two whose
+ * examples have controls (ADR-0113), and a component with the controls panel's edge cases.
  */
 export const SHELL_FIXTURES = [
-  "design-system",
-  "shell-tree",
-  "example-controls",
-  "example-twins",
+	"design-system",
+	"shell-tree",
+	"example-controls",
+	"example-twins",
+	"panel-controls",
 ] as const;
 export type ShellFixture = (typeof SHELL_FIXTURES)[number];
 
 declare module "vitest/browser" {
-  interface BrowserCommands {
-    /**
-     * Writes a fixture's shell page to `.output/shell/<name>.html`, with a frame per target (all
-     * seven unless `targets` names some) on a stub that answers every render, and returns the page.
-     */
-    ufShellFixture(name: ShellFixture, targets?: string[]): Promise<{ html: string }>;
-    /** Emulates the system's colour scheme, as `prefers-color-scheme` reads it. */
-    ufShellColorScheme(scheme: "light" | "dark"): Promise<void>;
-  }
+	interface BrowserCommands {
+		/**
+		 * Writes a fixture's shell page to `.output/shell/<name>.html`, with a frame per target (all
+		 * seven unless `targets` names some) on a stub that answers every render, and returns the page.
+		 */
+		ufShellFixture(name: ShellFixture, targets?: Array<string>): Promise<{ html: string }>;
+		/** Emulates the system's colour scheme, as `prefers-color-scheme` reads it. */
+		ufShellColorScheme(scheme: "light" | "dark"): Promise<void>;
+	}
 }

@@ -1,4 +1,14 @@
-import { type JSX, createReaction, createSignal, onCleanup, onMount, untrack } from "solid-js";
+import { nextTick } from "./_unframework/nextTick";
+import {
+  type ComponentProps,
+  type JSX,
+  createReaction,
+  createSignal,
+  onCleanup,
+  onMount,
+  splitProps,
+  untrack,
+} from "solid-js";
 
 interface Waiting {
   resolve: (text: string) => void;
@@ -28,8 +38,28 @@ async function validate(value: string): Promise<boolean> {
 }
 
 export default function SyncDesk(
-  props: SyncDeskProps & SyncDeskEvents & { class?: string; style?: JSX.CSSProperties },
+  props: SyncDeskProps &
+    SyncDeskEvents &
+    Omit<ComponentProps<"section">, "files" | "onProgress" | "style"> & {
+      style?: JSX.CSSProperties;
+    },
 ) {
+  const [, others] = splitProps(props, [
+    "files",
+    "onChecked",
+    "onSummary",
+    "onFocused",
+    "onProgress",
+    "onSaveState",
+    "onSavedName",
+    "onImportState",
+    "onSettled",
+    "onSending",
+    "onSent",
+    "onClamped",
+    "class",
+  ]);
+
   let waiting: Waiting[] = [];
 
   function ask(): Promise<string> {
@@ -208,8 +238,7 @@ export default function SyncDesk(
     <section
       class={props.class ? `sync-desk ${props.class}` : "sync-desk"}
       aria-label="Sync desk"
-      style={props.style}
-      {...scopeAttributes(props)}
+      {...others}
     >
       <button type="button" onClick={suggest}>
         Suggest
@@ -279,13 +308,6 @@ export default function SyncDesk(
       </div>
     </section>
   );
-}
-
-/** The scope attributes of the styled parents that render this component, for its root. */
-function scopeAttributes(props: object): Record<string, ""> {
-  const scope: Record<string, ""> = {};
-  for (const name of Object.keys(props)) if (name.startsWith("data-uf-")) scope[name] = "";
-  return scope;
 }
 
 /**
@@ -419,11 +441,3 @@ function createWatchEffect(
 
 /** The values of an array of sources, in order, as a tuple the callback may annotate as it is. */
 type WatchedValues<S> = { -readonly [K in keyof S]: S[K] extends () => infer V ? V : never };
-
-/**
- * Resolves once the DOM has updated and the watchers have run: Solid applies writes as it makes
- * them, and the watchers run in a microtask queued at the first write, before this one.
- */
-function nextTick(): Promise<void> {
-  return Promise.resolve();
-}

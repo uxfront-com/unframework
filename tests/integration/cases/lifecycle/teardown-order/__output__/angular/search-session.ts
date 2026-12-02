@@ -1,15 +1,16 @@
+import { Fallthrough } from "./_unframework/Fallthrough";
+import type { Listeners } from "./_unframework/Listeners";
+import { ScopeAttributes } from "./_unframework/ScopeAttributes";
 import { isPlatformBrowser } from "@angular/common";
 import {
   type AfterRenderRef,
   Component,
-  Directive,
   type EffectRef,
   ElementRef,
   Injector,
   type OnDestroy,
   type OnInit,
   PLATFORM_ID,
-  Renderer2,
   afterRenderEffect,
   computed,
   effect,
@@ -18,36 +19,12 @@ import {
   output,
   signal,
   untracked,
+  viewChild,
 } from "@angular/core";
-
-/** The scope attributes taken off each host, for the roots its component renders later. */
-const scopes = new WeakMap<Element, string[]>();
-
-/**
- * Gives a root node of its component the scope attributes the component's styled parents put on
- * its host (ADR-0063), and takes them off the host, which keeps only `display: contents`.
- */
-@Directive({ selector: "[ufScope]" })
-export class ScopeAttributes implements OnInit {
-  readonly ufScope = input.required<HTMLElement>();
-  private readonly element = inject<ElementRef<Element>>(ElementRef);
-  private readonly renderer = inject(Renderer2);
-
-  ngOnInit(): void {
-    const host = this.ufScope();
-    let names = scopes.get(host);
-    if (!names) {
-      names = host.getAttributeNames().filter((name) => name.startsWith("data-uf-"));
-      for (const name of names) this.renderer.removeAttribute(host, name);
-      scopes.set(host, names);
-    }
-    for (const name of names) this.renderer.setAttribute(this.element.nativeElement, name, "");
-  }
-}
 
 @Component({
   selector: "uf-search-session",
-  imports: [ScopeAttributes],
+  imports: [ScopeAttributes, Fallthrough],
   host: { "[attr.class]": "null", "[attr.style]": "'display: contents;'" },
   preserveWhitespaces: false,
   template: `
@@ -57,7 +34,9 @@ export class ScopeAttributes implements OnInit {
       aria-label="Search"
       [class]="this.class()"
       [style]="this.style()"
+      [ufFallthrough]="{ attributes: this.ufAttributes(), listeners: this.ufListeners() }"
       [ufScope]="this.host"
+      #ufElement
     >
       <label>Query<input name="query" (input)="onQueryInput($event)" /></label>
       <ul aria-label="Results">
@@ -72,12 +51,15 @@ export class ScopeAttributes implements OnInit {
 export default class SearchSession implements OnInit, OnDestroy {
   readonly class = input<string>();
   readonly style = input<Record<string, string | null | undefined>>();
+  readonly ufAttributes = input<Record<string, unknown>>();
+  readonly ufListeners = input<Listeners>();
   readonly unmounted = output<void>();
   readonly effectCleaned = output<string>();
   readonly watchCleaned = output<string>();
   readonly searched = output<[query: string, count: number]>();
   readonly searchCleaned = output<string>();
   readonly summary = output<string>();
+  readonly ufElement = viewChild<ElementRef<HTMLElement>>("ufElement");
   private readonly injector = inject(Injector);
   private readonly platformId = inject(PLATFORM_ID);
   private readonly query = signal("");

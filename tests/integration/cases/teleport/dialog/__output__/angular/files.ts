@@ -1,3 +1,6 @@
+import { Fallthrough } from "./_unframework/Fallthrough";
+import type { Listeners } from "./_unframework/Listeners";
+import { ScopeAttributes } from "./_unframework/ScopeAttributes";
 import ConfirmDialog from "./confirm-dialog";
 import {
   ApplicationRef,
@@ -15,35 +18,11 @@ import {
   input,
   output,
   signal,
+  viewChild,
 } from "@angular/core";
 
 export interface FilesProps {
   file: string;
-}
-
-/** The scope attributes taken off each host, for the roots its component renders later. */
-const scopes = new WeakMap<Element, string[]>();
-
-/**
- * Gives a root node of its component the scope attributes the component's styled parents put on
- * its host (ADR-0063), and takes them off the host, which keeps only `display: contents`.
- */
-@Directive({ selector: "[ufScope]" })
-export class ScopeAttributes implements OnInit {
-  readonly ufScope = input.required<HTMLElement>();
-  private readonly element = inject<ElementRef<Element>>(ElementRef);
-  private readonly renderer = inject(Renderer2);
-
-  ngOnInit(): void {
-    const host = this.ufScope();
-    let names = scopes.get(host);
-    if (!names) {
-      names = host.getAttributeNames().filter((name) => name.startsWith("data-uf-"));
-      for (const name of names) this.renderer.removeAttribute(host, name);
-      scopes.set(host, names);
-    }
-    for (const name of names) this.renderer.setAttribute(this.element.nativeElement, name, "");
-  }
 }
 
 /** The teleports a render created, which mount in the document's order. */
@@ -106,7 +85,7 @@ export class Teleport implements OnInit {
 
 @Component({
   selector: "uf-files",
-  imports: [ConfirmDialog, ScopeAttributes, Teleport],
+  imports: [ConfirmDialog, ScopeAttributes, Fallthrough, Teleport],
   host: { "[attr.class]": "null", "[attr.style]": "'display: contents;'" },
   preserveWhitespaces: false,
   template: `
@@ -117,7 +96,9 @@ export class Teleport implements OnInit {
       aria-label="Files"
       [class]="this.class()"
       [style]="this.style()"
+      [ufFallthrough]="{ attributes: this.ufAttributes(), listeners: this.ufListeners() }"
       [ufScope]="this.host"
+      #ufElement
     >
       <p>{{ file }}</p>
       <button type="button" (click)="onClick()">Delete {{ file }}</button>
@@ -139,7 +120,10 @@ export default class Files {
   readonly file = input.required<string>();
   readonly class = input<string>();
   readonly style = input<Record<string, string | null | undefined>>();
+  readonly ufAttributes = input<Record<string, unknown>>();
+  readonly ufListeners = input<Listeners>();
   readonly delete = output<string>();
+  readonly ufElement = viewChild<ElementRef<HTMLElement>>("ufElement");
   protected readonly open = signal(false);
 
   protected confirm() {

@@ -1,11 +1,13 @@
-import type { JSX } from "@solidjs/web";
+import { clearedRef } from "./_unframework/clearedRef";
+import { nextTick } from "./_unframework/nextTick";
+import type { ComponentProps, JSX } from "@solidjs/web";
 import {
   createReaction,
   createRoot,
   createSignal,
   flush,
   getObserver,
-  onCleanup,
+  omit,
   onSettled,
   runWithOwner,
   untrack,
@@ -39,8 +41,30 @@ async function validate(value: string): Promise<boolean> {
 }
 
 export default function SyncDesk(
-  props: SyncDeskProps & SyncDeskEvents & { class?: string; style?: JSX.CSSProperties },
+  props: SyncDeskProps &
+    SyncDeskEvents &
+    Omit<ComponentProps<"section">, "files" | "onProgress" | "class" | "style"> & {
+      class?: string;
+      style?: JSX.CSSProperties;
+    },
 ) {
+  const others = omit(
+    props,
+    "files",
+    "onChecked",
+    "onSummary",
+    "onFocused",
+    "onProgress",
+    "onSaveState",
+    "onSavedName",
+    "onImportState",
+    "onSettled",
+    "onSending",
+    "onSent",
+    "onClamped",
+    "class",
+  );
+
   let waiting: Waiting[] = [];
 
   function ask(): Promise<string> {
@@ -219,8 +243,7 @@ export default function SyncDesk(
     <section
       class={props.class ? `sync-desk ${props.class}` : "sync-desk"}
       aria-label="Sync desk"
-      style={props.style}
-      {...scopeAttributes(props)}
+      {...others}
     >
       <button type="button" onClick={suggest}>
         Suggest
@@ -292,13 +315,6 @@ export default function SyncDesk(
       </div>
     </section>
   );
-}
-
-/** The scope attributes of the styled parents that render this component, for its root. */
-function scopeAttributes(props: object): Record<string, ""> {
-  const scope: Record<string, ""> = {};
-  for (const name of Object.keys(props)) if (name.startsWith("data-uf-")) scope[name] = "";
-  return scope;
 }
 
 /**
@@ -445,20 +461,6 @@ function createWatchEffect(
 
 /** The values of an array of sources, in order, as a tuple the callback may annotate as it is. */
 type WatchedValues<S> = { -readonly [K in keyof S]: S[K] extends () => infer V ? V : never };
-
-/**
- * Resolves once the DOM has updated and the watchers have run: Solid applies writes on a microtask
- * queued at the first write, which queues the watchers of a write the component didn't make.
- */
-function nextTick(): Promise<void> {
-  return new Promise((resolve) => queueMicrotask(() => queueMicrotask(resolve)));
-}
-
-/** A `ref` that calls `callback` with its element, and `clear` once the element is removed. */
-function clearedRef<T>(callback: (element: T) => void, clear: () => void): (element: T) => void {
-  onCleanup(clear);
-  return callback;
-}
 
 /**
  * Vue's `ref`: a signal whose read returns the value last written, as Vue's does, and tracks the

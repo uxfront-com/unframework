@@ -8,56 +8,59 @@ opts in.
 
 ```tsx
 import type { JSX } from "@solidjs/web";
-import { Show, createSignal, getObserver, merge, untrack } from "solid-js";
+import { Show, merge, untrack } from "solid-js";
+
+import { createState } from "./_unframework/createState";
+import { scopeAttributes } from "./_unframework/scopeAttributes";
 
 export interface CounterProps {
-  initial?: number;
-  step?: number;
+	initial?: number;
+	step?: number;
 }
 
 export interface CounterEvents {
-  onChange?: (value: number) => void;
+	onChange?: (value: number) => void;
 }
 
 export default function Counter(
-  rawProps: CounterProps & CounterEvents & { class?: string; style?: JSX.CSSProperties },
+	rawProps: CounterProps & CounterEvents & { class?: string; style?: JSX.CSSProperties },
 ) {
-  const props = merge(rawProps, {
-    get initial() {
-      return rawProps.initial === undefined ? 0 : rawProps.initial;
-    },
-    get step() {
-      return rawProps.step === undefined ? 1 : rawProps.step;
-    },
-  });
-  const [count, setCount] = createState(untrack(() => props.initial));
-  const doubled = () => count() * 2;
+	const props = merge(rawProps, {
+		get initial() {
+			return rawProps.initial === undefined ? 0 : rawProps.initial;
+		},
+		get step() {
+			return rawProps.step === undefined ? 1 : rawProps.step;
+		},
+	});
+	const [count, setCount] = createState(untrack(() => props.initial));
+	const doubled = () => count() * 2;
 
-  function increment() {
-    setCount(count() + props.step);
-    props.onChange?.(count());
-  }
+	function increment() {
+		setCount(count() + props.step);
+		props.onChange?.(count());
+	}
 
-  return (
-    <div
-      class={props.class ? `counter ${props.class}` : "counter"}
-      style={props.style}
-      {...scopeAttributes(props)}
-    >
-      <output>{count()}</output>
-      <Show when={doubled() > 10}>
-        <span>Big</span>
-      </Show>
-      <button type="button" onClick={increment}>
-        +{props.step}
-      </button>
-    </div>
-  );
+	return (
+		<div
+			class={props.class ? `counter ${props.class}` : "counter"}
+			style={props.style}
+			{...scopeAttributes(props)}
+		>
+			<output>{count()}</output>
+			<Show when={doubled() > 10}>
+				<span>Big</span>
+			</Show>
+			<button type="button" onClick={increment}>
+				+{props.step}
+			</button>
+		</div>
+	);
 }
 ```
 
-The helpers each output prints after the component (`createState`, `scopeAttributes`) are left
-out above.
+`createState` and `scopeAttributes` are shared helpers, modules of their own in the tree's
+`_unframework/` (ADR-0121).
 
 ## Where it differs from Solid 1
 
@@ -66,8 +69,10 @@ Everything `@unframework.dev/target-solid`'s README says holds here, but for wha
 
 - **State.** Solid 2 lets a read see a write only once it flushes, on a microtask or at
   `flush()`, which an effect's callback or `onSettled` cannot call. Vue's read sees a write at
-  once. So `ref` goes through an inline helper, `createState`: a signal that holds a version, whose
-  read returns the value last written and tracks the signal where something observes it. Solid
+  once. So `ref` goes through a helper, `createState`: a signal that holds a version, whose
+  read returns the value last written and tracks the signal where something observes it. It is
+  shared in the tree's `_unframework/` (ADR-0121), but in a component with watchers, whose
+  `createState` queues their flush at the write and stays inline. Solid
   applies what a write changes, the DOM included, when it flushes. A derived value is a function,
   `const doubled = () => count() * 2`, which reads the latest values too
   (`interactivity`, emulated).
@@ -77,10 +82,12 @@ Everything `@unframework.dev/target-solid`'s README says holds here, but for wha
   before those that run after it. Their reactions live in roots of their own, apart from the
   component's owner: Solid's server creates none, and one among the component's children would
   shift the hydration keys of what the client renders after it.
+- **`isDev`.** It comes from `@solidjs/web`, where Solid 2 exports it, not from `solid-js/web`
+  (ADR-0117).
 - **Hooks.** `onMounted` is `onSettled` with a block body, and `onUnmounted` is the cleanup an
   `onSettled` returns. Solid 2 refuses any other value an `onSettled` callback returns.
 - **Props.** Defaults are getters in `merge`, `get step() { return rawProps.step === undefined ? 1
-: rawProps.step; }`: Solid 2's `merge` takes a prop passed as `undefined` for a value.
+  : rawProps.step; }`: Solid 2's `merge` takes a prop passed as `undefined` for a value.
 - **Context.** A key is `createContext<T | null>(null)`, its own provider, `<Key value={…}>`, and
   `inject` is `useContext(Key) ?? fallback`, or `?? undefined`: Solid 2's context without a
   default throws where nothing provides it.
@@ -98,9 +105,22 @@ Everything `@unframework.dev/target-solid`'s README says holds here, but for wha
   `clearedRef`, `modelText` and `selectOptions` are factories that return the callback, and an
   element with several is `ref={[…]}`. A directive's factory runs on the server too, where its
   primitives only take their hydration keys.
+- **Fallthrough (ADR-0118).** Solid 2 has no `splitProps`: `const others = omit(props, "title")`
+  leaves the declared names out of what the root spreads. Where the props' rest is spread on an
+  element other than the root, `omit` leaves the styled parents' scope attributes out of it by
+  rule, `omit(omit(props, "label", "ref"), (name) => String(name).startsWith("data-uf-"))`, with
+  no helper. An element's `class` is typed a string, since Solid 2 types it any `ClassValue`,
+  which the root merges as one string. A root with a `ref` of its own and the consumer's takes
+  them as one `ref` array, and a ref on a child that exposes nothing goes through `clearedRef`:
+  the child's spread hands it the element from a `ref` callback.
 - **Teleport and transition.** `Teleport` renders Solid 2's `<Portal>`, which inserts no wrapper,
   once the component has mounted, the teleports in the order they rendered. `Transition` resolves
   its child on the server too.
+- **Shared helpers (ADR-0121).** `_unframework/` holds Solid 1's shared helpers but `Teleport`,
+  and `createState.ts`, `enumeratedValue.ts` and `clearedRef.ts` beside them. `Teleport` stays
+  inline, since its queue of the teleports that rendered lives in the module. So does the
+  `createState` of a component with watchers, whose write queues their flush, under a name past
+  the shared one's where the component's source has others.
 
 ## Toolchain
 

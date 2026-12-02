@@ -1,0 +1,271 @@
+{
+  "irVersion": 1,
+  "file": "bindings/dialog-closedby/CookieNotice.uf.tsx",
+  "components": [
+    {
+      "name": "CookieNotice",
+      "span": {
+        "start": 85,
+        "end": 546
+      },
+      "props": [
+        {
+          "name": "closedBy",
+          "optional": false,
+          "type": {
+            "code": "\"any\" | \"closerequest\" | \"none\"",
+            "span": {
+              "start": 49,
+              "end": 80
+            }
+          },
+          "binding": "closedBy@124",
+          "span": {
+            "start": 39,
+            "end": 81
+          }
+        }
+      ],
+      "propsParameter": {
+        "form": "destructured",
+        "type": {
+          "code": "CookieNoticeProps",
+          "span": {
+            "start": 136,
+            "end": 153
+          }
+        },
+        "span": {
+          "start": 122,
+          "end": 153
+        }
+      },
+      "types": [
+        "CookieNoticeProps"
+      ],
+      "bindings": [
+        {
+          "id": "closedBy@124",
+          "name": "closedBy",
+          "kind": "prop",
+          "span": {
+            "start": 124,
+            "end": 132
+          }
+        }
+      ],
+      "setup": [],
+      "render": {
+        "kind": "Element",
+        "tag": "div",
+        "attributes": [
+          {
+            "kind": "Static",
+            "name": "class",
+            "value": "cookie-notices",
+            "span": {
+              "start": 177,
+              "end": 199
+            }
+          }
+        ],
+        "children": [
+          {
+            "kind": "Element",
+            "tag": "dialog",
+            "attributes": [
+              {
+                "kind": "Static",
+                "name": "open",
+                "value": true,
+                "span": {
+                  "start": 215,
+                  "end": 219
+                }
+              },
+              {
+                "kind": "Static",
+                "name": "closedby",
+                "value": "any",
+                "span": {
+                  "start": 220,
+                  "end": 234
+                }
+              },
+              {
+                "kind": "Static",
+                "name": "aria-label",
+                "value": "Tip",
+                "span": {
+                  "start": 235,
+                  "end": 251
+                }
+              },
+              {
+                "kind": "Style",
+                "declarations": [
+                  {
+                    "kind": "Static",
+                    "property": "position",
+                    "value": "static",
+                    "span": {
+                      "start": 261,
+                      "end": 279
+                    }
+                  }
+                ],
+                "span": {
+                  "start": 252,
+                  "end": 282
+                }
+              }
+            ],
+            "children": [
+              {
+                "kind": "Element",
+                "tag": "p",
+                "attributes": [],
+                "children": [
+                  {
+                    "kind": "Text",
+                    "value": "Press Escape or click outside to close this tip.",
+                    "span": {
+                      "start": 295,
+                      "end": 343
+                    }
+                  }
+                ],
+                "span": {
+                  "start": 292,
+                  "end": 347
+                }
+              }
+            ],
+            "span": {
+              "start": 207,
+              "end": 363
+            }
+          },
+          {
+            "kind": "Element",
+            "tag": "dialog",
+            "attributes": [
+              {
+                "kind": "Static",
+                "name": "open",
+                "value": true,
+                "span": {
+                  "start": 378,
+                  "end": 382
+                }
+              },
+              {
+                "kind": "Bound",
+                "name": "closedby",
+                "value": {
+                  "code": "closedBy",
+                  "span": {
+                    "start": 393,
+                    "end": 401
+                  },
+                  "refs": [
+                    {
+                      "kind": "Binding",
+                      "binding": "closedBy@124",
+                      "span": {
+                        "start": 393,
+                        "end": 401
+                      }
+                    }
+                  ]
+                },
+                "span": {
+                  "start": 383,
+                  "end": 402
+                }
+              },
+              {
+                "kind": "Static",
+                "name": "aria-label",
+                "value": "Cookies",
+                "span": {
+                  "start": 403,
+                  "end": 423
+                }
+              },
+              {
+                "kind": "Style",
+                "declarations": [
+                  {
+                    "kind": "Static",
+                    "property": "position",
+                    "value": "static",
+                    "span": {
+                      "start": 433,
+                      "end": 451
+                    }
+                  }
+                ],
+                "span": {
+                  "start": 424,
+                  "end": 454
+                }
+              }
+            ],
+            "children": [
+              {
+                "kind": "Element",
+                "tag": "p",
+                "attributes": [],
+                "children": [
+                  {
+                    "kind": "Text",
+                    "value": "We use cookies to remember your settings.",
+                    "span": {
+                      "start": 467,
+                      "end": 508
+                    }
+                  }
+                ],
+                "span": {
+                  "start": 464,
+                  "end": 512
+                }
+              }
+            ],
+            "span": {
+              "start": 370,
+              "end": 528
+            }
+          }
+        ],
+        "span": {
+          "start": 172,
+          "end": 539
+        }
+      }
+    }
+  ],
+  "exports": [
+    {
+      "kind": "default",
+      "name": "default",
+      "local": "CookieNotice",
+      "span": {
+        "start": 85,
+        "end": 546
+      }
+    }
+  ],
+  "types": [
+    {
+      "name": "CookieNoticeProps",
+      "exported": true,
+      "code": "interface CookieNoticeProps {\n  closedBy: \"any\" | \"closerequest\" | \"none\";\n}",
+      "span": {
+        "start": 7,
+        "end": 83
+      }
+    }
+  ]
+}

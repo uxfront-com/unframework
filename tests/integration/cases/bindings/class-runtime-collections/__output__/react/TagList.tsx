@@ -1,4 +1,5 @@
-import { type CSSProperties, useRef, useState } from "react";
+import { cx } from "./_unframework/cx";
+import { type ComponentPropsWithRef, useRef, useState } from "react";
 
 type TagStates = { selected?: boolean; muted?: boolean };
 
@@ -9,10 +10,10 @@ export interface TagListProps {
   extra?: string[];
 }
 
-export interface TagListAttributes {
-  className?: string;
-  style?: CSSProperties;
-}
+export type TagListAttributes = Omit<
+  ComponentPropsWithRef<"div">,
+  "label" | "tags" | "states" | "extra" | "children"
+>;
 
 export default function TagList({
   label,
@@ -32,7 +33,7 @@ export default function TagList({
   }
 
   return (
-    <div className={cx("tag-list", className)} style={style} {...scopeAttributes(attributes)}>
+    <div className={cx("tag-list", className)} style={style} {...attributes}>
       <span className={cx("tag", tags, states, { "tag-open": expanded })}>{label}</span>
       <span className={cx(tags)}>Plain</span>
       <span className={cx(extra, expanded ? ["tag-wide", "tag-tall"] : [])}>Extra</span>
@@ -41,31 +42,4 @@ export default function TagList({
       </button>
     </div>
   );
-}
-
-/** Joins class names, and the keys of an object's truthy entries, into one `className`. */
-function cx(...parts: unknown[]): string {
-  const names: string[] = [];
-  for (const part of parts) {
-    if (typeof part === "string") {
-      if (part) names.push(part);
-    } else if (Array.isArray(part)) {
-      const joined = cx(...part);
-      if (joined) names.push(joined);
-    } else if (part && typeof part === "object") {
-      for (const [key, on] of Object.entries(part)) {
-        if (on) names.push(key);
-      }
-    }
-  }
-  return names.join(" ");
-}
-
-/** The scope attributes of the styled parents that render this component, for its root. */
-function scopeAttributes(props: object): Record<string, ""> {
-  const scope: Record<string, ""> = {};
-  for (const key of Object.keys(props)) {
-    if (key.startsWith("data-uf-")) scope[key] = "";
-  }
-  return scope;
 }

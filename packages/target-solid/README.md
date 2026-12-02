@@ -7,37 +7,37 @@ component, written as a Solid developer would write it (plan §6).
 import { type JSX, Show, createMemo, createSignal, mergeProps, untrack } from "solid-js";
 
 export interface CounterProps {
-  initial?: number;
-  step?: number;
+	initial?: number;
+	step?: number;
 }
 
 export interface CounterEvents {
-  onChange?: (value: number) => void;
+	onChange?: (value: number) => void;
 }
 
 export default function Counter(
-  rawProps: CounterProps & CounterEvents & { class?: string; style?: JSX.CSSProperties },
+	rawProps: CounterProps & CounterEvents & { class?: string; style?: JSX.CSSProperties },
 ) {
-  const props = mergeProps({ initial: 0, step: 1 } satisfies Partial<CounterProps>, rawProps);
-  const [count, setCount] = createSignal(untrack(() => props.initial));
-  const doubled = createMemo(() => count() * 2);
+	const props = mergeProps({ initial: 0, step: 1 } satisfies Partial<CounterProps>, rawProps);
+	const [count, setCount] = createSignal(untrack(() => props.initial));
+	const doubled = createMemo(() => count() * 2);
 
-  function increment() {
-    setCount(count() + props.step);
-    props.onChange?.(count());
-  }
+	function increment() {
+		setCount(count() + props.step);
+		props.onChange?.(count());
+	}
 
-  return (
-    <div class={props.class ? `counter ${props.class}` : "counter"} style={props.style}>
-      <output>{count()}</output>
-      <Show when={doubled() > 10}>
-        <span>Big</span>
-      </Show>
-      <button type="button" onClick={increment}>
-        +{props.step}
-      </button>
-    </div>
-  );
+	return (
+		<div class={props.class ? `counter ${props.class}` : "counter"} style={props.style}>
+			<output>{count()}</output>
+			<Show when={doubled() > 10}>
+				<span>Big</span>
+			</Show>
+			<button type="button" onClick={increment}>
+				+{props.step}
+			</button>
+		</div>
+	);
 }
 ```
 
@@ -120,15 +120,15 @@ export default function Counter(
   compiles to a memo. The rules are syntactic: a value taken where none was needed renders
   alike.
 - Lists are `<KeyedFor each={items} by={(item) => item.id}>{(item) => <li>…</li>}</KeyedFor>`,
-  an inline helper over `<For>` whose rows follow the source's `key`, printed as `by`
+  a shared helper over `<For>` whose rows follow the source's `key`, printed as `by`
   (`keyed-identity`, emulated, ADR-0096). `<For>` follows the items themselves, so an item
   replaced by a copy of the same key would get a new row. A row is an object of getters named as
   the item, read as `item.value` and `item.index`, which TypeScript narrows as it narrows a prop.
   `by` takes the item and the index as values, as the key reads them. A parameter neither
   callback reads is left out of it.
-- `directive` is emulated (ADR-0099): a ref factory, `ref={vFocusTrap(() => open())}`, joined to the element's own ref callback where it has one, whose `onMount`, effect and `onCleanup` queue the hooks through an inline `queueHook`, which runs them in Vue's order.
-- `transition` is emulated (ADR-0100): an inline component, `Transition`, resolves the child with `children()` and renders a signal of the elements it keeps, the shown one and each one leaving until its leave ends, running Vue's classes on each. The server renders the child as it is.
-- `teleport` is emulated (ADR-0098): an inline helper, `Teleport`, inserts the element into `to` once the component has mounted, as `<Portal>` does in `<head>`, with no wrapper, in a root its owner owns.
+- `directive` is emulated (ADR-0099): a ref factory, `ref={vFocusTrap(() => open())}`, joined to the element's own ref callback where it has one, whose `onMount`, effect and `onCleanup` queue the hooks through a shared `queueHook`, which runs them in Vue's order.
+- `transition` is emulated (ADR-0100): a shared component, `Transition`, resolves the child with `children()` and renders a signal of the elements it keeps, the shown one and each one leaving until its leave ends, running Vue's classes on each. The server renders the child as it is.
+- `teleport` is emulated (ADR-0098): a shared helper, `Teleport`, inserts the element into `to` once the component has mounted, as `<Portal>` does in `<head>`, with no wrapper, in a root its owner owns.
 - HTML's attribute names as written (`class`, `for`, `tabindex`, `readonly`), which Solid's JSX
   takes; SVG's in their own case (`viewBox`, `stroke-width`). Every bindable boolean attribute
   is one Solid's compiler sets as a boolean, so none needs `bool:` (`test/attributes.test.ts`).
@@ -141,8 +141,8 @@ export default function Counter(
   forbid it, the object is typed `Record<string, unknown>`, as TypeScript checks it otherwise.
 - `class="a b"` for static names, and `classList={{ active: props.active }}` for toggles
   beside them, a condition that may not be a boolean in `Boolean(…)`. A lone string part is the
-  class itself (``class={`tone-${props.tone}`}``). Any other class goes through `cx`, an inline
-  helper printed after the component (`class={cx("badge", props.tone, { active: props.active })}`):
+  class itself (``class={`tone-${props.tone}`}``). Any other class goes through `cx`, a helper
+  shared in the tree's `_unframework/cx.ts` (`class={cx("badge", props.tone, { active: props.active })}`):
   Solid's `class` takes one string, and a `classList` beside a dynamic `class` would lose its
   toggles when the class changes. The `class-binding` capability is emulated.
 - `style={{ color: "red", "margin-top": props.gap, "--gap": props.size }}`, with kebab-case
@@ -169,20 +169,21 @@ Three rewrites keep the output what Solid's tools expect:
 
 The setup's items in source order (`src/setup.ts`), after `mergeProps`:
 
-| Source                                        | Solid                                                                                                    |
-| --------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
-| `const count = ref(initial)`                  | `const [count, setCount] = createSignal(untrack(() => props.initial))`; no setter when nothing writes it |
-| `count.value`, `count.value += step`          | `count()`, `setCount(count() + props.step)`                                                              |
-| `const total = computed(() => …)`             | `const total = createMemo(() => …)`, read `total()`                                                      |
-| `` const label = `…${name}` `` (setup-once)   | ``const label = untrack(() => `…${props.name}`)``                                                        |
-| `let timer`                                   | `let timer` as written                                                                                   |
-| `function save() {…}`, `const save = () => …` | as written, with no `batch`                                                                              |
-| `watch(source, cb, options)`                  | `createWatcher(source, cb, options)`, an inline helper                                                   |
-| `watchEffect((onCleanup) => …)`               | `createWatchEffect([sources], (onCleanup) => …)`, an inline helper over the values it reads              |
-| `onMounted(cb)`, `onUnmounted(cb)`            | `onMount(cb)`, `onMount(() => onCleanup(cb))`, before the first watcher                                  |
-| `useTemplateRef<T>()`                         | `let field: T \| null = null`, set and emptied by the element's `ref` callback                           |
-| `useId()`                                     | `` `uf-id-${createUniqueId()}` ``                                                                        |
-| `await nextTick()`                            | `await nextTick()`, an inline helper resolving a promise                                                 |
+| Source                                        | Solid                                                                                                                    |
+| --------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| `const count = ref(initial)`                  | `const [count, setCount] = createSignal(untrack(() => props.initial))`; no setter when nothing writes it                 |
+| `count.value`, `count.value += step`          | `count()`, `setCount(count() + props.step)`                                                                              |
+| `const total = computed(() => …)`             | `const total = createMemo(() => …)`, read `total()`                                                                      |
+| `` const label = `…${name}` `` (setup-once)   | ``const label = untrack(() => `…${props.name}`)``                                                                        |
+| `let timer`                                   | `let timer` as written                                                                                                   |
+| `function save() {…}`, `const save = () => …` | as written, with no `batch`                                                                                              |
+| `watch(source, cb, options)`                  | `createWatcher(source, cb, options)`, an inline helper                                                                   |
+| `watchEffect((onCleanup) => …)`               | `createWatchEffect([sources], (onCleanup) => …)`, an inline helper over the values it reads                              |
+| `onMounted(cb)`, `onUnmounted(cb)`            | `onMount(cb)`, `onMount(() => onCleanup(cb))`, before the first watcher                                                  |
+| `useTemplateRef<T>()`                         | `let field: T \| null = null`, set and emptied by the element's `ref` callback                                           |
+| `useId()`                                     | `` `uf-id-${createUniqueId()}` ``                                                                                        |
+| `await nextTick()`                            | `await nextTick()`, a shared helper resolving a promise                                                                  |
+| `if (isDev) { … }`                            | `if (isDev) { … }`, `isDev` from `solid-js/web`, in `untrack` at the top level where it reads a prop or state (ADR-0117) |
 
 - Signals apply a write at once: a read after a write sees it, after `await` too, and Solid
   updates the DOM and recomputes the memos that read it as the write is made. Client code is
@@ -274,20 +275,20 @@ it in the function child of `<Show>`, inside a `<Suspense>` with no fallback:
 
 ```tsx
 const [awaited] = createResource(async () => {
-  const user = await loadUser(props.id);
-  return { user };
+	const user = await loadUser(props.id);
+	return { user };
 });
 
 return (
-  <Suspense>
-    <Show when={awaited()}>
-      {(resolved) => {
-        const { user } = resolved();
-        const [visits, setVisits] = createSignal(user.visits);
-        return <p>…</p>;
-      }}
-    </Show>
-  </Suspense>
+	<Suspense>
+		<Show when={awaited()}>
+			{(resolved) => {
+				const { user } = resolved();
+				const [visits, setVisits] = createSignal(user.visits);
+				return <p>…</p>;
+			}}
+		</Show>
+	</Suspense>
 );
 ```
 
@@ -319,13 +320,13 @@ calls them.
 import { createSignal } from "solid-js";
 
 export function useToggle(initial: boolean) {
-  const [on, setOn] = createSignal(initial);
+	const [on, setOn] = createSignal(initial);
 
-  function toggle() {
-    setOn(!on());
-  }
+	function toggle() {
+		setOn(!on());
+	}
 
-  return { on, toggle };
+	return { on, toggle };
 }
 ```
 
@@ -398,6 +399,23 @@ claimed around the source's own names, so none captures another. The target repo
 difference, `composable-effect-order` (UF4005, info); what else Solid cannot render as the other
 targets do is the analyser's to reject (ADR-0033).
 
+The shared helpers are modules of their own in the tree's `_unframework/` (ADR-0121), put through
+`EmitContext.helper` and printed by `src/shared.ts`: `cx.ts`, `styleProperties.ts`,
+`scopeAttributes.ts`, `modelText.ts`, `selectOptions.ts`, `nextTick.ts`, `queueHook.ts`,
+`KeyedFor.tsx`, `Teleport.tsx` and `Transition.tsx`. Each imports Solid by its own names, so its
+text depends only on the helper. One that holds JSX is a `.tsx` module, which Solid's compiler
+transforms as it does a component.
+
+A component, a composable and a directive module import each helper without the extension:
+`import { cx } from "./_unframework/cx"`. The components of one source import it under one name,
+which is `cx as cx_1` where one of them declares `cx`, since a source's outputs are joined into one module
+where it is loaded (ADR-0053). A context without `helper` gets every helper printed inline after
+the component, as before.
+
+The watchers and their scheduler stay inline, since each output tailors them and their queue is
+the file's. So do `restAttributes`, `textCaret`, `toggle` and `selectedValues`, each short and in
+few files.
+
 | Capability                                     | Cell                                                                                                         |
 | ---------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
 | `interactivity`                                | emulated: `createWatcher` and `createWatchEffect` over a scheduler; signals, listeners and hooks are Solid's |
@@ -408,7 +426,7 @@ targets do is the analyser's to reject (ADR-0033).
 | `next-tick`                                    | emulated: `nextTick`                                                                                         |
 | `class-binding`                                | emulated: `cx`, which reads an array's entries where a part may be an array or an object (ADR-0065)          |
 | `style-binding`                                | emulated: `styleProperties`, a style bound to a value as an object with kebab-case keys (ADR-0065)           |
-| `child-root-scope`                             | emulated: `scopeAttributes`, the props' `data-uf-*` keys, spread on the root nodes                           |
+| `child-root-scope`                             | emulated: `scopeAttributes`, the props' `data-uf-*` keys, spread on the root nodes, and `restAttributes`     |
 | `model-array`                                  | emulated: `toggle`, and `selectedValues` for a multiple select                                               |
 | `model-modifiers`                              | emulated: `modelText`                                                                                        |
 | `reactive-context`                             | emulated: `refObject`, an object whose `value` getter reads the signal                                       |
@@ -420,30 +438,32 @@ targets do is the analyser's to reject (ADR-0033).
 
 Everything a parent passes is a prop, read through the props object (`src/composition.ts`):
 
-| Source                                      | Solid                                                                                                         |
-| ------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
-| `import Field from "./Field.uf.tsx"`        | `import Field from "./Field"`; a component that renders itself calls its own function                         |
-| `<Field label="Name" tone={tone.value} />`  | `<Field label="Name" tone={tone()} />`                                                                        |
-| `onClear={clear}` on a component            | `onClear={clear}`, the handler taking the event's payload                                                     |
-| a component as a `.map` root                | `<KeyedFor>`, as an element                                                                                   |
-| `defineSlots<{ … }>()`                      | an interface of props: `children?: JSX.Element`, `title?: JSX.Element`, `item?: (props: P) => JSX.Element`    |
-| `{slots.default?.()}`, `{slots.title?.()}`  | `{props.children}`, `{props.title}`; `{props.item?.({ item })}` for a scoped slot                             |
-| `{slots.title?.() ?? <em>None</em>}`        | `{props.title ?? <em>None</em>}`                                                                              |
-| `slots.title` as a condition                | `props.title`                                                                                                 |
-| a fill, `{{ title: () => <h2 />, item }}`   | `title={<h2 />}`, `item={({ item }) => …}`; the default slot's fill is the children, or `children={…}`        |
-| forwarding, `{{ title: slots.title }}`      | `title={props.title}`, `children={props.children}`                                                            |
-| `defineModel<number>("value", { default })` | `value?` and `onValueChange?` props; a local signal while `props.value === undefined`                         |
-| `value.value = x`                           | `setValue(x)`: writes the local signal and calls `props.onValueChange?.(x)`                                   |
-| `v-model:value={count.value}`               | `value={count()} onValueChange={setCount}`                                                                    |
-| `class` and `style` on a component          | merged into its root: ``class={props.class ? `card ${props.class}` : "card"}``, `style={props.style}`         |
-| `defineOptions({ inheritAttrs: false })`    | no `class` or `style` prop                                                                                    |
-| `defineExpose({ focus })`                   | a `ref` prop, `untrack(() => props.ref?.({ focus }))`                                                         |
-| `ref={field}` on a component                | `let field: T \| null = null`, set by the `ref` callback and emptied on cleanup, as an element's              |
-| `InjectionKey<Theme> = Symbol("…")`         | `export const ThemeKey = createContext<Theme>()` in the output of its module's main component                 |
-| `provide(ThemeKey, value)`                  | `<ThemeKey.Provider value={…}>` around the template, the value read once in `untrack` where it reads a prop   |
-| `inject(ThemeKey, fallback)`                | `useContext(ThemeKey) ?? fallback`                                                                            |
-| a provided ref, `provide(CountKey, count)`  | `{ get value() { return count(); } }` (`refObject`); the key is `createContext<{ readonly value: number }>()` |
-| `<component is={…}>`                        | `<Dynamic component={…}>`                                                                                     |
+| Source                                       | Solid                                                                                                         |
+| -------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| `import Field from "./Field.uf.tsx"`         | `import Field from "./Field"`; a component that renders itself calls its own function                         |
+| `<Field label="Name" tone={tone.value} />`   | `<Field label="Name" tone={tone()} />`                                                                        |
+| `onClear={clear}` on a component             | `onClear={clear}`, the handler taking the event's payload                                                     |
+| a component as a `.map` root                 | `<KeyedFor>`, as an element                                                                                   |
+| `defineSlots<{ … }>()`                       | an interface of props: `children?: JSX.Element`, `title?: JSX.Element`, `item?: (props: P) => JSX.Element`    |
+| `{slots.default?.()}`, `{slots.title?.()}`   | `{props.children}`, `{props.title}`; `{props.item?.({ item })}` for a scoped slot                             |
+| `{slots.title?.() ?? <em>None</em>}`         | `{props.title ?? <em>None</em>}`                                                                              |
+| `slots.title` as a condition                 | `props.title`                                                                                                 |
+| a fill, `{{ title: () => <h2 />, item }}`    | `title={<h2 />}`, `item={({ item }) => …}`; the default slot's fill is the children, or `children={…}`        |
+| forwarding, `{{ title: slots.title }}`       | `title={props.title}`, `children={props.children}`                                                            |
+| `defineModel<number>("value", { default })`  | `value?` and `onValueChange?` props; a local signal while `props.value === undefined`                         |
+| `value.value = x`                            | `setValue(x)`: writes the local signal and calls `props.onValueChange?.(x)`                                   |
+| `v-model:value={count.value}`                | `value={count()} onValueChange={setCount}`                                                                    |
+| `class` and `style` on a component           | merged into its root: ``class={props.class ? `card ${props.class}` : "card"}``, `style={props.style}`         |
+| `id`, `aria-*`, `onClick` on a component     | `const [, others] = splitProps(props, ["title"]);` and `{...others}` on its root, after its own attributes    |
+| `{ label, ...rest }` and `<input {...rest}>` | `const [, rest] = splitProps(props, ["label", "ref"]);`, `{...restAttributes(rest)}` last on the `<input>`    |
+| `defineOptions({ inheritAttrs: false })`     | nothing falls through but to the rest's element; the root takes the consumer's `ref`                          |
+| `defineExpose({ focus })`                    | a `ref` prop, `untrack(() => props.ref?.({ focus }))`                                                         |
+| `ref={field}` on a component                 | `let field: T \| null = null`, set by the `ref` callback and emptied on cleanup, as an element's              |
+| `InjectionKey<Theme> = Symbol("…")`          | `export const ThemeKey = createContext<Theme>()` in the output of its module's main component                 |
+| `provide(ThemeKey, value)`                   | `<ThemeKey.Provider value={…}>` around the template, the value read once in `untrack` where it reads a prop   |
+| `inject(ThemeKey, fallback)`                 | `useContext(ThemeKey) ?? fallback`                                                                            |
+| a provided ref, `provide(CountKey, count)`   | `{ get value() { return count(); } }` (`refObject`); the key is `createContext<{ readonly value: number }>()` |
+| `<component is={…}>`                         | `<Dynamic component={…}>`                                                                                     |
 
 `v-model` on a form control is the control's state and Vue's event for it (`src/models.ts`):
 
@@ -472,8 +492,8 @@ Everything a parent passes is a prop, read through the props object (`src/compos
   remove it, so a root's own style is spread before the consumer's:
   `style={{ ...{ padding: "2px" }, ...props.style }}`, and a consumer's `undefined` removes the
   root's declaration, as Vue's merge does. A root's static class merges with a conditional
-  rather than `cx`, so two components of one module, which the unplugin joins into one file,
-  declare no helper twice; a root's class from parts or from a spread merges through `cx`.
+  rather than `cx`, so it calls no helper. A root's class from parts or from a spread merges
+  through `cx`.
 - A bound `<textarea>`'s `ref` callback, `textCaret`, sets its text again, so a hydrated field's
   caret is after its text, as a client render leaves it (ADR-0095).
 - Solid's server writes a `<select>`'s and a `<textarea>`'s `value` as an attribute, so a
@@ -508,9 +528,26 @@ A component that imports a stylesheet imports the sheet `compile()` scoped for i
 other imports: `import "./Badge.uf.tsx.css";` (ADR-0063). The shared JSX builder prints
 `data-uf-<id>=""` on each element it renders, the parent's attribute on a child's tag, and the
 child's `-s` on the content filled into a child whose sheet uses `:slotted()`. A component also
-takes the scope attributes of its styled parents: `{...scopeAttributes(props)}` on each root node: its root element, component or `<component is>`, or each branch of a root conditional that renders one alone (`scopeRoots`, where Vue's fallthrough reaches). The inline helper reads the props' names alone, keeps
-the `data-uf-*` ones, and so runs no getter. The spread makes Solid's compiler set the root's
-attributes through `spread` and `mergeProps`, and render it on the server with `ssrElement`.
+takes the scope attributes of its styled parents: a root element or component that takes what falls
+through takes them with it, and any other root node, a `<component is>` or each branch of a root
+conditional that renders one alone (`scopeRoots`, where Vue's fallthrough reaches), takes
+`{...scopeAttributes(props)}`. The shared helper reads the props' names alone, keeps the `data-uf-*`
+ones, and so runs no getter. Where the props' rest is spread on an element other than the root, the
+root keeps them, and `restAttributes` leaves them out of the rest. A spread makes Solid's compiler
+set the element's attributes through `spread` and `mergeProps`, and render it on the server with
+`ssrElement`.
+
+What a component does not declare falls through (ADR-0118, `src/fallthrough.ts`). Solid passes it
+all as props, so `splitProps` takes out the names the component declares (its props, events,
+slots and models) and those its root merges itself, and the root spreads the others after its own
+attributes, so a consumer's `type="submit"` wins over its `type="button"`. Its `class` and `style`
+merge as before. A listener of its own that Solid writes as an event prop calls the consumer's of
+the same event after it, `onClick={(event) => { save(); props.onClick?.(event); }}`, whose type is
+the function Solid's union holds (`Extract<ComponentProps<"button">["onClick"], …>`). The props type
+takes the root's attributes, `Omit<ComponentProps<"button">, "title" | …>`, or a root component's
+props, `ComponentProps<typeof Base>`, but for the names the component declares. A consumer's `ref`
+on a component that exposes nothing holds the root element: Solid's spread hands it the element
+beside the root's own `ref` callback, and with `inheritAttrs: false` the root takes it itself.
 
 ## Toolchain
 

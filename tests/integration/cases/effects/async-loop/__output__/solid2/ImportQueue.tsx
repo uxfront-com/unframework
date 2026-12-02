@@ -1,10 +1,12 @@
-import type { JSX } from "@solidjs/web";
+import { nextTick } from "./_unframework/nextTick";
+import type { ComponentProps, JSX } from "@solidjs/web";
 import {
   createReaction,
   createRoot,
   createSignal,
   flush,
   getObserver,
+  omit,
   onSettled,
   runWithOwner,
 } from "solid-js";
@@ -18,8 +20,15 @@ export interface ImportQueueEvents {
 }
 
 export default function ImportQueue(
-  props: ImportQueueProps & ImportQueueEvents & { class?: string; style?: JSX.CSSProperties },
+  props: ImportQueueProps &
+    ImportQueueEvents &
+    Omit<ComponentProps<"section">, "files" | "onProgress" | "class" | "style"> & {
+      class?: string;
+      style?: JSX.CSSProperties;
+    },
 ) {
+  const others = omit(props, "files", "onProgress", "class");
+
   const [status, setStatus] = createState("idle");
   const [attempts, setAttempts] = createState(0);
 
@@ -41,8 +50,7 @@ export default function ImportQueue(
     <section
       class={props.class ? `import-queue ${props.class}` : "import-queue"}
       aria-label="Import"
-      style={props.style}
-      {...scopeAttributes(props)}
+      {...others}
     >
       <button type="button" onClick={importAll}>
         Import all
@@ -52,13 +60,6 @@ export default function ImportQueue(
       </p>
     </section>
   );
-}
-
-/** The scope attributes of the styled parents that render this component, for its root. */
-function scopeAttributes(props: object): Record<string, ""> {
-  const scope: Record<string, ""> = {};
-  for (const name of Object.keys(props)) if (name.startsWith("data-uf-")) scope[name] = "";
-  return scope;
 }
 
 /** The watchers whose sources have changed since the last flush, in the order they changed. */
@@ -147,14 +148,6 @@ function createWatcher(
 
 /** The values of an array of sources, in order, as a tuple the callback may annotate as it is. */
 type WatchedValues<S> = { -readonly [K in keyof S]: S[K] extends () => infer V ? V : never };
-
-/**
- * Resolves once the DOM has updated and the watchers have run: Solid applies writes on a microtask
- * queued at the first write, which queues the watchers of a write the component didn't make.
- */
-function nextTick(): Promise<void> {
-  return new Promise((resolve) => queueMicrotask(() => queueMicrotask(resolve)));
-}
 
 /**
  * Vue's `ref`: a signal whose read returns the value last written, as Vue's does, and tracks the

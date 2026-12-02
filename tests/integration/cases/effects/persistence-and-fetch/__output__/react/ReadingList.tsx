@@ -1,5 +1,6 @@
+import { cx } from "./_unframework/cx";
 import {
-  type CSSProperties,
+  type ComponentPropsWithRef,
   useEffect,
   useEffectEvent,
   useLayoutEffect,
@@ -20,10 +21,17 @@ export interface ReadingListEvents {
   onRefreshed?: (total: number) => void;
 }
 
-export interface ReadingListAttributes {
-  className?: string;
-  style?: CSSProperties;
-}
+export type ReadingListAttributes = Omit<
+  ComponentPropsWithRef<"section">,
+  | "shelves"
+  | "onRequested"
+  | "onCancelled"
+  | "onFound"
+  | "onStarted"
+  | "onChecked"
+  | "onRefreshed"
+  | "children"
+>;
 
 export default function ReadingList({
   shelves,
@@ -199,7 +207,7 @@ export default function ReadingList({
       className={cx("reading-list", className)}
       aria-label="Reading list"
       style={style}
-      {...scopeAttributes(attributes)}
+      {...attributes}
     >
       <label>
         Search
@@ -267,28 +275,4 @@ export default function ReadingList({
       <p>{refreshing ? "Refreshing" : "Up to date"}</p>
     </section>
   );
-}
-
-/** Joins class names, and the keys of an object's truthy entries, into one `className`. */
-function cx(...parts: unknown[]): string {
-  const names: string[] = [];
-  for (const part of parts) {
-    if (typeof part === "string") {
-      if (part) names.push(part);
-    } else if (part && typeof part === "object") {
-      for (const [key, on] of Object.entries(part)) {
-        if (on) names.push(key);
-      }
-    }
-  }
-  return names.join(" ");
-}
-
-/** The scope attributes of the styled parents that render this component, for its root. */
-function scopeAttributes(props: object): Record<string, ""> {
-  const scope: Record<string, ""> = {};
-  for (const key of Object.keys(props)) {
-    if (key.startsWith("data-uf-")) scope[key] = "";
-  }
-  return scope;
 }

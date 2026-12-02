@@ -1,4 +1,12 @@
-import { type CSSProperties, type KeyboardEvent, useId, useMemo, useRef, useState } from "react";
+import { cx } from "./_unframework/cx";
+import {
+  type ComponentPropsWithRef,
+  type KeyboardEvent,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 
 export interface CityPickerProps {
   cities: string[];
@@ -9,10 +17,10 @@ export interface CityPickerEvents {
   onNoted?: (text: string) => void;
 }
 
-export interface CityPickerAttributes {
-  className?: string;
-  style?: CSSProperties;
-}
+export type CityPickerAttributes = Omit<
+  ComponentPropsWithRef<"section">,
+  "cities" | "onChose" | "onNoted" | "children"
+>;
 
 export default function CityPicker({
   cities,
@@ -98,7 +106,7 @@ export default function CityPicker({
       className={cx("city-picker", className)}
       aria-label="Trip"
       style={style}
-      {...scopeAttributes(attributes)}
+      {...attributes}
     >
       <form role="search" aria-label="Destination" onSubmit={(event) => event.preventDefault()}>
         <label>
@@ -158,28 +166,4 @@ export default function CityPicker({
       </ul>
     </section>
   );
-}
-
-/** Joins class names, and the keys of an object's truthy entries, into one `className`. */
-function cx(...parts: unknown[]): string {
-  const names: string[] = [];
-  for (const part of parts) {
-    if (typeof part === "string") {
-      if (part) names.push(part);
-    } else if (part && typeof part === "object") {
-      for (const [key, on] of Object.entries(part)) {
-        if (on) names.push(key);
-      }
-    }
-  }
-  return names.join(" ");
-}
-
-/** The scope attributes of the styled parents that render this component, for its root. */
-function scopeAttributes(props: object): Record<string, ""> {
-  const scope: Record<string, ""> = {};
-  for (const key of Object.keys(props)) {
-    if (key.startsWith("data-uf-")) scope[key] = "";
-  }
-  return scope;
 }

@@ -12,42 +12,45 @@ const DARK_BACKGROUND = "rgb(22, 23, 27)";
 const LIGHT_BACKGROUND = "rgb(255, 255, 255)";
 
 /** Opens a fixture's shell in this document, as a fresh load of the page, at `hash`, would. */
-async function open(name: ShellFixture, targets?: string[], hash = ""): Promise<void> {
-  const { html } = await commands.ufShellFixture(name, targets);
-  const shell = new DOMParser().parseFromString(html, "text/html");
-  history.replaceState(null, "", location.pathname + location.search + hash);
-  delete document.documentElement.dataset.theme;
-  document.head.querySelector("style[data-shell]")?.remove();
-  const style = shell.querySelector("style")!;
-  style.dataset.shell = "";
-  document.head.append(style);
-  document.documentElement.lang = shell.documentElement.lang;
-  document.body.replaceChildren(...shell.body.childNodes);
-  // A parsed script never runs: each runs again as a new element, the head's first, as on a load.
-  for (const parsed of [
-    ...shell.head.querySelectorAll("script"),
-    ...document.body.querySelectorAll("script"),
-  ]) {
-    if (parsed.type === "application/json") continue;
-    const script = document.createElement("script");
-    script.textContent = parsed.textContent;
-    document.body.append(script);
-    if (parsed.isConnected) parsed.remove();
-  }
+async function open(name: ShellFixture, targets?: Array<string>, hash = ""): Promise<void> {
+	const { html } = await commands.ufShellFixture(name, targets);
+	const shell = new DOMParser().parseFromString(html, "text/html");
+	history.replaceState(null, "", location.pathname + location.search + hash);
+	delete document.documentElement.dataset.theme;
+	document.head.querySelector("style[data-shell]")?.remove();
+	const style = shell.querySelector("style")!;
+	style.dataset.shell = "";
+	document.head.append(style);
+	document.documentElement.lang = shell.documentElement.lang;
+	document.body.replaceChildren(...shell.body.childNodes);
+	// A parsed script never runs: each runs again as a new element, the head's first, as on a load.
+	for (const parsed of [
+		...shell.head.querySelectorAll("script"),
+		...document.body.querySelectorAll("script"),
+	]) {
+		if (parsed.type === "application/json") {
+			continue;
+		}
+		const script = document.createElement("script");
+		script.textContent = parsed.textContent;
+		document.body.append(script);
+		if (parsed.isConnected) {
+			parsed.remove();
+		}
+	}
 }
 
 /** The names of a tree's or a group's own items, in order. */
-function names(list: Element): string[] {
-  return [...list.querySelectorAll(":scope > [role='treeitem']")].map((item) => {
-    const label = item.getAttribute("aria-labelledby");
-    return (label ? document.getElementById(label)! : item).textContent!.trim();
-  });
+function names(list: Element): Array<string> {
+	return [...list.querySelectorAll(":scope > [role='treeitem']")].map((item) =>
+		item.querySelector(":scope > .row")!.textContent.trim(),
+	);
 }
 
 /** The group of the item named `name` among a list's own items. */
 function group(list: Element, name: string): Element {
-  const items = [...list.querySelectorAll(":scope > [role='treeitem']")];
-  return items[names(list).indexOf(name)]!.querySelector(":scope > [role='group']")!;
+	const items = [...list.querySelectorAll(":scope > [role='treeitem']")];
+	return items[names(list).indexOf(name)]!.querySelector(":scope > [role='group']")!;
 }
 
 const tree = (name: string) => page.getByRole("tree", { name });
@@ -55,426 +58,735 @@ const item = (name: string) => page.getByRole("treeitem", { name, exact: true })
 const focused = () => document.activeElement;
 
 /** Each render a frame answered: the stub frame gives back the entry and the props it was sent. */
-const renders: { entry: unknown; props: unknown }[] = [];
+const renders: Array<{ entry: unknown; props: unknown }> = [];
 addEventListener("message", (event) => {
-  const data = event.data as { kind?: unknown; entry?: unknown; props?: unknown } | null;
-  if (data?.kind === "rendered") renders.push({ entry: data.entry, props: data.props });
+	const data = event.data as { kind?: unknown; entry?: unknown; props?: unknown } | null;
+	if (data?.kind === "rendered") {
+		renders.push({ entry: data.entry, props: data.props });
+	}
 });
 
-/** The heading text of each control group, in order. */
+/** The name of each control group, in order: the text of the elements its `aria-labelledby` names. */
 const groupNames = () =>
-  [...document.querySelectorAll("[data-uf-group]")].map(
-    (group) => document.getElementById(group.getAttribute("aria-labelledby")!)!.textContent,
-  );
+	[...document.querySelectorAll("[data-uf-group]")].map((group) =>
+		group
+			.getAttribute("aria-labelledby")!
+			.split(" ")
+			.map((id) => document.getElementById(id)!.textContent)
+			.join(" "),
+	);
 
-/** Every field of the example's controls. */
-const exampleFields = () => [
-  ...document.querySelectorAll<HTMLInputElement | HTMLSelectElement>(
-    "[data-uf-group] select, [data-uf-group] input",
-  ),
-];
+/** A field's prop name as the panel shows it, without " (changed)". */
+const propName = (name: Element) =>
+	[...name.childNodes]
+		.filter((node) => !(node instanceof Element && node.classList.contains("visually-hidden")))
+		.map((node) => node.textContent)
+		.join("");
+
+/** The prop names of the fields in `root`, in order. */
+const fieldNames = (root: Element) => [...root.querySelectorAll(".uf-name")].map(propName);
+
+/** The value each field in the controls region sends from: the checked radio's for segments. */
+const fieldValues = () =>
+	[...document.querySelectorAll("[data-uf-field]")].map((field) => {
+		const radios = [...field.querySelectorAll<HTMLInputElement>("input[type='radio']")];
+		return radios.length
+			? radios.find((radio) => radio.checked)!.value
+			: field.querySelector<HTMLInputElement | HTMLSelectElement>("input, select")!.value;
+	});
+
+/** A field's name, changed or not. */
+const named = (name: string) => new RegExp(`^${name}( \\(changed\\))?$`);
+
+const region = () => page.getByRole("region", { name: "Controls" });
+const statusText = () => region().getByRole("status").element().textContent;
 
 afterEach(async () => {
-  renders.length = 0;
-  localStorage.removeItem(THEME_KEY);
-  await commands.ufShellColorScheme("light");
+	renders.length = 0;
+	localStorage.removeItem(THEME_KEY);
+	await commands.ufShellColorScheme("light");
 });
 
 describe("the sidebar", () => {
-  it("puts the design system's examples under Examples, and its components apart", async () => {
-    await open("design-system");
-    const examples = tree("Examples").element();
-    expect(examples.getAttribute("role")).toBe("tree");
-    expect(names(examples)).toEqual(["Examples"]);
-    const top = examples.querySelector(":scope > [role='treeitem']")!;
-    expect(top.getAttribute("aria-expanded")).toBe("true");
-    expect(names(group(examples, "Examples"))).toEqual(["Buttons", "Card", "Text Field"]);
-    expect(names(tree("Components").element())).toEqual([
-      "src/Button",
-      "src/Card",
-      "src/Counter",
-      "src/TextField",
-    ]);
-  });
+	it("puts the design system's examples under Examples, and its components apart", async () => {
+		await open("design-system");
+		const examples = tree("Examples").element();
+		expect(examples.getAttribute("role")).toBe("tree");
+		expect(names(examples)).toEqual(["Examples"]);
+		const top = examples.querySelector(":scope > [role='treeitem']")!;
+		expect(top.getAttribute("aria-expanded")).toBe("true");
+		expect(names(group(examples, "Examples"))).toEqual(["Buttons", "Card", "Text Field"]);
+		expect(names(tree("Components").element())).toEqual([
+			"src/Button",
+			"src/Card",
+			"src/Counter",
+			"src/TextField",
+		]);
+	});
 
-  it("nests a category's segments, and orders a group's examples by their order", async () => {
-    await open("shell-tree");
-    const examples = tree("Examples").element();
-    expect(names(examples)).toEqual(["A", "Examples"]);
-    const a = group(examples, "A");
-    expect(names(a)).toEqual(["B", "Top"]);
-    // Zeta's order is 1 and Alpha's 2: the order wins over the titles.
-    expect(names(group(a, "B"))).toEqual(["Zeta", "Alpha"]);
-    expect(names(group(examples, "Examples"))).toEqual(["Plain"]);
-    for (const each of examples.querySelectorAll("[role='treeitem']:has(> [role='group'])")) {
-      expect(each.getAttribute("aria-expanded")).toBe("true");
-    }
-    // A fixture with no components shows no empty section for them.
-    expect(tree("Components").query()).toBeNull();
-  });
+	it("nests a category's segments, and orders a group's examples by their order", async () => {
+		await open("shell-tree");
+		const examples = tree("Examples").element();
+		expect(names(examples)).toEqual(["A", "Examples"]);
+		const a = group(examples, "A");
+		expect(names(a)).toEqual(["B", "Top"]);
+		// Zeta's order is 1 and Alpha's 2: the order wins over the titles.
+		expect(names(group(a, "B"))).toEqual(["Zeta", "Alpha"]);
+		expect(names(group(examples, "Examples"))).toEqual(["Plain"]);
+		for (const each of examples.querySelectorAll("[role='treeitem']:has(> [role='group'])")) {
+			expect(each.getAttribute("aria-expanded")).toBe("true");
+		}
+		// A fixture with no components shows no empty section for them.
+		expect(tree("Components").query()).toBeNull();
+	});
 });
 
 describe("the layout", () => {
-  it("has the sidebar's navigation, the canvas and the controls region", async () => {
-    await open("design-system");
-    await expect.element(page.getByRole("navigation", { name: "Catalogue" })).toBeVisible();
-    await expect.element(page.getByRole("main")).toBeVisible();
-    const controls = page.getByRole("region", { name: "Controls" });
-    await expect.element(controls).toBeVisible();
-    await expect.element(page.getByRole("heading", { level: 1 })).toHaveTextContent("Buttons");
-    // A component's props take their controls in the region.
-    (item("src/Button").element() as HTMLElement).click();
-    await expect.element(controls.getByLabelText("variant")).toBeVisible();
-    await expect.element(page.getByRole("heading", { level: 1 })).toHaveTextContent("Button");
-    expect(document.querySelectorAll("figure[data-target]")).toHaveLength(7);
-    // One target at a time, then all of them again.
-    (page.getByRole("radio", { name: "vue" }).element() as HTMLElement).click();
-    const shown = () =>
-      [...document.querySelectorAll<HTMLElement>("figure[data-target]")]
-        .filter((figure) => !figure.hidden)
-        .map((figure) => figure.dataset.target);
-    expect(shown()).toEqual(["vue"]);
-    (page.getByRole("radio", { name: "All" }).element() as HTMLElement).click();
-    expect(shown()).toHaveLength(7);
-  });
+	it("has the sidebar's navigation, the canvas and the controls region", async () => {
+		await open("design-system");
+		await expect.element(page.getByRole("navigation", { name: "Catalogue" })).toBeVisible();
+		await expect.element(page.getByRole("main")).toBeVisible();
+		const controls = page.getByRole("region", { name: "Controls" });
+		await expect.element(controls).toBeVisible();
+		await expect.element(page.getByRole("heading", { level: 1 })).toHaveTextContent("Buttons");
+		// A component's props take their controls in the region.
+		(item("src/Button").element() as HTMLElement).click();
+		await expect.element(controls.getByRole("group", { name: "variant" })).toBeVisible();
+		await expect.element(page.getByRole("heading", { level: 1 })).toHaveTextContent("Button");
+		expect(document.querySelectorAll("figure[data-target]")).toHaveLength(7);
+		// One target at a time, then all of them again.
+		(page.getByRole("radio", { name: "vue" }).element() as HTMLElement).click();
+		const shown = () =>
+			[...document.querySelectorAll<HTMLElement>("figure[data-target]")]
+				.filter((figure) => !figure.hidden)
+				.map((figure) => figure.dataset.target);
+		expect(shown()).toEqual(["vue"]);
+		(page.getByRole("radio", { name: "All" }).element() as HTMLElement).click();
+		expect(shown()).toHaveLength(7);
+	});
 
-  it("shows one target across the whole canvas, with no Targets switch", async () => {
-    await open("design-system", ["react"]);
-    const frames = document.querySelector<HTMLElement>(".frames")!;
-    const figure = document.querySelector<HTMLElement>("figure[data-target='react']")!;
-    expect(document.querySelectorAll("figure[data-target]")).toHaveLength(1);
-    // The one-target view from the first paint, not after a click.
-    expect(frames.dataset.view).toBe("one");
-    expect(page.getByRole("group", { name: "Targets" }).query()).toBeNull();
-    expect(page.getByRole("radio").query()).toBeNull();
-    // The frame takes the canvas's width and height, less its padding.
-    const canvas = frames.getBoundingClientRect();
-    const style = getComputedStyle(frames);
-    const box = figure.getBoundingClientRect();
-    expect(box.width).toBeCloseTo(
-      canvas.width - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight),
-      0,
-    );
-    expect(box.height).toBeCloseTo(
-      canvas.height - parseFloat(style.paddingTop) - parseFloat(style.paddingBottom),
-      0,
-    );
-  });
+	it("shows one target across the whole canvas, with no Targets switch", async () => {
+		await open("design-system", ["react"]);
+		const frames = document.querySelector<HTMLElement>(".frames")!;
+		const figure = document.querySelector<HTMLElement>("figure[data-target='react']")!;
+		expect(document.querySelectorAll("figure[data-target]")).toHaveLength(1);
+		// The one-target view from the first paint, not after a click.
+		expect(frames.dataset.view).toBe("one");
+		expect(page.getByRole("group", { name: "Targets" }).query()).toBeNull();
+		expect(page.getByRole("main").getByRole("radio").query()).toBeNull();
+		// The frame takes the canvas's width and height, less its padding.
+		const canvas = frames.getBoundingClientRect();
+		const style = getComputedStyle(frames);
+		const box = figure.getBoundingClientRect();
+		expect(box.width).toBeCloseTo(
+			canvas.width - Number.parseFloat(style.paddingLeft) - Number.parseFloat(style.paddingRight),
+			0,
+		);
+		expect(box.height).toBeCloseTo(
+			canvas.height - Number.parseFloat(style.paddingTop) - Number.parseFloat(style.paddingBottom),
+			0,
+		);
+	});
 
-  it("opens two or more targets on All", async () => {
-    await open("design-system", ["react", "vue"]);
-    expect(document.querySelector<HTMLElement>(".frames")!.dataset.view).toBe("all");
-    await expect.element(page.getByRole("group", { name: "Targets" })).toBeVisible();
-    await expect.element(page.getByRole("radio", { name: "All" })).toBeChecked();
-  });
+	it("opens two or more targets on All", async () => {
+		await open("design-system", ["react", "vue"]);
+		expect(document.querySelector<HTMLElement>(".frames")!.dataset.view).toBe("all");
+		await expect.element(page.getByRole("group", { name: "Targets" })).toBeVisible();
+		await expect.element(page.getByRole("radio", { name: "All" })).toBeChecked();
+	});
 
-  it("gives each selection its own message in the controls region", async () => {
-    await open("design-system");
-    const controls = page.getByRole("region", { name: "Controls" });
-    const example = "This example has no controls.";
-    const component = "This component has no props.";
-    // The Card example renders only a Card, which has no props.
-    (item("Card").element() as HTMLElement).click();
-    await expect.element(controls.getByText(example)).toBeVisible();
-    // A component with no props, then an example: the example's message comes back.
-    (item("src/Card").element() as HTMLElement).click();
-    await expect.element(controls.getByText(component)).toBeVisible();
-    (item("Card").element() as HTMLElement).click();
-    await expect.element(controls.getByText(example)).toBeVisible();
-    expect(controls.getByText(component).query()).toBeNull();
-    // A component with props shows its form and no message.
-    (item("src/Button").element() as HTMLElement).click();
-    await expect.element(controls.getByLabelText("variant")).toBeVisible();
-    expect(controls.getByText(example).query()?.checkVisibility() ?? false).toBe(false);
-    expect(controls.getByText(component).query()).toBeNull();
-  });
+	it("gives each selection its own message in the controls region", async () => {
+		await open("design-system");
+		const controls = page.getByRole("region", { name: "Controls" });
+		const example = "This example has no controls.";
+		const component = "This component has no props.";
+		// The Card example renders only a Card, which has no props.
+		(item("Card").element() as HTMLElement).click();
+		await expect.element(controls.getByText(example)).toBeVisible();
+		// The message shows alone: no status line without controls.
+		expect(controls.getByRole("status").query()).toBeNull();
+		// A component with no props, then an example: the example's message comes back.
+		(item("src/Card").element() as HTMLElement).click();
+		await expect.element(controls.getByText(component)).toBeVisible();
+		expect(controls.getByRole("status").query()).toBeNull();
+		(item("Card").element() as HTMLElement).click();
+		await expect.element(controls.getByText(example)).toBeVisible();
+		expect(controls.getByText(component).query()).toBeNull();
+		// A component with props shows its form, the status line and no message.
+		(item("src/Button").element() as HTMLElement).click();
+		await expect.element(controls.getByRole("group", { name: "variant" })).toBeVisible();
+		await expect.element(controls.getByRole("status")).toHaveTextContent("Nothing changed");
+		expect(controls.getByText(example).query()?.checkVisibility() ?? false).toBe(false);
+		expect(controls.getByText(component).query()).toBeNull();
+	});
 });
 
 describe("an example's controls", () => {
-  const group = (name: string) => page.getByRole("group", { name, exact: true });
+	const group = (name: string) => page.getByRole("group", { name, exact: true });
+	/** A field of a group: its segments' group, or its input, by the prop's name, changed or not. */
+	const segments = (owner: string, name: string) =>
+		group(owner).getByRole("group", { name: named(name) });
+	const choose = (owner: string, name: string, choice: string) =>
+		segments(owner, name).getByRole("radio", { name: choice, exact: true }).click();
 
-  it("groups them by component, in the order each first renders, each field its own", async () => {
-    await open("example-controls");
-    // Badge renders first: neither the alphabetical order nor the catalogue's.
-    expect(groupNames()).toEqual(["Badge", "Flag"]);
-    const badge = group("Badge");
-    const flag = group("Flag");
-    await expect.element(flag).toBeVisible();
-    const labels = (each: typeof flag) =>
-      [...each.element().querySelectorAll("label")].map((label) => label.textContent);
-    expect(labels(badge)).toEqual(["tone"]);
-    expect(labels(flag)).toEqual(["on", "tone", "size"]);
-    await expect
-      .element(flag.getByRole("list", { name: "Set by the example" }))
-      .toHaveTextContent("label");
-    await expect
-      .element(badge.getByRole("list", { name: "Set by the example" }))
-      .toHaveTextContent("text");
-    // Plain has no prop a control can set: no group.
-    expect(document.querySelector('[data-uf-group="src/Plain"]')).toBeNull();
-    // Two `tone` fields, each with an id of its own, which its label targets.
-    const tones = [badge, flag].map((each) => each.getByLabelText("tone").element());
-    expect(tones[0]!.id).not.toBe(tones[1]!.id);
-    expect(tones.every((tone) => document.querySelectorAll(`[id="${tone.id}"]`).length === 1)).toBe(
-      true,
-    );
-    // Every one starts at "(default)", and a boolean takes the three-way list.
-    expect(exampleFields().map((field) => field.value)).toEqual(["", "", "", ""]);
-    const on = flag.getByLabelText("on").element() as HTMLSelectElement;
-    expect([...on.options].map((option) => option.text)).toEqual(["(default)", "true", "false"]);
-    expect(document.querySelector("[data-uf-no-controls]")!.checkVisibility()).toBe(false);
+	it("groups them by component, in the order each first renders, each field its own", async () => {
+		await open("example-controls");
+		// Badge renders first: neither the alphabetical order nor the catalogue's.
+		expect(groupNames()).toEqual(["Badge", "Flag"]);
+		const badge = group("Badge");
+		const flag = group("Flag");
+		await expect.element(flag).toBeVisible();
+		expect(fieldNames(badge.element())).toEqual(["tone"]);
+		expect(fieldNames(flag.element())).toEqual(["on", "tone", "size"]);
+		await expect
+			.element(flag.getByRole("list", { name: "Set by the example", includeHidden: true }))
+			.toHaveTextContent("label");
+		await expect
+			.element(badge.getByRole("list", { name: "Set by the example", includeHidden: true }))
+			.toHaveTextContent("text");
+		// Plain has no prop a control can set: no group.
+		expect(document.querySelector('[data-uf-group="src/Plain"]')).toBeNull();
+		// Two `tone` fields, each with an id of its own.
+		const tones = [badge, flag].map((each) => each.getByRole("group", { name: "tone" }).element());
+		expect(tones[0]!.id).not.toBe(tones[1]!.id);
+		expect(tones.every((tone) => document.querySelectorAll(`[id="${tone.id}"]`).length === 1)).toBe(
+			true,
+		);
+		// Every one starts at "Default", and a boolean takes three segments.
+		expect(fieldValues()).toEqual(["", "", "", ""]);
+		const on = flag.getByRole("group", { name: "on" });
+		expect(on.element().tagName).toBe("FIELDSET");
+		expect(
+			on
+				.getByRole("radio")
+				.elements()
+				.map((radio) => radio.parentElement!.textContent),
+		).toEqual(["Default", "true", "false"]);
+		await expect.element(on.getByRole("radio", { name: "Default" })).toBeChecked();
+		// Size takes "Default" as its placeholder, and the type is each field's description.
+		await expect
+			.element(flag.getByLabelText("size", { exact: true }))
+			.toHaveAttribute("placeholder", "Default");
+		await expect
+			.element(flag.getByLabelText("size", { exact: true }))
+			.toHaveAccessibleDescription("number");
+		await expect.element(on).toHaveAccessibleDescription("boolean");
+		await expect
+			.element(segments("Flag", "tone"))
+			.toHaveAccessibleDescription("info | warn | error");
+		expect(document.querySelector("[data-uf-no-controls]")!.checkVisibility()).toBe(false);
 
-    // Each value goes under its own key. Once one is set, every key goes, "(default)" as
-    // `undefined`, for Qwik, which follows only the props a component first rendered with.
-    const unset = { ufControl0: undefined, ufControl1: undefined, ufControl3: undefined };
-    await userEvent.selectOptions(flag.getByLabelText("tone"), "error");
-    await expect.poll(() => renders.at(-1)?.props).toStrictEqual({ ...unset, ufControl2: "error" });
-    await userEvent.selectOptions(badge.getByLabelText("tone"), "warn");
-    await userEvent.selectOptions(flag.getByLabelText("on"), "true");
-    await userEvent.fill(flag.getByLabelText("size"), "3");
-    await expect
-      .poll(() => renders.at(-1)?.props)
-      .toStrictEqual({
-        ufControl0: "warn",
-        ufControl1: true,
-        ufControl2: "error",
-        ufControl3: 3,
-      });
-    await userEvent.selectOptions(flag.getByLabelText("tone"), "");
-    await expect
-      .poll(() => renders.at(-1)?.props)
-      .toStrictEqual({
-        ufControl0: "warn",
-        ufControl1: true,
-        ufControl2: undefined,
-        ufControl3: 3,
-      });
-    // Every one back at "(default)": no props, so the example renders as written.
-    await userEvent.selectOptions(badge.getByLabelText("tone"), "");
-    await userEvent.selectOptions(flag.getByLabelText("on"), "");
-    await userEvent.fill(flag.getByLabelText("size"), "");
-    await expect.poll(() => renders.at(-1)?.props).toStrictEqual({});
-  });
+		// Each value goes under its own key. Once one is set, every key goes, "Default" as
+		// `undefined`, for Qwik, which follows only the props a component first rendered with.
+		const unset = { ufControl0: undefined, ufControl1: undefined, ufControl3: undefined };
+		await choose("Flag", "tone", "error");
+		await expect.poll(() => renders.at(-1)?.props).toStrictEqual({ ...unset, ufControl2: "error" });
+		await choose("Badge", "tone", "warn");
+		await choose("Flag", "on", "true");
+		await userEvent.fill(flag.getByLabelText(named("size")), "3");
+		await expect
+			.poll(() => renders.at(-1)?.props)
+			.toStrictEqual({
+				ufControl0: "warn",
+				ufControl1: true,
+				ufControl2: "error",
+				ufControl3: 3,
+			});
+		await choose("Flag", "tone", "Default");
+		await expect
+			.poll(() => renders.at(-1)?.props)
+			.toStrictEqual({
+				ufControl0: "warn",
+				ufControl1: true,
+				ufControl2: undefined,
+				ufControl3: 3,
+			});
+		// Every one back at "Default": no props, so the example renders as written.
+		await choose("Badge", "tone", "Default");
+		await choose("Flag", "on", "Default");
+		await userEvent.fill(flag.getByLabelText(named("size")), "");
+		await expect.poll(() => renders.at(-1)?.props).toStrictEqual({});
+	});
 
-  it("names each group's id where two components share a name", async () => {
-    await open("example-twins");
-    expect(groupNames()).toEqual(["Badge src/Badge", "Badge src/status/Badge"]);
-    await expect.element(group("Badge src/status/Badge").getByLabelText("level")).toBeVisible();
-  });
+	it("names each group's id where two components share a name", async () => {
+		await open("example-twins");
+		expect(groupNames()).toEqual(["Badge src/Badge", "Badge src/status/Badge"]);
+		await expect
+			.element(group("Badge src/status/Badge").getByRole("group", { name: "level" }))
+			.toBeVisible();
+		// The path is on a row of its own, under the name, and may break after each `/`.
+		const path = document.getElementById("uf-controls-1-path")!;
+		expect(path.querySelectorAll("wbr")).toHaveLength(2);
+		const title = document.getElementById("uf-controls-1")!.getBoundingClientRect();
+		expect(path.getBoundingClientRect().top).toBeGreaterThanOrEqual(title.bottom);
+	});
 
-  it("starts every control over on a reload and on a change of selection", async () => {
-    const flags = "example:examples/Flags";
-    await open("example-controls");
-    await userEvent.selectOptions(group("Flag").getByLabelText("tone"), "error");
-    await expect.poll(() => renders.at(-1)?.props).toMatchObject({ ufControl2: "error" });
+	it("starts every control over on a reload and on a change of selection", async () => {
+		const flags = "example:examples/Flags";
+		await open("example-controls");
+		await choose("Flag", "tone", "error");
+		await expect.poll(() => renders.at(-1)?.props).toMatchObject({ ufControl2: "error" });
 
-    // A reload keeps the selection only.
-    renders.length = 0;
-    await open("example-controls", undefined, `#${flags}`);
-    await expect.element(group("Flag")).toBeVisible();
-    expect(location.hash).toBe(`#${flags}`);
-    expect(exampleFields().map((field) => field.value)).toEqual(["", "", "", ""]);
-    await expect.poll(() => renders.at(-1)).toStrictEqual({ entry: flags, props: {} });
+		// A reload keeps the selection only.
+		renders.length = 0;
+		await open("example-controls", undefined, `#${flags}`);
+		await expect.element(group("Flag")).toBeVisible();
+		expect(location.hash).toBe(`#${flags}`);
+		expect(fieldValues()).toEqual(["", "", "", ""]);
+		expect(statusText()).toBe("Nothing changed");
+		await expect.poll(() => renders.at(-1)).toStrictEqual({ entry: flags, props: {} });
 
-    // Another entry, then the example again.
-    await userEvent.selectOptions(group("Flag").getByLabelText("tone"), "error");
-    await expect.poll(() => renders.at(-1)?.props).toMatchObject({ ufControl2: "error" });
-    (item("src/Flag").element() as HTMLElement).click();
-    await expect.poll(() => renders.at(-1)?.entry).toBe("component:src/Flag");
-    expect(groupNames()).toEqual([]);
-    (item("Flags").element() as HTMLElement).click();
-    await expect.element(group("Flag")).toBeVisible();
-    expect(location.hash).toBe(`#${flags}`);
-    expect(exampleFields().map((field) => field.value)).toEqual(["", "", "", ""]);
-    await expect.poll(() => renders.at(-1)).toStrictEqual({ entry: flags, props: {} });
-  });
+		// Another entry, then the example again.
+		await choose("Flag", "tone", "error");
+		await expect.poll(() => renders.at(-1)?.props).toMatchObject({ ufControl2: "error" });
+		(item("src/Flag").element() as HTMLElement).click();
+		await expect.poll(() => renders.at(-1)?.entry).toBe("component:src/Flag");
+		expect(groupNames()).toEqual([]);
+		(item("Flags").element() as HTMLElement).click();
+		await expect.element(group("Flag")).toBeVisible();
+		expect(location.hash).toBe(`#${flags}`);
+		expect(fieldValues()).toEqual(["", "", "", ""]);
+		expect(statusText()).toBe("Nothing changed");
+		await expect.poll(() => renders.at(-1)).toStrictEqual({ entry: flags, props: {} });
+	});
 
-  for (const fixture of ["example-controls", "example-twins"] as const) {
-    it(`has no axe violations with the ${fixture} example's groups`, async () => {
-      await open(fixture);
-      await expect.element(page.getByRole("group").first()).toBeVisible();
-      expect(groupNames().length).toBe(2);
-      await expect.element(document.body).toHaveNoAxeViolations();
-    });
-  }
+	it("shows what changed, and Reset and Reset all put it back", async () => {
+		await open("example-controls");
+		const badge = group("Badge");
+		const flag = group("Flag");
+		const reset = (name: string) =>
+			page.getByRole("button", { name: `Reset ${name}`, exact: true });
+		const resetAll = region().getByRole("button", { name: "Reset all" });
+		const count = (each: typeof flag) => each.element().querySelector<HTMLElement>(".uf-count")!;
+		await expect.element(flag).toBeVisible();
+		// At the start, nothing is changed.
+		expect(
+			region()
+				.getByRole("group", { name: /\(changed\)$/ })
+				.query(),
+		).toBeNull();
+		expect(
+			region()
+				.getByRole("textbox", { name: /\(changed\)$/ })
+				.query(),
+		).toBeNull();
+		for (const each of [badge, flag]) {
+			expect(count(each).checkVisibility()).toBe(false);
+		}
+		expect(page.getByRole("button", { name: /^Reset/ }).query()).toBeNull();
+		expect(statusText()).toBe("Nothing changed");
+
+		// One change in each group.
+		await choose("Flag", "tone", "error");
+		await choose("Badge", "tone", "warn");
+		for (const each of [badge, flag]) {
+			await expect.element(count(each)).toHaveTextContent("1 changed");
+		}
+		await expect.element(reset("Flag")).toBeVisible();
+		await expect.element(reset("Badge")).toBeVisible();
+		expect(statusText()).toBe("2 changed");
+		await expect.element(resetAll).toBeVisible();
+		await expect
+			.element(flag.getByRole("group", { name: "tone (changed)", exact: true }))
+			.toBeVisible();
+		await expect
+			.element(badge.getByRole("group", { name: "tone (changed)", exact: true }))
+			.toBeVisible();
+		// The field shows it too: a dot before its name, and an accent border.
+		const changed = flag.getByRole("group", { name: "tone (changed)" }).element();
+		expect(changed.hasAttribute("data-changed")).toBe(true);
+		expect(getComputedStyle(changed.querySelector("legend")!, "::before").content).toBe('""');
+		// The name and the count are not part of the group's name.
+		expect(groupNames()).toEqual(["Badge", "Flag"]);
+
+		// A folded group keeps its count and its Reset.
+		const details = flag.element().querySelector("details")!;
+		(details.querySelector("summary") as HTMLElement).click();
+		expect(details.open).toBe(false);
+		await expect.element(count(flag)).toBeVisible();
+		await expect.element(reset("Flag")).toBeVisible();
+		(details.querySelector("summary") as HTMLElement).click();
+		expect(details.open).toBe(true);
+
+		// Reset on Flag: its fields alone, rendered once with Badge's change.
+		await userEvent.click(reset("Flag"));
+		expect(details.open).toBe(true);
+		expect(focused()).toBe(details.querySelector("summary"));
+		await expect
+			.poll(() => renders.at(-1)?.props)
+			.toStrictEqual({
+				ufControl0: "warn",
+				ufControl1: undefined,
+				ufControl2: undefined,
+				ufControl3: undefined,
+			});
+		expect(fieldValues()).toEqual(["warn", "", "", ""]);
+		expect(count(flag).checkVisibility()).toBe(false);
+		expect(reset("Flag").query()).toBeNull();
+		await expect.element(count(badge)).toHaveTextContent("1 changed");
+		expect(statusText()).toBe("1 changed");
+
+		// Reset all: every field, and the example as written.
+		await userEvent.fill(flag.getByLabelText(named("size")), "3");
+		expect(statusText()).toBe("2 changed");
+		await userEvent.click(resetAll);
+		await expect.poll(() => renders.at(-1)?.props).toStrictEqual({});
+		expect(fieldValues()).toEqual(["", "", "", ""]);
+		expect(statusText()).toBe("Nothing changed");
+		expect(page.getByRole("button", { name: /^Reset/ }).query()).toBeNull();
+		expect(focused()).not.toBe(document.body);
+		expect(focused()).toBe(document.getElementById("uf-controls-label"));
+	});
+
+	it("names each Reset with its group's path where two groups share a name", async () => {
+		await open("example-twins");
+		const twin = (path: string) => group(`Badge ${path}`);
+		await twin("src/Badge").getByRole("radio", { name: "warn" }).click();
+		await twin("src/status/Badge").getByRole("radio", { name: "high" }).click();
+		await expect
+			.element(page.getByRole("button", { name: "Reset Badge, src/Badge", exact: true }))
+			.toBeVisible();
+		await expect
+			.element(page.getByRole("button", { name: "Reset Badge, src/status/Badge", exact: true }))
+			.toBeVisible();
+		expect(statusText()).toBe("2 changed");
+	});
+
+	it("takes a short choice in one Tab stop, and moves it with the arrows", async () => {
+		await open("example-controls");
+		const on = segments("Flag", "on");
+		await expect.element(on).toBeVisible();
+		// From the group's heading, Tab reaches the checked segment, and Tab again leaves the row.
+		(group("Flag").element().querySelector("summary") as HTMLElement).focus();
+		await userEvent.keyboard("{Tab}");
+		expect(focused()).toBe(on.getByRole("radio", { name: "Default" }).element());
+		await userEvent.keyboard("{Tab}");
+		expect(focused()).toBe(
+			segments("Flag", "tone").getByRole("radio", { name: "Default" }).element(),
+		);
+		await userEvent.keyboard("{Shift>}{Tab}{/Shift}");
+		await userEvent.keyboard("{ArrowRight}");
+		await expect.element(on.getByRole("radio", { name: "true" })).toBeChecked();
+		expect(focused()).toBe(on.getByRole("radio", { name: "true" }).element());
+		await expect.poll(() => renders.at(-1)?.props).toMatchObject({ ufControl1: true });
+		// The focused segment shows the preview's focus ring.
+		const label = (focused() as HTMLElement).parentElement!;
+		expect(getComputedStyle(label).outlineStyle).toBe("solid");
+		expect(getComputedStyle(label).outlineWidth).toBe("2px");
+	});
+
+	it("folds the props it can't set into one closed disclosure with their counts", async () => {
+		await open("example-controls");
+		for (const name of ["Badge", "Flag"]) {
+			const disclosures = group(name)
+				.element()
+				.querySelectorAll<HTMLDetailsElement>(".uf-reference");
+			expect(disclosures, name).toHaveLength(1);
+			const [disclosure] = disclosures;
+			expect(disclosure!.open, name).toBe(false);
+			expect(disclosure!.querySelector("summary")!.textContent, name).toBe("1 set by the example");
+			// The list sits inside it, after the group's fields.
+			const list = group(name).getByRole("list", {
+				name: "Set by the example",
+				includeHidden: true,
+			});
+			expect(disclosure!.contains(list.element()), name).toBe(true);
+			expect(list.element().checkVisibility(), name).toBe(false);
+			(disclosure!.querySelector("summary") as HTMLElement).click();
+			await expect.element(list).toBeVisible();
+		}
+	});
+
+	for (const fixture of ["example-controls", "example-twins"] as const) {
+		it(`has no axe violations with the ${fixture} example's groups`, async () => {
+			await open(fixture);
+			await expect.element(page.getByRole("group").first()).toBeVisible();
+			expect(groupNames().length).toBe(2);
+			await expect.element(document.body).toHaveNoAxeViolations();
+		});
+	}
+
+	for (const scheme of ["light", "dark"] as const) {
+		it(`has no axe violations in ${scheme} with a changed field and a focused segment`, async () => {
+			await commands.ufShellColorScheme(scheme);
+			await open("example-controls");
+			await choose("Flag", "tone", "error");
+			for (const each of document.querySelectorAll<HTMLDetailsElement>(".uf-reference")) {
+				each.open = true;
+			}
+			segments("Flag", "on").getByRole("radio", { name: "Default" }).element().focus();
+			await expect.element(region().getByRole("button", { name: "Reset all" })).toBeVisible();
+			await expect.element(document.body).toHaveNoAxeViolations();
+		});
+	}
+});
+
+describe("a component's controls", () => {
+	const meter = () => page.getByRole("form", { name: "Controls" });
+
+	it("counts a change, and Reset all brings the first props back", async () => {
+		await open("panel-controls");
+		await expect
+			.poll(() => renders.at(-1))
+			.toStrictEqual({
+				entry: "component:src/Meter",
+				props: { value: 0 },
+			});
+		const value = meter().getByLabelText(named("value"));
+		await expect.element(value).toHaveValue(0);
+		// A required number starts at 0, with no placeholder: it has no default.
+		await expect.element(value).not.toHaveAttribute("placeholder");
+		await expect.element(value).toHaveAccessibleDescription("number · required");
+		expect(statusText()).toBe("Nothing changed");
+		// Cleared, it still sends 0: not a change.
+		await userEvent.fill(value, "");
+		await expect.poll(() => renders.at(-1)?.props).toStrictEqual({ value: 0 });
+		expect(statusText()).toBe("Nothing changed");
+		expect(meter().getByLabelText("value (changed)").query()).toBeNull();
+		await userEvent.fill(value, "7");
+		await expect.poll(() => renders.at(-1)?.props).toStrictEqual({ value: 7 });
+		expect(statusText()).toBe("1 changed");
+		await expect.element(meter().getByLabelText("value (changed)", { exact: true })).toBeVisible();
+		// A component has no group, so no group Reset: Reset all alone.
+		expect(page.getByRole("button", { name: "Reset", exact: true }).query()).toBeNull();
+		await userEvent.click(region().getByRole("button", { name: "Reset all" }));
+		await expect.poll(() => renders.at(-1)?.props).toStrictEqual({ value: 0 });
+		await expect.element(value).toHaveValue(0);
+		expect(statusText()).toBe("Nothing changed");
+		expect(focused()).toBe(document.getElementById("uf-controls-label"));
+	});
+
+	it("keeps a list for a long union, with Default first", async () => {
+		await open("panel-controls");
+		const position = meter().getByLabelText("labelPosition", { exact: true });
+		const select = position.element() as HTMLSelectElement;
+		expect(select.tagName).toBe("SELECT");
+		expect([...select.options].map((option) => option.text)).toEqual([
+			"Default",
+			"start",
+			"end",
+			"above",
+			"below",
+		]);
+		await expect.element(position).toHaveAccessibleDescription("4 values");
+		await expect
+			.element(meter().getByLabelText("caption"))
+			.toHaveAttribute("placeholder", "Default");
+	});
+
+	it("breaks a long name only at its camelCase humps, above its field", async () => {
+		await open("panel-controls");
+		const legend = meter()
+			.getByRole("group", { name: "showValueWhenEmpty" })
+			.element()
+			.querySelector("legend")!;
+		expect(propName(legend)).toBe("showValueWhenEmpty");
+		expect(legend.textContent).toBe("showValueWhenEmpty");
+		const breaks = [...legend.querySelectorAll("wbr")].map((each) => each.nextSibling!.textContent);
+		expect(breaks).toEqual(["Value", "When", "Empty"]);
+		const style = getComputedStyle(legend);
+		expect(style.overflowWrap).not.toBe("anywhere");
+		expect(style.wordBreak).not.toBe("break-all");
+		// The name sits above its field, which takes the panel's width.
+		const row = legend.parentElement!.querySelector(".uf-segments")!.getBoundingClientRect();
+		expect(row.top).toBeGreaterThanOrEqual(legend.getBoundingClientRect().bottom);
+		expect(row.width).toBeCloseTo(legend.parentElement!.getBoundingClientRect().width, 0);
+	});
+
+	it("folds the props it can't set, with a short reason and the type", async () => {
+		await open("panel-controls");
+		const disclosure = document.querySelector<HTMLDetailsElement>(
+			"[data-uf-component-reference] details",
+		)!;
+		expect(disclosure.open).toBe(false);
+		expect(disclosure.querySelector("summary")!.textContent).toBe("1 not controllable");
+		(disclosure.querySelector("summary") as HTMLElement).click();
+		await expect
+			.element(region().getByRole("list", { name: "Not controllable" }))
+			.toHaveTextContent("steps: a union of numbers, 1 | 2 | 3");
+	});
 });
 
 describe("the Open link", () => {
-  const TARGETS = ["react", "vue", "svelte", "solid", "angular", "qwik", "astro"];
-  const links = () =>
-    TARGETS.map((target) =>
-      document.querySelector<HTMLAnchorElement>(`figure[data-target="${target}"] figcaption a`),
-    );
+	const TARGETS = ["react", "vue", "svelte", "solid", "angular", "qwik", "astro"];
+	const links = () =>
+		TARGETS.map((target) =>
+			document.querySelector<HTMLAnchorElement>(`figure[data-target="${target}"] figcaption a`),
+		);
 
-  it("links each frame's caption to the selected example's own URL on that target", async () => {
-    await open("design-system");
-    (item("Card").element() as HTMLElement).click();
-    for (const [index, link] of links().entries()) {
-      const target = TARGETS[index]!;
-      expect(link, target).not.toBeNull();
-      expect(link!.hidden, target).toBe(false);
-      const url = new URL(link!.href);
-      // Beside the shell, whatever its path.
-      expect(url.origin).toBe(location.origin);
-      expect(url.pathname).toBe(new URL("embed.html", location.href).pathname);
-      expect([...url.searchParams]).toEqual([
-        ["example", "examples/Card"],
-        ["target", target],
-      ]);
-      expect(link!.getAttribute("href")).toMatch(/^embed\.html\?/);
-      expect(link!.target).toBe("_blank");
-      expect(link!.rel).toBe("noopener");
-      expect(link!.textContent).toBe("Open");
-      await expect
-        .element(page.getByRole("link", { name: `Open Card on ${target} in a new tab` }))
-        .toBeVisible();
-    }
-    // Another example moves every link with it.
-    (item("Buttons").element() as HTMLElement).click();
-    expect(links().map((link) => new URL(link!.href).searchParams.get("example"))).toEqual(
-      TARGETS.map(() => "examples/Buttons"),
-    );
-    await expect
-      .element(page.getByRole("link", { name: "Open Buttons on vue in a new tab" }))
-      .toBeVisible();
-    // A component takes props, which no URL holds: no caption links it.
-    (item("src/Button").element() as HTMLElement).click();
-    for (const link of links()) expect(link!.checkVisibility()).toBe(false);
-    expect(page.getByRole("link").query()).toBeNull();
-    // An example again brings them back.
-    (item("Card").element() as HTMLElement).click();
-    for (const link of links()) expect(link!.checkVisibility()).toBe(true);
-  });
+	it("links each frame's caption to the selected example's own URL on that target", async () => {
+		await open("design-system");
+		(item("Card").element() as HTMLElement).click();
+		for (const [index, link] of links().entries()) {
+			const target = TARGETS[index]!;
+			expect(link, target).not.toBeNull();
+			expect(link!.hidden, target).toBe(false);
+			const url = new URL(link!.href);
+			// Beside the shell, whatever its path.
+			expect(url.origin).toBe(location.origin);
+			expect(url.pathname).toBe(new URL("embed.html", location.href).pathname);
+			expect([...url.searchParams]).toEqual([
+				["example", "examples/Card"],
+				["target", target],
+			]);
+			expect(link!.getAttribute("href")).toMatch(/^embed\.html\?/);
+			expect(link!.target).toBe("_blank");
+			expect(link!.rel).toBe("noopener");
+			expect(link!.textContent).toBe("Open");
+			await expect
+				.element(page.getByRole("link", { name: `Open Card on ${target} in a new tab` }))
+				.toBeVisible();
+		}
+		// Another example moves every link with it.
+		(item("Buttons").element() as HTMLElement).click();
+		expect(links().map((link) => new URL(link!.href).searchParams.get("example"))).toEqual(
+			TARGETS.map(() => "examples/Buttons"),
+		);
+		await expect
+			.element(page.getByRole("link", { name: "Open Buttons on vue in a new tab" }))
+			.toBeVisible();
+		// A component takes props, which no URL holds: no caption links it.
+		(item("src/Button").element() as HTMLElement).click();
+		for (const link of links()) {
+			expect(link!.checkVisibility()).toBe(false);
+		}
+		expect(page.getByRole("link").query()).toBeNull();
+		// An example again brings them back.
+		(item("Card").element() as HTMLElement).click();
+		for (const link of links()) {
+			expect(link!.checkVisibility()).toBe(true);
+		}
+	});
 
-  it("keeps each caption on one line in the grid's narrowest cell", async () => {
-    await open("design-system");
-    const grid = document.querySelector<HTMLElement>(".frames")!;
-    // The cells at their minimum width, 20rem, as in a window just wide enough for one.
-    grid.style.gridTemplateColumns = "repeat(auto-fill, 20rem)";
-    for (const target of TARGETS) {
-      const caption = document.querySelector(`figure[data-target="${target}"] figcaption`)!;
-      await expect.element(caption.querySelector("output")!).toHaveTextContent("rendered");
-      const [label, link, status] = [...caption.children].map((each) =>
-        each.getBoundingClientRect(),
-      );
-      // One line: the three share a top and a height, the line's own.
-      expect(link!.top, target).toBeCloseTo(label!.top, 0);
-      expect(status!.top, target).toBeCloseTo(label!.top, 0);
-      expect(link!.height, target).toBeCloseTo(label!.height, 0);
-      expect(status!.height, target).toBeCloseTo(label!.height, 0);
-      // The link follows the name, and the status keeps the end.
-      expect(link!.left, target).toBeGreaterThan(label!.right);
-      expect(status!.left, target).toBeGreaterThan(link!.right);
-    }
-  });
+	it("keeps each caption on one line in the grid's narrowest cell", async () => {
+		await open("design-system");
+		const grid = document.querySelector<HTMLElement>(".frames")!;
+		// The cells at their minimum width, 20rem, as in a window just wide enough for one.
+		grid.style.gridTemplateColumns = "repeat(auto-fill, 20rem)";
+		for (const target of TARGETS) {
+			const caption = document.querySelector(`figure[data-target="${target}"] figcaption`)!;
+			await expect.element(caption.querySelector("output")!).toHaveTextContent("rendered");
+			const [label, link, status] = [...caption.children].map((each) =>
+				each.getBoundingClientRect(),
+			);
+			// One line: the three share a top and a height, the line's own.
+			expect(link!.top, target).toBeCloseTo(label!.top, 0);
+			expect(status!.top, target).toBeCloseTo(label!.top, 0);
+			expect(link!.height, target).toBeCloseTo(label!.height, 0);
+			expect(status!.height, target).toBeCloseTo(label!.height, 0);
+			// The link follows the name, and the status keeps the end.
+			expect(link!.left, target).toBeGreaterThan(label!.right);
+			expect(status!.left, target).toBeGreaterThan(link!.right);
+		}
+	});
 
-  for (const scheme of ["light", "dark"] as const) {
-    it(`has no axe violations in ${scheme} with an example's links shown`, async () => {
-      await commands.ufShellColorScheme(scheme);
-      await open("design-system");
-      await expect
-        .element(page.getByRole("link", { name: "Open Buttons on vue in a new tab" }))
-        .toBeVisible();
-      await expect.element(document.body).toHaveNoAxeViolations();
-    });
-  }
+	for (const scheme of ["light", "dark"] as const) {
+		it(`has no axe violations in ${scheme} with an example's links shown`, async () => {
+			await commands.ufShellColorScheme(scheme);
+			await open("design-system");
+			await expect
+				.element(page.getByRole("link", { name: "Open Buttons on vue in a new tab" }))
+				.toBeVisible();
+			await expect.element(document.body).toHaveNoAxeViolations();
+		});
+	}
 });
 
 describe("the keyboard", () => {
-  it("focuses the filter on /, and drives the tree with the arrows and Enter", async () => {
-    await open("shell-tree");
-    const filter = page.getByRole("searchbox", { name: "Filter examples and components" });
-    await userEvent.keyboard("/");
-    await expect.element(filter).toHaveFocus();
-    await userEvent.keyboard("zet");
-    // Zeta, and the groups it sits in.
-    const shown = [...document.querySelectorAll<HTMLElement>("[role='treeitem']")].filter((each) =>
-      each.checkVisibility(),
-    );
-    expect(shown).toEqual([item("A").element(), item("B").element(), item("Zeta").element()]);
-    await expect.element(item("Zeta")).toBeVisible();
-    await userEvent.keyboard("{Escape}");
-    await expect.element(filter).toHaveValue("");
-    await expect.element(item("Plain")).toBeVisible();
+	it("focuses the filter on /, and drives the tree with the arrows and Enter", async () => {
+		await open("shell-tree");
+		const filter = page.getByRole("searchbox", { name: "Filter examples and components" });
+		await userEvent.keyboard("/");
+		await expect.element(filter).toHaveFocus();
+		await userEvent.keyboard("zet");
+		// Zeta, and the groups it sits in.
+		const shown = [...document.querySelectorAll<HTMLElement>("[role='treeitem']")].filter((each) =>
+			each.checkVisibility(),
+		);
+		expect(shown).toEqual([item("A").element(), item("B").element(), item("Zeta").element()]);
+		await expect.element(item("Zeta")).toBeVisible();
+		await userEvent.keyboard("{Escape}");
+		await expect.element(filter).toHaveValue("");
+		await expect.element(item("Plain")).toBeVisible();
 
-    // Down from the filter enters the tree, at its first item.
-    await userEvent.keyboard("{ArrowDown}");
-    expect(focused()).toBe(item("A").element());
-    await userEvent.keyboard("{ArrowDown}");
-    expect(focused()).toBe(item("B").element());
-    // Right on an open group goes to its first child.
-    await userEvent.keyboard("{ArrowRight}");
-    expect(focused()).toBe(item("Zeta").element());
-    await userEvent.keyboard("{ArrowDown}");
-    expect(focused()).toBe(item("Alpha").element());
-    await userEvent.keyboard("{Enter}");
-    await expect.element(item("Alpha")).toHaveAttribute("aria-selected", "true");
-    await expect.element(page.getByRole("heading", { level: 1 })).toHaveTextContent("Alpha");
-    expect(location.hash).toBe("#example:examples/Alpha");
-    // Left on a child goes to its group, and left again closes it.
-    await userEvent.keyboard("{ArrowLeft}");
-    expect(focused()).toBe(item("B").element());
-    await userEvent.keyboard("{ArrowLeft}");
-    await expect.element(item("B")).toHaveAttribute("aria-expanded", "false");
-    // A closed group's children are skipped.
-    await userEvent.keyboard("{ArrowDown}");
-    expect(focused()).toBe(item("Top").element());
-    await userEvent.keyboard("{End}");
-    expect(focused()).toBe(item("Plain").element());
-    await userEvent.keyboard("{Home}");
-    expect(focused()).toBe(item("A").element());
-    // The tree is one tab stop: the item with focus last.
-    const stops = [...tree("Examples").element().querySelectorAll<HTMLElement>("[tabindex='0']")];
-    expect(stops).toEqual([item("A").element()]);
+		// Down from the filter enters the tree, at its first item.
+		await userEvent.keyboard("{ArrowDown}");
+		expect(focused()).toBe(item("A").element());
+		await userEvent.keyboard("{ArrowDown}");
+		expect(focused()).toBe(item("B").element());
+		// Right on an open group goes to its first child.
+		await userEvent.keyboard("{ArrowRight}");
+		expect(focused()).toBe(item("Zeta").element());
+		await userEvent.keyboard("{ArrowDown}");
+		expect(focused()).toBe(item("Alpha").element());
+		await userEvent.keyboard("{Enter}");
+		await expect.element(item("Alpha")).toHaveAttribute("aria-selected", "true");
+		await expect.element(page.getByRole("heading", { level: 1 })).toHaveTextContent("Alpha");
+		expect(location.hash).toBe("#example:examples/Alpha");
+		// Left on a child goes to its group, and left again closes it.
+		await userEvent.keyboard("{ArrowLeft}");
+		expect(focused()).toBe(item("B").element());
+		await userEvent.keyboard("{ArrowLeft}");
+		await expect.element(item("B")).toHaveAttribute("aria-expanded", "false");
+		// A closed group's children are skipped.
+		await userEvent.keyboard("{ArrowDown}");
+		expect(focused()).toBe(item("Top").element());
+		await userEvent.keyboard("{End}");
+		expect(focused()).toBe(item("Plain").element());
+		await userEvent.keyboard("{Home}");
+		expect(focused()).toBe(item("A").element());
+		// The tree is one tab stop: the item with focus last.
+		const stops = [...tree("Examples").element().querySelectorAll<HTMLElement>("[tabindex='0']")];
+		expect(stops).toEqual([item("A").element()]);
 
-    // ? lists the shortcuts, and Escape closes the list.
-    await userEvent.keyboard("?");
-    const dialog = page.getByRole("dialog", { name: "Keyboard shortcuts" });
-    await expect.element(dialog).toBeVisible();
-    await userEvent.keyboard("{Escape}");
-    expect(document.querySelector("dialog")!.open).toBe(false);
-  });
+		// ? lists the shortcuts, and Escape closes the list.
+		await userEvent.keyboard("?");
+		const dialog = page.getByRole("dialog", { name: "Keyboard shortcuts" });
+		await expect.element(dialog).toBeVisible();
+		await userEvent.keyboard("{Escape}");
+		expect(document.querySelector("dialog")!.open).toBe(false);
+	});
 });
 
 describe("the theme", () => {
-  it("follows the system's colour scheme", async () => {
-    await commands.ufShellColorScheme("dark");
-    await open("design-system");
-    const toggle = page.getByRole("button", { name: "Dark theme" });
-    await expect.element(toggle).toHaveAttribute("aria-pressed", "true");
-    expect(getComputedStyle(document.body).backgroundColor).toBe(DARK_BACKGROUND);
-    await commands.ufShellColorScheme("light");
-    await expect.element(toggle).toHaveAttribute("aria-pressed", "false");
-    expect(getComputedStyle(document.body).backgroundColor).toBe(LIGHT_BACKGROUND);
-  });
+	it("follows the system's colour scheme", async () => {
+		await commands.ufShellColorScheme("dark");
+		await open("design-system");
+		const toggle = page.getByRole("button", { name: "Dark theme" });
+		await expect.element(toggle).toHaveAttribute("aria-pressed", "true");
+		expect(getComputedStyle(document.body).backgroundColor).toBe(DARK_BACKGROUND);
+		await commands.ufShellColorScheme("light");
+		await expect.element(toggle).toHaveAttribute("aria-pressed", "false");
+		expect(getComputedStyle(document.body).backgroundColor).toBe(LIGHT_BACKGROUND);
+	});
 
-  it("keeps the reader's choice over the system's, across a load", async () => {
-    await open("design-system");
-    const toggle = page.getByRole("button", { name: "Dark theme" });
-    await expect.element(toggle).toHaveAttribute("aria-pressed", "false");
-    await userEvent.click(toggle);
-    await expect.element(toggle).toHaveAttribute("aria-pressed", "true");
-    expect(getComputedStyle(document.body).backgroundColor).toBe(DARK_BACKGROUND);
-    expect(localStorage.getItem(THEME_KEY)).toBe("dark");
+	it("keeps the reader's choice over the system's, across a load", async () => {
+		await open("design-system");
+		const toggle = page.getByRole("button", { name: "Dark theme" });
+		await expect.element(toggle).toHaveAttribute("aria-pressed", "false");
+		await userEvent.click(toggle);
+		await expect.element(toggle).toHaveAttribute("aria-pressed", "true");
+		expect(getComputedStyle(document.body).backgroundColor).toBe(DARK_BACKGROUND);
+		expect(localStorage.getItem(THEME_KEY)).toBe("dark");
 
-    await open("design-system");
-    expect(document.documentElement.dataset.theme).toBe("dark");
-    await expect.element(toggle).toHaveAttribute("aria-pressed", "true");
-    expect(getComputedStyle(document.body).backgroundColor).toBe(DARK_BACKGROUND);
-    // The system's scheme no longer decides.
-    await commands.ufShellColorScheme("dark");
-    await commands.ufShellColorScheme("light");
-    expect(getComputedStyle(document.body).backgroundColor).toBe(DARK_BACKGROUND);
-  });
+		await open("design-system");
+		expect(document.documentElement.dataset.theme).toBe("dark");
+		await expect.element(toggle).toHaveAttribute("aria-pressed", "true");
+		expect(getComputedStyle(document.body).backgroundColor).toBe(DARK_BACKGROUND);
+		// The system's scheme no longer decides.
+		await commands.ufShellColorScheme("dark");
+		await commands.ufShellColorScheme("light");
+		expect(getComputedStyle(document.body).backgroundColor).toBe(DARK_BACKGROUND);
+	});
 
-  for (const scheme of ["light", "dark"] as const) {
-    it(`has no axe violations in ${scheme}`, async () => {
-      await commands.ufShellColorScheme(scheme);
-      await open("design-system");
-      // A component, so the controls region holds its form.
-      (item("src/Button").element() as HTMLElement).click();
-      await expect.element(page.getByLabelText("variant")).toBeVisible();
-      await expect.element(document.body).toHaveNoAxeViolations();
-    });
-  }
+	for (const scheme of ["light", "dark"] as const) {
+		it(`has no axe violations in ${scheme}`, async () => {
+			await commands.ufShellColorScheme(scheme);
+			await open("design-system");
+			// A component, so the controls region holds its form.
+			(item("src/Button").element() as HTMLElement).click();
+			await expect.element(page.getByRole("group", { name: "variant" })).toBeVisible();
+			await expect.element(document.body).toHaveNoAxeViolations();
+		});
+	}
 });

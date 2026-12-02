@@ -1,8 +1,8 @@
 # ADR-0120: The hydrate projects run after the browser followers
 
 - **Status:** Accepted
-- **Date:** 2026-11-22
-- **Plan:** §7.2 L12, §7.3, §7.6; ADR-0081, ADR-0092, ADR-0095, ADR-0106; amends no record: no ADR
+- **Date:** 2026-12-02
+- **Plan:** §7.2 L12, §7.3, §7.6; ADR-0081, ADR-0092, ADR-0095, ADR-0106, ADR-0129; amends no record: no ADR
   says where the hydrate projects run, only `groupOrder`'s doc comment and
   `tests/integration/README.md` did
 
@@ -36,7 +36,7 @@ Inside the test, the screenshots grew by 12.3 s, the clicks by 6.9 s and the ARI
 3.7 s against the run alone: Playwright round trips through a saturated event loop. The run had
 192 tester pages open at its peak.
 
-**The levers.** One loaded full run each, on `ba64fcf1`:
+**The levers.** One loaded full run each, on `ba64fcf1`, with Vitest 5.0.3, before ADR-0129 gave each group of page projects one shared budget:
 
 | Run    | Change                                                      | Slowest follower | Wall time    | Failed files           |
 | ------ | ----------------------------------------------------------- | ---------------- | ------------ | ---------------------- |
@@ -54,8 +54,9 @@ Inside the test, the screenshots grew by 12.3 s, the clicks by 6.9 s and the ARI
   every writer. A check with baselines (CI) runs every project at 0, one project per job. Firefox
   and WebKit run each browser project alone, and the hydrate projects after the last one
   (ADR-0081).
-- No page count changes: `referencePages` and Vitest's default for every other project stay as
-  ADR-0092 sets them.
+- No page count changes of its own. Each group of page projects takes the budget ADR-0129 sizes for
+  it (`groupPages`), so the browser followers and the hydrate projects now each have a group's
+  budget, of up to 28 pages, where before this change the fourteen of them shared one.
 
 ## Consequences
 

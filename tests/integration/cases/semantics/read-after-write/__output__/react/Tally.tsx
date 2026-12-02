@@ -1,4 +1,5 @@
-import { type CSSProperties, useRef, useState } from "react";
+import { cx } from "./_unframework/cx";
+import { type ComponentPropsWithRef, useRef, useState } from "react";
 
 export interface TallyEvents {
   onTotal?: (value: number) => void;
@@ -6,10 +7,10 @@ export interface TallyEvents {
   onLogged?: (entries: string[]) => void;
 }
 
-export interface TallyAttributes {
-  className?: string;
-  style?: CSSProperties;
-}
+export type TallyAttributes = Omit<
+  ComponentPropsWithRef<"section">,
+  "onTotal" | "onSteps" | "onLogged" | "children"
+>;
 
 export default function Tally({
   onTotal,
@@ -70,12 +71,7 @@ export default function Tally({
   }
 
   return (
-    <section
-      className={cx("tally", className)}
-      aria-label="Tally"
-      style={style}
-      {...scopeAttributes(attributes)}
-    >
+    <section className={cx("tally", className)} aria-label="Tally" style={style} {...attributes}>
       <p role="status">Count: {count}</p>
       <button type="button" onClick={addTwice}>
         Add two
@@ -95,28 +91,4 @@ export default function Tally({
       <p>Phases: {trail.join(" then ")}</p>
     </section>
   );
-}
-
-/** Joins class names, and the keys of an object's truthy entries, into one `className`. */
-function cx(...parts: unknown[]): string {
-  const names: string[] = [];
-  for (const part of parts) {
-    if (typeof part === "string") {
-      if (part) names.push(part);
-    } else if (part && typeof part === "object") {
-      for (const [key, on] of Object.entries(part)) {
-        if (on) names.push(key);
-      }
-    }
-  }
-  return names.join(" ");
-}
-
-/** The scope attributes of the styled parents that render this component, for its root. */
-function scopeAttributes(props: object): Record<string, ""> {
-  const scope: Record<string, ""> = {};
-  for (const key of Object.keys(props)) {
-    if (key.startsWith("data-uf-")) scope[key] = "";
-  }
-  return scope;
 }

@@ -1,16 +1,16 @@
-import type { JSX } from "@solidjs/web";
+import { KeyedFor } from "./_unframework/KeyedFor";
+import { clearedRef } from "./_unframework/clearedRef";
+import { nextTick } from "./_unframework/nextTick";
+import type { ComponentProps, JSX } from "@solidjs/web";
 import {
-  For,
-  createMemo,
   createReaction,
   createRoot,
   createSignal,
   flush,
   getObserver,
-  onCleanup,
+  omit,
   onSettled,
   runWithOwner,
-  untrack,
 } from "solid-js";
 
 export interface SearchResultsEvents {
@@ -20,8 +20,14 @@ export interface SearchResultsEvents {
 }
 
 export default function SearchResults(
-  props: SearchResultsEvents & { class?: string; style?: JSX.CSSProperties },
+  props: SearchResultsEvents &
+    Omit<ComponentProps<"section">, "class" | "style"> & {
+      class?: string;
+      style?: JSX.CSSProperties;
+    },
 ) {
+  const others = omit(props, "onReady", "onRendered", "onShown", "class");
+
   const [status, setStatus] = createState("Loading");
   const [query, setQuery] = createState("");
   const [results, setResults] = createState<string[]>([]);
@@ -65,8 +71,7 @@ export default function SearchResults(
     <section
       class={props.class ? `search-results ${props.class}` : "search-results"}
       aria-label="Search"
-      style={props.style}
-      {...scopeAttributes(props)}
+      {...others}
     >
       <p
         ref={clearedRef(
@@ -118,46 +123,6 @@ export default function SearchResults(
         Add one
       </button>
     </section>
-  );
-}
-
-/** The scope attributes of the styled parents that render this component, for its root. */
-function scopeAttributes(props: object): Record<string, ""> {
-  const scope: Record<string, ""> = {};
-  for (const name of Object.keys(props)) if (name.startsWith("data-uf-")) scope[name] = "";
-  return scope;
-}
-
-/** A list whose rows follow their keys, so a row keeps its element while the list reorders and while its item is replaced. */
-function KeyedFor<T>(props: {
-  each: readonly T[];
-  by: (item: T, index: number) => unknown;
-  children: (row: { readonly value: T; readonly index: number }) => JSX.Element;
-}): JSX.Element {
-  const items = createMemo(() => {
-    const rows = new Map<unknown, T>();
-    props.each.forEach((item, index) => {
-      const key = props.by(item, index);
-      rows.set(rows.has(key) ? {} : key, item);
-    });
-    return rows;
-  });
-  return (
-    <For each={[...items().keys()]}>
-      {(key, index) => {
-        const item = createMemo(() => items().get(key) as T);
-        return untrack(() =>
-          props.children({
-            get value() {
-              return item();
-            },
-            get index() {
-              return index();
-            },
-          }),
-        );
-      }}
-    </For>
   );
 }
 
@@ -243,20 +208,6 @@ function createWatcher<T>(
     for (const cleanup of cleanups.splice(0)) cleanup();
     callback(value, previous, (cleanup) => cleanups.push(cleanup));
   }
-}
-
-/**
- * Resolves once the DOM has updated and the watchers have run: Solid applies writes on a microtask
- * queued at the first write, which queues the watchers of a write the component didn't make.
- */
-function nextTick(): Promise<void> {
-  return new Promise((resolve) => queueMicrotask(() => queueMicrotask(resolve)));
-}
-
-/** A `ref` that calls `callback` with its element, and `clear` once the element is removed. */
-function clearedRef<T>(callback: (element: T) => void, clear: () => void): (element: T) => void {
-  onCleanup(clear);
-  return callback;
 }
 
 /**

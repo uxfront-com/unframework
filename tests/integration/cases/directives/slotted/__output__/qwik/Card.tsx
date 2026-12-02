@@ -1,7 +1,9 @@
 import Disclosure from "./Disclosure";
+import { queueHook } from "./_unframework/queueHook";
 import {
   type CSSProperties,
   type ClassList,
+  type PropsOf,
   type Signal,
   component$,
   useSignal,
@@ -19,83 +21,69 @@ const vTrace = {
   },
 };
 
-export default component$<{ class?: ClassList; style?: CSSProperties }>(
-  ({ class: className, style, ...attributes }) => {
-    const note = useSignal<{ name: string } | null>({ name: "note" });
+export default component$<
+  Omit<PropsOf<"section">, "class" | "style"> & { class?: ClassList; style?: CSSProperties }
+>(({ class: className, style, ...attributes }) => {
+  const note = useSignal<{ name: string } | null>({ name: "note" });
 
-    const traceElements = useSignal<DirectiveElement<typeof vTrace>[]>([]);
+  const traceElements = useSignal<DirectiveElement<typeof vTrace>[]>([]);
 
-    useVisibleTask$(
-      ({ track, cleanup }) => {
-        const value = "body";
-        for (const element of track(traceElements)) {
+  useVisibleTask$(
+    ({ track, cleanup }) => {
+      const value = "body";
+      for (const element of track(traceElements)) {
+        cleanup(
+          runDirective(vTrace, element, value, {
+            leave: (left) => forgetElement(traceElements, left),
+            back: (kept) => collectElement(traceElements, kept),
+          }),
+        );
+      }
+    },
+    { strategy: "document-ready" },
+  );
+
+  const traceElements_1 = useSignal<DirectiveElement<typeof vTrace>[]>([]);
+
+  useVisibleTask$(
+    ({ track, cleanup }) => {
+      if (track(traceElements_1).some((element) => element.isConnected)) {
+        const value = track(() => note.value!.name);
+        for (const element of track(traceElements_1)) {
           cleanup(
             runDirective(vTrace, element, value, {
-              leave: (left) => forgetElement(traceElements, left),
-              back: (kept) => collectElement(traceElements, kept),
+              leave: (left) => forgetElement(traceElements_1, left),
+              back: (kept) => collectElement(traceElements_1, kept),
             }),
           );
         }
-      },
-      { strategy: "document-ready" },
-    );
-
-    const traceElements_1 = useSignal<DirectiveElement<typeof vTrace>[]>([]);
-
-    useVisibleTask$(
-      ({ track, cleanup }) => {
-        if (track(traceElements_1).some((element) => element.isConnected)) {
-          const value = track(() => note.value!.name);
-          for (const element of track(traceElements_1)) {
-            cleanup(
-              runDirective(vTrace, element, value, {
-                leave: (left) => forgetElement(traceElements_1, left),
-                back: (kept) => collectElement(traceElements_1, kept),
-              }),
-            );
-          }
-        } else {
-          for (const element of traceElements_1.value) {
-            cleanup(waitForDocument(element, () => traceElements_1.trigger()));
-          }
+      } else {
+        for (const element of traceElements_1.value) {
+          cleanup(waitForDocument(element, () => traceElements_1.trigger()));
         }
-      },
-      { strategy: "document-ready" },
-    );
+      }
+    },
+    { strategy: "document-ready" },
+  );
 
-    return (
-      <section
-        class={["card", className]}
-        aria-label="Card"
-        {...scopeAttributes(attributes)}
-        style={style}
-      >
-        <Disclosure>
-          <p data-name="body" ref={(element) => collectElement(traceElements, element)}>
-            Body
+  return (
+    <section class={["card", className]} aria-label="Card" style={style} {...attributes}>
+      <Disclosure>
+        <p data-name="body" ref={(element) => collectElement(traceElements, element)}>
+          Body
+        </p>
+        {note.value ? (
+          <p data-name="note" ref={(element) => collectElement(traceElements_1, element)}>
+            Note
           </p>
-          {note.value ? (
-            <p data-name="note" ref={(element) => collectElement(traceElements_1, element)}>
-              Note
-            </p>
-          ) : null}
-        </Disclosure>
-        <button type="button" onClick$={() => (note.value = { name: "renamed" })}>
-          Rename
-        </button>
-      </section>
-    );
-  },
-);
-
-/** The scope attributes of the styled parents that render this component, for its root. */
-function scopeAttributes(props: object): Record<string, ""> {
-  const scope: Record<string, ""> = {};
-  for (const key of Object.keys(props)) {
-    if (key.startsWith("data-uf-")) scope[key] = "";
-  }
-  return scope;
-}
+        ) : null}
+      </Disclosure>
+      <button type="button" onClick$={() => (note.value = { name: "renamed" })}>
+        Rename
+      </button>
+    </section>
+  );
+});
 
 /** The hooks of a directive, which `runDirective` runs on its element. */
 interface DirectiveHooks<E extends Element, T> {
@@ -289,58 +277,3 @@ function forgetElement<E extends Element>(elements: Signal<E[]>, element: E): vo
 
 /** The element a directive's hooks take. */
 type DirectiveElement<D> = D extends DirectiveHooks<infer E extends Element, never> ? E : never;
-
-/**
- * Runs a directive's hook once the turn ends, as Vue runs them: every `unmounted` first, then
- * a descendant's before its ancestor's and siblings' in document order, one element's in the
- * order they came, with the hooks every other output queued.
- */
-function queueHook(
-  element: Element,
-  run: () => void,
-  hook: "mounted" | "updated" | "unmounted",
-): void {
-  const key: unique symbol = Symbol.for("unframework.directive-hooks@2");
-  const scope = globalThis as typeof globalThis & {
-    [key]?: { element: Element; run: () => void; hook: "mounted" | "updated" | "unmounted" }[];
-  };
-  const queued = scope[key];
-  if (queued) {
-    queued.push({ element, run, hook });
-    return;
-  }
-  scope[key] = [{ element, run, hook }];
-  queueMicrotask(() => {
-    const hooks = scope[key] ?? [];
-    scope[key] = undefined;
-    // Every `unmounted` runs first, but one after its own element's `mounted` this turn, as
-    // StrictMode's, which keeps its place among the rest. A leaving one moves up together
-    // with the element's hooks before it, which keep their order.
-    const first = new Set<(typeof hooks)[number]>();
-    const entered = new Set<Element>();
-    for (const each of hooks) {
-      if (each.hook === "mounted") entered.add(each.element);
-      if (each.hook !== "unmounted" || entered.has(each.element)) continue;
-      for (const earlier of hooks) {
-        if (earlier.element === each.element) first.add(earlier);
-        if (earlier === each) break;
-      }
-    }
-    hooks.sort((a, b) => {
-      if (first.has(a) !== first.has(b)) return first.has(a) ? -1 : 1;
-      if (a.element === b.element) return 0;
-      if (a.element.contains(b.element)) return 1;
-      if (b.element.contains(a.element)) return -1;
-      return a.element.compareDocumentPosition(b.element) & Node.DOCUMENT_POSITION_FOLLOWING
-        ? -1
-        : 1;
-    });
-    for (const each of hooks) {
-      try {
-        each.run();
-      } catch (error) {
-        reportError(error);
-      }
-    }
-  });
-}

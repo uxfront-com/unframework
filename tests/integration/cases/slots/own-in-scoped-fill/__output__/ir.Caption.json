@@ -1,0 +1,240 @@
+{
+  "irVersion": 1,
+  "file": "slots/own-in-scoped-fill/Caption.uf.tsx",
+  "components": [
+    {
+      "name": "Caption",
+      "span": {
+        "start": 187,
+        "end": 549
+      },
+      "props": [
+        {
+          "name": "text",
+          "optional": false,
+          "type": {
+            "code": "string",
+            "span": {
+              "start": 237,
+              "end": 243
+            }
+          },
+          "binding": "text@221",
+          "span": {
+            "start": 231,
+            "end": 243
+          }
+        }
+      ],
+      "propsParameter": {
+        "form": "destructured",
+        "type": {
+          "code": "{ text: string }",
+          "span": {
+            "start": 229,
+            "end": 245
+          }
+        },
+        "span": {
+          "start": 219,
+          "end": 245
+        }
+      },
+      "types": [],
+      "slots": {
+        "binding": "slots@257",
+        "type": {
+          "code": "{\n    default?(props: { text: string }): Element;\n    hint?(props: { text: string }): Element;\n  }",
+          "span": {
+            "start": 277,
+            "end": 375
+          }
+        },
+        "slots": [
+          {
+            "name": "default",
+            "optional": true,
+            "props": {
+              "code": "{ text: string }",
+              "span": {
+                "start": 299,
+                "end": 315
+              }
+            },
+            "span": {
+              "start": 283,
+              "end": 326
+            }
+          },
+          {
+            "name": "hint",
+            "optional": true,
+            "props": {
+              "code": "{ text: string }",
+              "span": {
+                "start": 344,
+                "end": 360
+              }
+            },
+            "span": {
+              "start": 331,
+              "end": 371
+            }
+          }
+        ],
+        "span": {
+          "start": 251,
+          "end": 379
+        }
+      },
+      "bindings": [
+        {
+          "id": "text@221",
+          "name": "text",
+          "kind": "prop",
+          "span": {
+            "start": 221,
+            "end": 225
+          }
+        },
+        {
+          "id": "slots@257",
+          "name": "slots",
+          "kind": "slots",
+          "span": {
+            "start": 257,
+            "end": 262
+          }
+        }
+      ],
+      "setup": [],
+      "render": {
+        "kind": "Element",
+        "tag": "p",
+        "attributes": [
+          {
+            "kind": "Static",
+            "name": "class",
+            "value": "caption",
+            "span": {
+              "start": 398,
+              "end": 413
+            }
+          }
+        ],
+        "children": [
+          {
+            "kind": "Element",
+            "tag": "span",
+            "attributes": [
+              {
+                "kind": "Static",
+                "name": "class",
+                "value": "caption-text",
+                "span": {
+                  "start": 427,
+                  "end": 447
+                }
+              }
+            ],
+            "children": [
+              {
+                "kind": "SlotOutlet",
+                "slot": "default",
+                "props": {
+                  "code": "{ text }",
+                  "span": {
+                    "start": 465,
+                    "end": 473
+                  },
+                  "refs": [
+                    {
+                      "kind": "Binding",
+                      "binding": "text@221",
+                      "span": {
+                        "start": 467,
+                        "end": 471
+                      },
+                      "shorthand": true
+                    }
+                  ]
+                },
+                "fallback": [],
+                "span": {
+                  "start": 448,
+                  "end": 475
+                }
+              }
+            ],
+            "span": {
+              "start": 421,
+              "end": 482
+            }
+          },
+          {
+            "kind": "Text",
+            "value": " ",
+            "span": {
+              "start": 482,
+              "end": 487
+            }
+          },
+          {
+            "kind": "Element",
+            "tag": "small",
+            "attributes": [],
+            "children": [
+              {
+                "kind": "SlotOutlet",
+                "slot": "hint",
+                "props": {
+                  "code": "{ text }",
+                  "span": {
+                    "start": 515,
+                    "end": 523
+                  },
+                  "refs": [
+                    {
+                      "kind": "Binding",
+                      "binding": "text@221",
+                      "span": {
+                        "start": 517,
+                        "end": 521
+                      },
+                      "shorthand": true
+                    }
+                  ]
+                },
+                "fallback": [],
+                "span": {
+                  "start": 501,
+                  "end": 525
+                }
+              }
+            ],
+            "span": {
+              "start": 494,
+              "end": 533
+            }
+          }
+        ],
+        "span": {
+          "start": 395,
+          "end": 542
+        }
+      }
+    }
+  ],
+  "exports": [
+    {
+      "kind": "default",
+      "name": "default",
+      "local": "Caption",
+      "span": {
+        "start": 187,
+        "end": 549
+      }
+    }
+  ],
+  "types": []
+}
