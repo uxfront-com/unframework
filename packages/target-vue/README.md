@@ -8,7 +8,7 @@ component that imports a stylesheet, its sheet.
 ## The script
 
 **`<script setup lang="ts">`** when the component takes props, declares events, has setup code
-or a listener its template cannot hold (`src/script.ts`). A component with none of these is a
+or a listener its template can't hold (`src/script.ts`). A component with none of these is a
 template alone. The source's Composition API is Vue's (plan §4), so the script is the source's
 setup as written, `.value` included (ADR-0045 to ADR-0049). In order:
 
@@ -18,40 +18,43 @@ setup as written, `.value` included (ADR-0045 to ADR-0049). In order:
    (ADR-0067): from a `.ts` module or a package as written, `import type { BadgeProps } from
    "./types"`, and from a child's output, `import Field, { type FieldProps } from "./Field.vue"`.
    Then the values it reads of its module (ADR-0070), imported as the source imports them,
-   `import { sizes } from "./tokens"` from the copy of the `.ts` module beside the outputs, and
-   each composable it calls from the composable's own output, `import { useToggle } from
+   `import { sizes } from "./tokens"` from the copy of the `.ts` module beside the outputs. And
+   each composable it calls, from the composable's own output, `import { useToggle } from
    "./useToggle"` (ADR-0069).
 2. **The type declarations** the component reaches (its props, its events and its setup code),
    copied as written, and in the output of the module's main component its other type exports,
-   an exported type no component reaches and a re-export (`export type { Tone } from "./types"`),
-   all in source order (ADR-0068). Then the module's constants it reads, and those they read,
-   as written: `const GAP = sizes.sm * 2;` (ADR-0070).
+   all in source order (ADR-0068). They're an exported type no component reaches and a re-export
+   (`export type { Tone } from "./types"`). Then the module's constants it reads, and those they
+   read, as written: `const GAP = sizes.sm * 2;` (ADR-0070).
 3. **`defineProps<P>()`** with the source's annotation, which compiler-sfc resolves through the
    output tree: relative modules, `extends` chains, intersections and the five utility types.
    A member a package declares is the exception: compiler-sfc resolves a package only through
-   TypeScript's classic API, which TypeScript 7 lacks, so the props are printed as a type literal
-   of their members, `defineProps<{ closed: boolean; label: string }>()` (ADR-0067). A generic
-   component's block takes its type parameters, `<script setup lang="ts" generic="T extends
-   Item">` (ADR-0068). An attribute cannot hold its own quote, so each string literal there is
-   double-quoted, a `'` inside one written `\u0027`, and the attribute single-quoted around them:
-   `generic='T extends "a" | "b"'`.
+   TypeScript's classic API, and TypeScript 7 lacks it. So the props are printed as a type
+   literal of their members, `defineProps<{ closed: boolean; label: string }>()` (ADR-0067).
+
+   A generic component's block takes its type parameters, `<script setup lang="ts"
+   generic="T extends Item">` (ADR-0068). An attribute can't hold its own quote, so each string
+   literal there is double-quoted, a `'` inside one written `\u0027`, and the attribute
+   single-quoted around them: `generic='T extends "a" | "b"'`.
    - Destructured props use Vue 3.5's reactive destructure:
      `const { label, tone = "info", count = undefined } = defineProps<BadgeProps>();`. Every
      optional prop gets a default, the source's or `undefined`, for two reasons. Without a
-     default, Vue casts an absent `Boolean` prop to `false`, where every other target leaves it
-     `undefined` (ADR-0034). And `vue/require-default-prop` asks for a default for each optional
-     prop, read or not, so unread optional props stay in the pattern, each under a local that
-     starts with `_` (`size: _size = 2`), which the unused-variable rule ignores. Vue compiles
-     the pattern away, so the local never meets the `_` names of its compiled code. A required
-     prop is in the pattern only when some code reads it, setup code and handlers included.
+     default, Vue casts an absent `Boolean` prop to `false`. Every other target leaves it
+     `undefined` (ADR-0034).
+
+     And `vue/require-default-prop` asks for a default for each optional prop, read or not, so
+     unread optional props stay in the pattern, each under a local that starts with `_`
+     (`size: _size = 2`). The unused-variable rule ignores those locals. Vue compiles the
+     pattern away, so the local never meets the `_` names of its compiled code. A required prop
+     is in the pattern only when some code reads it, setup code and handlers included.
    - The object form is `const props = defineProps<P>()`, through
      `withDefaults(…, { title: undefined })` when a prop is optional.
    - A component that reads no prop declares its props with `defineProps<P>();` alone.
-   - Some names cannot be declared as they are, so the binding gets a fresh local
+   - Some names can't be declared as they are, so the binding gets a fresh local
      (`{ Map: Map_1 }`) and every reference reads that local:
-     - Vue's compiler macros, which vue-tsc declares in the script's scope (TS2451);
+     - Vue's compiler macros, which vue-tsc declares in the script's scope (TS2451)
      - the globals Vue's template compiler never prefixes (`Map`, `console`, `require`, …),
-       which every expression but a lone identifier reads as the global;
+       which every expression but a lone identifier reads as the global
      - in the object form, a name with Vue's own `_` or `$` prefix (`__props` is declared by
        the compiled `setup`): the object is declared as `props`.
 4. **`const emit = defineEmits<E>();`** with the source's type argument, right after the props
@@ -73,14 +76,16 @@ setup as written, `.value` included (ADR-0045 to ADR-0049). In order:
 
    State is replaced whole (ADR-0008, UF2004), so a state not known to hold a primitive
    (`isPrimitiveState` from `@unframework.dev/codegen`: its type argument or its initial value) is a
-   `shallowRef`, whose value is the source's own object, never a deep proxy: identity with a
+   `shallowRef`. Its value is the source's own object, never a deep proxy: identity with a
    prop's item, `structuredClone` and an emitted payload read it as the source does (ADR-0046,
-   as Svelte's `$state.raw`). Vue calls a watcher back on every run once one of its sources is
-   shallow, changed or not (two writes that end on the value it had included), so such a source,
-   alone or in an array, is read through a getter, whose value Vue compares
-   (`watch(() => selected.value, …)`, `watch([() => picks.value, count], …)`).
+   as Svelte's `$state.raw`).
 
-6. **The listeners' functions**: a handler the template cannot hold, as `function onClick(…)`.
+   Vue calls a watcher back on every run once one of its sources is shallow, changed or not (two
+   writes that end on the value it had included). So such a source, alone or in an array, is
+   read through a getter (`watch(() => selected.value, …)`,
+   `watch([() => picks.value, count], …)`). Vue compares the getter's value.
+
+6. **The listeners' functions**: a handler the template can't hold, as `function onClick(…)`.
 
 The target writes `</script` in copied code as `<\/script`.
 
@@ -89,125 +94,132 @@ The target writes `</script` in copied code as `<\/script`.
 Printed by the Vue markup dialect (`@unframework.dev/codegen`'s `vueDialect`, owned with this
 target):
 
-- `{{ }}` interpolations and `:attr` bindings, with a setup ref's value read as the ref, which Vue
-  unwraps (`{{ count }}`, `:aria-pressed="selected === task.id"`); everything else as written;
+- `{{ }}` interpolations and `:attr` bindings, with a setup ref's value read as the ref. Vue
+  unwraps it (`{{ count }}`, `:aria-pressed="selected === task.id"`). Everything else is as
+  written.
 - `v-if`, `v-else-if` and `v-else` on a branch's element, or on a `<template>` around other
-  content; keyed `v-for`, never beside a `v-if`;
-- a static `class` beside `:class`, a static `style` beside `:style`, whose keys are the CSS
-  properties as written (`:style="{ color: tone, 'font-weight': weight }"`), the keys Vue gives a
-  static `style`, so that fallthrough merges a consumer's declaration into the root's, a nullish
-  one removing it; a spread written out as one binding per declared key;
-- `ref="field"` for a template ref;
+  content, and keyed `v-for`, never beside a `v-if`
+- a static `class` beside `:class`, a static `style` beside `:style`. That binding's keys are the
+  CSS properties as written (`:style="{ color: tone, 'font-weight': weight }"`), the keys Vue
+  gives a static `style`. That way, fallthrough merges a consumer's declaration into the root's,
+  and a nullish one removes it. A spread is written out as one binding per declared key.
+- `ref="field"` for a template ref
 - listeners (`src/listeners.ts`):
-  - a setup function by name: `@click="save"`;
+  - a setup function by name: `@click="save"`
   - an inline handler of one expression the template can read, as Vue's inline statement:
-    `@click="count++"`, `@click="select(task.id)"`, `@click="emit('refresh')"`; one that reads
-    its event, or is `async`, as the arrow it is:
-    `@input="(event) => (note = (event.currentTarget as HTMLInputElement).value)"`;
+    `@click="count++"`, `@click="select(task.id)"`, `@click="emit('refresh')"`. One that reads
+    its event, or is `async`, is written as the arrow it is:
+    `@input="(event) => (note = (event.currentTarget as HTMLInputElement).value)"`.
   - the options as Vue's modifiers, `.capture`, `.once`, `.passive`, and a handler's leading
     `stopPropagation()` and `preventDefault()` as `.stop` and `.prevent`
-    (`@click.stop="record('stopped')"`, `@submit.prevent`);
+    (`@click.stop="record('stopped')"`, `@submit.prevent`)
   - any other handler moves to a script function the template names, its unannotated event
-    parameter typed as `@vue/runtime-dom` types the event;
+    parameter typed as `@vue/runtime-dom` types the event.
   - a capture listener of a field's `input` also writes the field's `v-model`, after its
     handler: `@input.capture="seen = text; writeText($event)"`. `v-model`'s own listener runs
-    after it, and Vue renders in between when the handler writes state, which would put the old
-    value back. `writeText` writes what `vModelText` writes, for a text field, a `<textarea>`,
+    after it, and Vue renders in between when the handler writes state. That would put the old
+    value back.
+
+    `writeText` writes what `vModelText` writes, for a text field, a `<textarea>`,
     `type="number"`, a range and `v-model.number`: nothing while an input method composes, the
     text trimmed for `.trim`, and cast as `looseToNumber` casts it where Vue casts. A capture
     listener on an ancestor, and a `<select>` or a checkbox beside a `change` capture listener,
-    are not covered;
+    aren't covered.
 - attributes in `vue/attributes-order`: `ref` with `key`, listeners last.
 
 ## The stylesheet
 
 A component that imports a stylesheet (`import "./Card.css"`) ends with
-`<style src="./Card.uf.tsx.css"></style>`: the sheet `compile()` emits beside the source, which
-the compiler has already scoped, so the block has no `scoped` attribute (ADR-0063). plugin-vue
-asks the unplugin for it; the author's `./Card.css` is never loaded. The scope attributes are
+`<style src="./Card.uf.tsx.css"></style>`: the sheet `compile()` emits beside the source. The
+compiler has already scoped it, so the block has no `scoped` attribute (ADR-0063). plugin-vue
+asks the unplugin for it, and the author's `./Card.css` is never loaded. The scope attributes are
 the shared markup printer's, and a child's root takes its parent's through Vue's own
 fallthrough. L3 skips an external `<style src>`: the compile project parses the sheet instead.
 
 ## Capabilities
 
 Single-selection list boxes are declared unsupported (`listbox`): Vue's client selects their
-first option, where HTML and the other targets select none (ADR-0033). Every other capability is
+first option. HTML and the other targets select none (ADR-0033). Every other capability is
 native: the listeners' options and DOM semantics, `useId` and `nextTick` are Vue's own, and so is
 all of composition, composables and their effect order included.
 
 A directive is Vue's own custom directive (ADR-0099): an `ObjectDirective`, `vFocusTrap.ts` for a
-`.uf.ts` module's, which `<script setup>` imports and resolves by its name, or a `const` there for
-an in-file one. Its hooks read the value from Vue's binding, and `updated` returns early on the
-same value, since Vue calls it after every update of the component.
+`.uf.ts` module's. `<script setup>` imports it and resolves it by its name. An in-file one is a
+`const` there. Its hooks read the value from Vue's binding. `updated` returns early on the same
+value, since Vue calls it after every update of the component.
 
-A `<Teleport>` is Vue's own, behind a `mounted` ref set in `onMounted`, so neither the server nor the
-hydrating client renders its content, and a component whose whole render is a teleport sets
+A `<Teleport>` is Vue's own, behind a `mounted` ref set in `onMounted`, so neither the server
+nor the hydrating client renders its content. A component whose whole render is a teleport sets
 `inheritAttrs: false`, so Vue doesn't warn about a parent's scope attribute (ADR-0098).
 
-A `<Transition>` is Vue's own, around `v-if` and its branches, with no `name` when it is `"v"`.
+A `<Transition>` is Vue's own, around `v-if` and its branches, with no `name` when it's `"v"`.
 `appear` is bound as an object, `v-bind="{ appear: true }"`: Vue's server compiler wraps the child
-in `<template>` when it finds `appear` as an attribute or a `:appear` binding, and reads no object
+in `<template>` when it finds `appear` as an attribute or a `:appear` binding. It reads no object
 binding, so the server renders the settled child (ADR-0100).
 
-An async setup (ADR-0101) awaits in `<script setup>`, which Vue compiles through
-`withAsyncContext`, so every item after an await binds to the component. Vue renders it only under
-a `<Suspense>`: a parent prints one around each use of an async child, and a component whose whole
-render is an async child turns `inheritAttrs` off and binds `$attrs` on it, since `<Suspense>` drops
-fallthrough. `defineExpose` comes before the first await, with the functions it names as
-declarations, or the parent's ref keeps the bare proxy. The toolchain's client and hydrate adapters
-render a root whose `setup` is async inside a `<Suspense>`.
+An async setup (ADR-0101) awaits in `<script setup>`. Vue compiles that through
+`withAsyncContext`, so every item after an await binds to the component. Vue renders it only
+under a `<Suspense>`: a parent prints one around each use of an async child. A component whose
+whole render is an async child turns `inheritAttrs` off and binds `$attrs` on it, since
+`<Suspense>` drops fallthrough.
+
+`defineExpose` comes before the first await, with the functions it names as declarations, or the
+parent's ref keeps the bare proxy. The toolchain's client and hydrate adapters render a root whose
+`setup` is async inside a `<Suspense>`.
 
 ## Composables
 
-A `.uf.ts` module's composable is its own module, `useToggle.ts` (ADR-0069, `src/composable.ts`):
-the source's exported function, its parameters and type parameters as written, its setup as a
-component's script writes it (above), and `return { on, toggle }`. Vue reads a getter and calls a
-callback as the source does, so nothing changes at the boundary. The module imports what it uses
-from `vue`, the types its parameters and setup name, and the values and constants it reads of its
-own module, as a component does. A caller reads a returned ref through `.value` in its script, and
-unwrapped in its template, as it reads its own (`{{ on ? "On" : "Off" }}`).
+A `.uf.ts` module's composable is a separate module, `useToggle.ts` (ADR-0069,
+`src/composable.ts`): the source's exported function, its parameters and type parameters as
+written, its setup as a component's script writes it (above), and `return { on, toggle }`. Vue
+reads a getter and calls a callback as the source does, so nothing changes at the boundary.
+
+The module imports what it uses from `vue`, the types its parameters and setup name, and the
+values and constants it reads of its module, as a component does. A caller reads a returned ref
+through `.value` in its script, and unwrapped in its template, as it reads its own
+(`{{ on ? "On" : "Off" }}`).
 
 ## Composition
 
 Components, slots, fallthrough and `defineExpose` (ADR-0053, ADR-0054) are Vue's own:
 
 - a child is imported by its output file, `import Field from "./Field.vue"`, a component of the
-  same file included; a component that renders itself names itself with
+  same file included. A component that renders itself names itself with
   `defineOptions({ name: "Tree" })` instead of importing its own file, which
-  `import/no-self-import` rejects, and which Vue resolves as a self-reference;
+  `import/no-self-import` rejects, and which Vue resolves as a self-reference.
 - a component's props and events are hyphenated in the template (`:item-label`, `@level-change`),
-  as `vue/attribute-hyphenation` and `vue/v-on-event-hyphenation` ask;
+  as `vue/attribute-hyphenation` and `vue/v-on-event-hyphenation` ask.
 - `defineSlots<{ default?(): unknown; item?(props: P): unknown }>()`, bound as `slots` only where
-  the template tests or forwards a slot, through `<component :is>` too; slots render as `<slot>`, a scoped slot's props key by
-  key, the fallback as its content; fills are the children, or `<template #title>` and
-  `<template #item="{ item }">`, and a forwarded slot is the parent's own `<slot>` in a template
-  under its presence, `<template v-if="slots.title" #title>`;
-- `class`, `style`, the other attributes and the DOM listeners a component does not declare fall
-  through as Vue makes them (ADR-0118), `defineOptions({ inheritAttrs: false })` turns it off,
-  and `defineExpose({ … })` comes last, once every function it names is declared;
+  the template tests or forwards a slot, through `<component :is>` too. Slots render as
+  `<slot>`, a scoped slot's props key by key, the fallback as its content. Fills are the
+  children, or `<template #title>` and `<template #item="{ item }">`. A forwarded slot is the
+  parent's own `<slot>` in a template under its presence, `<template v-if="slots.title" #title>`.
+- `class`, `style`, the other attributes and the DOM listeners a component doesn't declare fall
+  through as Vue makes them (ADR-0118). `defineOptions({ inheritAttrs: false })` turns it off,
+  and `defineExpose({ … })` comes last, once every function it names is declared.
 - the props' rest, `{...rest}`, is `v-bind="$attrs"` bound last on its element, so it merges as a
   root's fallthrough does. On an element other than the root, it binds `restAttrs($attrs)` and
   the root `scopeAttrs($attrs)`, so the styled parents' `data-uf-*` attributes stay on the root
-  (ADR-0063), and the props type declares the element's attributes behind `/* @vue-ignore */`,
-  since vue-tsc infers them only from a root or a bare `$attrs`;
+  (ADR-0063). In that case, the props type declares the element's attributes behind
+  `/* @vue-ignore */`, since vue-tsc infers them only from a root or a bare `$attrs`.
 - a ref on a child that exposes nothing holds its root element: the child's instance is a
-  template ref of its own, `useTemplateRef<{ $el: HTMLButtonElement }>("saveComponent")`, and
-  the source's ref a `computed` of its `$el`.
+  separate template ref, `useTemplateRef<{ $el: HTMLButtonElement }>("saveComponent")`, and the
+  source's ref a `computed` of its `$el`.
 
 Models, context and `<component is>` (ADR-0054) are Vue's own as well:
 
-- `defineModel` as written, with the other macros; an unbound model without a default gets
+- `defineModel` as written, with the other macros. An unbound model without a default gets
   `{ default: undefined }` and `T | undefined`, or Vue would cast an absent boolean model to
-  `false` (ADR-0034);
-- a control's `v-model` with its modifiers (`v-model.trim`); a range input takes `.number`,
-  since Vue's `vModelText` casts only a number input's value, and the contract casts both; a
-  bound `<textarea>` also takes a local directive, `v-text-caret`, which sets its text again once
-  it is mounted, so a hydrated field's caret is after its text, as a client render leaves it
-  (ADR-0095); a component's `v-model:value`;
+  `false` (ADR-0034).
+- a control's `v-model` with its modifiers (`v-model.trim`). A range input takes `.number`, since
+  Vue's `vModelText` casts only a number input's value, and the contract casts both. A bound
+  `<textarea>` also takes a local directive, `v-text-caret`. It sets its text again once it's
+  mounted, so a hydrated field's caret is after its text, as a client render leaves it
+  (ADR-0095). A component's `v-model:value`.
 - the module's injection keys in a plain `<script lang="ts">` block of its main component's
-  output (the default export's), typed with Vue's `InjectionKey` (and `Ref`), which another
-  component imports from that file; `provide` and `inject` as written; the template reads an
-  injected ref without its `.value`, as it reads the setup's own refs;
+  output (the default export's), typed with Vue's `InjectionKey` (and `Ref`). Another component
+  imports them from that file. `provide` and `inject` as written. The template reads an injected
+  ref without its `.value`, as it reads the setup's own refs.
 - `<component :is="…">`, a candidate named like a Vue built-in under its alias.
 
 ## The toolchain
@@ -215,7 +227,7 @@ Models, context and `<component is>` (ADR-0054) are Vue's own as well:
 For tests and tooling (the target's main entry never loads it):
 
 - **`@unframework.dev/target-vue/toolchain`**: `@vitejs/plugin-vue` for Vite, given the disk as
-  `script.fs`, without which compileScript resolves no imported props type (ADR-0067). Static
+  `script.fs`. Without it, compileScript resolves no imported props type (ADR-0067). Static
   asset URLs stay plain strings, as on every other target. The checks:
   - L3 runs `@vue/compiler-sfc` the way plugin-vue does, for the DOM and for SSR, and reports
     every error and warning with its position. It refuses `NODE_ENV=production`, which silences
@@ -229,13 +241,14 @@ For tests and tooling (the target's main entry never loads it):
     attributes and listeners (ADR-0118).
   - L5 (ADR-0042) runs oxlint's shared baseline over the script block and ESLint with
     eslint-plugin-vue over the whole file, with typescript-eslint's `no-unused-vars`, which
-    oxlint does not run on a `.vue` file. No rule is off for M2. A `.ts` module is oxlint's
+    oxlint doesn't run on a `.vue` file. No rule is off for M2. A `.ts` module is oxlint's
     alone.
 - **`…/toolchain/client`**: mounts with `createApp`, through a render function that passes the
-  props from a shallow reactive object, and the test's listeners beside them as Vue's listener
-  props (`onChange` for an event `change`), only for the events the component declares, so a
-  rerender never removes them. `rerender` replaces the props whole: an absent key is deleted, so
-  the prop takes its default again. `nextTick` settles: watchers and post-flush effects have run.
+  props from a shallow reactive object. That function passes the test's listeners beside them as
+  Vue's listener props (`onChange` for an event `change`), only for the events the component
+  declares, so a rerender never removes them. `rerender` replaces the props whole: an absent key
+  is deleted, so the prop takes its default again. `nextTick` settles: watchers and post-flush
+  effects have run.
 - **`…/toolchain/hydrate`** (L12, ADR-0095): hydrates with `createSSRApp`, its root rendering the
   component as the mount adapter's does, and reports Vue's `Hydration` warnings as mismatches.
   `renderForHydration` renders the same root, so `useId` makes the same ids on both sides.
@@ -247,5 +260,5 @@ the server's setup (`test/setup.test.ts`), and the behavior of the emitted compo
 Chromium (`test/behaviour.browser.test.ts`: reads after writes, watch timing, previous values
 and cleanup, lifecycle, template refs, ids, listeners and their options, emits). Its composable
 test compiles the composable and module cases, in `tests/integration/cases/composables/` and
-`cases/modules/`, and runs L3 to L5 on their outputs (`test/composable.test.ts`), and
+`cases/modules/`, and runs L3 to L5 on their outputs (`test/composable.test.ts`).
 `test/modules.test.ts` pins a composable's module, its call and a module's values.
