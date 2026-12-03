@@ -21,82 +21,92 @@ export default component$<BadgeProps>(({ label, tone = "info" }) => {
   `component$<Props>` with the source's destructuring and defaults, in the source's order, or
   `(props) => …` with `props.label` kept. A prop that no expression reads is left out with its
   default, and so is the parameter when nothing reads it (`component$<Props>(() => …)`): unused
-  bindings fail L5. Qwik's optimizer turns the destructuring into reactive reads and a default
-  into `??`, which the analyzer allows only where the prop cannot be `null` (ADR-0034).
+  bindings fail L5. Qwik's optimizer turns the destructuring into reactive reads and a default into
+  `??`. The analyzer allows that only where the prop can't be `null` (ADR-0034).
 - The source's `import type` names the output reads, by name (ADR-0067): from a `.ts` module or a
   package as written, `import type { BadgeProps } from "./types"`, and from a child's output,
-  `import Field, { type FieldProps } from "./Field"`. The output of the module's main component
-  also writes the module's other type exports, an exported type no component reaches and a
-  re-export (`export type { Tone } from "./types"`), among the copied types in source order
-  (ADR-0068). The interfaces the output declares take another name where the source's types take
-  theirs (`CardEvents_1`).
-- A generic component is a generic arrow in `component$`, whose parameter carries the props type:
+  `import Field, { type FieldProps } from "./Field"`.
+
+  The output of the module's main component also writes the module's other type exports, among the
+  copied types in source order (ADR-0068). They're an exported type no component reaches and a
+  re-export (`export type { Tone } from "./types"`). The interfaces the output declares take another
+  name where the source's types take theirs (`CardEvents_1`).
+
+- A generic component is a generic arrow in `component$`, and its parameter carries the props type:
   `component$(<T,>({ items }: ListProps<T>) => …)`. TypeScript makes the component it returns
-  generic too, so a consumer's JSX infers `T` from the props it passes, with no cast (ADR-0068).
-  The arrow takes `_props` where it reads no prop.
+  generic too, so a consumer's JSX infers `T` from the props it passes, with no cast (ADR-0068). The
+  arrow takes `_props` where it reads no prop.
   - The interfaces the output declares for its events, models and slots take the type parameters
     their members read (`PickerSlots<T>`). A scoped slot's fill is typed with the consumer's `T`.
   - A setup constant that names a type parameter stays in the arrow, where `T` is in scope. A
     function whose parameters' types name every `T` it reads moves to module scope with its own
-    (`function label<T>(item: T)`), and each call infers `T`. Any other function stays in the
-    arrow: one that names a `T` no call could infer (`function blank(): T[]`), one that reads such
-    a constant, and one that calls either. A getter's `$` scope can't call a function in the
-    arrow, so a getter that calls one declares it inside itself:
-    `useComputed$(() => { function blank(): T[] { … } return blank().length; })`.
+    (`function label<T>(item: T)`), and each call infers `T`. Any other function stays in the arrow:
+    one that names a `T` no call could infer (`function blank(): T[]`), one that reads such a
+    constant, and one that calls either. A getter's `$` scope can't call a function in the arrow, so
+    a getter that calls one declares it inside the getter: `useComputed$(() => { function blank():
+    T[] { … } return blank().length; })`.
   - A form control bound to a model or a state of `T` writes its value as `T`
     (`element.value as T`).
 - The export shape follows the source: a default export, a same-named `export const`, or an
   export list for aliases and several exports of one component.
-- Expressions exactly as the source writes them; conditionals as ternary chains ending in
-  `null` (never `&&`, which renders a `0`); lists as `.map((item, index) => <li key={…}>…)`,
-  with the index only when something reads it; a root fragment as `<>…</>`.
-- Attributes on HTML elements take the names Qwik's JSX types declare (`tabindex` →
-  `tabIndex`, `readonly` → `readOnly`, `autocorrect` → `autoCorrect`); SVG and MathML keep their
-  case-sensitive names. Static values take the types Qwik declares: numbers for what React or
-  Qwik types as a number (`tabIndex={0}`, `colSpan={2}`), booleans for `spellcheck` and
-  `draggable` (`{false}`), and HTML's boolean attributes bare. An attribute Qwik's types declare
-  under no name on that element (`<input form>`, `<input list>`, `enterkeyhint` but on
-  inputs, `<dialog closedby>`) is an object spread, `{...{ list: "colours" }}`, whose keys
-  TypeScript leaves unchecked; so is a static `contenteditable` that `contentEditable` does not
-  take (`"plaintext-only"`).
+- Expressions exactly as the source writes them. Conditionals are ternary chains ending in `null`
+  (never `&&`, which renders a `0`). Lists are `.map((item, index) => <li key={…}>…)`, with the
+  index only when something reads it. A root fragment is `<>…</>`.
+- Attributes on HTML elements take the names Qwik's JSX types declare (`tabindex` to `tabIndex`,
+  `readonly` to `readOnly`, `autocorrect` to `autoCorrect`). SVG and MathML keep their
+  case-sensitive names.
+
+  Static values take the types Qwik declares: numbers for what React or Qwik types as a number
+  (`tabIndex={0}`, `colSpan={2}`) and booleans for `spellcheck` and `draggable` (`{false}`). HTML's
+  boolean attributes are bare. An attribute Qwik's types declare under no name on that element
+  (`<input form>`, `<input list>`, `enterkeyhint` but on inputs, `<dialog closedby>`) is an object
+  spread, `{...{ list: "colours" }}`. TypeScript leaves its keys unchecked. A static
+  `contenteditable` that `contentEditable` doesn't take (`"plaintext-only"`) is an object spread
+  too.
+
 - An SVG `<title>` with one child that types as `string | undefined`: Qwik types `<title>`'s
-  children as a string, in SVG as in HTML, so several parts, a number, `null` or JSX fail L4
-  though Qwik renders them. A text, or a value that is a string or `undefined` (`{label}`,
-  `{note}`, `{label.toUpperCase()}`), stays as written. Several parts become one template
-  literal, ``<title>{`${label} icon`}</title>``; a conditional alone a ternary chain of strings
-  ending in `undefined` (`{paused ? "Paused" : `Sending ${name}`}`); and any other value alone a
-  string: `{n ?? ""}` for a prop that may be `null`, ``{`${count}`}`` for a number. A part that
-  may be nullish is written `part ?? ""`, so that it renders nothing as on the other targets,
-  only where TypeScript reads its syntax as sometimes nullish: TS2869 and TS2871 reject the
-  guard on `n + 1`, on `a ?? "x"` and on `a ?? null`, whose nullish fallback becomes `""`
-  instead. A prop whose declared type is never nullish needs no guard.
+  children as a string, in SVG as in HTML. That means several parts, a number, `null` or JSX fail
+  L4, though Qwik renders them. A text, or a value that's a string or `undefined` (`{label}`,
+  `{note}`, `{label.toUpperCase()}`), stays as written.
+
+  Several parts become one template literal, ``<title>{`${label} icon`}</title>``. A conditional
+  alone becomes a ternary chain of strings ending in `undefined` (`{paused ? "Paused" : `Sending
+  ${name}`}`). Any other value alone becomes a string: `{n ?? ""}` for a prop that may be `null`,
+  ``{`${count}`}`` for a number.
+
+  A part that may be nullish is written `part ?? ""`, so it renders nothing, as on the other
+  targets. That happens only where TypeScript reads its syntax as sometimes nullish. TS2869 and
+  TS2871 reject the guard on `n + 1` and on `a ?? "x"`. They reject it on `a ?? null` too, whose
+  nullish fallback becomes `""` instead. A prop whose declared type is never nullish needs no guard.
+
 - An `<option>`'s text, by the same rule: Qwik types its `children` as a string too, so
   `<option>{n}</option>` becomes ``<option>{`${n}`}</option>`` and `<option>Size {label}</option>`
   becomes ``<option>{`Size ${label}`}</option>``.
-- `class` in Qwik's own forms, with no helper: a lone dynamic part as itself (`class={tone}`),
-  toggles alone as one object (`class={{ active, "is-busy": busy }}`), anything else as an
-  array (`class={["badge", tone, { active }]}`). A toggle whose condition may be an array or an
-  object, or whose type the target cannot see (a loop item's member), is written
-  `Boolean(…)`: Qwik's types take only primitives there.
-- `style={{ color: "red", marginTop: gap, "--gap": size }}`: camelCase keys, which Qwik writes
-  in kebab case, and custom properties as written.
+- `class` in Qwik's own forms, with no helper: a lone dynamic part as is (`class={tone}`), toggles
+  alone as one object (`class={{ active, "is-busy": busy }}`), anything else as an array
+  (`class={["badge", tone, { active }]}`). A toggle whose condition may be an array or an object, or
+  whose type the target can't see (a loop item's member), is written `Boolean(…)`. Qwik's types take
+  only primitives there.
+- `style={{ color: "red", marginTop: gap, "--gap": size }}`: camelCase keys, and custom properties
+  as written. Qwik writes the camelCase keys in kebab case.
 - A spread written out key by key (`title={attrs.title}`, through `?.` when the source may be
   absent), its `class` merged into the element's `class`: Qwik's own spread would let the later
   `class` win (ADR-0039).
 
-`component$` and every Qwik import take a free name when the source uses theirs. The target
-reports nothing: what Qwik cannot render as the other targets do is the analyzer's to reject, or
-a capability cell's to declare (ADR-0033).
+`component$` and every Qwik import take a free name when the source uses theirs. The target reports
+nothing. What Qwik can't render as the other targets do is the analyzer's to reject, or a capability
+cell's to declare (ADR-0033).
 
 ## The setup, events and listeners (M2)
 
 The setup becomes Qwik's hooks and `$` scopes, in source order (`src/plan.ts`, `src/setup.ts`,
-`src/listeners.ts`; ADR-0045 to ADR-0049 record the decisions). A `$` scope (a handler, a task, a
-`useComputed$` getter) captures only serializable values, never a plain function (optimizer
-C02), and it captures what it reads when it is created: so what captures nothing of the
-component moves to module scope, a function client code calls is a `$()` QRL whose calls are
-awaited, and a statement comes after the statements of what it captures (client code may read a
-binding declared after it).
+`src/listeners.ts`). ADR-0045 to ADR-0049 record the decisions.
+
+A `$` scope (a handler, a task, a `useComputed$` getter) captures only serializable values, never a
+plain function (optimizer C02). It captures what it reads when it's created. That's why what
+captures nothing of the component moves to module scope, and a function client code calls is a `$()`
+QRL whose calls are awaited. For the same reason, a statement comes after the statements of what it
+captures (client code may read a binding declared after it).
 
 | Source                                                      | Qwik output                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
 | ----------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -128,59 +138,83 @@ binding declared after it).
 | `onWheelPassive`                                            | `passive:wheel`; non-passive (its `preventDefault()` left out) where the component also listens to the event otherwise: Qwik's loader runs passive and other handlers in two passes over the path                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
 | `onClickOnce`                                               | a module-level `WeakSet` per listener, checked first in its handler, which also takes the element's `preventdefault:`/`stoppropagation:` off after its first run, unless another listener of the element still needs it                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
 
-Capabilities: every cell is native but `event-once` (emulated: the `WeakSet` guard),
-`style-binding` (emulated: `styleObject`, for a style bound to a value that a merge spreads,
-ADR-0065), composition's
-`named-slot` and `scoped-slot` (emulated: the QRL render prop `<slot>$`), its `model-array`
-(emulated: `toggle`, `selectedValues`), its `model-modifiers` (emulated: `modelText`), its `expose` (emulated:
-`exposeRef`), its `default-slot-presence` (unsupported, an error: `<Slot />` has no presence API),
-`next-tick` (emulated: the `nextTick` helper), `conditional-event-control` (unsupported, an
-error: a control anywhere but at the top of a template listener, after a test that reads what a
-control changes (`event.defaultPrevented`), a `once` listener's control under a condition or on
-an element listening to the event in both phases, a capture listener's control that runs from the
-window, which no `sync$` can run, or a control in a local function that reads the component's
-state and that client code hands to `addEventListener` or calls outside a template listener),
-`late-prop` (unsupported, a warning: Qwik 2.0.0-rc.5's props proxy subscribes a `useComputed$`
-or a task only to the keys the props hold, so a derived value or a watcher misses an optional
-prop a parent's spread adds after the mount; `test/behaviour.browser.test.ts` pins it),
-`child-root-scope` (emulated: `scopeAttributes`, Scoped styles below) and `sheet-order`
-(unsupported, for information, UF4002: sheets load in render order).
+Capabilities: every cell is native but these. `event-once` is emulated with the `WeakSet` guard, and
+`style-binding` with `styleObject`, for a style bound to a value that a merge spreads (ADR-0065).
+Composition's `named-slot` and `scoped-slot` are emulated with the QRL render prop `<slot>$`, its
+`model-array` with `toggle` and `selectedValues`, its `model-modifiers` with `modelText`, and its
+`expose` with `exposeRef`. Its `default-slot-presence` is unsupported, an error: `<Slot />` has no
+presence API. `next-tick` is emulated with the `nextTick` helper.
 
-`directive` is emulated (ADR-0099): a `ref` function that adds each element one use renders to a signal of them (`collectElement`), and fills the element's template ref too, and a `document-ready` visible task per directive that tracks the elements and the value and calls an inline `runDirective` for each, which watches the element come into the document and leave it with a `MutationObserver`, since a slot may project it after Qwik sets the ref, and queues the hooks in Vue's order through the shared `queueHook`. An element whose directive reads a list's row or a scoped fill's props lists itself with the values it reads instead (ADR-0108): its `ref` is `collectValues(list, [item.label])`, whose arguments are read as the row renders, and each task runs each element with its own value. A `.uf.ts` module's directive is the plain hooks, `vFocusTrap.ts`.
+`conditional-event-control` is unsupported, an error. It covers a control anywhere but at the top of
+a template listener, after a test that reads what a control changes (`event.defaultPrevented`). It
+covers a `once` listener's control under a condition or on an element listening to the event in both
+phases, and a capture listener's control that runs from the window, which no `sync$` can run. It
+covers a control in a local function that reads the component's state and that client code hands to
+`addEventListener` or calls outside a template listener.
 
-`transition` is emulated (ADR-0100): a signal lists the branches a `<Transition>` renders, starting at the condition's value, so the server renders the settled child. A `document-ready` visible task that tracks the branch shown runs the old element's leave, drops its branch at the leave's end unless it is shown again first, which stops the leave, and adds the new one, marked as entering. Its ref, `transition`, runs its enter as Qwik creates it, after the element's own ref. A mark no element took within two frames goes, since a condition around the transition hides it, so an element that condition shows again enters only with `appear`.
+`late-prop` is unsupported, a warning. Qwik 2.0.0-rc.5's props proxy subscribes a `useComputed$` or
+a task only to the keys the props hold. So a derived value or a watcher misses an optional prop a
+parent's spread adds after the mount. `test/behaviour.browser.test.ts` pins it.
 
-The shared helpers are modules of their own in the tree's `_unframework/` (ADR-0121), put
-through `EmitContext.helper` and printed by `src/shared.ts`: `scopeAttributes.ts`,
-`styleObject.ts`, `nextTick.ts`, `modelText.ts`, `queueHook.ts`, `teleport.ts` and
-`transition.ts`, which holds `transition`, `runTransition`, `stopTransition` and the
-`TransitionState` type. Each imports Qwik by its own names, so its text depends only on the
-helper. The element-keyed state of the transition and the teleport, `transitionStops` and
-`teleported`, stays the module's own, since each element takes entries from one component only.
+`child-root-scope` is emulated with `scopeAttributes` (Scoped styles below). `sheet-order` is
+unsupported (for information, UF4002): sheets load in render order.
+
+`directive` is emulated (ADR-0099). A `ref` function adds each element one use renders to a signal
+of them (`collectElement`), and fills the element's template ref too. A `document-ready` visible
+task per directive tracks the elements and the value, and calls an inline `runDirective` for each.
+That function watches the element come into the document and leave it with a `MutationObserver`,
+since a slot may project it after Qwik sets the ref. It queues the hooks in Vue's order through the
+shared `queueHook`.
+
+An element whose directive reads a list's row or a scoped fill's props is listed with the values it
+reads instead (ADR-0108). Its `ref` is `collectValues(list, [item.label])`, and the call's arguments
+are read as the row renders. Each task runs each element with its own value. A `.uf.ts` module's
+directive is the plain hooks, `vFocusTrap.ts`.
+
+`transition` is emulated (ADR-0100): a signal lists the branches a `<Transition>` renders, starting
+at the condition's value, so the server renders the settled child. A `document-ready` visible task
+that tracks the branch shown runs the old element's leave and drops its branch at the leave's end,
+unless it's shown again first, which stops the leave. The task adds the new one, marked as entering.
+Its ref, `transition`, runs its enter as Qwik creates it, after the element's own ref.
+
+A mark no element took within two frames goes, since a condition around the transition hides it.
+That means an element that condition shows again enters only with `appear`.
+
+The shared helpers are separate modules in the tree's `_unframework/` (ADR-0121). They go through
+`EmitContext.helper`, and `src/shared.ts` prints them: `scopeAttributes.ts`, `styleObject.ts`,
+`nextTick.ts`, `modelText.ts`, `queueHook.ts`, `teleport.ts` and `transition.ts`, which holds
+`transition`, `runTransition`, `stopTransition` and the `TransitionState` type. Each imports Qwik by
+its own names, so its text depends only on the helper. The element-keyed state of the transition and
+the teleport, `transitionStops` and `teleported`, stays the module's own, since each element takes
+entries from one component only.
 
 A component imports the names it uses without the extension, `import { nextTick } from
-"./_unframework/nextTick"`, and Qwik's optimizer imports a helper that a `$()` closure calls into
-that closure's segment. The components of one source import each under one name, `nextTick`, or
-`nextTick as nextTick_1` where one of them declares `nextTick`, since a source's outputs are
-joined into one module where it is loaded (ADR-0053).
+"./_unframework/nextTick"`. Qwik's optimizer imports a helper that a `$()` closure calls into that
+closure's segment. The components of one source import each under one name, `nextTick`, or `nextTick
+as nextTick_1` where one of them declares `nextTick`, since a source's outputs are joined into one
+module where it's loaded (ADR-0053).
 
-The directive runner and the `once` guards keep state of their own (R2), and `exposeRef`,
-`toggle`, `selectedValues` and `rendered` are short and rare (R4), so they stay inline, as does
-`restAttributes`. A context without `helper` gets every helper printed inline after the
-component, as before.
+The directive runner and the `once` guards keep their own state (R2), and `exposeRef`, `toggle`,
+`selectedValues` and `rendered` are short and rare (R4). So they stay inline, as does
+`restAttributes`. A context without `helper` gets every helper printed inline after the component,
+as before.
 
 What stops a running phase is in a module-level `WeakMap`, since Qwik serializes the transition's state.
 
-`teleport` is emulated (ADR-0098): the element renders once a visible task says the component has mounted, after the empty text of `{""}` in a fragment, and a ref, `teleport`, moves it into `to`, makes it stand in for its Qwik container there, and removes it once the element that held it leaves the document.
+`teleport` is emulated (ADR-0098). The element renders once a visible task says the component has
+mounted, after the empty text of `{""}` in a fragment. A ref, `teleport`, moves it into `to` and
+makes it stand in for its Qwik container there. The ref removes it once the element that held it
+leaves the document.
 
-`async-setup` is native (ADR-0101). Each await is an async `useComputed$` the body reads in its
-own statement: the optimizer renames the binding of `useComputed$(…).value` written in one
-statement to `computed$`, and two of them that a later `$` scope captures declare `computed$`
-twice, a module that fails to import with nothing at L3 to see it. The awaits open the body, so
-every hook after them runs once the values are set. An await never moves to module scope, where
-it would be one promise for every instance. An awaited value that a `$` scope captures must be
-serializable, as any setup value must. A resumed component runs no setup again, which the
-unsupported `hydration` cell covers.
+`async-setup` is native (ADR-0101). Each await is an async `useComputed$` the body reads in its own
+statement. The optimizer renames the binding of `useComputed$(…).value` written in one statement to
+`computed$`. Two of them that a later `$` scope captures declare `computed$` twice, a module that
+fails to import with nothing at L3 to see it.
+
+The awaits open the body, so every hook after them runs once the values are set. An await never
+moves to module scope, where it would be one promise for every instance. An awaited value that a `$`
+scope captures must be serializable, as any setup value must. A resumed component runs no setup
+again. The unsupported `hydration` cell covers that.
 
 ## Composition (M3)
 
@@ -207,48 +241,51 @@ Composition follows ADR-0053 to ADR-0055 (`src/composition.ts`, `src/index.ts`).
 | `InjectionKey`, `provide`, `inject`           | `createContextId<T>(description)`, a ref key holding Qwik's `Signal`; `useContextProvider`; `useContext(key, (provided?) => …)`, which gives the fallback, or `undefined` without one: Qwik throws for a default that is `undefined`                                                                                                                                                                                                                                                                                 |
 | `<component is={…}>`                          | `const Tag = …;` before the return, or in the callback of the list whose item it reads, or of the fill it sits in, rendered `<Tag …>`; with listeners of its own, one tag per candidate, each with every listener inside it (`Tag === "a" ? <a …> : <button …>`), since Qwik 2.0.0-rc.5 attaches no `$` listener to a `<Tag>`; over components that take the default fill differently, one tag per candidate, each with only the fill it takes (`Tag === Rows ? <Rows default$={…} /> : <Plain>…</Plain>`, ADR-0128) |
 
-Qwik's `<Slot />` projects a consumer's content once, and inside a fill a child renders it
-projects the child's content. So a default slot the component may render more than once at a
-time (`repeated`, ADR-0126), or renders inside a named or scoped fill of a child (`inFill`), is
-the render prop `default$`, as a scoped default slot is, and a consumer passes its content as
-`default$`, never as children (ADR-0128).
+Qwik's `<Slot />` projects a consumer's content once, and inside a fill a child renders it projects
+the child's content. So a default slot is the render prop `default$`, as a scoped default slot is,
+where the component may render it more than once at a time (`repeated`, ADR-0126) or renders it
+inside a named or scoped fill of a child (`inFill`). For such a slot, a consumer passes its content
+as `default$`, never as children (ADR-0128).
 
-A fill is a `$` scope, which captures no plain function: a setup function it calls is declared
-in the fill's callback, its own calls written in place, under a name of its own where the
-component declares the function too. A listener or a `v-model` in a list inside a fill, or in a fill whose component sits in a list, is written `$(…)`: Qwik's optimizer (2.1.0-rc.11) would hoist an arrow's capture out of the fill. An option
-without a `value` is selected by its text and expressions, as the DOM reads its value; one
+A fill is a `$` scope and captures no plain function. That's why a setup function it calls is
+declared in the fill's callback, its own calls written in place, under a separate name where the
+component declares the function too. A listener or a `v-model` in a list inside a fill, or in a fill
+whose component sits in a list, is written `$(…)`. Qwik's optimizer (2.1.0-rc.11) would hoist an
+arrow's capture out of the fill.
+
+An option without a `value` is selected by its text and expressions, as the DOM reads its value. One
 that holds anything else (a conditional) shows unselected.
 
-A conditional or a `<component is>` that a sibling follows sits in a fragment of its own: Qwik's
-2.0 betas' diff moved the siblings after a node it replaced, and a moved element lost its focus.
-Qwik 2.0.0-rc.4 changed that diff, and the fragment stays until a case shows it can go
-(ADR-0094).
+A conditional or a `<component is>` that a sibling follows sits in a separate fragment. Qwik's 2.0
+betas' diff moved the siblings after a node it replaced, and a moved element lost its focus. Qwik
+2.0.0-rc.4 changed that diff, and the fragment stays until a case shows it can go (ADR-0094).
 
 ## Scoped styles (M4)
 
-A component that imports a stylesheet imports the sheet `compile()` scoped for it as a string,
-after its other imports, and attaches it first in its body: `import styles from
+A component that imports a stylesheet imports the sheet `compile()` scoped for it as a string, after
+its other imports, and attaches it first in its body: `import styles from
 "./Badge.uf.tsx.css?inline"` and `useStyles$(styles)` (ADR-0063). The shared JSX builder prints
-`data-uf-<id>=""` on each element, the parent's attribute on a child's tag, and the child's `-s` on
-the content filled into a child whose sheet uses `:slotted()`, through `<Slot />` and QRL render
-props alike. A component also takes the scope attributes of its styled parents, which each of its
-root nodes spreads (`scopeRoots`, where Vue's fallthrough reaches), each candidate tag of a root
-`<component is>` with listeners included: `{...scopeAttributes(attributes)}`, from the rest of its
-props pattern, or from the props object in the object form, and a component without props takes
-one, typed `object`. A root that spreads the props' rest takes them in it (ADR-0118), and where
-another element spreads it, the root keeps them. The shared helper keeps only the `data-uf-*` keys.
+`data-uf-<id>=""` on each element and the parent's attribute on a child's tag. It prints the child's
+`-s` on the content filled into a child whose sheet uses `:slotted()`, through `<Slot />` and QRL
+render props alike.
+
+A component also takes the scope attributes of its styled parents. Each of its root nodes spreads
+them (`scopeRoots`, where Vue's fallthrough reaches), each candidate tag of a root `<component is>`
+with listeners included: `{...scopeAttributes(attributes)}`, from the rest of its props pattern, or
+from the props object in the object form. A component without props takes one, typed `object`. A
+root that spreads the props' rest takes them in it (ADR-0118), and where another element spreads it,
+the root keeps them. The shared helper keeps only the `data-uf-*` keys.
 
 `useStyles$` adds a sheet to the page as its component first renders, a parent's before its
-children's, where the other targets load sheets in import order: `sheet-order` is unsupported
-(UF4002, info), reported at a component's first stylesheet import. Qwik's server writes the sheet
-as a `<style q:style>` where the component renders, before its root, which the normalizer leaves
-out of Qwik's markup, and which `:first-child`, `:nth-child()` and `+` count in the server's
-markup.
+children's. The other targets load sheets in import order. So `sheet-order` is unsupported (UF4002,
+info), reported at a component's first stylesheet import. Qwik's server writes the sheet as a
+`<style q:style>` where the component renders, before its root. The normalizer leaves it out of
+Qwik's markup, and `:first-child`, `:nth-child()` and `+` count it in the server's markup.
 
 ## Composables (M5)
 
 Each composable of a `.uf.ts` module is its own module, `useToggle.ts`, holding a `use*` hook
-(`src/composable.ts`, ADR-0069): `export function useToggle(initial: boolean)`, its setup planned
+(`src/composable.ts`, ADR-0069): `export function useToggle(initial: boolean)`. Its setup is planned
 and printed as a component's is (`src/plan.ts`, `src/setup.ts`), with `useSignal`, `useComputed$`
 and tasks. It returns what the source returns: its signals as they are, and each function as the
 `$()` QRL its caller's client code calls, never moved to module scope.
@@ -266,37 +303,39 @@ its parameters take the forms Qwik captures:
   a promise runs without waiting, as an emit does: `void onLimit(count.value)`. A call whose value
   is used is awaited.
 
-What those forms cannot keep is UF1002, at the read, and the hook is not emitted:
+What those forms can't keep is UF1002, at the read, and the hook isn't emitted:
 
-- a getter read other than by a call or a test (passed on, kept or aliased), since it is a
-  signal;
+- a getter read other than by a call or a test (passed on, kept or aliased), since it's a
+  signal
 - a callback read other than by a call or a test, or called in a function of the code's own (an
-  array method's callback, a comparator, a timer's), which cannot wait for a QRL's promise;
+  array method's callback, a comparator, a timer's), which can't wait for a QRL's promise
 - a value whose type holds a function, or a setup `const` whose value holds one by the types it
-  reads, read where a `$` scope captures it, since Qwik serializes what a `$` scope captures;
+  reads, read where a `$` scope captures it, since Qwik serializes what a `$` scope captures
 - a setup `let` or `ref` whose initial value holds a function, since each is a signal.
 
 Types are read as written: an argument's annotation, a member's declared type, a call's declared
-return type (each part's, for a union of functions such as an optional one), an assertion's type,
-an array's elements (and its copies, `slice()`, and elements, `at(0)`), what an array's `map` or
-`reduce` callback returns where its parameters are plain names and its body an expression, a
-function's `bind`, a setup function's declared return type, and the module's own declarations with
-the interfaces they extend and their type arguments substituted, through `Readonly`, `Partial`,
-`Required`, `NonNullable` and a union's `undefined`. So `const step = options.step` with
-`step: number` holds no function, and `const format = options.make()` with
-`make: () => (value: number) => string` holds one.
+return type (each part's, for a union of functions such as an optional one) and an assertion's type.
+The same goes for an array's elements (and its copies, `slice()`, and elements, `at(0)`), and for
+what an array's `map` or `reduce` callback returns where its parameters are plain names and its body
+an expression.
 
-Wherever those types don't give a value's type exactly (a global's call, a callback with a
-destructured, default or rest parameter or a block body, a generic function's result, a setup
-function without a return type), it holds a function exactly when what it reads holds one. A
-primitive holds none, so `options.name.toUpperCase()` holds none. An imported type, a class and a
-composable's own type parameter are not seen: each is free.
+A function's `bind` and a setup function's declared return type are read too. So are the module's
+own declarations, with the interfaces they extend and their type arguments substituted, through
+`Readonly`, `Partial`, `Required`, `NonNullable` and a union's `undefined`. That means
+`const step = options.step` with `step: number` holds no function, and
+`const format = options.make()` with `make: () => (value: number) => string` holds one.
+
+Where those types don't give a value's type exactly, a value holds a function exactly when what it
+reads holds one. Cases like that are a global's call, a callback with a destructured, default or
+rest parameter or a block body, a generic function's result, and a setup function without a return
+type. A primitive holds none, so `options.name.toUpperCase()` holds none. An imported type, a class
+and a composable's own type parameter aren't seen: each is free.
 
 A test of an optional getter or callback, whether the caller passed it, reads the signal or the
 QRL itself: `limit ? Math.min(price.value, limit.value) : price.value`, and
 `if (onChange) void onChange(next)`. A test is an `if`'s, a loop's or a `?:`'s test, `!`, a
 comparison, the left of `&&`, or an operand of `&&`, `||` or `??` that is itself in a test.
-`typeof limit` is not one: a signal is no function.
+`typeof limit` isn't one: a signal is no function.
 
 A component calls a composable at the top of its setup, as the source does, and imports the hook
 from its output beside the `.uf.ts`: `const { on, toggle } = useToggle(false);`, destructuring
@@ -308,35 +347,36 @@ only the members the output reads (`src/setup.ts`). Each argument takes its para
 | a getter, `useTotal(() => quantity.value)` | `useTotal(useComputed$(() => quantity.value))`    |
 | a callback, `useCounter((n) => …)`         | `useCounter($((n) => …))`, the QRL the hook calls |
 
-What the call gives is read as the hook returns it: a ref or a derived value is its signal, read
-through `.value` as written and tracked by a task as a component's own signal is; a constant is
-as written; and a function is the hook's QRL, which client code calls as it calls a local QRL
-(awaited where the call is a statement or its value is used, floated where the function is
-async). Since every function the hook returns is a QRL, whose call gives a promise, a call of one
-in the template (a slot's fill included, which is a render prop), a getter or a value the setup
-evaluates is UF1002, at the call.
+What the call gives is read as the hook returns it. A ref or a derived value is its signal, read
+through `.value` as written and tracked by a task as a component's own signal is. A constant is as
+written. A function is the hook's QRL. Client code calls it as it calls a local QRL (awaited where
+the call is a statement or its value is used, floated where the function is async).
 
-An argument whose code reads a member of its own call, itself or through the setup declarations
-it reads, another call's arguments among them (`useCounter(3, () => reset())`), is UF1002 at the
-read: Qwik makes the argument's QRL or signal before the call returns, so it would capture the
-member before it exists.
+Every function the hook returns is a QRL, and a QRL's call gives a promise. So a call of one in the
+template (a slot's fill included, which is a render prop), a getter or a value the setup evaluates
+is UF1002, at the call.
 
-Qwik's optimizer captures a destructured call's members through an object it names after the
-hook, and where one call's argument reads another call's members, it can name two calls of one
-hook alike. So once one call of a hook is read so, every call of that hook is an object of its
-own, destructured after it: `const counter_1 = useCounter(4, …);` then
-`const { reset: resetB } = counter_1;`.
+An argument whose code reads a member of its own call, directly or through the setup declarations it
+reads, another call's arguments among them (`useCounter(3, () => reset())`), is UF1002 at the read.
+Qwik makes the argument's QRL or signal before the call returns, so it would capture the member
+before it exists.
+
+Qwik's optimizer captures a destructured call's members through an object it names after the hook.
+Where one call's argument reads another call's members, it can name two calls of one hook alike. So
+once one call of a hook is read so, every call of that hook is a separate object, destructured after
+it: `const counter_1 = useCounter(4, …);` then `const { reset: resetB } = counter_1;`.
 
 A module's values reach an output as module-level bindings, which a `$` scope reads without
 capturing them, since the optimizer imports them into the segments it writes (ADR-0070,
-`src/modules.ts`): a value imported from a relative `.ts` module is imported from the output
-tree's copy of the module as the source imports it, and a top-level `const` the output reaches is
-declared at module scope as written, in source order, with the module's types its annotations
-name. A function or a `const` that reads only them moves to module scope with them. Where a
-source holds several components or composables, its main one declares every module value any of
-them reads and exports those the others read, `export { STEP };`, and each other one imports what
-it reads from the main one's output, `import { STEP } from "./Pair"`, and reads it only inside
-its function, so the files join into one module (ADR-0053).
+`src/modules.ts`). A value imported from a relative `.ts` module is imported from the output tree's
+copy of the module as the source imports it. A top-level `const` the output reaches is declared at
+module scope as written, in source order, with the module's types its annotations name. A function
+or a `const` that reads only them moves to module scope with them.
+
+Where a source holds several components or composables, its main one declares every module value any
+of them reads and exports those the others read, `export { STEP };`. Each other one imports what it
+reads from the main one's output, `import { STEP } from "./Pair"`, and reads it only inside its
+function. So the files join into one module (ADR-0053).
 
 ## Toolchain
 
@@ -349,10 +389,10 @@ Tests and tooling use three Node and browser entries (plan §5.7, `Toolchain` in
 | `@unframework.dev/target-qwik/toolchain/client` | `mount`: a client-only render with the qwikloader, settled with Qwik's render promise. Every mount needs a fresh container.                                                                                           |
 | `@unframework.dev/target-qwik/toolchain/server` | `renderToString`: `renderToString` from `@qwik.dev/core/server` into a fragment container, returning only the component's HTML.                                                                                       |
 
-- **L3** runs the Rust optimizer from `@qwik.dev/optimizer` (the exact version
-  `@qwik.dev/core` depends on, checked at start) over each file, for the client and the
-  server, with the `segment` entry strategy, after a strict parse of the file as TSX, or as
-  TypeScript for a `.ts` module, which the optimizer would repair silently otherwise.
+- **L3** runs the Rust optimizer from `@qwik.dev/optimizer` (the exact version `@qwik.dev/core`
+  depends on, checked at start) over each file, for the client and the server, with the `segment`
+  entry strategy. The run comes after a strict parse of the file as TSX, or as TypeScript for a
+  `.ts` module, which the optimizer would repair silently otherwise.
 - **L4** runs TypeScript 7 (tsgo) once over every file, through a temporary tsconfig in
   `<toolchainDir>/.uf-tmp/` that extends `<toolchainDir>/tsconfig.json`. In this repo the
   toolchain directory is `tests/toolchains/qwik`.
@@ -361,51 +401,57 @@ Tests and tooling use three Node and browser entries (plan §5.7, `Toolchain` in
   plugin's type-aware rules, `valid-lexical-scope` and `use-async-top`, through typescript-eslint
   (`src/toolchain/lint.ts`, ADR-0045). Their results are merged by file.
 
-All three reject when they cannot start. L5 turns `qwik/no-use-visible-task` off (ADR-0048):
-the hooks that run after the DOM has rendered, in the browser only, are visible tasks. The
-type-aware rules read types, which oxlint gives no JS plugin, and typescript-eslint cannot load
-TypeScript 7, the toolchain's own for tsgo. So ESLint runs from a lint host on TypeScript 6 that
-the toolchain directory installs, `@unframework.dev/toolchain-qwik-eslint`
-(`tests/toolchains/qwik-eslint/eslint.config.js`, the two rules alone), and types the files
-through a temporary tsconfig that extends `<toolchainDir>/tsconfig.json`, so the rules judge
-the types L4 checked. `valid-lexical-scope` is why a function client code calls is a `$()` QRL
-or at module scope, and a setup `let` a signal: a `$` scope captures only what Qwik can
-serialize, and never assigns a `let` it captures.
+All three reject when they can't start. L5 turns `qwik/no-use-visible-task` off (ADR-0048): the
+hooks that run after the DOM has rendered, in the browser only, are visible tasks. The type-aware
+rules read types, which oxlint gives no JS plugin. And typescript-eslint can't load TypeScript 7,
+the toolchain's own for tsgo.
 
-The mount adapter renders the component through
-`Host` (`src/toolchain/host.qwik.ts`), a `component$` the optimizer compiles, which passes it the
-props a signal holds: `rerender` replaces the signal's props whole, so an absent prop takes its
-default again (ADR-0043). Both adapters hand the props over as a parent's written attributes
-do (`<Card bio={bio} />`, which the optimizer compiles to `_jsxSorted`), so a `null` arrives as
-`null`, as it does through Qwik's public `jsx()` or a consumer's spread (`<Card {...user} />`)
-from Qwik 2.0.0-rc.3 (`src/toolchain/element.ts`). A rerender whose props
-gain a key (a parent's spread) reaches the template, but no `useComputed$` or task that read the
-key while it was absent (`late-prop`, unsupported). They rely on Qwik
-internals (`_jsxSorted`, `_getDomContainer`, `_waitUntilRendered`) until Qwik 2 has public
-ways to do both.
+So ESLint runs from a lint host on TypeScript 6 that the toolchain directory installs,
+`@unframework.dev/toolchain-qwik-eslint` (`tests/toolchains/qwik-eslint/eslint.config.js`, the two
+rules alone). It types the files through a temporary tsconfig that extends
+`<toolchainDir>/tsconfig.json`, so the rules judge the types L4 checked. `valid-lexical-scope` is
+why a function client code calls is a `$()` QRL or at module scope, and a setup `let` a signal. A
+`$` scope captures only what Qwik can serialize, and never assigns a `let` it captures.
 
-Handlers, tasks and local functions load lazily: each runs once its QRL has resolved, and a QRL
-resolves on its first run, through the dynamic import of its segment the optimizer writes, which
-the browser answers in a later task even when Qwik's preloader has fetched the segment. Once
-resolved, a QRL runs inside the event's dispatch. The browser configuration passes every QRL a
-module creates, and its segment's import, through a registry (`src/toolchain/loads.ts`, a Vite
-plugin for browser projects only), and the adapter checks an app whose listeners have each run
-once (ADR-0050): before it renders, and before each input of an action, it loads every segment
-the component's QRLs reference and resolves the QRLs (`preload`), so the handlers of one input
-run in the DOM's order. It orders no import: one it did not preload is handed over as the
-browser answers it. So no browser test sees a listener's first run, which ADR-0050 declares
-instead: until its code has loaded, a listener runs after the event's dispatch, so it reads the
-DOM after the event's default action, finds the event's `clipboardData` or `dataTransfer`
-empty, and its controls do nothing, and the listeners of one input run in the order their code
-arrives. Of these, a control (`preventDefault()`, `stopPropagation()`) that a `$` function's
-body calls on its event during the dispatch is reported on the console (`[uf qwik] …`, L13).
-`settle` waits for every import in flight and Qwik's render; `interact` runs an input of a
-user's action, then waits for the handlers it started, or until those left have waited two
-tasks on something other than a segment (a handler awaiting the user's next click).
-`test/loads.browser.test.ts` pins the model. The test builds define `globalThis.qTest` as
-`false` (Qwik's plugin sets it under Vitest), so Qwik reports an error a handler or a task
-throws (`QWIK ERROR`, L13) and rethrows it. The test's listeners are QRL props (`onChange$` for
-an event `change`).
+The mount adapter renders the component through `Host` (`src/toolchain/host.qwik.ts`), a
+`component$` the optimizer compiles, which passes it the props a signal holds. `rerender` replaces
+the signal's props whole, so an absent prop takes its default again (ADR-0043).
+
+Both adapters hand the props over as a parent's written attributes do (`<Card bio={bio} />`, which
+the optimizer compiles to `_jsxSorted`). So a `null` arrives as `null`, as it does through Qwik's
+public `jsx()` or a consumer's spread (`<Card {...user} />`) from Qwik 2.0.0-rc.3
+(`src/toolchain/element.ts`). A rerender whose props gain a key (a parent's spread) reaches the
+template. It doesn't reach a `useComputed$` or task that read the key while it was absent
+(`late-prop`, unsupported). They rely on Qwik internals (`_jsxSorted`, `_getDomContainer`,
+`_waitUntilRendered`) until Qwik 2 has public ways to do both.
+
+Handlers, tasks and local functions load lazily: each runs once its QRL has resolved. A QRL resolves
+on its first run, through the dynamic import of its segment the optimizer writes. The browser
+answers that import in a later task, even when Qwik's preloader has fetched the segment. Once
+resolved, a QRL runs inside the event's dispatch.
+
+The browser configuration passes every QRL a module creates, and its segment's import, through a
+registry (`src/toolchain/loads.ts`, a Vite plugin for browser projects only). The adapter checks an
+app whose listeners have each run once (ADR-0050). Before it renders, and before each input of an
+action, it loads every segment the component's QRLs reference and resolves the QRLs (`preload`). So
+the handlers of one input run in the DOM's order. It orders no import: one it didn't preload is
+handed over as the browser answers it.
+
+So no browser test sees a listener's first run, and ADR-0050 declares it instead. Until its code has
+loaded, a listener runs after the event's dispatch, so it reads the DOM after the event's default
+action and finds the event's `clipboardData` or `dataTransfer` empty. Until then, its controls do
+nothing, and the listeners of one input run in the order their code arrives. Of these, a control
+(`preventDefault()`, `stopPropagation()`) that a `$` function's body calls on its event during the
+dispatch is reported on the console (`[uf qwik] …`, L13).
+
+`settle` waits for every import in flight and Qwik's render. `interact` runs an input of a user's
+action. Then it waits for the handlers it started, or until those left have waited two tasks on
+something other than a segment (a handler awaiting the user's next click).
+`test/loads.browser.test.ts` pins the model.
+
+The test builds define `globalThis.qTest` as `false` (Qwik's plugin sets it under Vitest). So Qwik
+reports an error a handler or a task throws (`QWIK ERROR`, L13) and rethrows it. The test's
+listeners are QRL props (`onChange$` for an event `change`).
 
 `test/behaviour.browser.test.ts` runs what the corpus relies on (read after write, watch timing,
 lifecycle, listeners and their options) on small sources (`test/behaviour/*.uf.tsx`) this target
