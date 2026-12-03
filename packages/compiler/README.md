@@ -29,13 +29,15 @@ reads the file and analyzes its declarations (never its children's). It reads th
 the type oracle over the same root (ADR-0067), and caches that by its contents and its shapes.
 
 Without `typeOracle`, the file resolver reads a child's types from the child's module alone. An
-import it can't resolve is UF1202, and a resolver that throws is UF9001. The resolver's `stylesheet`
-reads each stylesheet the source imports (ADR-0063). `createFileResolver` also reads a child's
-sheets for the scope id its API carries, and caches by their text too. A sheet it can't read is
-UF5005.
+import it can't resolve is UF1202, and a resolver that throws is UF9001.
+
+The resolver's `stylesheet` reads each stylesheet the source imports (ADR-0063).
+`createFileResolver` also reads a child's sheets for the scope id its API carries, and caches by
+their text too. A sheet it can't read is UF5005.
 
 The resolver's `module` reads each shared `.ts` module the source imports or re-exports from, a
 type re-export alone included (ADR-0070). A specifier without an extension names its `.ts`.
+
 `createFileResolver` follows its relative imports through every `.ts` module they reach, each
 once. It notes the first framework or `@uxfront/unframework` import (UF1204) and the first relative
 import it can't read (UF1202). A value import of a module it can't read, or without a resolver, is
@@ -56,9 +58,10 @@ target, as an analyzer error does.
 
 On every target, a styled component's files end with its scoped sheet, `<source>.css`
 (`Button.uf.tsx.css`). That's its sheets, scoped and joined in import order. The `output` hooks see
-it, and formatting keeps it as printed. `CompileResult.owners` names the component each output file
-is written for, by target, and the unplugin loads files by it. The sheet is no component's module,
-and `owners` leaves it out.
+it, and formatting keeps it as printed.
+
+`CompileResult.owners` names the component each output file is written for, by target, and the
+unplugin loads files by it. The sheet is no component's module, and `owners` leaves it out.
 
 **Shared helper modules** (ADR-0121). A target puts each helper it emits for a missing primitive
 through `EmitContext.helper`, into one module per helper: `_unframework/<file>` at the root of the
@@ -101,9 +104,11 @@ than the directive takes is UF6007 (ADR-0109). The files its answer read join
 `CompileResult.dependencies`, and the project graph keeps the answer in the module's key.
 
 **Source maps** (ADR-0074). With `sourceMap: true`, each output file has a `map`, in version 3. Its
-`sources` name the source relative to the file, and its `sourcesContent` holds it. `compile()`
-anchors each file after the `output` hooks, from its own component's code, and carries the map
-through formatting. The hooks never see a map, and a `map` a hook or a target returns is dropped.
+`sources` name the source relative to the file, and its `sourcesContent` holds it.
+
+`compile()` anchors each file after the `output` hooks, from its own component's code, and carries
+the map through formatting. The hooks never see a map, and a `map` a hook or a target returns is
+dropped.
 
 A copy of a shared `.ts` module gets an identity map, whose source is the copy itself. A scoped
 sheet's map has no segments, since its text isn't this source's. Most of what the targets copy from
@@ -147,18 +152,20 @@ included. An update renews them even when the key holds. It returns the modules 
 copies that were added, changed or went.
 
 `dependencies(file)` lists what a module read. A caller that changes a file without `update` gets
-the last result. A project calls `readFile` once for each file while a compile, an update, a
-`resolve()` or a `resolve.cycle()` is in flight. It calls it again in the next one, so each sees one
-version of each file. `createFileResolver` is a project's `resolve`.
+the last result.
+
+A project calls `readFile` once for each file while a compile, an update, a `resolve()` or a
+`resolve.cycle()` is in flight. It calls it again in the next one, so each sees one version of each
+file. `createFileResolver` is a project's `resolve`.
 
 **Cycles.** The resolver's `cycle` gives the files of the cycle of component edges an import
 closes, from the importer back to it. A component edge is a value import of a component from
 another `.uf.tsx` module. `compile()` asks it for each of the source's own component edges and
-reports UF1205 at the import that closes a cycle. UF1205 withholds the module from every target, as
-an analyzer error does.
+reports UF1205 at the import that closes a cycle.
 
-An injection key, a type or a shared module imported back closes no cycle (UF2033's context
-pattern), and a component that imports itself is UF1203's.
+UF1205 withholds the module from every target, as an analyzer error does. An injection key, a type
+or a shared module imported back closes no cycle (UF2033's context pattern), and a component that
+imports itself is UF1203's.
 
 **Directives** (ADR-0099). A `.uf.ts` module may export directives beside its composables, and
 its API lists them by name. `compile()` emits each exported directive with its target's
@@ -221,8 +228,8 @@ that `undefined` isn't an object.
 
 A `.ts` or `.js` file with no ES module syntax left once its types are stripped loads as CommonJS
 unless its package sets `"type": "module"`. Node gives such a file an empty `default` only when it
-exports nothing, and that counts as no default export. So does an explicit `module.exports = {}`.
-It reads the same. A CommonJS file that does export something keeps what it exports.
+exports nothing, and that counts as no default export. So does an explicit `module.exports = {}`,
+since it reads the same. A CommonJS file that does export something keeps what it exports.
 
 `resolveConfig(raw, origin?)` checks the config and applies the defaults. It's asynchronous, since a
 Standard Schema may be. `origin` is what `loadConfig` returned: relative paths resolve against its
