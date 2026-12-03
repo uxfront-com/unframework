@@ -36,10 +36,11 @@ framework-specific.
   M5's capabilities (ADR-0068, ADR-0069) are a generic component (`generic-components`), a scoped
   slot whose props name a type parameter or a fill of one (`generic-slot-props`), a composable's
   call (`composables`), and one whose composable runs code in the browser
-  (`composable-effect-order`). `composable-effect-order` refines `interactivity`. `composableUse`
-  finds where a component first calls a composable or reads what a module or a composable gives
-  it, in source order. A target that can't emit them reports UF1002 there and emits nothing for it.
-  Every built-in target emits them.
+  (`composable-effect-order`). `composable-effect-order` refines `interactivity`.
+
+  `composableUse` finds where a component first calls a composable or reads what a module or a
+  composable gives it, in source order. A target that can't emit them reports UF1002 there and emits
+  nothing for it. Every built-in target emits them.
 
   Each cell is `native`, `emulated` with the name of the helper the target emits, or `unsupported`
   with a portability diagnostic. The helper is shared in `_unframework/` or inline (React's `cx`
@@ -64,9 +65,11 @@ framework-specific.
 
   lightningcss checks that the sheet parses (UF5002 otherwise, an unknown at-rule included).
   `data-uf-<scopeId>` goes after the last simple selector that isn't a pseudo-class or
-  pseudo-element. `:deep()`, `:slotted()` (`data-uf-<scopeId>-s`) and `:global()` read as Vue
-  reads them. The rules of grouping at-rules and nested rules are scoped in place. `@keyframes`
-  names take the id as a suffix, with `animation` and `animation-name` rewritten to match.
+  pseudo-element.
+
+  `:deep()`, `:slotted()` (`data-uf-<scopeId>-s`) and `:global()` read as Vue reads them. The rules
+  of grouping at-rules and nested rules are scoped in place. `@keyframes` names take the id as a
+  suffix, with `animation` and `animation-name` rewritten to match.
 
   Its tests compare each rewrite, byte for byte, with `@vue/compiler-sfc`'s
   `compileStyle({ scoped: true })`, except where Vue's own output doesn't parse. It reports UF5004
@@ -79,11 +82,12 @@ framework-specific.
   rules.
 
   The shared builders print the scope attributes (`data-uf-<scopeId>=""`, `scope.ts`). They go on
-  every element of a styled component and on a child component's tag (the child-root rule). With
-  the module (`JsxContextOptions.module`, `MarkupOptions.module`), they also print the `-s` of each
-  child whose sheets use `:slotted()` on the elements and component tags of the content filled
-  into it. They read a child's sheets through the resolver's API (`childStyles`) or the module's
-  own sheets. A target owns how its child takes them.
+  every element of a styled component and on a child component's tag (the child-root rule).
+
+  With the module (`JsxContextOptions.module`, `MarkupOptions.module`), the builders also print the
+  `-s` of each child whose sheets use `:slotted()` on the elements and component tags of the content
+  filled into it. They read a child's sheets through the resolver's API (`childStyles`) or the
+  module's own sheets. A target owns how its child takes them.
 
   `formatOutput` keeps an emitted `.css` sheet as printed.
   `requiredCapabilities` derives `scoped-styles` and `sheet-order` at a component's first sheet,
@@ -120,12 +124,13 @@ framework-specific.
   calls one outside a template listener's top, or makes a control in a callback after a call of
   such a function (`handedControls`).
 
-- **Expressions and setup code** (`rewriteExpression`, `rewriteCode`, plan §5.4, ADR-0045): IR
-  code keeps its source text. A target prints it by splicing its own spelling of each reference at
-  the reference's span, and it expands a shorthand property whose spelling changes. The spellings
-  are its `RewriteRules`: Solid's `props.label`, and Angular's `this.label()` in a list's `track`.
-  A `track` reads no template variable. Elsewhere Angular reads the `@let label = this.label();` it
-  declares, as written.
+- **Expressions and setup code** (`rewriteExpression`, `rewriteCode`, plan §5.4, ADR-0045): IR code
+  keeps its source text. A target prints it by splicing its own spelling of each reference at the
+  reference's span, and it expands a shorthand property whose spelling changes.
+
+  The spellings are its `RewriteRules`: Solid's `props.label`, and Angular's `this.label()` in a
+  list's `track`. A `track` reads no template variable. Elsewhere Angular reads the
+  `@let label = this.label();` it declares, as written.
 
   Each rule gets the site the code is printed for (`render`, `key`, `pure` or `client`) and the
   reference, a local function's call flag included. Setup code adds structural references: a
@@ -187,9 +192,11 @@ framework-specific.
 
   Code copied from the source enters an AST only through `Placeholders`: an expression, a type, a
   parameter or a list of statements. The last ends in a semicolon it may lack. Each is spliced as
-  written once the module is printed. Code can also go in as text joined between printed pieces.
-  `printComponentModule` prints a JSX target's file as its imports, the copied type declarations,
-  the component and the helpers it prints inline.
+  written once the module is printed.
+
+  Code can also go in as text joined between printed pieces. `printComponentModule` prints a JSX
+  target's file as its imports, the copied type declarations, the component and the helpers it
+  prints inline.
 
   `jsxNode(node, jsxContext(…))` writes any render node as JSX. Its defaults are React's.
 
@@ -198,20 +205,22 @@ framework-specific.
   `name={expr}`.
 
   Class parts are an array. Style objects have camelCase keys. A spread is one attribute per
-  declared key, its `class` merged into the element's. A listener is `onClick={handler}` with
-  `Capture` for the capture phase (`jsxHandler` prints the handler for the `client` site). A
-  template ref is `ref={input}`.
+  declared key, its `class` merged into the element's.
 
-  A `JsxDialect` overrides attribute names, expressions, conditionals, lists and each attribute
-  kind, listeners and template refs included. A listener's names and options are each framework's
-  own.
+  A listener is `onClick={handler}` with `Capture` for the capture phase (`jsxHandler` prints the
+  handler for the `client` site). A template ref is `ref={input}`.
+
+  A `JsxDialect` overrides these defaults for attribute names, expressions, conditionals, lists and
+  each attribute kind, listeners and template refs included. A listener's names and options are each
+  framework's own.
 
   A component element (`jsxComponent`, ADR-0053, ADR-0054) prints its props as `label="Name"` or
-  `tone={tone}`, and its listeners as `onClear={handler}`. Its `class`, `style` and `ref` go
-  through the element hooks. The default slot's fill becomes its children, and any other fill a
-  prop named like its slot. A scoped one is `item={({ item }) => …}`, its parameter as written
-  (`jsxFillValue`). The dialect overrides each (`componentTag`, `propAttribute`,
-  `componentEvent`, `fillAttribute`).
+  `tone={tone}`, and its listeners as `onClear={handler}`. Its `class`, `style` and `ref` go through
+  the element hooks.
+
+  The default slot's fill becomes its children, and any other fill a prop named like its slot. A
+  scoped one is `item={({ item }) => …}`, its parameter as written (`jsxFillValue`). The dialect
+  overrides each (`componentTag`, `propAttribute`, `componentEvent`, `fillAttribute`).
 
   Where the targets differ entirely there's no default, and a dialect that meets the construct
   without its hook throws: `slotValue`, `slotOutlet`, `modelAttribute`, `modelBinding`, `dynamic`,
@@ -220,9 +229,11 @@ framework-specific.
   `jsxSlotProps` gives its props.
 
   `modelAttribute` is a control's `v-model`. `modelBinding` is a component's `v-model:<name>`.
-  `dynamic` is `<component is>`, and `jsxDynamic` prints it as an element of the name a target
-  gives it. `teleport` is `<Teleport to>` (ADR-0098). The markup printer prints its one element as
-  a root's, outside every element around it.
+  `dynamic` is `<component is>`, and `jsxDynamic` prints it as an element of the name a target gives
+  it.
+
+  `teleport` is `<Teleport to>` (ADR-0098). The markup printer prints its one element as a root's,
+  outside every element around it.
 
   `transition` is `<Transition>` (ADR-0100). React, Solid and Qwik print it through an inline
   helper. A markup dialect wraps the child in a `transition` piece, Vue's `<Transition>`. It marks
@@ -231,15 +242,17 @@ framework-specific.
 
   `component` is an optional hook that prints a child component's pieces around it, like Vue's
   `<Suspense>` around an async child (ADR-0101). `childIsAsync` tells when a child is async.
+
   `directiveAttribute` is `v-name={value}` (ADR-0099). Each JSX target composes it with the
   element's ref its own way. A markup dialect writes Vue's `v-focus-trap`, Svelte's `{@attach}` or
   Angular's `[vFocusTrap]`.
 
   `directives.ts` prints a directive's hooks and the module text its own module copies.
   `readsElementScope` says whether a directive's value reads a list's row or a scoped fill's props.
-  React and Qwik then take those from each element (ADR-0108). `directive-runner.ts` prints the
-  inline `runDirective` for Angular and Qwik. It runs them as their element comes into the
-  document and leaves it.
+  React and Qwik then take those from each element (ADR-0108).
+
+  `directive-runner.ts` prints the inline `runDirective` for Angular and Qwik. It runs them as their
+  element comes into the document and leaves it.
 
   `hook-queue.ts` prints the `queueHook` helper, shared in `_unframework/` or inline (ADR-0121). It
   runs the hooks in Vue's order on the targets whose own order differs. Text goes through
@@ -267,36 +280,41 @@ framework-specific.
   target's `RewriteRules`: a list's key for the `key` site, a handler for the `client` site. It
   reads a spread key by key (its `class` merged into the element's), and it lays out lines.
 
-  Each dialect (`markup/<language>.ts`) decides how its language writes text, interpolations,
-  bound attributes, class, style, conditionals, lists, listeners and template refs. For listeners
-  and template refs, that's Vue's `@click.capture="…"` and `ref="…"`, Svelte's
-  `onclickcapture={…}` and `bind:this`, and Angular's `(click)="…"` and `#name`. Angular's
-  listener runs the statement its target supplies through `MarkupOptions.handler`. Astro writes
-  nothing, since it's `inert`. A listener option a language can't write throws, for its target to
-  write.
+  Each dialect (`markup/<language>.ts`) decides how its language writes text, interpolations, bound
+  attributes, class, style, conditionals, lists, listeners and template refs. For listeners and
+  template refs, that's Vue's `@click.capture="…"` and `ref="…"`, Svelte's `onclickcapture={…}` and
+  `bind:this`, and Angular's `(click)="…"` and `#name`.
+
+  Angular's listener runs the statement its target supplies through `MarkupOptions.handler`. Astro
+  writes nothing, since it's `inert`. A listener option a language can't write throws, for its
+  target to write.
 
   Each dialect also escapes code, a listener's statements included, for what its template scanner
   reads inside it. For Vue, that's `}}` and character references. For Angular, it's the lexers,
-  whose literals the dialect re-prints and whose comments it drops. It escapes a regular
-  expression's quotes, `;`, lone parentheses and `//` for them. Svelte and Astro read balanced
-  JavaScript.
+  whose literals the dialect re-prints and whose comments it drops.
+
+  Angular's dialect escapes a regular expression's quotes, `;`, lone parentheses and `//` for them.
+  Svelte and Astro read balanced JavaScript.
 
   A dialect may also rename an element whose content its language reads by name (`elementName`:
   Angular's `<svg:title>`). Vue's attributes follow `vue/attributes-order` (`ref` with `key`,
   listeners last).
 
   Components and slot outlets (ADR-0053, ADR-0054) print through the printer and the dialect's
-  hooks. The printer writes a component's props, listeners, `class`, `style` and `ref`, and lays
-  out its content. A dialect that meets one without its hook throws. The hooks are
-  `propAttribute`, `componentEvent`, `fills`, `slotOutlet`, `modelAttribute`, `modelBinding` and
-  `dynamic`. `fills` gives the component's content from its fills, with a scoped fill's parameter
-  as written and a forwarded slot's presence as the rules spell it (`RewriteRules.slot`).
+  hooks. The printer writes a component's props, listeners, `class`, `style` and `ref`, and lays out
+  its content. A dialect that meets one without its hook throws.
+
+  The hooks are `propAttribute`, `componentEvent`, `fills`, `slotOutlet`, `modelAttribute`,
+  `modelBinding` and `dynamic`. `fills` gives the component's content from its fills, with a scoped
+  fill's parameter as written and a forwarded slot's presence as the rules spell it
+  (`RewriteRules.slot`).
 
   `slotOutlet` gives its props key by key when they're an object literal. `modelAttribute` is a
-  control's `v-model`. `modelBinding` is a component's `v-model:<name>`. `dynamic` is
-  `<component is>`, as an `element` or a `component` piece the printer writes. The optional
-  `componentTag` hook, and `MarkupOptions.componentTag` before it, let a dialect or a target write
-  a component under a name it picks.
+  control's `v-model`. `modelBinding` is a component's `v-model:<name>`.
+
+  `dynamic` is `<component is>`, as an `element` or a `component` piece the printer writes. The
+  optional `componentTag` hook, and `MarkupOptions.componentTag` before it, let a dialect or a
+  target write a component under a name it picks.
 
   A dialect may return a `component` piece (Vue's `v-for` and `v-if` on the component itself) and
   a `tag` piece (`<slot name="title">`, `<template #title>`). A `tag` piece is self-closing without
@@ -307,9 +325,10 @@ framework-specific.
   (UF3022).
 
   Text is written so its compiler builds exactly the IR's DOM. Delimiters are escaped. Whitespace
-  the compiler would collapse or drop is written as something it keeps. `TextPosition` says where
-  the text sits: its element, its container, its neighbors. Text at the root's edges is protected
-  from the whitespace a target puts around the markup.
+  the compiler would collapse or drop is written as something it keeps.
+
+  `TextPosition` says where the text sits: its element, its container, its neighbors. Text at the
+  root's edges is protected from the whitespace a target puts around the markup.
 
   Line breaks only go where the whitespace they create can't reach the DOM. That's between elements
   and blocks and at content edges where the compiler drops it, and inside a tag or after a block's
@@ -357,9 +376,11 @@ framework-specific.
   short run nothing checks needs the output to hold as many places as the source holds runs of it.
 
   A piece of a line takes the same check. Beside a `${…}`, it looks across the brace and reads the
-  name in any case. A segment marks each token of a run, and a named one the start of a reference
-  beside a run. Pass a module holding only the component the file is written for, or another's
-  identical text can take its place. A `.css` sheet's map has no segments.
+  name in any case.
+
+  A segment marks each token of a run, and a named one the start of a reference beside a run. Pass a
+  module holding only the component the file is written for, or another's identical text can take
+  its place. A `.css` sheet's map has no segments.
 
   `remapFormatted(before, after, map)` carries a map through `formatOutput` by a diff over the
   non-whitespace characters, per script block or frontmatter in a markup file. A segment survives
@@ -412,9 +433,10 @@ framework-specific.
   `ImportSet` sorts imports and renames one that clashes with a name in its `NameScope`. A target
   reserves the source's names in that scope (`sourceNames`). Those are the component, its types,
   bindings, every variable its expressions and setup code read or declare (`codeNames`), its
-  functions' parameters, and the types its setup's annotations name (`typeNames`). It claims its
-  own names (`props`, `cx`, `Show`, `setCount`) from the same scope, so nothing it adds captures or
-  shadows the author's code (ADR-0035). `kebabCase`, `pascalCase`.
+  functions' parameters, and the types its setup's annotations name (`typeNames`).
+
+  The target claims its own names (`props`, `cx`, `Show`, `setCount`) from the same scope, so
+  nothing it adds captures or shadows the author's code (ADR-0035). `kebabCase`, `pascalCase`.
 
 - **The HTML, SVG and CSS vocabulary** (`VOID_ELEMENTS`, `BINDABLE_BOOLEAN_ATTRIBUTES`,
   `NUMBER_TYPED_ATTRIBUTES`, `SVG_ELEMENTS`, `UNITLESS_PROPERTIES`, …) is re-exported from
