@@ -95,7 +95,7 @@ Everything in `@unframework.dev/target-solid`'s README holds here, except what S
 - **Async setup.** One async `createMemo` runs the awaits, and the rest of the setup renders in a
   keyed `<Show>` under `<Loading>`. The hydrate adapter runs the scripts the server render writes,
   since Solid 2 hydrates the subtree in place only with the values the server awaited.
-- **Elements.** Static names and toggles print as Solid 2's `class` array. It replaces
+- **Elements.** Static names and toggles print as Solid 2's `class` array, in place of
   `classList`. A boolean of an enumerated attribute (ARIA's, `draggable`, `spellcheck`,
   `contenteditable`) goes through `enumeratedValue`. It writes `"true"` or `"false"` as Vue does.
   Without it, Solid 2 writes the attribute's presence. A `<textarea>`'s `value` is its text on the
