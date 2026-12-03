@@ -215,14 +215,14 @@ framework-specific.
   and a `tag` piece (`<slot name="title">`, `<template #title>`), which closes itself without
   content.
   Vue's and Angular's compilers parse a static `style` again: Vue's dialect binds a declaration its
-  parser would misread (a `;` in a string), and Angular's refuses one, which the analyser rejects
+  parser would misread (a `;` in a string), and Angular's refuses one, which the analyzer rejects
   (UF3022). Text is written so its compiler builds exactly the IR's DOM: delimiters escaped,
   whitespace the compiler would collapse or drop written as something it keeps (with `TextPosition`
-  saying where the text sits: its element, its container, its neighbours), text at the root's edges
+  saying where the text sits: its element, its container, its neighbors), text at the root's edges
   protected from the whitespace a target puts around the markup. Line breaks only go where the
   whitespace they create cannot reach the DOM: between elements and blocks and at content edges
   where the compiler drops it, inside a tag or after a block's closing where it does not (Svelte);
-  text and interpolations hug their neighbours, and a `<title>`'s content stays on its tag's line,
+  text and interpolations hug their neighbors, and a `<title>`'s content stays on its tag's line,
   since Astro keeps its whitespace. An attribute whose code spans lines puts its tag's attributes
   one per line, and its continuation lines move to the attribute's column (a handler's body one
   level in, its closing brace at the attribute), never a line inside a string or template literal.

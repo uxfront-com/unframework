@@ -3,7 +3,7 @@
 Reads Unframework sources (plan §5.1, P1):
 
 - `parseModule(file, source)` parses a `.uf.tsx` or `.uf.ts` module with oxc into a TS-ESTree AST
-  with UTF-16 spans. Every node carries `range` too, which the analyser's scope analysis
+  with UTF-16 spans. Every node carries `range` too, which the analyzer's scope analysis
   (`@typescript-eslint/scope-manager`, ADR-0035) needs. It never throws; syntax errors are
   returned, with the module's early errors that oxc does not report (a name declared or exported
   twice, an export of an undeclared name).

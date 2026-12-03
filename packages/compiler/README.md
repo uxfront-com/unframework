@@ -13,7 +13,7 @@ result.outputs.vue; // [{ path: "Hello.vue", contents: "<template>…</template>
 result.diagnostics; // sorted, with stable UF codes
 ```
 
-`compile()` runs the passes in order: parse (oxc), analyse and lower into IR, the `ir` plugin hook,
+`compile()` runs the passes in order: parse (oxc), analyze and lower into IR, the `ir` plugin hook,
 the capability check for each target, each target's `emit`, the `output` plugin hook, and
 formatting (oxfmt). It is a pure function of the source and the options, and it throws only for
 invalid options (an unknown target name, two targets with one name): every other problem is a
@@ -21,7 +21,7 @@ diagnostic, including a plugin or a target that throws, or returns or reports so
 targets receive the IR frozen, a target's missing capability cell counts as unsupported, and two
 output files whose paths differ only in case are reported, since they collide on macOS and Windows.
 The `resolve` option gives each imported `.uf.tsx` module's public API (ADR-0053), which the
-analyser lowers a parent's components by; `createFileResolver({ root, readFile, typeOracle })`
+analyzer lowers a parent's components by; `createFileResolver({ root, readFile, typeOracle })`
 reads the file, analyses its declarations (never its children's), their types read through the
 type oracle over the same root (ADR-0067), and caches that by its contents and its shapes. Without
 `typeOracle`, a child's types are read from its own module alone. An import it
@@ -41,7 +41,7 @@ UF1104 at the import that reaches it, for the module's own components and every 
 imports, and withholds the module from every target.
 After the `ir` hooks, `compile()` runs the codegen scoper once per sheet of the module the targets
 emit from; a selector it rejects (UF5004, in the sheet's file) withholds the module from every
-target, as an analyser error does. A styled component's files end, on every target, with its
+target, as an analyzer error does. A styled component's files end, on every target, with its
 scoped sheet, `<source>.css` (`Button.uf.tsx.css`): its sheets scoped and joined in import order,
 which the `output` hooks see and formatting keeps as printed. `CompileResult.owners` names the
 component each output file is written for, by target, which the unplugin loads files by; the
@@ -58,7 +58,7 @@ the same file, and a caller that writes a tree writes each once. A caller must w
 the components. A target that gives one module two texts is UF9001, and a shared module whose
 copy would take a helper module's place is UF1104.
 The `typeOracle` option is the type oracle (plan §5.5, ADR-0067): before it analyses, `compile()`
-asks it for the shape of each type the analyser reads (`shapeQueries`), and the analyser lowers
+asks it for the shape of each type the analyzer reads (`shapeQueries`), and the analyzer lowers
 props from those shapes, so a props type may come from another file or a package. Its queries name
 files relative to its root, as `filename` is. Without it, `compile()` uses an in-process syntactic
 oracle over the one source, which reads no file, so an imported type is UF6001; an oracle that
@@ -123,7 +123,7 @@ version of each file. `createFileResolver` is a project's `resolve`.
 closes, from the importer back to it: a component edge is a value import of a component from
 another `.uf.tsx` module. `compile()` asks it for each of the source's own component edges and
 reports UF1205 at the import that closes a cycle, which withholds the module from every target, as
-an analyser error does. An injection key, a type or a shared module imported back closes no cycle
+an analyzer error does. An injection key, a type or a shared module imported back closes no cycle
 (UF2033's context pattern), and a component that imports itself is UF1203's.
 
 **Directives** (ADR-0099). A `.uf.ts` module may export directives beside its composables, and
@@ -142,15 +142,15 @@ A capability that refines one the target cannot support (a listener's options an
 `nextTick`, refine `interactivity`: codegen's `CAPABILITY_PREREQUISITES`) is not reported again, so
 Astro reports one inert listener once.
 
-An `ir` hook's module must be valid IR (its schema and `checkInvariants`), keep the analysed file
+An `ir` hook's module must be valid IR (its schema and `checkInvariants`), keep the analyzed file
 and every span inside the source, and hold only the expressions, setup code, functions (their
 parameters, types, defaults, bodies, event controls and flags), type annotations, declared events,
-type declarations and stylesheets with their scope id the analyser produced for that source, each
+type declarations and stylesheets with their scope id the analyzer produced for that source, each
 whole (span, code and every reference with all its fields: a write stays a write, a call a call):
-a plugin may move, copy or drop analysed code, never write its own, because every target copies
+a plugin may move, copy or drop analyzed code, never write its own, because every target copies
 that code into its output and the IR cannot parse it (ADR-0032). Each function stays in a place of its context and role,
 and each piece of code in a place of its context and kind (statements or an expression): the
-analyser judges client code by looser rules than a getter or an initial value (ADR-0045), so a
+analyzer judges client code by looser rules than a getter or an initial value (ADR-0045), so a
 local function moved into a `computed` is refused. A module that breaks any of this is UF8001,
 and the hook's result is dropped.
 
@@ -212,7 +212,7 @@ React declares that option.
 
 `vite` and `liveFonts` are for `unframework test`, `visual` and `preview`, which
 `@unframework.dev/testing` and `@unframework.dev/visual` read. `compile()`, `build` and `check`
-ignore them. `DEFAULT_PASS_THROUGH`, the analyser's default prefixes, is exported for the harness,
+ignore them. `DEFAULT_PASS_THROUGH`, the analyzer's default prefixes, is exported for the harness,
 which declares the modules under them for Angular's compile.
 
 Each message gives the field's JSON pointer, and `config` is `undefined` when there is any

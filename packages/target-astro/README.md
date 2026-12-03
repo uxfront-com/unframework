@@ -61,7 +61,7 @@ per component (ADR-0034, ADR-0046):
       and every request starts again;
     - template refs, watchers, `watchEffect`, lifecycle hooks, setup `let`s, `defineEmits` and
       every function, state and type only they or a listener reach are left out: they never run.
-      A setup binding named `Astro` is declared under a claimed name (`Astro_1`). The analyser
+      A setup binding named `Astro` is declared under a claimed name (`Astro_1`). The analyzer
       rejects copied code with a line that is only `---` (UF1002), which would end the frontmatter
       for the linter and the formatter.
 - **The markup**, printed by the Astro markup dialect (`@unframework.dev/codegen`'s `astroDialect`,
@@ -244,8 +244,8 @@ Its toolchain, for tests and tooling (the target's main entry never loads it):
   the new props, whose HTML replaces the old and whose log it returns.
 - **`…/toolchain/server`**: renders with the Container API (`experimental_AstroContainer`).
 
-The emit tests lower real sources with the analyser's own source (`test/source.ts`); the
-package's `turbo.json` hashes the analyser into this package's tests. `test/setup.test.ts` pins
+The emit tests lower real sources with the analyzer's own source (`test/source.ts`); the
+package's `turbo.json` hashes the analyzer into this package's tests. `test/setup.test.ts` pins
 M2's shapes (`M2_SHAPES` in `test/lint-probes.ts`, which `test/lint.test.ts` lints), renders them
 through the Container API (two instances on a page for `useId`), and runs them through L3, L4 and
 L5.

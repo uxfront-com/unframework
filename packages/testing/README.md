@@ -53,7 +53,7 @@ The subpaths are internal, for the harness and the test configuration, never for
 | `./setup`     | The setup file every browser project loads first (below)                                                                                                                                      |
 | `./<target>`  | The setup file that registers a target's mount adapter                                                                                                                                        |
 | `./node`      | The Node side: the browser commands, the write policy, the mode, the reporter and the summary                                                                                                 |
-| `./normalize` | The normaliser                                                                                                                                                                                |
+| `./normalize` | The normalizer                                                                                                                                                                                |
 | `./ssr`       | `describeServerRender(cases)`, the one server render comparison (L6, L13), which the corpus's ssr spec calls with its own skips                                                               |
 | `./ssr/spec`  | The ssr spec `defineTestConfig`'s `ssr:<target>` projects run, by its resolved path                                                                                                           |
 | `./cli`       | `run(args, io)`, the `unframework test` command, which the umbrella registers                                                                                                                 |
@@ -130,7 +130,7 @@ one `browser:<target>` project in Chromium and one `ssr:<target>` project for ea
 - **`mount(component, { props, clock? })`** mounts with the project's registered adapter into a
   `<div data-uf-root>` in the page's `<body>`, and returns a **`View`**: `container`, a `locator`
   (`page.getByTestId("uf-root-N")`, stable as the DOM changes), `getBy*` queries scoped to the
-  container and to what the view teleported, `html()` (the normalised DOM), `settle()`, `rerender(props)`, `user`, `clock`,
+  container and to what the view teleported, `html()` (the normalized DOM), `settle()`, `rerender(props)`, `user`, `clock`,
   `emitted(name)`, `events()` and `unmount()`. A component imported from a `.uf.tsx` is typed as its
   authored function, so `props` (and `rerender`'s) are checked against its props type; the untyped
   overload takes what is not a function only (the test stubs).
@@ -163,7 +163,7 @@ one `browser:<target>` project in Chromium and one `ssr:<target>` project for ea
 - **`toHaveNoAxeViolations(options?)`** runs axe-core on an element with L11's options
   (`src/browser/axe.ts`), and passes on no violation, or on exactly the rules
   `options.expected` lists. **`toHaveAriaTree(expected)`** compares an element's ARIA snapshot,
-  taken and normalised as L7 takes a view's (Angular's hosts inline, generated ids renamed), with
+  taken and normalized as L7 takes a view's (Angular's hosts inline, generated ids renamed), with
   one tree that holds on every target. It ignores the indentation and the blank lines around
   `expected`. Both take `expect.element(locator)` or an element, fail with the target's name (and
   `toHaveAriaTree` with a line diff), and are typed on Vitest's `Matchers`. Vitest's own
@@ -378,7 +378,7 @@ Every spec of the corpus follows these rules, which L8, L9 and their canaries re
 
 - **`@unframework.dev/testing/setup`**, loaded first by every browser project: the bundled Inter font
   as "UF Test Sans", the motion and caret reset, the startup assertions (DPR 1, reduced motion,
-  and the case's colour scheme: `case.json`'s `colorScheme`, `light` by default, which the file
+  and the case's color scheme: `case.json`'s `colorScheme`, `light` by default, which the file
   emulates through `ufColorScheme` before anything mounts, ADR-0061, and which the check reads
   again for at most 5 s, since Firefox can apply it late, ADR-0081), console capture recorded
   as **L13** for every test of a case (plus the adapter's server-side console, at mount and at
@@ -389,7 +389,7 @@ Every spec of the corpus follows these rules, which L8, L9 and their canaries re
   the unmount's scheduled work has run; and a message after a file's last test fails the file.
   It gives every `expect.element` without a timeout the project's `expect.poll.timeout`, which
   the project must set: Vitest 5 would otherwise wait for the whole test's timeout.
-  After L13 it records **L8**, the spec's own behaviour: failed with the test's own errors (its
+  After L13 it records **L8**, the spec's own behavior: failed with the test's own errors (its
   assertions, its hooks, Vitest's "no assertion" error, a failed unmount), but not a
   `LayerFailure`, and then fails the test with one error holding every other failed layer (L8's
   errors Vitest reports already). When L8 is quarantined, the test's own errors are removed from
@@ -412,14 +412,14 @@ Every spec of the corpus follows these rules, which L8, L9 and their canaries re
   Check mode compares and never writes; in update mode owners and the reference target write,
   and followers compare against what the reference wrote in the same run (a per-run ledger).
   A case's `case.json` may name its own reference (`reference`, ADR-0057): that target writes
-  the case's shared artefacts and its pixels, publishes its live capture, and its scenarios are
+  the case's shared artifacts and its pixels, publishes its live capture, and its scenarios are
   the ones every target's must check (`caseReference`, `sharedArtefactContext(harness, target,
   case)`); its projects run after the run's reference and before every other target
   (`groupOrder`'s `caseReferences`).
 - **The run:** `resolveHarnessMode` (`UF_UPDATE`, `UF_PIXELS`, `UF_CANARY`,
   `UF_BASELINE_ENVIRONMENT`, `UF_BROWSER`; it refuses writing in CI, and writing the visual
   baselines outside `BASELINE_ENVIRONMENT`; with `UF_BROWSER=firefox` or `webkit` it compares
-  pixels live, in CI too, and refuses writing anything, because every committed artefact is
+  pixels live, in CI too, and refuses writing anything, because every committed artifact is
   Chromium's, ADR-0066), `createHarnessRun` (the context provided to every project as
   `ufHarness`; each run's scratch output is its own directory, so concurrent runs never clear
   each other's; an L10 quarantine entry that names `pixels` applies only in runs of that pixel
@@ -478,7 +478,7 @@ Every spec of the corpus follows these rules, which L8, L9 and their canaries re
   target skipped, by capability or for want of output, or ran against a stand-in, under its
   case's table.
 
-## Normalisation (`@unframework.dev/testing/normalize`)
+## Normalization (`@unframework.dev/testing/normalize`)
 
 `normalizeHtml(html, { target })` turns any target's HTML into one canonical text (plan §7.5).
 A `class` with no token and a `style` with no declaration go, and so does a declaration with an
@@ -488,7 +488,7 @@ longhand, a flow-relative longhand and a physical one), as frameworks disagree o
 even with themselves (ADR-0044). Class tokens keep their duplicates: a doubled class means a
 broken merge. A boolean attribute's `="true"` is written empty on Qwik only, whose client writes
 an attribute that is on that way. With `engine: "firefox"`, a `-moz-box-orient` declaration takes
-the name Chromium serialises, `-webkit-box-orient` (rule 3b): Firefox writes the property it
+the name Chromium serializes, `-webkit-box-orient` (rule 3b): Firefox writes the property it
 parsed under its own alias, and its value still compares. No other engine, `-moz-*` property or
 value is touched (ADR-0081). The browser API passes the run's engine. Without one, nothing is
 renamed.
@@ -538,11 +538,11 @@ namespace, `viewbox`, a table row without its `<tbody>`, a carriage return).
 
 `pnpm test` runs the unit tests in Node, the DOM tests in Chromium, and then the parity suite
 (`test/parity/`): the browser API end to end against a framework-free stub target, with its
-own committed artefacts and the corpus's `requireAssertions`. Its self-tests that expect a
+own committed artifacts and the corpus's `requireAssertions`. Its self-tests that expect a
 layer to fail consume the failure with `expectLayerFailure(layer, pattern)`
 (`src/browser/behaviour.ts`, not exported: a corpus spec quarantines a known failure instead);
 the `stub/behaviour*` cases prove L8's pass, failure, quarantine, staleness and assertion rule,
-and `test/behaviour.test.ts` reads the matrix they make. A stub with `setup` has behaviour
+and `test/behaviour.test.ts` reads the matrix they make. A stub with `setup` has behavior
 (listeners that change its DOM and emit its declared `emits`): `stub/interactions` proves
 `view.user`, the settling (after each input too, against a stub whose render comes in a later
 task, as Angular's: a stub's `settle` waits for its scheduled work), `emitted`/`events`,
@@ -551,7 +551,7 @@ pass and skip and a step left at the end of a test; `stub/trace-mismatch` an L9 
 trace; `stub/requires` a capability skip (the stub lacks a list box), which
 `test/interactions.test.ts` reads in the matrix. The DOM tests also run Astro's mount
 adapter, whose rerender needs the toolchain's render command (`vitest.config.ts`).
-`UF_UPDATE=1 pnpm exec vitest run --config test/parity/vitest.config.ts` rewrites the artefacts.
+`UF_UPDATE=1 pnpm exec vitest run --config test/parity/vitest.config.ts` rewrites the artifacts.
 
 The `stub/matchers` case proves each matcher passes and fails with its message, and that Vitest's own `toMatchAriaInlineSnapshot` still behaves as Vitest's once the setup has run.
 

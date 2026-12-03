@@ -22,7 +22,7 @@ export default component$<BadgeProps>(({ label, tone = "info" }) => {
   `(props) => …` with `props.label` kept. A prop that no expression reads is left out with its
   default, and so is the parameter when nothing reads it (`component$<Props>(() => …)`): unused
   bindings fail L5. Qwik's optimizer turns the destructuring into reactive reads and a default
-  into `??`, which the analyser allows only where the prop cannot be `null` (ADR-0034).
+  into `??`, which the analyzer allows only where the prop cannot be `null` (ADR-0034).
 - The source's `import type` names the output reads, by name (ADR-0067): from a `.ts` module or a
   package as written, `import type { BadgeProps } from "./types"`, and from a child's output,
   `import Field, { type FieldProps } from "./Field"`. The output of the module's main component
@@ -85,14 +85,14 @@ export default component$<BadgeProps>(({ label, tone = "info" }) => {
   `class` win (ADR-0039).
 
 `component$` and every Qwik import take a free name when the source uses theirs. The target
-reports nothing: what Qwik cannot render as the other targets do is the analyser's to reject, or
+reports nothing: what Qwik cannot render as the other targets do is the analyzer's to reject, or
 a capability cell's to declare (ADR-0033).
 
 ## The setup, events and listeners (M2)
 
 The setup becomes Qwik's hooks and `$` scopes, in source order (`src/plan.ts`, `src/setup.ts`,
 `src/listeners.ts`; ADR-0045 to ADR-0049 record the decisions). A `$` scope (a handler, a task, a
-`useComputed$` getter) captures only serialisable values, never a plain function (optimizer
+`useComputed$` getter) captures only serializable values, never a plain function (optimizer
 C02), and it captures what it reads when it is created: so what captures nothing of the
 component moves to module scope, a function client code calls is a `$()` QRL whose calls are
 awaited, and a statement comes after the statements of what it captures (client code may read a
@@ -169,17 +169,17 @@ The directive runner and the `once` guards keep state of their own (R2), and `ex
 `restAttributes`. A context without `helper` gets every helper printed inline after the
 component, as before.
 
-What stops a running phase is in a module-level `WeakMap`, since Qwik serialises the transition's state.
+What stops a running phase is in a module-level `WeakMap`, since Qwik serializes the transition's state.
 
 `teleport` is emulated (ADR-0098): the element renders once a visible task says the component has mounted, after the empty text of `{""}` in a fragment, and a ref, `teleport`, moves it into `to`, makes it stand in for its Qwik container there, and removes it once the element that held it leaves the document.
 
 `async-setup` is native (ADR-0101). Each await is an async `useComputed$` the body reads in its
-own statement: the optimiser renames the binding of `useComputed$(…).value` written in one
+own statement: the optimizer renames the binding of `useComputed$(…).value` written in one
 statement to `computed$`, and two of them that a later `$` scope captures declare `computed$`
 twice, a module that fails to import with nothing at L3 to see it. The awaits open the body, so
 every hook after them runs once the values are set. An await never moves to module scope, where
 it would be one promise for every instance. An awaited value that a `$` scope captures must be
-serialisable, as any setup value must. A resumed component runs no setup again, which the
+serializable, as any setup value must. A resumed component runs no setup again, which the
 unsupported `hydration` cell covers.
 
 ## Composition (M3)
@@ -190,7 +190,7 @@ Composition follows ADR-0053 to ADR-0055 (`src/composition.ts`, `src/index.ts`).
 | --------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `import Field from "./Field.uf.tsx"`          | `import Field from "./Field"`: each component is its own `<Name>.tsx`, a local one exported by name; a key is imported from its module's main component                                                                                                                                                                                                                                                                                                                                                              |
 | A component that renders itself               | a named `const Countdown = component$(…)`, exported after it                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
-| `onClear={clear}` on a component              | `onClear$={clear}`, the setup function a QRL; an arrow written in place is one the optimiser makes                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| `onClear={clear}` on a component              | `onClear$={clear}`, the setup function a QRL; an arrow written in place is one the optimizer makes                                                                                                                                                                                                                                                                                                                                                                                                                   |
 | `{slots.default?.()}`, with a fallback        | `<Slot />`, `<Slot>{fallback}</Slot>`; the consumer's children are projected. A fallback that reads a value takes it as a parameter, `<Slot>{((user) => user.name)(user)}</Slot>` (ADR-0131). A default slot that is `repeated` or `inFill` is the render prop `default$` instead, which a consumer fills `default$={() => …}` (ADR-0128)                                                                                                                                                                            |
 | Any other slot, `{slots.item?.({ item })}`    | a QRL render prop declared in `<Name>Slots`, `item$?: QRL<(props: …) => JSXOutput>`, rendered `{item$?.({ item })}`, with a fallback `{item$?.() ?? fallback}`, tested `item$`; a consumer fills it `item$={({ item }) => …}`                                                                                                                                                                                                                                                                                        |
 | `slots.default` as a condition, or forwarded  | `default-slot-presence`, unsupported (an error)                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
@@ -241,7 +241,7 @@ another element spreads it, the root keeps them. The shared helper keeps only th
 `useStyles$` adds a sheet to the page as its component first renders, a parent's before its
 children's, where the other targets load sheets in import order: `sheet-order` is unsupported
 (UF4002, info), reported at a component's first stylesheet import. Qwik's server writes the sheet
-as a `<style q:style>` where the component renders, before its root, which the normaliser leaves
+as a `<style q:style>` where the component renders, before its root, which the normalizer leaves
 out of Qwik's markup, and which `:first-child`, `:nth-child()` and `+` count in the server's
 markup.
 
@@ -253,7 +253,7 @@ and printed as a component's is (`src/plan.ts`, `src/setup.ts`), with `useSignal
 and tasks. It returns what the source returns: its signals as they are, and each function as the
 `$()` QRL its caller's client code calls, never moved to module scope.
 
-A hook's `$` scopes capture only what Qwik serialises, never a plain function (optimizer C02), so
+A hook's `$` scopes capture only what Qwik serializes, never a plain function (optimizer C02), so
 its parameters take the forms Qwik captures:
 
 - A value is taken as written, `initial: boolean`, and read once.
@@ -273,7 +273,7 @@ What those forms cannot keep is UF1002, at the read, and the hook is not emitted
 - a callback read other than by a call or a test, or called in a function of the code's own (an
   array method's callback, a comparator, a timer's), which cannot wait for a QRL's promise;
 - a value whose type holds a function, or a setup `const` whose value holds one by the types it
-  reads, read where a `$` scope captures it, since Qwik serialises what a `$` scope captures;
+  reads, read where a `$` scope captures it, since Qwik serializes what a `$` scope captures;
 - a setup `let` or `ref` whose initial value holds a function, since each is a signal.
 
 Types are read as written: an argument's annotation, a member's declared type, a call's declared
@@ -328,7 +328,7 @@ own, destructured after it: `const counter_1 = useCounter(4, …);` then
 `const { reset: resetB } = counter_1;`.
 
 A module's values reach an output as module-level bindings, which a `$` scope reads without
-capturing them, since the optimiser imports them into the segments it writes (ADR-0070,
+capturing them, since the optimizer imports them into the segments it writes (ADR-0070,
 `src/modules.ts`): a value imported from a relative `.ts` module is imported from the output
 tree's copy of the module as the source imports it, and a top-level `const` the output reaches is
 declared at module scope as written, in source order, with the module's types its annotations
@@ -352,7 +352,7 @@ Tests and tooling use three Node and browser entries (plan §5.7, `Toolchain` in
 - **L3** runs the Rust optimizer from `@qwik.dev/optimizer` (the exact version
   `@qwik.dev/core` depends on, checked at start) over each file, for the client and the
   server, with the `segment` entry strategy, after a strict parse of the file as TSX, or as
-  TypeScript for a `.ts` module, which the optimiser would repair silently otherwise.
+  TypeScript for a `.ts` module, which the optimizer would repair silently otherwise.
 - **L4** runs TypeScript 7 (tsgo) once over every file, through a temporary tsconfig in
   `<toolchainDir>/.uf-tmp/` that extends `<toolchainDir>/tsconfig.json`. In this repo the
   toolchain directory is `tests/toolchains/qwik`.
@@ -370,13 +370,13 @@ the toolchain directory installs, `@unframework.dev/toolchain-qwik-eslint`
 through a temporary tsconfig that extends `<toolchainDir>/tsconfig.json`, so the rules judge
 the types L4 checked. `valid-lexical-scope` is why a function client code calls is a `$()` QRL
 or at module scope, and a setup `let` a signal: a `$` scope captures only what Qwik can
-serialise, and never assigns a `let` it captures.
+serialize, and never assigns a `let` it captures.
 
 The mount adapter renders the component through
-`Host` (`src/toolchain/host.qwik.ts`), a `component$` the optimiser compiles, which passes it the
+`Host` (`src/toolchain/host.qwik.ts`), a `component$` the optimizer compiles, which passes it the
 props a signal holds: `rerender` replaces the signal's props whole, so an absent prop takes its
 default again (ADR-0043). Both adapters hand the props over as a parent's written attributes
-do (`<Card bio={bio} />`, which the optimiser compiles to `_jsxSorted`), so a `null` arrives as
+do (`<Card bio={bio} />`, which the optimizer compiles to `_jsxSorted`), so a `null` arrives as
 `null`, as it does through Qwik's public `jsx()` or a consumer's spread (`<Card {...user} />`)
 from Qwik 2.0.0-rc.3 (`src/toolchain/element.ts`). A rerender whose props
 gain a key (a parent's spread) reaches the template, but no `useComputed$` or task that read the
@@ -385,7 +385,7 @@ internals (`_jsxSorted`, `_getDomContainer`, `_waitUntilRendered`) until Qwik 2 
 ways to do both.
 
 Handlers, tasks and local functions load lazily: each runs once its QRL has resolved, and a QRL
-resolves on its first run, through the dynamic import of its segment the optimiser writes, which
+resolves on its first run, through the dynamic import of its segment the optimizer writes, which
 the browser answers in a later task even when Qwik's preloader has fetched the segment. Once
 resolved, a QRL runs inside the event's dispatch. The browser configuration passes every QRL a
 module creates, and its segment's import, through a registry (`src/toolchain/loads.ts`, a Vite
