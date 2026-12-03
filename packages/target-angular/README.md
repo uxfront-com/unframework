@@ -463,10 +463,11 @@ reported at a component's first stylesheet import.
 Every cell is native except those in this paragraph and the next three. `event-capture`,
 `event-once` and `event-passive` are emulated (the directives above, helper `uf<Event><Option>`).
 
-`use-id` (`idCounter`), `next-tick` (`nextTick`) and `class-binding` (`classNames`, for a class
-part that may be an array or an object) are emulated as well. `style-binding` is emulated too (`styleObject`, for a style bound to a
-value that a merge spreads, ADR-0065). So is `raw-html`, with `TrustedHtmlPipe`: a pure pipe that
-marks `innerHTML`'s markup trusted, so Angular's sanitizer keeps it as written (ADR-0097).
+`use-id` (`idCounter`), `next-tick` (`nextTick`) and `class-binding` (`classNames`, for a class part
+that may be an array or an object) are emulated as well. `style-binding` is emulated too
+(`styleObject`, for a style bound to a value that a merge spreads, ADR-0065). So is `raw-html`, with
+`TrustedHtmlPipe`: a pure pipe that marks `innerHTML`'s markup trusted, so Angular's sanitizer keeps
+it as written (ADR-0097).
 
 The others are composition's cells that ADR-0056 decides. `named-slot`, `scoped-slot` and
 `slot-forwarding` (the slot directives `uf<Component><Slot>`), `model-array` (`toggle`),

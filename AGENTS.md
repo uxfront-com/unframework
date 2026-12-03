@@ -290,17 +290,17 @@ and the structure check reads them.
 
 Each page's type comes from the first row whose path matches it:
 
-| Path                                                         | Page type       | Note |
-| ------------------------------------------------------------ | --------------- | ---- |
-| `apps/web/content/docs/1.getting-started/1.introduction.md`  | Introduction    |      |
-| `apps/web/content/docs/1.getting-started/2.installation.md`  | Installation    |      |
-| `apps/web/content/docs/2.components/*.md`                    | Concept         |      |
-| `apps/web/content/docs/3.reference/*.md`                     | Reference       |      |
-| `apps/web/content/docs/4.tooling/{1.configuration,2.cli}.md` | Reference       |      |
-| `apps/web/content/docs/4.tooling/*.md`                       | Concept         |      |
-| `apps/web/content/changelog/*.md`                            | Changelog entry |      |
-| `README.md`                                                  | README          |      |
-| `packages/*/README.md`                                       | README          |      |
+| Path                                                         | Page type       | Note                                                                                |
+| ------------------------------------------------------------ | --------------- | ----------------------------------------------------------------------------------- |
+| `apps/web/content/docs/1.getting-started/1.introduction.md`  | Introduction    |                                                                                     |
+| `apps/web/content/docs/1.getting-started/2.installation.md`  | Installation    |                                                                                     |
+| `apps/web/content/docs/2.components/*.md`                    | Concept         |                                                                                     |
+| `apps/web/content/docs/3.reference/*.md`                     | Reference       |                                                                                     |
+| `apps/web/content/docs/4.tooling/{1.configuration,2.cli}.md` | Reference       |                                                                                     |
+| `apps/web/content/docs/4.tooling/*.md`                       | Concept         |                                                                                     |
+| `apps/web/content/changelog/*.md`                            | Changelog entry |                                                                                     |
+| `README.md`                                                  | skip            | Opens with a centered HTML logo and title, which the structure check can't read yet |
+| `packages/*/README.md`                                       | README          |                                                                                     |
 
 A heading starts with a capital only on its first word and on a proper noun, and an API name, a
 command or a file name goes in code formatting, like `` ## `onMounted` ``. These are Unframework's

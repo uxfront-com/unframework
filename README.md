@@ -1,10 +1,16 @@
-# Unframework
+<p align="center">
+    <a href="https://unframework.dev/">
+        <img src="./apps/web/public/favicon.svg" alt="Unframework" width=72 height=72>
+    </a>
+</p>
 
-Unframework is the compiler that speaks seven UI frameworks: write a component once, and it compiles to native React, Vue, Svelte, Angular, Solid, Qwik and Astro code, and to whichever faster framework comes next, with no migration.
-
-Unframework is part of [UXFront](https://uxfront.com), written and maintained by [@alexgrozav](https://github.com/alexgrozav).
+<h1 align="center">Unframework</h1>
 
 <p align="center">
+    Unframework is the compiler that speaks seven UI frameworks: write a component once, and it compiles to native React, Vue, Svelte, Angular, Solid, Qwik and Astro code, and to whichever faster framework comes next, with no migration.<br/><br/> Unframework is part of <a href="https://uxfront.com">UXFront</a>, written and maintained by <a href="https://github.com/alexgrozav">@alexgrozav</a>.
+    <br/>
+    <br/>
+    <br/>
     <a href="https://unframework.dev">
         <img src="./apps/web/public/og.jpg" width="1009" alt="Unframework - The compiler that speaks seven UI frameworks" />
     </a>
