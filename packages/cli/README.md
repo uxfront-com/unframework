@@ -14,12 +14,12 @@ project runs it as `unframework <command>`, from the directory that holds its
 exit code. It never throws. `io` holds the working directory and where text goes, and defaults to the
 process's.
 
-`extra` adds commands by name, each a `Command` (`usage`, `summary` and `load()`, which resolves to
-`{ run }`), listed after the built-in ones in the usage text. A package above this one adds its
-commands that way, since `LAYERS` keeps this package from importing it (ADR-0086): the umbrella's
-bin adds `test`, which `@unframework.dev/testing` runs, and `visual` and `preview`, which
-`@unframework.dev/visual` runs (ADR-0087, ADR-0088). An extra command may not take a built-in
-one's name, which exits 2.
+`extra` adds commands by name, each a `Command` with `usage`, `summary` and a `load()` that resolves
+to `{ run }`, listed after the built-in ones in the usage text. A package above this one adds its
+commands that way, since `LAYERS` keeps this package from importing it (ADR-0086). The
+umbrella's bin adds `test`, run by `@unframework.dev/testing`, and `visual` and `preview`, run by
+`@unframework.dev/visual` (ADR-0087, ADR-0088). An extra command may not take a built-in one's
+name. Taking one exits 2.
 
 ## build
 
@@ -28,8 +28,8 @@ unframework build [--package] [--type-oracle syntactic|tsgo]
 ```
 
 `build` compiles each `srcDir/**/*.uf.{tsx,ts}` that Node's `glob` finds through the project graph, in
-sorted order. It skips `node_modules`, `outDir` and every `*.example.uf.tsx`, which
-`unframework visual` renders and nothing packages (ADR-0087), and `glob` doesn't enter a symlinked or a dot
+sorted order. It skips `node_modules`, `outDir` and every `*.example.uf.tsx`. `unframework visual`
+renders those, and nothing packages them (ADR-0087). `glob` doesn't enter a symlinked or a dot
 directory, or one it can't read. Then it cleans each `outDir/<target>` of the config's `targets` and
 writes it:
 
@@ -43,7 +43,7 @@ writes it:
   `//# sourceMappingURL=<file>.map` comment. The sidecar names the source relative to where the file
   was written. Any other output, like a `.vue` file or a scoped sheet, gets neither, since the comment is written
   for JavaScript and TypeScript. Neither does a file that came without a map.
-- **A barrel,** `index.ts`, which exports each exported component and composable under its name. A
+- **A barrel,** `index.ts`. It exports each exported component and composable under its name. A
   default export takes its component's name.
 
 `--type-oracle` overrides the config's `typeOracle`. `tsgo` loads `@unframework.dev/type-oracle-tsgo`
@@ -77,8 +77,8 @@ Its `package.json` takes `name`, `version` and `license` from the project's own,
 and adds:
 
 - **`exports`:** one subpath per packaged target (`./react`, `./vue`, …), whose entry is that target's
-  barrel, then `./source/*`, which reaches the `.uf.tsx` sources and the files under `srcDir` they
-  read, and `./package.json`. The shared helper modules in each target's `_unframework/` ship as
+  barrel, then `./source/*`, reaching the `.uf.tsx` sources and the files under `srcDir` they read,
+  and `./package.json`. The shared helper modules in each target's `_unframework/` ship as
   the outputs import them, and no entry exports them (ADR-0121).
 - **`peerDependencies`:** each packaged target's framework, every one optional in
   `peerDependenciesMeta`, so a React app installs no Vue.
@@ -89,24 +89,24 @@ does a source that reads a file above `srcDir`, like a sheet, since `./source/*`
 `package.targets` limits which targets are packaged, and defaults to `targets`. Every target in
 `targets` still gets its tree.
 
-Each target's packager resolves from `package.resolveFrom`, which is one path or a path per target and
-defaults to the project's root. It's never a dependency of the CLI. Each target ships like this:
+Each target's packager resolves from `package.resolveFrom`: one path or a path per target, with the
+project's root as the default. It's never a dependency of the CLI. Each target ships like this:
 
 - **Angular:** ng-packagr builds the Angular Package Format, partially compiled, so a consumer's linker
   finishes it. `./angular` takes its `exports["."]` with the paths prefixed again. The entry point
-  also exports the barrel's slot directives, which a consumer imports to fill a named slot.
+  also exports the barrel's slot directives. A consumer imports them to fill a named slot.
   `@angular/common` is an optional peer beside `@angular/core`.
-- **Astro:** the emitted sources, which Astro's compiler builds in the consumer's app. It needs no
+- **Astro:** the emitted sources. Astro's compiler builds them in the consumer's app. It needs no
   packager.
 - **Qwik:** a Vite library build with `qwikVite()` writes one `index.qwik.mjs`, with each sheet inlined,
   under a `qwik` export condition, and `tsc` writes the `.d.ts`. `vite`, `@qwik.dev/core` and
   `typescript` must all resolve.
 - **React:** tsdown builds JS and `.d.ts`, one module to a file, with each sheet beside its importer.
-- **Solid:** the same through tsdown. A `solid` export condition points at preserved JSX, which a
-  consumer's Solid compiler reads. Babel with `babel-preset-solid` compiles the plain JS for the DOM,
+- **Solid:** the same through tsdown. A `solid` export condition points at preserved JSX. A
+  consumer's Solid compiler reads it. Babel with `babel-preset-solid` compiles the plain JS for the DOM,
   so both must resolve beside tsdown.
 - **Solid 2 (`solid@2`):** the same, under `./solid2`, with Solid 2's native `@solidjs/compiler`
-  for the plain JS, which must resolve beside tsdown. A package with both Solid targets takes
+  for the plain JS. It must resolve beside tsdown. A package with both Solid targets takes
   `solid-js` `^1.9.0 || ^2.0.0` as its peer.
 - **Svelte:** `@sveltejs/package` keeps the components as Svelte, turns each `.ts` module into JS and
   writes the `.d.ts`, with `types` and `svelte` export conditions. `typescript` must resolve beside it.
@@ -169,7 +169,7 @@ unframework init [--force]
 
 It refuses to overwrite anything without `--force`: it exits 2, names every file in the way, says
 what `--force` would do with each and writes nothing. A `unframework.config.mts`, `.js` or `.mjs`
-counts as in the way, because the `.ts` file would replace it without a word.
+counts as in the way, since the `.ts` file would replace it without a word.
 
 With `--force`, `init` overwrites its own five files and leaves every other file alone. So such a
 config stays on disk, the new `.ts` file wins and `init` says so on standard error. A symlink is
@@ -182,7 +182,7 @@ its `exclude`, so your framework's JSX types don't check these files (ADR-0080).
 `check` exits 0 on the example, and prints UF4002 as an info for Angular and for Qwik, as it does for
 any stylesheet.
 
-The exception is a project whose `package.json` sets `"type": "commonjs"`, which `npm init -y` writes.
+The exception is a project whose `package.json` sets `"type": "commonjs"`. `npm init -y` writes it.
 The example's config is an ES module, so there `check` and `build` exit 2 with UF7001. Set
 `"type": "module"`, or rename the file `unframework.config.mts`. A `package.json` with no `type` works,
 with a warning from Node.
