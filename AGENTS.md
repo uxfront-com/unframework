@@ -70,7 +70,7 @@ pnpm format:check && pnpm lint && pnpm check-types && pnpm build && pnpm --filte
 
 CI runs on every pull request, whatever its base, and the gate runs all of it that your machine can.
 These stay with CI: `Baselines` (Docker: `pnpm test:baselines:check` runs it, and on macOS the browser
-projects compare the targets live), `Parity matrix` (it merges CI's artefacts, and the corpus step's
+projects compare the targets live), `Parity matrix` (it merges CI's artifacts, and the corpus step's
 own summary judges a local run), `Changes` and `Merge gate` (they read other jobs), Lighthouse
 (nightly, and on a pull request only when `lighthouse.yml` changes) and the Workers Builds preview.
 CI runs the canaries on a pull request only when it changes the harness (`HARNESS_PATHS`), and in the
@@ -119,7 +119,7 @@ corpus's and the e2e apps' own are in their `AGENTS.md`.
 | Files                                                       | Command                                                                                       |
 | ----------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
 | `cases/**/__output__/`, `__expected__/`                     | `pnpm test:update`                                                                            |
-| `cases/**/__screenshots__/`, `__expected__/geometry.*.json` | `pnpm test:baselines:download` (CI's artefact) or `pnpm test:baselines` (Docker, linux/amd64) |
+| `cases/**/__screenshots__/`, `__expected__/geometry.*.json` | `pnpm test:baselines:download` (CI's artifact) or `pnpm test:baselines` (Docker, linux/amd64) |
 | `packages/ir/schema/`                                       | `pnpm --filter @unframework.dev/ir generate`                                                  |
 | `packages/unframework/src/vendor/`                          | `pnpm --filter @uxfront/unframework vendor:jsx`                                               |
 | `tests/integration/budgets.json`                            | `pnpm test:budgets:update`                                                                    |
@@ -127,7 +127,7 @@ corpus's and the e2e apps' own are in their `AGENTS.md`.
 ### Never weaken a check
 
 - When a parity cell fails, fix the cause in the compiler or the target.
-- Do not loosen normalisation. It removes only a framework's own noise (ADR-0031).
+- Do not loosen normalization. It removes only a framework's own noise (ADR-0031).
 - Do not add pixel tolerance without a reason for that case.
 - Do not delete an assertion. Do not add `.skip`, `.only` or retries.
 - A known failure is quarantined with a reason and an issue, and the quarantine and the coverage
@@ -138,7 +138,7 @@ corpus's and the e2e apps' own are in their `AGENTS.md`.
 - Passes return diagnostics and never throw. `compile()` throws only for invalid options. A plugin
   or a target that throws becomes a diagnostic.
 - Every construct that the compiler cannot lower is a diagnostic with a stable `UF` code from the
-  catalogue. Nothing is copied into an output without analysis.
+  catalog. Nothing is copied into an output without analysis.
 - A check that cannot start fails. Every skip names its reason: a capability or a quarantine entry.
 - A flaky parity test is a bug in the compiler or in the harness. Never retry it.
 
@@ -201,7 +201,7 @@ Some files are contracts, so a change to one carries what depends on it, or merg
 change it would collide with:
 
 - **The IR:** `packages/ir/src/types.ts`, the builders, `walk`, the invariants and
-  `packages/ir/schema/`. An IR change lands before the analyser and target changes that use it.
+  `packages/ir/schema/`. An IR change lands before the analyzer and target changes that use it.
 - **A capability:** `CapabilityName` and `CAPABILITY_NAMES` in `packages/codegen/src/target.ts`,
   and `packages/codegen/src/capabilities.ts`. A new one needs a cell in every target and in
   `apps/web/content/docs/3.reference/1.targets.md`, and two changes that each add one merge in order.
