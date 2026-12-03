@@ -32,7 +32,9 @@ instance script when it takes props or has a setup, and its markup (plan §6):
 
   A component that reads none declares `let _props: P` (an empty pattern is `no-empty-pattern`,
   and the `_` keeps `no-unused-vars` off an object nothing reads), as does the object form (`_`
-  and its name). A props object whose name Svelte reserves (`$`-prefixed) is named `props`.
+  and its name).
+
+  A props object whose name Svelte reserves (`$`-prefixed) is named `props`.
   Script lines are indented, except for lines inside a multi-line literal. The target finds those
   by parsing the code. `</script` in copied code is written `<\/script`, as a guard: the analyzer
   rejects it.
@@ -69,6 +71,7 @@ instance script when it takes props or has a setup, and its markup (plan §6):
 
   A module name that a top-level setup binding shadows is declared under another name, `label_1`.
   Every module text that reads it, a constant, a copied type or an exported one, reads it there.
+
   A fill's snippet hides a name only from the markup between the child's tags. So a module value
   it would hide keeps its name, and every `typeof` reads that name. The component reads it
   through an alias, `const label_1 = label;` (`src/modules.ts`).
@@ -91,7 +94,9 @@ instance script when it takes props or has a setup, and its markup (plan §6):
   That name may be one of the destructured members. Those vanish from the output: UF3024 keeps
   every parameter and local off them. It gives way to the next free name, `toggle_1`, where the
   setup takes it otherwise, a fill's snippet would hide it, or it's a reserved word (`switch_1`
-  for `useSwitch`). A getter and a callback are passed as written. Both cells, `composables` and
+  for `useSwitch`).
+
+  A getter and a callback are passed as written. Both cells, `composables` and
   `composable-effect-order`, are native: the composable's effects and hooks run where its call
   sits.
 
@@ -137,7 +142,9 @@ instance script when it takes props or has a setup, and its markup (plan §6):
 
   Every capability is native except `event-once`, emulated by `once`, and `style-binding`,
   emulated by `styleText`. That helper writes a style bound to an object as a declaration list
-  (ADR-0065). The native ones include `event-capture`, `event-passive`, `event-semantics`,
+  (ADR-0065).
+
+  The native ones include `event-capture`, `event-passive`, `event-semantics`,
   `use-id` and `next-tick`. Of composition's cells, `fallthrough` (`mergeStyle`),
   `model-modifiers` (`modelText`) and `reactive-context` (`refObject`) are emulated, and the
   others are native. Of styling's, `child-root-scope` (`scopeAttributes`) is emulated.

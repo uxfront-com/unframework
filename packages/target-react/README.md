@@ -40,7 +40,9 @@ component, written as a React developer would write it (plan §6):
   and all. React's server renderer writes a title whose children are an array as an empty one.
 
   A part that may be nullish is written `part ?? ""`, so it renders nothing, as on the other
-  targets. That happens only where TypeScript reads its syntax as sometimes nullish. TS2869 and
+  targets. That happens only where TypeScript reads its syntax as sometimes nullish.
+
+  TS2869 and
   TS2871 reject the guard on `n + 1` and on `a ?? "x"`. They reject it on `a ?? null` too, whose
   nullish fallback becomes `""` instead (`a ?? ""`). A `string` or `number` prop that is never
   absent needs no guard.
@@ -122,7 +124,9 @@ rejects a read before its declaration, and no order of a cycle avoids one.
 
 A conditional whose branches hold state a user can change (a control, a listener, a template ref)
 and can render an element of one tag at their top (through fragments, nested conditionals and lists)
-keys every branch. That way, React never reconciles one branch's element with another's. A single
+keys every branch. That way, React never reconciles one branch's element with another's.
+
+A single
 root element takes `key={0}`, and several roots or a list a keyed `<Fragment key={1}>`. A nested
 conditional that is a branch's only root keys its own branches under that branch's key
 (`key="1.0"`). Two keyed conditionals among one parent's children start their keys with their
@@ -153,6 +157,7 @@ hook, and its effects keep React's order, not the caller's (ADR-0069). `generic-
 
 `directive` is emulated (ADR-0099): an element's directive goes through a shared hook,
 `useDirective`, called once per use at the component's top level, in a post-order of the elements.
+
 The hook's ref callback records each element it receives, and its cleanup forgets that one. Its
 layout effect runs `mounted`, `updated` when the value changes and `unmounted` on each element
 apart, queued through `queueHook`, the module `useDirective`'s imports. That module runs them in
@@ -160,7 +165,9 @@ Vue's order. Its ref callback joins the element's own where it has one.
 
 A directive whose value reads a list's row or a scoped fill's props calls `useElementDirective`
 instead (ADR-0108). That hook's function makes the element's ref callback from its value as the row
-renders, `ref={withTrace(item.label)}`, where the branches around the element still narrow it. A
+renders, `ref={withTrace(item.label)}`, where the branches around the element still narrow it.
+
+A
 shared `mergeRefs` joins it with the element's other callbacks. The callback of the element's native
 listeners is then written in place, so they're added again at each render. A `.uf.ts` module's
 directive is the plain hooks, `vFocusTrap.ts`.
@@ -185,14 +192,18 @@ The exported `Profile` starts it once, `const [setup] = useState(() => profileSe
 renders
 `<Suspense fallback={<SetupPending setup={setup} onSettled={setSettled} />}><ProfileResolved {...props} setup={setup} settled={settled} /></Suspense>`,
 so every prop reaches `ProfileResolved`: `className`, `style`, the slots, models, events, scope
-attributes and the `ref` a handle goes to. The resolved component is the component as it is without
+attributes and the `ref` a handle goes to.
+
+The resolved component is the component as it is without
 awaits, its first statement `const { user } = use(setup);` (`use(props.setup)` in the object form).
 Its `settled: _settled` keeps the flag out of the scope attributes' rest. A `"use no memo"` opt-out
 applies to it alone.
 
 `SetupPending`, a shared component, renders nothing. Its effect sets `settled` once the setup
 settles. The boundary renders again at once, not after React's fallback throttle. Only a fallback
-React commits runs it, so neither the server nor the hydrating client does. The server's render
+React commits runs it, so neither the server nor the hydrating client does.
+
+The server's render
 waits for the setup, and a hydrating boundary keeps the server's DOM until the setup resolves there.
 
 A props update that reaches the component while it hydrates and its setup is pending makes React
@@ -218,7 +229,9 @@ analyzer's to reject (ADR-0033).
 ## Composition (M3)
 
 Each component is a separate file, `Field.tsx`, and its parent imports it as the source does
-(`import Field from "./Field"`). A component that renders itself calls its own function. The
+(`import Field from "./Field"`). A component that renders itself calls its own function.
+
+The
 components of one source import each shared helper under one name, since a source's outputs are
 joined into one module where it's loaded (ADR-0053). That module writes their one import once. The
 name is `cx`, or `cx as cx_1` where a component of the source declares `cx`.
@@ -253,7 +266,9 @@ in the listener's handler, as Vue adds the model's listener first.
 
 A checkbox and a radio are controlled (`checked` with `onChange`). React's `onChange` there fires on
 `click`, before the DOM's `input`. That means a listener of the control's `input` reads the model
-the click wrote. Vue's reads the value from before the click. A state or a model that a control's
+the click wrote.
+
+Vue's reads the value from before the click. A state or a model that a control's
 `v-model` writes and client code reads has a mirror, so a listener beside the control or around it
 reads the write.
 
@@ -268,7 +283,9 @@ tests leave that attribute out on React only (rule 4e, in `@unframework.dev/test
 react-dom also fills a `<textarea>` as its default value, and that leaves the caret at the start.
 That's why a bound `<textarea>`'s ref callback, declared once with `useState`, empties the field and
 sets its text again, as Vue's `vModelText` does. The caret ends after the text, and no `select`
-fires. A template ref or native listeners on the element share the callback. Where the native
+fires.
+
+A template ref or native listeners on the element share the callback. Where the native
 listeners' callback is written in place (it reads a list's row or a narrowed value), it would run at
 every render, so the caret stays at the start.
 
@@ -365,7 +382,9 @@ The tests and tooling build, check and run React output through three entries:
 
   In L3, a function that opts out with `"use no memo"` passes only where React Compiler still finds
   what it can't compile there, a `Todo` or an `Invariant`. An opt-out it would compile is a warning,
-  `react-compiler/needless-opt-out`. A file in which nothing compiled is a warning too, except a
+  `react-compiler/needless-opt-out`.
+
+  A file in which nothing compiled is a warning too, except a
   `.ts` module that declares no hook. That's a shared module with nothing to compile (ADR-0070). A
   `.ts` module parses without JSX.
 

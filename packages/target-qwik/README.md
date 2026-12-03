@@ -58,7 +58,9 @@ export default component$<BadgeProps>(({ label, tone = "info" }) => {
 
   Static values take the types Qwik declares: numbers for what React or Qwik types as a number
   (`tabIndex={0}`, `colSpan={2}`) and booleans for `spellcheck` and `draggable` (`{false}`). HTML's
-  boolean attributes are bare. An attribute Qwik's types declare under no name on that element
+  boolean attributes are bare.
+
+  An attribute Qwik's types declare under no name on that element
   (`<input form>`, `<input list>`, `enterkeyhint` but on inputs, `<dialog closedby>`) is an object
   spread, `{...{ list: "colours" }}`. TypeScript leaves its keys unchecked. A static
   `contenteditable` that `contentEditable` doesn't take (`"plaintext-only"`) is an object spread
@@ -75,7 +77,9 @@ export default component$<BadgeProps>(({ label, tone = "info" }) => {
   ``{`${count}`}`` for a number.
 
   A part that may be nullish is written `part ?? ""`, so it renders nothing, as on the other
-  targets. That happens only where TypeScript reads its syntax as sometimes nullish. TS2869 and
+  targets. That happens only where TypeScript reads its syntax as sometimes nullish.
+
+  TS2869 and
   TS2871 reject the guard on `n + 1` and on `a ?? "x"`. They reject it on `a ?? null` too, whose
   nullish fallback becomes `""` instead. A prop whose declared type is never nullish needs no guard.
 
@@ -140,6 +144,7 @@ captures (client code may read a binding declared after it).
 
 Capabilities: every cell is native but these. `event-once` is emulated with the `WeakSet` guard, and
 `style-binding` with `styleObject`, for a style bound to a value that a merge spreads (ADR-0065).
+
 Composition's `named-slot` and `scoped-slot` are emulated with the QRL render prop `<slot>$`, its
 `model-array` with `toggle` and `selectedValues`, its `model-modifiers` with `modelText`, and its
 `expose` with `exposeRef`. Its `default-slot-presence` is unsupported, an error: `<Slot />` has no
@@ -160,7 +165,9 @@ parent's spread adds after the mount. `test/behaviour.browser.test.ts` pins it.
 unsupported (for information, UF4002): sheets load in render order.
 
 `directive` is emulated (ADR-0099). A `ref` function adds each element one use renders to a signal
-of them (`collectElement`), and fills the element's template ref too. A `document-ready` visible
+of them (`collectElement`), and fills the element's template ref too.
+
+A `document-ready` visible
 task per directive tracks the elements and the value, and calls an inline `runDirective` for each.
 That function watches the element come into the document and leave it with a `MutationObserver`,
 since a slot may project it after Qwik sets the ref. It queues the hooks in Vue's order through the
@@ -212,7 +219,9 @@ statement. The optimizer renames the binding of `useComputed$(…).value` writte
 fails to import with nothing at L3 to see it.
 
 The awaits open the body, so every hook after them runs once the values are set. An await never
-moves to module scope, where it would be one promise for every instance. An awaited value that a `$`
+moves to module scope, where it would be one promise for every instance.
+
+An awaited value that a `$`
 scope captures must be serializable, as any setup value must. A resumed component runs no setup
 again. The unsupported `hydration` cell covers that.
 
@@ -272,13 +281,17 @@ render props alike.
 A component also takes the scope attributes of its styled parents. Each of its root nodes spreads
 them (`scopeRoots`, where Vue's fallthrough reaches), each candidate tag of a root `<component is>`
 with listeners included: `{...scopeAttributes(attributes)}`, from the rest of its props pattern, or
-from the props object in the object form. A component without props takes one, typed `object`. A
+from the props object in the object form.
+
+A component without props takes one, typed `object`. A
 root that spreads the props' rest takes them in it (ADR-0118), and where another element spreads it,
 the root keeps them. The shared helper keeps only the `data-uf-*` keys.
 
 `useStyles$` adds a sheet to the page as its component first renders, a parent's before its
 children's. The other targets load sheets in import order. So `sheet-order` is unsupported (UF4002,
-info), reported at a component's first stylesheet import. Qwik's server writes the sheet as a
+info), reported at a component's first stylesheet import.
+
+Qwik's server writes the sheet as a
 `<style q:style>` where the component renders, before its root. The normalizer leaves it out of
 Qwik's markup, and `:first-child`, `:nth-child()` and `+` count it in the server's markup.
 
@@ -348,7 +361,9 @@ only the members the output reads (`src/setup.ts`). Each argument takes its para
 | a callback, `useCounter((n) => …)`         | `useCounter($((n) => …))`, the QRL the hook calls |
 
 What the call gives is read as the hook returns it. A ref or a derived value is its signal, read
-through `.value` as written and tracked by a task as a component's own signal is. A constant is as
+through `.value` as written and tracked by a task as a component's own signal is.
+
+A constant is as
 written. A function is the hook's QRL. Client code calls it as it calls a local QRL (awaited where
 the call is a statement or its value is used, floated where the function is async).
 
@@ -420,7 +435,9 @@ the signal's props whole, so an absent prop takes its default again (ADR-0043).
 Both adapters hand the props over as a parent's written attributes do (`<Card bio={bio} />`, which
 the optimizer compiles to `_jsxSorted`). So a `null` arrives as `null`, as it does through Qwik's
 public `jsx()` or a consumer's spread (`<Card {...user} />`) from Qwik 2.0.0-rc.3
-(`src/toolchain/element.ts`). A rerender whose props gain a key (a parent's spread) reaches the
+(`src/toolchain/element.ts`).
+
+A rerender whose props gain a key (a parent's spread) reaches the
 template. It doesn't reach a `useComputed$` or task that read the key while it was absent
 (`late-prop`, unsupported). They rely on Qwik internals (`_jsxSorted`, `_getDomContainer`,
 `_waitUntilRendered`) until Qwik 2 has public ways to do both.
@@ -432,7 +449,9 @@ resolved, a QRL runs inside the event's dispatch.
 
 The browser configuration passes every QRL a module creates, and its segment's import, through a
 registry (`src/toolchain/loads.ts`, a Vite plugin for browser projects only). The adapter checks an
-app whose listeners have each run once (ADR-0050). Before it renders, and before each input of an
+app whose listeners have each run once (ADR-0050).
+
+Before it renders, and before each input of an
 action, it loads every segment the component's QRLs reference and resolves the QRLs (`preload`). So
 the handlers of one input run in the DOM's order. It orders no import: one it didn't preload is
 handed over as the browser answers it.

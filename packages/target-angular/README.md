@@ -102,7 +102,9 @@ TypeScript narrows a ref's value and a prop where a condition shows it present
 the class reads both. So each read the analyzer marks narrowed (`BindingReference.narrowed`,
 ADR-0046) asserts its path present (`src/narrowing.ts`): `this.selected()!`, `this.draft().email!`
 for a member path, and `this.field()!.nativeElement` for a template ref (inside `?.nativeElement`
-the assertion would leave the chain optional). A template statement asserts a state's read the same
+the assertion would leave the chain optional).
+
+A template statement asserts a state's read the same
 way (`this.selected()!`). The template reads through `@let` and needs none, and neither does a
 template statement's input.
 
@@ -133,7 +135,9 @@ A watcher is created in `ngOnInit`, once the inputs are set, so the source's val
 known and typed: `let lastCount = currentCount();`. Its source goes through a `computed`
 (`const currentCount = computed(() => this.count())`) whose value changes only when it differs
 (`Object.is`, and an array of sources compares each element). So the effect runs again only when the
-source changed. Angular's `onCleanup` runs only before the next callback and on destruction, as
+source changed.
+
+Angular's `onCleanup` runs only before the next callback and on destruction, as
 Vue's does. An input or a `computed` is watched as it is.
 
 The effect's first run only records the value (`if (Object.is(value, lastCount)) return;`), or, with
@@ -176,7 +180,9 @@ Angular destroys a component's outputs before its view effects and its `DestroyR
 emit then is NG0953 and lost). Vue stops a watcher and runs `onUnmounted` while the component still
 emits. So a watcher or a `watchEffect` with an `onCleanup` keeps its `EffectRef`/`AfterRenderRef` in
 a member. `ngOnDestroy` runs first, destroys it (running the cleanup), then runs the `onUnmounted`
-callbacks, each in turn. One whose body returns runs in a separate function (`(() => { … })();`),
+callbacks, each in turn.
+
+One whose body returns runs in a separate function (`(() => { … })();`),
 so its `return` ends it and not `ngOnDestroy`.
 
 A callback the class runs (a hook, an effect, a watcher's) returns no value, since none is read: its
@@ -454,10 +460,11 @@ reported at a component's first stylesheet import.
 
 ### Capabilities
 
-Every cell is native except those in this paragraph and the next two. `event-capture`, `event-once`
-and `event-passive` are emulated (the directives above, helper `uf<Event><Option>`). So are `use-id`
-(`idCounter`), `next-tick` (`nextTick`) and `class-binding` (`classNames`, for a class part that may
-be an array or an object). `style-binding` is emulated too (`styleObject`, for a style bound to a
+Every cell is native except those in this paragraph and the next three. `event-capture`,
+`event-once` and `event-passive` are emulated (the directives above, helper `uf<Event><Option>`).
+
+`use-id` (`idCounter`), `next-tick` (`nextTick`) and `class-binding` (`classNames`, for a class
+part that may be an array or an object) are emulated as well. `style-binding` is emulated too (`styleObject`, for a style bound to a
 value that a merge spreads, ADR-0065). So is `raw-html`, with `TrustedHtmlPipe`: a pure pipe that
 marks `innerHTML`'s markup trusted, so Angular's sanitizer keeps it as written (ADR-0097).
 
@@ -511,7 +518,9 @@ takes either of them.
 A component imports each without the extension,
 `import { ScopeAttributes } from "./_unframework/ScopeAttributes"`, under one name in every
 component of a source, and lists a directive or a pipe in its `imports`. `Transition` and
-`TransitionRegion` stay inline. The directive finds its region through `inject`, and that lookup
+`TransitionRegion` stay inline.
+
+The directive finds its region through `inject`, and that lookup
 goes through every ancestor's injector, across component hosts. So a shared region class would let a
 child's transition read its parent's region (R2). The directive runner, `Teleport`, `idCounter` and
 the short helpers stay inline too.
@@ -571,7 +580,9 @@ together with a `tsconfig.json` for the type check.
 ## Tests
 
 `pnpm test` runs three projects. `unit` is in Node: the emitter, L3 to L5 over the corpus and
-`test/lint-probes.ts`'s shapes, and the adapter on domino. `ssr` is the server renderer on the SSR
+`test/lint-probes.ts`'s shapes, and the adapter on domino.
+
+`ssr` is the server renderer on the SSR
 configuration, with effects kept off the server. `browser` is Chromium: the corpus's components as
 this target emits them now, served by `test/corpus-plugin.ts` and mounted by the adapter. They're
 judged on the semantics contract: reads after writes, watch timing, previous values and cleanups,

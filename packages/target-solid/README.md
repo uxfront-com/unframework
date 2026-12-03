@@ -92,7 +92,9 @@ export default function Counter(
 
   Solid types the value `NonNullable<T>`. That type keeps the falsy literals (`""`, `0`) a
   truthiness test removes. So where the props' types hold one (read from their text,
-  conservatively), the `when` is `props.limit || undefined`. TypeScript narrows that as the test
+  conservatively), the `when` is `props.limit || undefined`.
+
+  TypeScript narrows that as the test
   does. Otherwise the `when` builds, inside the source's condition, an object of the paths the
   branch reads, read through the accessor:
   `<Show when={props.count !== undefined ? { count: props.count } : undefined}>{(narrowed) => <b>{narrowed().count.toFixed(1)}</b>}</Show>`.
@@ -108,7 +110,9 @@ export default function Counter(
   `box.inner?.title`. That test may not have read `box.inner.title`.
 
   The `when` reads it before the branch would, so it reads nothing the source might not. The rest of
-  the read stays as the source writes it (`inner?.title`). An else or a branch of a chain that does
+  the read stays as the source writes it (`inner?.title`).
+
+  An else or a branch of a chain that does
   is a `<Match>` whose `when` is the source's chain up to it, with failed tests leaving nothing
   (`typeof props.value === "string" ? undefined : props.value !== null ? { value: props.value } : undefined`).
   So TypeScript narrows by every failed test, and `<Match>` evaluates it only where they failed. A
@@ -127,7 +131,9 @@ export default function Counter(
 
   The branches aren't keyed (ADR-0036, as M2 amends it). Solid calls the callback once while the
   `when` stays truthy. So the branch keeps its DOM, focus and state when the value changes, and the
-  accessor reads the latest value. TypeScript narrows no call. So a branch whose expressions narrow
+  accessor reads the latest value.
+
+  TypeScript narrows no call. So a branch whose expressions narrow
   a received path further (`user.nick ? user.nick.trim() : "none"`) is keyed instead, with the
   values themselves (`<Show keyed when={props.user}>{(user) => …}`), and re-creates its DOM when
   they change.
@@ -391,7 +397,9 @@ export function useToggle(initial: boolean) {
   (ADR-0054). They keep in their function a setup constant that reads one, directly or through the
   functions it calls. Those functions may still move to module scope, since their bodies run later.
   So the joined module reads a module value only after the main output declares it, whatever the
-  join's order and the files' import cycle. The joined module then exports those names beside the
+  join's order and the files' import cycle.
+
+  The joined module then exports those names beside the
   source's own.
 
 - A composable's watchers keep their own module's queue (`createWatcher`), apart from the
@@ -408,7 +416,9 @@ export function useToggle(initial: boolean) {
 
   Solid's compiler listens natively to every other event (`focus`, `blur`, `change`, `submit`),
   which keeps its own semantics. A listener with an option is a native one:
-  `on:click={{ handleEvent, capture: true }}` (`once`, `passive`). A delegated listener would run
+  `on:click={{ handleEvent, capture: true }}` (`once`, `passive`).
+
+  A delegated listener would run
   after every native one. So where a component listens to a delegated event natively after its
   target (`once`, `passive`), its plain listeners of that event are native too (`on:click={save}`).
   They all run in the DOM's order.
@@ -439,7 +449,9 @@ The shared helpers are separate modules in the tree's `_unframework/` (ADR-0121)
 `EmitContext.helper`, and `src/shared.ts` prints them: `cx.ts`, `styleProperties.ts`,
 `scopeAttributes.ts`, `modelText.ts`, `selectOptions.ts`, `nextTick.ts`, `queueHook.ts`,
 `KeyedFor.tsx`, `Teleport.tsx` and `Transition.tsx`. Each imports Solid by its own names, so its
-text depends only on the helper. One that holds JSX is a `.tsx` module. Solid's compiler transforms
+text depends only on the helper.
+
+One that holds JSX is a `.tsx` module. Solid's compiler transforms
 it as it does a component.
 
 A component, a composable and a directive module import each helper without the extension:
