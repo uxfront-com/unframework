@@ -3,9 +3,9 @@
 Reads Unframework sources (plan §5.1, P1):
 
 - `parseModule(file, source)` parses a `.uf.tsx` or `.uf.ts` module with oxc into a TS-ESTree AST
-  with UTF-16 spans. Every node carries `range` too, which the analyzer's scope analysis
-  (`@typescript-eslint/scope-manager`, ADR-0035) needs. It never throws; syntax errors are
-  returned, with the module's early errors that oxc does not report (a name declared or exported
+  with UTF-16 spans. Every node carries `range` too, since the analyzer's scope analysis
+  (`@typescript-eslint/scope-manager`, ADR-0035) needs it. It never throws. It returns syntax
+  errors, with the module's early errors that oxc doesn't report (a name declared or exported
   twice, an export of an undeclared name).
 - `findComponents(program)` finds the component candidates: top-level PascalCase function
   declarations, with how each is exported.
@@ -15,7 +15,7 @@ Reads Unframework sources (plan §5.1, P1):
   importing oxc.
 - `parseStylesheet(file, source)` parses a stylesheet with lightningcss and returns its errors at
   their exact offsets (`offsetOf` maps lightningcss's line and column to them): its syntax error,
-  if any, or else each at-rule lightningcss does not know, whose rules the compiler could not
+  if any, or else each at-rule lightningcss doesn't know, whose rules the compiler couldn't
   scope. It only parses: the codegen scoper (`scopeStylesheet`, ADR-0063) rewrites the selectors.
 - `parseDeclarations(source)` reads a `style` attribute's declaration list as written (ADR-0038):
   each property and value with their spans, split at the `;` and `:` outside strings, comments and
