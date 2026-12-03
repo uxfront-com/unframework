@@ -111,15 +111,16 @@ integration harness does (`sourceUtilities` in `tests/integration/harness/stylef
 
 On a Vite dev server, a `.uf.tsx` file outside `server.fs.allow` gets the same 403 as any other
 file there. That holds whichever id a request names it by: the file itself, its module id, a
-component id or its scoped sheet's id, with any query. The plugin reads and compiles the file in
-`load`, and Vite's own check never runs there. So `load` asks Vite's `isFileLoadingAllowed` first.
-That honors `server.fs.strict` and `server.fs.deny` as Vite does, and with `strict` off nothing is
-refused.
+component id or its scoped sheet's id, with any query.
 
-A file that a served module imports still loads, even from outside the allow list. Vite records
-the id it was imported by as safe, and `load` accepts that id as well as the file. So a child
-component next to your project, or a package's shipped sources from a linked directory, load as
-soon as something you serve imports them.
+The plugin reads and compiles the file in `load`, and Vite's own check never runs there. So `load`
+asks Vite's `isFileLoadingAllowed` first. That honors `server.fs.strict` and `server.fs.deny` as
+Vite does, and with `strict` off nothing is refused.
+
+A file that a served module imports still loads, even from outside the allow list, since Vite
+records the id it was imported by as safe and `load` accepts that id as well as the file. So a
+child component next to your project, or a package's shipped sources from a linked directory, load
+as soon as something you serve imports them.
 
 Only the client environment is checked, since a server environment's loads come from your own
 server code. Vite lets that code read any file. A build is never checked. A `.uf.ts` module of
@@ -180,7 +181,7 @@ A module id is the absolute path of the `.uf.tsx` file plus the target's suffix 
   to the `.vue` id.
 
   On Vite, in dev, three targets take a step from `src/chain.ts` so that a thrown error reaches its
-  line. Svelte's compile doesn't merge the load map itself. A Qwik segment's map goes on through its
+  line. Svelte's compile doesn't merge the load map, and a Qwik segment's map goes on through its
   module's. Astro's load map has a segment at column 0 of each line, where its compiler traces from
   (ADR-0074, ADR-0078). L14 covers these in dev only.
 
@@ -196,7 +197,7 @@ A module id is the absolute path of the `.uf.tsx` file plus the target's suffix 
   The target's name in the id keeps two plugins for different targets apart in one server, such as
   React and Solid islands in one Astro app. Without it, they would share a module where both emit a
   helper of one name, like `cx.ts`. `load` gives the compile's text and its map. The map names the
-  module itself.
+  module.
 
   Every module of a graph imports one id of each helper, so a bundle holds it once per target. A
   project file at `<helper root>/_unframework/<file>` stays the project's. The plugin never serves
@@ -281,7 +282,9 @@ A module id is the absolute path of the `.uf.tsx` file plus the target's suffix 
   the target's `emitComposable` emitted for the file, joined into one module. The plugin looks up
   an output's relative import of a composable's output (`./useToggle`, `./useToggle.svelte.ts`,
   `./use-toggle`) in the importer's compile, as it does a child's, and it resolves to the module's
-  id. A third-party target without `emitComposable` fails the module with UF1002.
+  id.
+
+  A third-party target without `emitComposable` fails the module with UF1002.
   `composableIdSuffix`, `composableId` and `parseComposableId` build and take these ids apart.
 
 How `resolveId` answers:
@@ -303,10 +306,11 @@ How `resolveId` answers:
 
 - **The dependency scan** (`scan: true`, set by Vite's optimizer and missing from its public type)
   gets `\0uf-scan:<abs>` (`SCAN_ID_PREFIX`). The scanner reads every id it gets from disk with its
-  own loaders. So a module id would fail the whole scan, and the authored file would expose its
-  compile-time imports as dependencies. The scanner externalizes ids that contain `\0`. Each
-  target's toolchain lists the runtime imports of its compiled output in `optimizeDeps.include`
-  instead.
+  own loaders.
+
+  So a module id would fail the whole scan, and the authored file would expose its compile-time
+  imports as dependencies. The scanner externalizes ids that contain `\0`. Each target's toolchain
+  lists the runtime imports of its compiled output in `optimizeDeps.include` instead.
 
 - **A scoped sheet** (ADR-0063), `./Hello.uf.tsx.css`, is what every target's output imports for a
   component with a stylesheet. From one of the plugin's modules or a segment Qwik's optimizer splits
@@ -353,14 +357,16 @@ How `resolveId` answers:
   Qwik's own plugin reloads the page, or sends its `qwik:hmr` update, from the `ssr` environment
   only, so it does that for a server-rendered app. A client-rendered app's `ssr` environment holds
   none of the change's modules. So for that app, the plugin invalidates its modules and sends the
-  full reload itself from the client environment, whatever Qwik's hot-update setting. That way a
+  full reload from the client environment, whatever Qwik's hot-update setting. That way a
   stylesheet edit never meets the sheet Qwik's `useStyles$` added first.
 
 `load` answers a scoped sheet's id with the sheet this target's compile emitted, whatever its query.
 The request plugin-vue makes for `<style src>` (`?vue&type=style&index=0&src=true&lang.css`) and
 Qwik's `?inline` give the same text. The plugin serves that request before plugin-vue reads the
-disk. The author's `Hello.css` is never loaded: no output imports it. A file that imports no
-stylesheet has no sheet, and its sheet id fails.
+disk.
+
+The author's `Hello.css` is never loaded: no output imports it. A file that imports no stylesheet
+has no sheet, and its sheet id fails.
 
 The query alone decides how `load` answers any other query, never what the process resolved
 before. A parameter named after the id's extension (`?vue&type=style&index=0&lang.css`,
@@ -402,7 +408,7 @@ one in these ways:
 - **The dependency optimizer never sees the file.** `this.resolve` would register a `.uf.ts` file
   of `node_modules` with Vite's optimizer, and the optimizer bundles it as plain TypeScript. It
   would do the same with a `.uf.tsx` file in a project that adds `.tsx` to
-  `optimizeDeps.extensions`. So on Vite, the plugin first asks a resolver of its own about a bare
+  `optimizeDeps.extensions`. So on Vite, the plugin first asks its own resolver about a bare
   specifier. That resolver only finds the file (ADR-0075).
 
   A specifier that names a source and that resolver doesn't place in `node_modules` goes on through
@@ -435,9 +441,12 @@ relative path, so importing a package's component from one reports UF1202.
 - When `onCompile` returns a message, `load` still returns the compiled code, so the framework's
   plugin compiles it. Then the post plugin replaces the module's final code with
   `throw new Error(message); export default undefined;` (plus the module's named exports). Its
-  importers still link, and the message reaches the test report. Throwing from `load` would reach
-  the browser as an HTTP 500, and Vitest would only report "Failed to fetch dynamically imported
-  module". A check that throws, or returns an empty message, fails the module too.
+  importers still link, and the message reaches the test report.
+
+Throwing from `load` would reach the browser as an HTTP 500, and Vitest would only report "Failed
+to fetch dynamically imported module". A check that throws, or returns an empty message, fails the
+module too.
+
 - Verdicts are kept per Vite environment. One plugin instance serves a server's client and ssr
   environments, and both load the same id concurrently. Each environment's post plugin reads the
   verdict on its own load. A bundler with no environments has one set of verdicts.
@@ -464,7 +473,7 @@ api.getCompiled("/abs/_unframework/angular/ScopeAttributes.ts");
 It exposes `api.getSheet(file)` too. That gives the scoped sheet this target's last finished load
 of the `.uf.tsx` file emitted, after the plugins' `output` hooks. It gives `undefined` when no load
 finished or the file imports no stylesheet (ADR-0063). Vite never loads an Angular component's
-sheet: ngtsc reads its `styleUrl` itself, so `ngtscVirtual` hands it the sheet from here.
+sheet: ngtsc reads its `styleUrl`, so `ngtscVirtual` hands it the sheet from here.
 
 The project caches each file's compile, so every id of a file shares one compile until the file,
 or a file it reached, changes.
@@ -503,6 +512,6 @@ hooks:
   would lose the dependencies it would have found. It would pre-bundle those only as requests reach
   them.
 - **`astro:config:done`** reads the final `compressHTML`, after every integration's setup. Anything
-  but `"jsx"`, Astro's default, logs the warning UF7010. With any other value, a component can
-  render different whitespace from the other targets, and no file can pin the option (ADR-0026).
-  The build carries on.
+  but `"jsx"`, Astro's default, logs the warning UF7010, since a component can then render
+  different whitespace from the other targets, and no file can pin the option (ADR-0026). The build
+  carries on.
