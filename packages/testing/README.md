@@ -113,8 +113,8 @@ of its `unframework.config.ts`, built from the pieces the corpus's harness uses.
 
 - **Every run compiles your components again** (ADR-0129). Each project sets Vitest's
   `fsModuleCache` to `false`, since the cache's key leaves out `unframework.config.ts` and the
-  compiler's version. A cached module could be what an older compiler wrote. A toolchain that sets
-  it throws, like any option `defineTestConfig` owns.
+  compiler's version. So a cached module could be what an older compiler wrote. A toolchain that
+  sets it throws, like any option `defineTestConfig` owns.
 - **The browser projects share Vitest's page budget.** Vitest 5.1 gives every browser project of a
   group one budget of tester pages: the run's `maxWorkers`. It defaults to the CPUs less one. To
   give a run of many targets more pages, pass `-- --maxWorkers <n>` to `unframework test`.
@@ -152,9 +152,12 @@ of its `unframework.config.ts`, built from the pieces the corpus's harness uses.
 
 - **Settling waits for animations** (ADR-0100): each settle also waits until no CSS transition, CSS
   animation or Web Animation in the page runs, for at most 2 seconds. That way no capture samples
-  one mid-way. The reset gives every transition and animation no duration. So a settle waits only
-  for one that a test gives a duration, in a `<style>` it appends to `<head>`. One still running
-  after 2 seconds fails the settle.
+  one mid-way.
+
+  The reset gives every transition and animation no duration. So a settle waits only for one that a
+  test gives a duration, in a `<style>` it appends to `<head>`. One still running after 2 seconds
+  fails the settle.
+
 - **The focus after `client agreement`** (ADR-0101): a hydrate project's client render of the same
   props gives the focus back to the element that held it. That way a component that focuses as it
   mounts keeps the focus in the hydrated view.
@@ -203,16 +206,18 @@ of its `unframework.config.ts`, built from the pieces the corpus's harness uses.
 
 - **`view.user`** acts as a person does, through Playwright's real input (ADR-0050). An action is
   the inputs a person gives apart in time, each dispatched alone (the `ufInput` command).
+
   `click(target, { position? })` moves the mouse onto the element, then presses and releases its
   main button. The move is Playwright's hover, which waits until the element is visible, stable and
   the element under the point. Then a disabled element is refused, where Playwright's click would
   wait until its timeout.
 
-  `dblClick` and `tripleClick` press and release the main button two and three times (the second release fires
-  `dblclick`). `hover` and `unhover` move the mouse. `type(target, text)` focuses the element
-  (Playwright's `locator.focus()`) and presses and releases each key of `text` in turn. Then it
-  releases every key still held. `keyboard(text)` presses the keys where the focus is (the frame,
-  when nothing has it).
+  `dblClick` and `tripleClick` press and release the main button two and three times (the second
+  release fires `dblclick`). `hover` and `unhover` move the mouse.
+
+  `type(target, text)` focuses the element (Playwright's `locator.focus()`) and presses and releases
+  each key of `text` in turn. Then it releases every key still held. `keyboard(text)` presses the
+  keys where the focus is (the frame, when nothing has it).
 
   `tab` presses and releases Tab, with Shift held for `{ shift: true }`, after focusing the frame.
   `fill` and `clear` focus the field, then fill or clear it as Playwright does, in one input.
@@ -222,10 +227,12 @@ of its `unframework.config.ts`, built from the pieces the corpus's harness uses.
 
   In a key text, a character types itself, and `{Enter}` presses and releases a key as Playwright
   names it. `{Shift>}` holds the key (until `{/Shift}`, in this action or a later one) and
-  `{/Shift}` releases it. `{{` and `[[` type a brace and a bracket. A character Playwright's US
-  layout lacks is inserted as text, with no key events, as Vitest's keyboard does. The rest of
-  Vitest's keyboard syntax (`[KeyA]`, `{a>3}`), a key pressed while held or released while not held,
-  and an empty text are refused before any input.
+  `{/Shift}` releases it.
+
+  `{{` and `[[` type a brace and a bracket. A character Playwright's US layout lacks is inserted as
+  text, with no key events, as Vitest's keyboard does. The rest of Vitest's keyboard syntax
+  (`[KeyA]`, `{a>3}`), a key pressed while held or released while not held, and an empty text are
+  refused before any input.
 
   Each input runs through the adapter's `interact` (React's `act`, Qwik's lazily loaded handlers).
   Then it settles until two rounds in a row read the same DOM and the same number of emits (at most
@@ -240,6 +247,7 @@ of its `unframework.config.ts`, built from the pieces the corpus's harness uses.
 
   Each action takes a locator under this view's root only. An element, the page's locator, another
   view's or the root itself is refused, since a step names its target the same way on every target.
+
   An input waits the provider's action timeout (5 s), as an assertion waits the poll's. A key a test
   leaves held is released when it ends. On a target that runs no client code an action throws: the
   test should declare `requires: ["interactivity"]`.
@@ -375,10 +383,10 @@ of its `unframework.config.ts`, built from the pieces the corpus's harness uses.
   stub component's declared events, which no compile reports).
 - **The mount contract** (`@unframework.dev/codegen`'s toolchain types): `MountOptions.on` holds a
   listener per declared event, by the source's name, and `MountOptions.events` the events' payload
-  shapes. Each adapter passes the listeners as its framework's consumer would, and keeps them across
-  `rerender`: React's and Solid's `onChange`, Vue's `onChange` beside the props, Svelte's
-  `onchange`, Angular's `outputBinding("change")` with the payload spread back by its shape, Qwik's
-  `onChange$` QRL, none on Astro.
+  shapes. Each adapter passes the listeners as its framework's consumer would: React's and Solid's
+  `onChange`, Vue's `onChange` beside the props, Svelte's `onchange`, Angular's
+  `outputBinding("change")` with the payload spread back by its shape, Qwik's `onChange$` QRL, none
+  on Astro. It keeps them across `rerender`.
 
   `MountedComponent.interact(action)` runs a user's action the framework's way.
   `MountOptions.renderCommand` is how a host outside Vitest reaches a server render (Astro's,
@@ -402,10 +410,12 @@ ADR-0050), and `harness/cases.ts` checks the ones a spec's text shows:
 
 - A test asserts after `expectParity`. Between a step (a `view.user` action, a `rerender` or a
   `clock.tick` of a mounted view) and the `expectParity` that compares it, it asserts nothing. It
-  ends with no step uncompared. A step that acts on what an earlier step's handler alone renders, or
-  follows a submission or a link a handler must prevent, comes after an `expectParity` of the
-  earlier step. So a step whose handler is missing fails L9 before a later action or assertion can
-  abort the test.
+  ends with no step uncompared.
+
+A step that acts on what an earlier step's handler alone renders, or follows a submission or a
+link a handler must prevent, comes after an `expectParity` of the earlier step. So a step whose
+handler is missing fails L9 before a later action or assertion can abort the test.
+
 - A test declares `requires: ["interactivity"]` (and any option capability it relies on) when an
   expectation depends on client code: an action, an emit, a mounted state that a lifecycle hook, a
   watcher or `watchEffect` changed, or state or consts surviving a rerender.
@@ -570,7 +580,7 @@ ADR-0050), and `harness/cases.ts` checks the ones a spec's text shows:
 `class` with no token and a `style` with no declaration go, and so does a declaration with an empty
 value. Declarations are sorted by property unless the order of two of them decides what renders
 (`@unframework.dev/ir`'s `cssPropertiesOverlap`: the same property, a shorthand and its longhand, a
-flow-relative longhand and a physical one). Frameworks disagree on these even with themselves
+flow-relative longhand and a physical one), since frameworks disagree on these even with themselves
 (ADR-0044).
 
 Class tokens keep their duplicates. A doubled class means a broken merge. A boolean attribute's
@@ -602,9 +612,11 @@ doesn't). Markup that differs stays (ADR-0058).
 
 On React only, a `checked` or `selected` goes wherever its `uf:*` state is there, whatever it says
 (rule 4e), since react-dom writes a box's first state as its attribute and never updates it. The
-state still compares. On Angular only, the view takes the ARIA snapshot with each host set to
-`display: inline`, so the host adds no space. Then it puts the hosts' `style` back. A host among
-flex or grid items stays as it is (`inlineHosts`, ADR-0060).
+state still compares.
+
+On Angular only, the view takes the ARIA snapshot with each host set to `display: inline`, so the
+host adds no space. Then it puts the hosts' `style` back. A host among flex or grid items stays as
+it is (`inlineHosts`, ADR-0060).
 
 Generated ids are the compiler's `uf-id-…` ids, by provenance (the analyzer rejects an authored id
 or reference with the prefix). Each one, a `uf-id-` and the characters the frameworks' ids use, is
@@ -619,7 +631,7 @@ printed as `""`, since Chromium's ruby layout still sees it.
 
 Where a table-internal box (a bound `display: table-cell`, say) sits in an inline box, Chromium
 wraps it in an anonymous inline table. The model doesn't build that table, so that line keeps its
-whitespace as written. Outputs that write it differently differ.
+whitespace as written. That means outputs that write it differently differ.
 
 The static reading takes `display`, `position`, `float`, `unicode-bidi` and `white-space` from the
 inline style and the user-agent defaults. On a live subtree, `normalizeDom` takes them from
