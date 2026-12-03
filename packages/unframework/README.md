@@ -2,7 +2,7 @@
 
 Write a component once, get native React, Vue, Svelte, Solid, Angular, Qwik and Astro. This package
 is what a `.uf.tsx` file imports: the authoring API and the JSX types (plan §4, ADR-0006, ADR-0017).
-The component below is plan §4.1's Counter, which the probes type-check as
+The component below is plan §4.1's Counter. The probes type-check it as
 [`probes/fixtures/Counter.uf.tsx`](probes/fixtures/Counter.uf.tsx).
 
 ```tsx
@@ -49,38 +49,40 @@ export default function Counter({ initial = 0, step = 1 }: CounterProps) {
 | `@uxfront/unframework/jsx-dev-runtime` | The same types, for tools that pick the `react-jsxdev` transform.                                                                                                                                                                                                                                                                                                  |
 | `@uxfront/unframework/cli`             | `main(argv, io?)`, the command line the bin runs: `@unframework.dev/cli`'s commands, `test` (ADR-0086), `visual` (ADR-0087) and `preview` (ADR-0088, ADR-0111).                                                                                                                                                                                                    |
 
-The package's bin is `unframework` (`build`, `check`, `explain`, `init`, `test`, `visual` and `preview`). `@unframework.dev/cli`'s
-README documents the first four.
+The package's bin is `unframework` (`build`, `check`, `explain`, `init`, `test`, `visual` and
+`preview`). `@unframework.dev/cli`'s README documents the first four.
 
-`test` runs a project's tests on every target, through
-`@unframework.dev/testing/cli`: `@unframework.dev/testing` is an optional peer dependency, loaded
-only when `test` runs, so a project that never tests installs none of it. When it, or a package it
-loads as the command starts, like `vitest`, is missing, `test` exits 2 and lists what to install
-(`TEST_PACKAGES` and `TARGET_TEST_PACKAGES` in `src/cli.ts`). A missing framework or Vite plugin
-exits 2 too, with a message from `@unframework.dev/testing` that names its target. `@unframework.dev/testing`'s README
-documents the command.
+`test` runs a project's tests on every target, through `@unframework.dev/testing/cli`.
+`@unframework.dev/testing` is an optional peer dependency, loaded only when `test` runs, so a project
+that never tests installs none of it. `test` exits 2 when it's missing, or when a package it loads as
+the command starts is missing, like `vitest`. It lists what to install (`TEST_PACKAGES` and
+`TARGET_TEST_PACKAGES` in `src/cli.ts`).
+
+A missing framework or Vite plugin exits 2 too, with a message from `@unframework.dev/testing` that
+names its target. `@unframework.dev/testing`'s README documents the command.
 
 `visual` renders a project's examples on every target, through `@unframework.dev/visual/cli`,
-another optional peer dependency that loads the same way. When it, or a package it loads, is
+another optional peer dependency that loads the same way. When it or a package it loads is
 missing, `visual` exits 2 and lists what to install (`VISUAL_PACKAGES`: the visual package and
 `TEST_PACKAGES`). `@unframework.dev/visual`'s README documents the command.
 
 `preview` shows every example and component on every target side by side until it's interrupted,
-through the same entry's `preview` export, and `preview build` writes the same as a static site. When it, or a package it loads, is missing, it exits 2
-and lists what to install (`PREVIEW_PACKAGES`: `VISUAL_PACKAGES` and `vite`).
+through the same entry's `preview` export, and `preview build` writes the same as a static site.
+When it or a package it loads is missing, `preview` exits 2 and lists what to install
+(`PREVIEW_PACKAGES`: `VISUAL_PACKAGES` and `vite`).
 
 The root entry's functions are inert stubs. The compiler recognizes them by binding and erases them,
-so no `@uxfront/unframework` import survives into any output. Calling one at runtime means the file was not
-compiled, so each throws ``unframework: `ref` is compile-time only…`` rather than pretending to work.
-`defineConfig` isn't one of them: it's an ordinary function that returns its argument, because Node
-runs it when a config loads.
+so no `@uxfront/unframework` import survives into any output. Calling one at runtime means the file
+wasn't compiled, so each throws ``unframework: `ref` is compile-time only…`` instead of pretending
+to work. `defineConfig` isn't one of them. It's an ordinary function that returns its argument,
+since Node runs it when a config loads.
 
-The root entry's signatures are Vue 3.5's, narrowed to one canonical form each (ADR-0007): `defineModel` needs a
-name, `defineEmits` takes a map of named tuples, `computed` takes a getter, `useTemplateRef` takes no
+The root entry's signatures are Vue 3.5's, narrowed to one canonical form each (ADR-0007):
+`defineModel` needs a name, `defineEmits` takes a map of named tuples, `computed` takes a getter, `useTemplateRef` takes no
 key, `provide` and `inject` take an `InjectionKey<T>`. A macro's type parameter defaults to `never`, so
 an un-parameterized macro is unusable.
 
-`JSX` is not a global, so it cannot collide with a host app's: write `import { type JSX } from
+`JSX` isn't a global, so it can't collide with a host app's. Write `import { type JSX } from
 "@uxfront/unframework"`, or use the `Element` shorthand (`defineSlots<{ default?(): Element }>()`).
 
 ## Type-checking `.uf.tsx`
@@ -98,17 +100,20 @@ an un-parameterized macro is unusable.
 }
 ```
 
-A stylesheet import (`import "./Counter.css"`) needs nothing more: `@uxfront/unframework/jsx-runtime` loads an
-ambient `*.css` module, which TypeScript 7's `noUncheckedSideEffectImports` requires.
+A stylesheet import (`import "./Counter.css"`) needs nothing more:
+`@uxfront/unframework/jsx-runtime` loads an ambient `*.css` module. TypeScript 7's
+`noUncheckedSideEffectImports` requires one.
 
 ## What the types catch
 
 Stock tsgo with these types is layer 1 of plan §5.6. Props are in the component's signature, so they
-are checked for every consumer. Events, models and slots are declared by macros in the body, which
-TypeScript cannot see: the types accept every legitimate use of them and leave their checking to the
-compiler (layer 2) and the content mapper (layer 3), which is still to come: TypeScript 7.1
-refuses `.uf.tsx` as a content mapper's extension, so a separate issue settles the extension
-before the mapper is built (ADR-0072). Each row below is pinned by a probe in
+are checked for every consumer. Events, models and slots are declared by macros in the body,
+where TypeScript can't see them. The types accept every legitimate use of them and leave their
+checking to the compiler (layer 2) and the content mapper (layer 3).
+
+The content mapper is still to come. TypeScript 7.1 refuses `.uf.tsx` as a content mapper's
+extension, so a separate issue settles the extension before the mapper is built (ADR-0072). Each row
+below is pinned by a probe in
 [`probes/caught`](probes/caught), with the exact TypeScript error code.
 
 | Where              | Caught                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
@@ -131,8 +136,8 @@ Each of these is pinned as clean code in [`probes/allowed/blind-spots.uf.tsx`](p
 change starts catching one, the suite fails: move the probe to `caught/` and update both tables.
 
 The compiler's checks land with their features (plan §9). Props and static JSX (M1), and the
-setup, listeners and template refs (M2), have their own codes (UF2001 to UF3034, many with a fix);
-the constructs of later milestones are rejected as not supported yet (UF1002).
+setup, listeners and template refs (M2), have their own codes (UF2001 to UF3034, many with a fix).
+The compiler rejects the constructs of later milestones as not supported yet (UF1002).
 
 | Not caught by the types                                                                                                                                                                                        | Caught by                                                             |
 | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------- |
@@ -158,9 +163,9 @@ the constructs of later milestones are rejected as not supported yet (UF1002).
 | An attribute or a DOM listener that falls through to a root that does not take it (`placeholder` on a component whose root is a `<button>`)                                                                    | the compiler (UF3035, UF3045)                                         |
 | A name a component does not declare, which may pass on to its root component's own declaration (ADR-0130): a misspelt prop (`intial`), a listener in Svelte's casing (`onchange`), a prop an `Omit` leaves out | the compiler (UF3035), the content mapper (types)                     |
 
-An attribute a component does not declare falls through to its root element (ADR-0118). Layer 1
-types it as the elements that have it take it, so `<Counter id="x" type="button" />` is clean, and
-the compiler checks it against the component's root (UF3035). Any other name type-checks too: where
+An attribute a component doesn't declare falls through to its root element (ADR-0118). Layer 1
+types it as the elements that have it take it, so `<Counter id="x" type="button" />` is clean. The
+compiler checks it against the component's root (UF3035). Any other name type-checks too: where
 the component's root is another component, a prop that component declares passes on to it
 (ADR-0130), and only the compiler and the content mapper can see that root.
 
@@ -172,14 +177,14 @@ copy of the JSX region of its `dist/runtime-dom.d.ts`, below a generated header 
 version, the line range, two sha256 sums and the MIT notice. Only
 [`src/jsx-upstream.ts`](src/jsx-upstream.ts), the owned alias, imports it: replacing the upstream is a
 change to that one file. [`src/jsx-runtime.ts`](src/jsx-runtime.ts) adds what Vue's types lack: event
-options, `children` typing, void elements, `v-model`, typed template refs, `<component is>`, and the
+options, `children` typing, void elements, `v-model`, typed template refs, `<component is>` and the
 layer-1 component surface.
 
 To move to a new upstream:
 
 1. Bump the exact `@vue/runtime-dom` version and install.
-2. `pnpm --filter @uxfront/unframework vendor:jsx`, and read the diff. The script refuses a version that is not
-   pinned exactly, and an upstream whose JSX region changed shape.
+2. `pnpm --filter @uxfront/unframework vendor:jsx`, and read the diff. The script refuses a version
+   that isn't pinned exactly, and an upstream whose JSX region changed shape.
 3. `pnpm --filter @uxfront/unframework test`. The tests fail while the copy is stale, and the probes show
    exactly what the new types catch differently.
 
@@ -196,13 +201,13 @@ three steps:
 
 1. **Layout:** every directive in `caught/` names its code, each file there pins at least one, and
    nothing else holds a directive or a `@ts-ignore`.
-2. **Gate:** `tsc` exits 0. A mistake that stops being caught is an unused directive (TS2578); any
+2. **Gate:** `tsc` exits 0. A mistake that stops being caught is an unused directive (TS2578). Any
    error in `allowed/` or `fixtures/` is a false error.
 3. **Pin:** a copy with every directive disabled must report exactly one error on each directive's
    next line, with the named code, and nothing on any other line. A directive hides every error on
    its line from the gate, so this is what catches a second error beside a pinned one.
 
-Another test compiles `allowed/blind-spots.uf.tsx` with its fixtures, and checks that each
+Another test compiles `allowed/blind-spots.uf.tsx` with its fixtures. It checks that each
 component-API blind spot the compiler catches reports the code its comment names: UF3036 for the
 unknown event, UF3038 for the unexpected children and the undeclared slot key, and UF3037 for the
 unknown model.
