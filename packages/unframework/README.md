@@ -74,8 +74,10 @@ When it or a package it loads is missing, `preview` exits 2 and lists what to in
 The root entry's functions are inert stubs. The compiler recognizes them by binding and erases them,
 so no `@uxfront/unframework` import survives into any output. Calling one at runtime means the file
 wasn't compiled, so each throws ``unframework: `ref` is compile-time only…`` instead of pretending
-to work. `defineConfig` isn't one of them. It's an ordinary function that returns its argument,
-since Node runs it when a config loads.
+to work.
+
+`defineConfig` isn't one of the stubs. It's an ordinary function that returns its argument, since
+Node runs it when a config loads.
 
 The root entry's signatures are Vue 3.5's, narrowed to one canonical form each (ADR-0007):
 `defineModel` needs a name, `defineEmits` takes a map of named tuples, `computed` takes a getter, `useTemplateRef` takes no
