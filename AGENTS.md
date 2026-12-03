@@ -274,9 +274,11 @@ The plan describes the target state, and the code is the truth for what is built
   The harness's own unit tests are `harness/*.unit.test.ts`.
 - **Comments say why, not what.** Cite the plan (§, P, L, D) and the ADRs. Match the comment
   density of the code around you.
-- **Prose** in docs, comments and messages is plain, with short declarative sentences and British
-  spelling (analyse, normalise, behaviour, artefact). Code identifiers keep their established
-  American names (`analyzer`, `normalize`).
+- **Prose** in docs, comments and messages is plain, with short declarative sentences and American
+  spelling (analyze, normalize, behavior, artifact). Older comments and messages move to it when
+  you next touch them. Code identifiers keep their own names, like `catalogue` and
+  `CatalogueEntry`. Text quoted from the code stays exactly as the code emits it, so a diagnostic's
+  title or description changes in `catalogue.ts` and on the diagnostics page in one commit.
 
   <!-- BEGIN:turborepo-agent-rules -->
 
