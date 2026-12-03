@@ -1,5 +1,12 @@
 # @unframework.dev/diagnostics
 
+## 0.6.1
+
+### Patch Changes
+
+- e44f1d7: Diagnostic titles and descriptions use American spelling, as `unframework explain` and SARIF output show them, like "analyzed" for "analysed" in UF1002. The codes, names and severities are unchanged.
+- e44f1d7: Reword the diagnostic descriptions that `unframework explain` and SARIF output show in shorter, plainer sentences, with the same rules and fixes. The codes, names, severities and titles are unchanged.
+
 ## 0.6.0
 
 ### Minor Changes

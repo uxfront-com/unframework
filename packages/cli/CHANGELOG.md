@@ -1,5 +1,15 @@
 # @unframework.dev/cli
 
+## 0.3.3
+
+### Patch Changes
+
+- e1066c6: Keep the READMEs that npm shows in the shared docs format. `@uxfront/unframework`'s uses American spelling, the targets' split their longest paragraphs in two, and `@unframework.dev/cli`'s writes each command's heading in code formatting. Every anchor and every fact stays the same.
+- Updated dependencies [e44f1d7]
+- Updated dependencies [e44f1d7]
+  - @unframework.dev/diagnostics@0.6.1
+  - @unframework.dev/compiler@0.4.3
+
 ## 0.3.2
 
 ### Patch Changes

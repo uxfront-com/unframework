@@ -1,5 +1,12 @@
 # @unframework.dev/target-react
 
+## 0.5.1
+
+### Patch Changes
+
+- e1066c6: Keep the READMEs that npm shows in the shared docs format. `@uxfront/unframework`'s uses American spelling, the targets' split their longest paragraphs in two, and `@unframework.dev/cli`'s writes each command's heading in code formatting. Every anchor and every fact stays the same.
+- @unframework.dev/codegen@0.5.1
+
 ## 0.5.0
 
 ### Minor Changes

@@ -1,5 +1,18 @@
 # @unframework.dev/visual
 
+## 0.6.2
+
+### Patch Changes
+
+- Updated dependencies [e44f1d7]
+- Updated dependencies [e44f1d7]
+- Updated dependencies [1e29d53]
+  - @unframework.dev/diagnostics@0.6.1
+  - @unframework.dev/testing@0.3.6
+  - @unframework.dev/codegen@0.5.1
+  - @unframework.dev/compiler@0.4.3
+  - @unframework.dev/unplugin@0.4.3
+
 ## 0.6.1
 
 ### Patch Changes
