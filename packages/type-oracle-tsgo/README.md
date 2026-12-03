@@ -6,13 +6,15 @@ Here's how it works:
 
 - **`createTsgoOracle({ root, include, readFile })`** implements `TypeOracle` from
   `@unframework.dev/type-oracle` over the files under `root`, read from the disk. It's opt-in: the
-  compiler's default stays the syntactic adapter. `include` names the files the checker's project
-  holds, as a tsconfig's `include` relative to `root`, every TypeScript file under it by default.
-  `readFile` reads the files its syntactic layer asks for, the disk by default. The checker
-  always reads the disk.
-- **What it adds.** The syntactic adapter resolves each query first. tsgo evaluates a part it
-  leaves `unsupported` (a conditional or mapped type, `infer`, `keyof`, `typeof`, an indexed
-  access, a template literal with holes). The result replaces the part when a `TypeShape` can hold
+  compiler's default stays the syntactic adapter.
+
+  `include` names the files the checker's project holds, as a tsconfig's `include` relative to
+  `root`, every TypeScript file under it by default. `readFile` reads the files its syntactic layer
+  asks for, the disk by default. The checker always reads the disk.
+
+- **What it adds.** The syntactic adapter resolves each query first. When it leaves a part
+  `unsupported` (a conditional or mapped type, `infer`, `keyof`, `typeof`, an indexed access, a
+  template literal with holes), tsgo evaluates that part. The result replaces the part when a `TypeShape` can hold
   it: primitives, literals, unions, arrays, tuples, objects with property and method members,
   functions with one signature, and type parameters. Its entry in `unresolved` goes with it.
 
@@ -55,11 +57,12 @@ Here's how it works:
 - **`printType`** prints the resolved shape, as the syntactic adapter does, and rejects one with
   unresolved parts.
 - **`checkDirectiveValues(file, source, queries)`** (ADR-0109) checks every directive's value in a
-  module, in one call. It types a shadow of `source`, the text the caller compiles. The shadow
-  wraps each value where it stands, `v-tone={__ufDirectiveValue(vTone, (value))}`, with a helper
-  that takes `Directive<T, any>` and `NoInfer<T>`. So the value has `T` as its contextual type, as
-  in an assignment, and keeps its branch's narrowing. A template literal or a generic call is
-  typed as TypeScript types it there.
+  module, in one call. It types a shadow of `source`, the text the caller compiles.
+
+  The shadow wraps each value where it stands, `v-tone={__ufDirectiveValue(vTone, (value))}`, with a
+  helper that takes `Directive<T, any>` and `NoInfer<T>`. So the value has `T` as its contextual
+  type, as in an assignment, and keeps its branch's narrowing. A template literal or a generic call
+  is typed as TypeScript types it there.
 
   The shadow, `<file>.uf-directive-values.tsx` beside the file, lives in a layer of the checker's
   snapshot. It's removed before the method returns, in one synchronous stretch, so no other query
