@@ -5,13 +5,12 @@ templates, whose host element has `display: contents` (decision D6, ADR-0010).
 
 ## Output
 
-Each component is one `<kebab-name>.ts` file (plan §6), with its parts in this order. First come
-the imports from `@angular/core`, `@angular/common` and `@angular/platform-browser`, and of the
-children's output files. Then come the imports of the composables' (`./use-toggle`, ADR-0069), of
-the shared helper modules in the tree's `_unframework/` (ADR-0121) and of the values the source
-imports from `.ts` modules. Each of these imports is under a name no source name takes. Then come
-the type declarations, and the module's constants the component reads, and those they read, as
-written (`const GAP = sizes.sm * 2;`, ADR-0070).
+Each component is one `<kebab-name>.ts` file (plan §6), with its parts in this order. First come the
+imports, each under a name no source name takes: from `@angular/core`, `@angular/common` and
+`@angular/platform-browser`, of the children's output files, of the composables' (`./use-toggle`,
+ADR-0069), of the shared helper modules in the tree's `_unframework/` (ADR-0121) and of the values
+the source imports from `.ts` modules. Then come the type declarations, and the module's constants
+the component reads, and those they read, as written (`const GAP = sizes.sm * 2;`, ADR-0070).
 
 Next come the application's id counter, an injection token (`idCounter`, ADR-0095), when the
 component makes ids, and the injection tokens of the module's keys. Then the inline helpers
@@ -411,8 +410,8 @@ written through `set`), so a listener is (`src/listeners.ts`):
   scrolling waits either way (the analyzer rejects `preventDefault()` in a passive listener).
 
   The chain's last statement is `void` when it may have a value. Within one listener, an async
-  listener's continuation runs after the later listeners' synchronous code. The browser may run it
-  between two listeners of a person's input. An error thrown by one stops the later ones.
+  listener's continuation runs after the later listeners' synchronous code, where the browser may
+  run it between two listeners of a person's input. An error thrown by one stops the later ones.
 
 - An event named after a JavaScript reserved word (`delete`) is emitted from a template statement
   through `this.` (`this.delete.emit(id)`), which reads it as a member.
@@ -450,17 +449,17 @@ host's place. So `child-root-scope` is unsupported (UF4003, info), reported at t
 styled component renders.
 
 Angular adds a sheet to the page as its component first renders, a parent's before its children's.
-The other targets load sheets in import order, so `sheet-order` is unsupported (UF4002, info),
+The other targets load sheets in import order. So `sheet-order` is unsupported (UF4002, info),
 reported at a component's first stylesheet import.
 
 ### Capabilities
 
-Everything is native except the cells below. `event-capture`, `event-once` and `event-passive` are
-emulated (the directives above, helper `uf<Event><Option>`). So are `use-id` (`idCounter`),
-`next-tick` (`nextTick`) and `class-binding` (`classNames`, for a class part that may be an array or
-an object). `style-binding` is emulated too (`styleObject`, for a style bound to a value that a
-merge spreads, ADR-0065), and so is `raw-html` (`TrustedHtmlPipe`, ADR-0097). That pipe is pure and
-marks `innerHTML`'s markup trusted, so Angular's sanitizer keeps it as written.
+Every cell is native except those in this paragraph and the next. `event-capture`, `event-once` and
+`event-passive` are emulated (the directives above, helper `uf<Event><Option>`). So are `use-id`
+(`idCounter`), `next-tick` (`nextTick`) and `class-binding` (`classNames`, for a class part that may
+be an array or an object). `style-binding` is emulated too (`styleObject`, for a style bound to a
+value that a merge spreads, ADR-0065). So is `raw-html`, with `TrustedHtmlPipe`: a pure pipe that
+marks `innerHTML`'s markup trusted, so Angular's sanitizer keeps it as written (ADR-0097).
 
 The others are composition's cells that ADR-0056 decides. `named-slot`, `scoped-slot` and
 `slot-forwarding` (the slot directives `uf<Component><Slot>`), `model-array` (`toggle`),
@@ -478,10 +477,10 @@ re-projects `<ng-content />`.
 
 `directive` is emulated (ADR-0099): a standalone attribute directive, `VFocusTrap` in
 `v-focus-trap.ts` for a `.uf.ts` module's, bound as `[vFocusTrap]` and in the component's `imports`.
-Its `afterRenderEffect` passes the value to an inline `runDirective`, and its `DestroyRef` stops it.
-The helper runs the hooks as a `MutationObserver` sees the element come into the document and leave
-it, since Angular creates projected content before a child puts it there. It queues them through a
-shared `queueHook` that runs them in Vue's order.
+The directive's `afterRenderEffect` passes the value to an inline `runDirective`, and its
+`DestroyRef` stops it. The helper runs the hooks as a `MutationObserver` sees the element come into
+the document and leave it, since Angular creates projected content before a child puts it there. The
+helper queues them through a shared `queueHook` that runs them in Vue's order.
 
 `transition` is emulated (ADR-0100): a `<Transition>`'s element takes an inline directive,
 `Transition`, bound as `[ufTransition]="'fade'"`. A conditional child sits in

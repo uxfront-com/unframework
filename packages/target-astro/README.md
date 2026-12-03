@@ -15,8 +15,9 @@ per component (ADR-0034, ADR-0046):
     No name of Astro's own takes a type import's name.
   - the type declarations the props and the kept setup reach (`liveTypes`), copied as written,
     and every one the source exports (exported then). The output of the module's main component
-    also writes the module's other type exports, among them in source order (ADR-0068). They're
-    an exported type no component reaches and a re-export (`export type { Tone } from "./types";`).
+    also writes the module's other type exports, among the copied types in source order
+    (ADR-0068). They're an exported type no component reaches and a re-export
+    (`export type { Tone } from "./types";`).
   - `Props`, the type Astro types `Astro.props` and the component's callers by:
     `type Props = BadgeProps;` for a named props type, `interface Props { … }` holding an inline
     object type's members, `type Props = Base & { n: number } & { … }` for a type an interface
@@ -26,11 +27,11 @@ per component (ADR-0034, ADR-0046):
     its `Props` gets Astro's exported too.
 
     A generic component's `Props` declares the type parameters its members name, and those their
-    bounds name, as the source writes them: `interface Props<T> extends ListProps<T>`. Astro infers
-    `T` from a consumer's props (ADR-0068). One no member names is left out: nothing could infer
-    it. Astro declares them on the component's render function alone, so a parameter the kept
-    setup names is declared at the top of the frontmatter as its constraint, `type T = Item;`,
-    or `unknown`.
+    bounds name, as the source writes them, `interface Props<T> extends ListProps<T>`, and Astro
+    infers `T` from a consumer's props (ADR-0068). One no member names is left out: nothing could
+    infer it. Astro declares them on the component's render function alone, so a parameter the kept
+    setup names is declared at the top of the frontmatter as its constraint, `type T = Item;`, or
+    `unknown`.
 
   - the props the server render reads (the markup and the kept setup), destructured in the
     source's order with their defaults: `const { label, tone = "info" } = Astro.props;`. Astro
@@ -77,8 +78,8 @@ per component (ADR-0034, ADR-0046):
   - lists as `{source.map((item, index) => (…))}` without `key`, since Astro would render it as
     an attribute. A parameter the body doesn't read is left out.
   - `class:list={[…]}` for a class with any binding in it, a spread's `class` key included, and
-    a static `class` otherwise. A style object with camel-case keys and quoted custom properties
-    for a style with a binding, a static `style` otherwise.
+    a static `class` otherwise, and a style object with camel-case keys and quoted custom
+    properties for a style with a binding, a static `style` otherwise
   - a spread written out as one attribute per declared key, read through `?.` when the object
     may be absent
   - a bound `multiple` as `multiple={c ? "" : undefined}`, since Astro's renderer doesn't read it
@@ -87,8 +88,8 @@ per component (ADR-0034, ADR-0046):
     `{...{ autocorrect: "off" }}`, since Astro's JSX types declare it on form controls only. That
     spread renders the same and passes `astro check` (`src/markup.ts`, pinned against
     `astro check` by `test/attributes.test.ts`).
-  - text with `{`, `}`, `<` and `>` as references. Text holding a line break or a tab, or at the
-    root's outer edges with whitespace or starting with `---`, as a string expression.
+  - text with `{`, `}`, `<` and `>` as references, and text holding a line break or a tab, or at
+    the root's outer edges with whitespace or starting with `---`, as a string expression
   - a state's or a computed's `count.value` as the constant `count`. Listeners and `ref={…}`
     print nothing (the dialect is inert), and a list's index only a handler reads is left out.
 
@@ -137,10 +138,10 @@ per component (ADR-0034, ADR-0046):
     destructured, `_name` where nothing reads it, so none falls through. A listener that falls
     through is dropped (`interactivity`, inert).
 
-  - with `inheritAttrs` off, the props' rest, `{...rest}`, is the same `attrs` on its element. It
-    merges the consumer's `class` and `style` and reads its own attributes first, as a root does.
-    On an element other than the root it spreads `withoutScope(attrs)`, and the root keeps the
-    styled parents' scope attributes, `{...scopeAttributes(Astro.props)}` (ADR-0063).
+  - with `inheritAttrs` off, the props' rest, `{...rest}`, is the same `attrs` on its element, which
+    merges the consumer's `class` and `style` and reads its own attributes first, as a root does. On
+    an element other than the root it spreads `withoutScope(attrs)`, and the root keeps the styled
+    parents' scope attributes, `{...scopeAttributes(Astro.props)}` (ADR-0063).
   - `inject` is its fallback, or `undefined`, cast to the key's value type. The output of the
     key's main component exports that type under the key's name (`export type ThemeKey = Theme;`),
     and an injecting component imports it (`const theme = undefined as ThemeKey | undefined;`).
@@ -249,9 +250,9 @@ Its toolchain, for tests and tooling (the target's main entry never loads it):
   The mount adapter (`/toolchain/client`) renders through `MountOptions.renderCommand` when a
   host outside Vitest passes one, and through Vitest's command otherwise. The preview passes one,
   and runs the command behind its own endpoint (ADR-0088). The checks:
-  - L3 runs `@astrojs/compiler-rs` with Astro's options and reports every diagnostic (it refuses
-    a compiler version other than the one `astro` uses), and Vite's TypeScript transform over a
-    `.ts` module, a shared one (ADR-0070) or a composable's (ADR-0069).
+  - L3 runs `@astrojs/compiler-rs` with Astro's options and reports every diagnostic. It refuses
+    a compiler version other than the one `astro` uses. L3 also runs Vite's TypeScript transform
+    over a `.ts` module, a shared one (ADR-0070) or a composable's (ADR-0069).
   - L4 runs `astro check` (`AstroCheck`, TypeScript 6) from the toolchain directory, once over
     every file.
   - L5 (ADR-0042) runs oxlint's shared baseline over the frontmatter and ESLint with

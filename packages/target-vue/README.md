@@ -22,10 +22,10 @@ setup as written, `.value` included (ADR-0045 to ADR-0049). In order:
    each composable it calls, from the composable's own output, `import { useToggle } from
    "./useToggle"` (ADR-0069).
 2. **The type declarations** the component reaches (its props, its events and its setup code),
-   copied as written, and in the output of the module's main component its other type exports,
-   all in source order (ADR-0068). They're an exported type no component reaches and a re-export
-   (`export type { Tone } from "./types"`). Then the module's constants it reads, and those they
-   read, as written: `const GAP = sizes.sm * 2;` (ADR-0070).
+   copied as written, and in the output of the module's main component its other type exports.
+   They're an exported type no component reaches and a re-export (`export type { Tone } from
+   "./types"`). All of them come in source order (ADR-0068). Then the module's constants it reads,
+   and those they read, as written: `const GAP = sizes.sm * 2;` (ADR-0070).
 3. **`defineProps<P>()`** with the source's annotation, which compiler-sfc resolves through the
    output tree: relative modules, `extends` chains, intersections and the five utility types.
    A member a package declares is the exception: compiler-sfc resolves a package only through
@@ -38,9 +38,9 @@ setup as written, `.value` included (ADR-0045 to ADR-0049). In order:
    single-quoted around them: `generic='T extends "a" | "b"'`.
    - Destructured props use Vue 3.5's reactive destructure:
      `const { label, tone = "info", count = undefined } = defineProps<BadgeProps>();`. Every
-     optional prop gets a default, the source's or `undefined`, for two reasons. Without a
-     default, Vue casts an absent `Boolean` prop to `false`. Every other target leaves it
-     `undefined` (ADR-0034).
+     optional prop gets a default, the source's or `undefined`, for two reasons. Without a default,
+     Vue casts an absent `Boolean` prop to `false`, where every other target leaves it `undefined`
+     (ADR-0034).
 
      And `vue/require-default-prop` asks for a default for each optional prop, read or not, so
      unread optional props stay in the pattern, each under a local that starts with `_`
@@ -99,8 +99,8 @@ target):
 - `{{ }}` interpolations and `:attr` bindings, with a setup ref's value read as the ref. Vue
   unwraps it (`{{ count }}`, `:aria-pressed="selected === task.id"`). Everything else is as
   written.
-- `v-if`, `v-else-if` and `v-else` on a branch's element, or on a `<template>` around other
-  content, and keyed `v-for`, never beside a `v-if`
+- `v-if`, `v-else-if` and `v-else` (on a branch's element, or on a `<template>` around other
+  content), and keyed `v-for`, never beside a `v-if`
 - a static `class` beside `:class`, a static `style` beside `:style`. That binding's keys are the
   CSS properties as written (`:style="{ color: tone, 'font-weight': weight }"`), the keys Vue
   gives a static `style`. That way, fallthrough merges a consumer's declaration into the root's,
@@ -132,8 +132,8 @@ target):
 ## The stylesheet
 
 A component that imports a stylesheet (`import "./Card.css"`) ends with
-`<style src="./Card.uf.tsx.css"></style>`: the sheet `compile()` emits beside the source. The
-compiler has already scoped it, so the block has no `scoped` attribute (ADR-0063). plugin-vue
+`<style src="./Card.uf.tsx.css"></style>`: the sheet `compile()` emits beside the source, already
+scoped by the compiler, so the block has no `scoped` attribute (ADR-0063). plugin-vue
 asks the unplugin for it, and the author's `./Card.css` is never loaded. The scope attributes are
 the shared markup printer's, and a child's root takes its parent's through Vue's own
 fallthrough. L3 skips an external `<style src>`: the compile project parses the sheet instead.
@@ -213,11 +213,11 @@ Models, context and `<component is>` (ADR-0054) are Vue's own as well:
 - `defineModel` as written, with the other macros. An unbound model without a default gets
   `{ default: undefined }` and `T | undefined`, or Vue would cast an absent boolean model to
   `false` (ADR-0034).
-- a control's `v-model` with its modifiers (`v-model.trim`). A range input takes `.number`, since
-  Vue's `vModelText` casts only a number input's value, and the contract casts both. A bound
-  `<textarea>` also takes a local directive, `v-text-caret`. It sets its text again once it's
-  mounted, so a hydrated field's caret is after its text, as a client render leaves it
-  (ADR-0095). A component's `v-model:value`.
+- a control's `v-model` with its modifiers (`v-model.trim`), and a component's `v-model:value`. A
+  range input takes `.number`, since Vue's `vModelText` casts only a number input's value, and the
+  contract casts both. A bound `<textarea>` also takes a local directive, `v-text-caret`. It sets
+  its text again once it's mounted, so a hydrated field's caret is after its text, as a client
+  render leaves it (ADR-0095).
 - the module's injection keys in a plain `<script lang="ts">` block of its main component's
   output (the default export's), typed with Vue's `InjectionKey` (and `Ref`). Another component
   imports them from that file. `provide` and `inject` as written. The template reads an injected

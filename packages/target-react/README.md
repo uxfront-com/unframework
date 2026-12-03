@@ -13,8 +13,8 @@ component, written as a React developer would write it (plan §6):
   `className`, `style` and what else a consumer passes it: its props' rest (see Composition below).
   It then takes every prop it declares out of the rest, under a `_` name where nothing reads it
   (`title: _title`). One whose root is a `<component is>` over tags takes `className`, `style` and
-  what every tag takes, typed as every tag's props with the listeners of whichever renders. It takes
-  a consumer's ref through a callback (ADR-0119, ADR-0122).
+  what every tag takes, typed as every tag's props with the listeners of whichever renders, and a
+  consumer's ref through a callback (ADR-0119, ADR-0122).
 
 - the types the source imports, by name, where the output reads them (ADR-0067): from a `.ts`
   module or a package as written, `import type { BadgeProps } from "./types"`, and from a
@@ -159,9 +159,9 @@ apart, queued through `queueHook`, the module `useDirective`'s imports. That mod
 Vue's order. Its ref callback joins the element's own where it has one.
 
 A directive whose value reads a list's row or a scoped fill's props calls `useElementDirective`
-instead (ADR-0108). Its function makes the element's ref callback from its value as the row renders,
-`ref={withTrace(item.label)}`, where the branches around the element still narrow it. A shared
-`mergeRefs` joins it with the element's other callbacks. The callback of the element's native
+instead (ADR-0108). That hook's function makes the element's ref callback from its value as the row
+renders, `ref={withTrace(item.label)}`, where the branches around the element still narrow it. A
+shared `mergeRefs` joins it with the element's other callbacks. The callback of the element's native
 listeners is then written in place, so they're added again at each render. A `.uf.ts` module's
 directive is the plain hooks, `vFocusTrap.ts`.
 
@@ -181,12 +181,13 @@ functions (`src/async.ts`). A module-level `async function profileSetup({ id }: 
 the awaits in order and returns what the component reads, `{ user }`. It takes the props the awaits
 read, with their defaults. An await nothing reads has no name.
 
-The exported `Profile` starts it once, `const [setup] = useState(() => profileSetup(props))`.
-It renders `<Suspense fallback={<SetupPending setup={setup} onSettled={setSettled} />}><ProfileResolved {...props} setup={setup} settled={settled} /></Suspense>`,
+The exported `Profile` starts it once, `const [setup] = useState(() => profileSetup(props))`. It
+renders
+`<Suspense fallback={<SetupPending setup={setup} onSettled={setSettled} />}><ProfileResolved {...props} setup={setup} settled={settled} /></Suspense>`,
 so every prop reaches `ProfileResolved`: `className`, `style`, the slots, models, events, scope
-attributes and the `ref` a handle goes to. That's the component as it is without awaits, its first
-statement `const { user } = use(setup);` (`use(props.setup)` in the object form). Its
-`settled: _settled` keeps the flag out of the scope attributes' rest. A `"use no memo"` opt-out
+attributes and the `ref` a handle goes to. The resolved component is the component as it is without
+awaits, its first statement `const { user } = use(setup);` (`use(props.setup)` in the object form).
+Its `settled: _settled` keeps the flag out of the scope attributes' rest. A `"use no memo"` opt-out
 applies to it alone.
 
 `SetupPending`, a shared component, renders nothing. Its effect sets `settled` once the setup
@@ -356,10 +357,11 @@ hoisted beside it.
 The tests and tooling build, check and run React output through three entries:
 
 - `@unframework.dev/target-react/toolchain` (Node): the Vite configuration of browser and SSR
-  projects (`@vitejs/plugin-react`) and the checks. The framework compile check (L3) is React
-  Compiler 1.0 on Babel 7, where a bailout is a warning. The type check (L4) is one TypeScript 7 run
-  over all files, against `tests/toolchains/react/tsconfig.json`. The lint (L5) is oxlint with the
-  shared baseline and its React rules, `tests/toolchains/react/output.oxlintrc.json`.
+  projects (`@vitejs/plugin-react`), the framework compile check, the type check and the lint. The
+  compile check (L3) is React Compiler 1.0 on Babel 7, where a bailout is a warning. The type check
+  (L4) is one TypeScript 7 run over all files, against `tests/toolchains/react/tsconfig.json`. The
+  lint (L5) is oxlint with the shared baseline and its React rules,
+  `tests/toolchains/react/output.oxlintrc.json`.
 
   In L3, a function that opts out with `"use no memo"` passes only where React Compiler still finds
   what it can't compile there, a `Todo` or an `Invariant`. An opt-out it would compile is a warning,

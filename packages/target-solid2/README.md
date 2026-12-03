@@ -133,15 +133,15 @@ Everything in `@unframework.dev/target-solid`'s README holds here, except what S
 ## Toolchain
 
 The tests and tooling build, check and run Solid 2 output through four entries. Solid 2, its
-compiler and its Vite plugin load from `context.toolchainDir`, as Angular's compiler stack does.
-In this repository that's `tests/toolchains/solid2`, the only place Solid 2 is installed for the
-corpus. In a project it's the project root, or `package.resolveFrom.solid2` (ADR-0102).
+compiler and its Vite plugin load from `context.toolchainDir`, as Angular's compiler stack does
+(ADR-0102). In this repository that's `tests/toolchains/solid2`, the only place Solid 2 is
+installed for the corpus. In a project it's the project root, or `package.resolveFrom.solid2`.
 
 - `@unframework.dev/target-solid2/toolchain` (Node): the Vite configuration of browser, SSR and
   hydrate projects. It loads `@solidjs/vite-plugin` from the toolchain directory, with `ssr` and
   `hydratable` for SSR and hydrate projects and no refresh. It adds `resolveSolid`, a `pre` plugin
-  that resolves `solid-js` and `@solidjs/web` as the toolchain directory would. It goes through
-  Vite's own resolution, so each environment's conditions apply.
+  that resolves `solid-js` and `@solidjs/web` as the toolchain directory would, through Vite's
+  own resolution, so each environment's conditions apply.
 
   It keeps Solid out of the dependency optimizer, since the optimizer resolves from the project
   root past every plugin, and out of the plugin's dedupe, which would too. The framework

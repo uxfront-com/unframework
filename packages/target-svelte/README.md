@@ -221,7 +221,7 @@ instance script when it takes props or has a setup, and its markup (plan §6):
   `<input>`) is an object spread, `{...{ autocorrect: "off" }}`, and svelte-check doesn't reject
   that. So is a bound `value` on an `<li>`, a `<meter>`, a `<data>`, a `<button>` or an `<input>`
   (`{...{ value: score }}`). Svelte's `set_value` writes nothing while the element's own `value`
-  holds the bound one (0, "", "on"), and the spread assigns it on every render.
+  holds the bound one (0, "", "on"), where the spread assigns it on every render.
 
   Beside `bind:group` it stays `value={…}`: Svelte's client assigns it there on every render, and
   its server checks the input only through it. Svelte writes "0" for one that becomes nullish on
@@ -259,7 +259,7 @@ Its toolchain, for tests and tooling (the target's main entry never loads it):
   do. It refuses files under `node_modules`, which svelte-check reports clean unchecked.
 
   L5 runs oxlint's shared baseline over the script and ESLint with eslint-plugin-svelte over the
-  whole file and over each `.svelte.ts` module. A shared `.ts` module is oxlint's alone
+  whole file and over each `.svelte.ts` module, and a shared `.ts` module is oxlint's alone
   (ADR-0042, `tests/toolchains/svelte`). The rules that judge the author's code are off
   (`svelte/prefer-svelte-reactivity`: a handler's own `new Map()`, and
   `svelte/prefer-writable-derived`: the author's `watchEffect` that writes a state, which a

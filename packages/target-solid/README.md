@@ -146,8 +146,8 @@ export default function Counter(
   them. A parameter neither callback reads is left out of it.
 
 - `directive` is emulated (ADR-0099): a ref factory, `ref={vFocusTrap(() => open())}`, joined to the
-  element's own ref callback where it has one. Its `onMount`, effect and `onCleanup` queue the hooks
-  through a shared `queueHook`, which runs them in Vue's order.
+  element's own ref callback where it has one. The factory's `onMount`, effect and `onCleanup` queue
+  the hooks through a shared `queueHook`, which runs them in Vue's order.
 - `transition` is emulated (ADR-0100): a shared component, `Transition`, resolves the child with
   `children()`. It renders a signal of the elements it keeps, the shown one and each one leaving
   until its leave ends, and runs Vue's classes on each. The server renders the child as it is.
@@ -544,7 +544,7 @@ Everything a parent passes is a prop, read through the props object (`src/compos
 
 - A single `<select>` calls `selectOptions` from its `ref` even when it marks its options, and the
   marks are then for the server. Where no option holds the state, Vue's `vModelSelect` selects none
-  (`selectedIndex` -1), also once the options change. The browser would select the first.
+  (`selectedIndex` -1), also once the options change, where the browser would select the first.
   `selectOptions` compares a single value as a string, as Vue's `looseEqual` does.
 - A helper that needs the element (`modelText`, `selectOptions`) is called from the element's own
   `ref` callback where it has one (a template ref, an added listener), so an element has one
@@ -596,12 +596,12 @@ it itself.
 The tests and tooling build, check and run Solid output through three entries:
 
 - `@unframework.dev/target-solid/toolchain` (Node): the Vite configuration of browser and SSR
-  projects (`vite-plugin-solid`, with `ssr: true` for SSR and without solid-refresh). The framework
-  compile check (L3) runs babel-preset-solid in `dom` and `ssr` modes. In those modes, a template a
-  browser would parse differently is a warning, and a `.ts` module parses without JSX. The type
-  check (L4) is one TypeScript 7 run over all files, against `tests/toolchains/solid/tsconfig.json`.
-  The lint (L5) is oxlint with the shared baseline and eslint-plugin-solid as a JS plugin
-  (`tests/toolchains/solid/output.oxlintrc.json`).
+  projects (`vite-plugin-solid`, with `ssr: true` for SSR and without solid-refresh), the framework
+  compile check, the type check and the lint. The compile check (L3) runs babel-preset-solid in
+  `dom` and `ssr` modes. In those modes, a template a browser would parse differently is a warning,
+  and a `.ts` module parses without JSX. The type check (L4) is one TypeScript 7 run over all files,
+  against `tests/toolchains/solid/tsconfig.json`. The lint (L5) is oxlint with the shared baseline
+  and eslint-plugin-solid as a JS plugin (`tests/toolchains/solid/output.oxlintrc.json`).
 - `@unframework.dev/target-solid/toolchain/client` (browser): mounts with `render`. Its props are a
   proxy with a signal per key, which `mergeProps` reads as reactive props. The proxy holds the
   values the test passed (never a store's proxies). The entry rerenders by replacing each prop,

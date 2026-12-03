@@ -173,8 +173,8 @@ directive is the plain hooks, `vFocusTrap.ts`.
 
 `transition` is emulated (ADR-0100): a signal lists the branches a `<Transition>` renders, starting
 at the condition's value, so the server renders the settled child. A `document-ready` visible task
-that tracks the branch shown runs the old element's leave and drops its branch at the leave's end
-unless it's shown again first. That stops the leave. The task adds the new one, marked as entering.
+that tracks the branch shown runs the old element's leave and drops its branch at the leave's end,
+unless it's shown again first, which stops the leave. The task adds the new one, marked as entering.
 Its ref, `transition`, runs its enter as Qwik creates it, after the element's own ref.
 
 A mark no element took within two frames goes, since a condition around the transition hides it.
@@ -243,9 +243,9 @@ Composition follows ADR-0053 to ADR-0055 (`src/composition.ts`, `src/index.ts`).
 
 Qwik's `<Slot />` projects a consumer's content once, and inside a fill a child renders it projects
 the child's content. So a default slot is the render prop `default$`, as a scoped default slot is,
-where the component may render it more than once at a time (`repeated`, ADR-0126). It's the same
-where the component renders the slot inside a named or scoped fill of a child (`inFill`). A consumer
-passes its content as `default$`, never as children (ADR-0128).
+where the component may render it more than once at a time (`repeated`, ADR-0126) or renders it
+inside a named or scoped fill of a child (`inFill`). For such a slot, a consumer passes its content
+as `default$`, never as children (ADR-0128).
 
 A fill is a `$` scope and captures no plain function. That's why a setup function it calls is
 declared in the fill's callback, its own calls written in place, under a separate name where the
@@ -277,7 +277,7 @@ root that spreads the props' rest takes them in it (ADR-0118), and where another
 the root keeps them. The shared helper keeps only the `data-uf-*` keys.
 
 `useStyles$` adds a sheet to the page as its component first renders, a parent's before its
-children's. The other targets load sheets in import order, so `sheet-order` is unsupported (UF4002,
+children's. The other targets load sheets in import order. So `sheet-order` is unsupported (UF4002,
 info), reported at a component's first stylesheet import. Qwik's server writes the sheet as a
 `<style q:style>` where the component renders, before its root. The normalizer leaves it out of
 Qwik's markup, and `:first-child`, `:nth-child()` and `+` count it in the server's markup.
@@ -366,12 +366,12 @@ Where one call's argument reads another call's members, it can name two calls of
 once one call of a hook is read so, every call of that hook is a separate object, destructured after
 it: `const counter_1 = useCounter(4, …);` then `const { reset: resetB } = counter_1;`.
 
-A module's values reach an output as module-level bindings (ADR-0070, `src/modules.ts`). A `$` scope
-reads them without capturing them, since the optimizer imports them into the segments it writes. A
-value imported from a relative `.ts` module is imported from the output tree's copy of the module as
-the source imports it. A top-level `const` the output reaches is declared at module scope as
-written, in source order, with the module's types its annotations name. A function or a `const` that
-reads only them moves to module scope with them.
+A module's values reach an output as module-level bindings, which a `$` scope reads without
+capturing them, since the optimizer imports them into the segments it writes (ADR-0070,
+`src/modules.ts`). A value imported from a relative `.ts` module is imported from the output tree's
+copy of the module as the source imports it. A top-level `const` the output reaches is declared at
+module scope as written, in source order, with the module's types its annotations name. A function
+or a `const` that reads only them moves to module scope with them.
 
 Where a source holds several components or composables, its main one declares every module value any
 of them reads and exports those the others read, `export { STEP };`. Each other one imports what it
@@ -438,8 +438,8 @@ the handlers of one input run in the DOM's order. It orders no import: one it di
 handed over as the browser answers it.
 
 So no browser test sees a listener's first run, and ADR-0050 declares it instead. Until its code has
-loaded, a listener runs after the event's dispatch. That means it reads the DOM after the event's
-default action and finds the event's `clipboardData` or `dataTransfer` empty. Its controls do
+loaded, a listener runs after the event's dispatch, so it reads the DOM after the event's default
+action and finds the event's `clipboardData` or `dataTransfer` empty. Until then, its controls do
 nothing, and the listeners of one input run in the order their code arrives. Of these, a control
 (`preventDefault()`, `stopPropagation()`) that a `$` function's body calls on its event during the
 dispatch is reported on the console (`[uf qwik] …`, L13).
