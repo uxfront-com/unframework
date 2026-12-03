@@ -69,9 +69,9 @@ exports[`check > prints --format sarif 1`] = `
                 "level": "error",
               },
               "fullDescription": {
-                "markdown": "A \`.uf.tsx\` component is compiled to every framework, so it cannot import one. The
-compiler writes each framework's code for you: hooks in React, refs in Vue, runes in
-Svelte, signals in Solid.
+                "markdown": "A \`.uf.tsx\` component is compiled to every framework, so it can't import one. The compiler
+writes each framework's code for you: hooks in React, refs in Vue, runes in Svelte, signals in
+Solid.
 
 Write the component with the authoring API from \`@uxfront/unframework\` instead:
 
@@ -83,9 +83,9 @@ export default function Counter() {
   // …
 }
 \`\`\`",
-                "text": "A \`.uf.tsx\` component is compiled to every framework, so it cannot import one. The
-compiler writes each framework's code for you: hooks in React, refs in Vue, runes in
-Svelte, signals in Solid.
+                "text": "A \`.uf.tsx\` component is compiled to every framework, so it can't import one. The compiler
+writes each framework's code for you: hooks in React, refs in Vue, runes in Svelte, signals in
+Solid.
 
 Write the component with the authoring API from \`@uxfront/unframework\` instead:
 
