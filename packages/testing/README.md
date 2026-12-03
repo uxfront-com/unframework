@@ -283,12 +283,12 @@ one `browser:<target>` project in Chromium and one `ssr:<target>` project for ea
   included, is merged into its first node, never across an element, then restored: the same
   nodes, with their data, so a framework's references stay valid (ADR-0044). L7 already reads a
   run as one text.
-- **L10 never depends on what was repainted before it.** By default Chromium re-rasterises only
+- **L10 never depends on what was repainted before it.** By default Chromium re-rasterizes only
   a repainted rect, rounded out to whole pixels, over the tile's old pixels, so a control that
-  starts mid-pixel takes in the anti-aliased corner of the box beside it, which then rasterises
+  starts mid-pixel takes in the anti-aliased corner of the box beside it, which then rasterizes
   one level apart: the same DOM captured differently after a hover, a press or a keystroke
   repainted one control. The parity projects launch Chromium with `--disable-partial-raster`,
-  which rasterises every repainted tile whole, so a capture is a function of the DOM. Firefox and
+  which rasterizes every repainted tile whole, so a capture is a function of the DOM. Firefox and
   WebKit have no such switch, and compare live within their engine (ADR-0066).
 - **L10 follows the environment.** In Chromium, in CI and in the baseline environment (the Playwright image
   `pnpm test:baselines` runs, `BASELINE_ENVIRONMENT`) it compares with the committed

@@ -261,7 +261,7 @@ How `resolveId` answers:
 - **The dependency scan** (`scan: true`, set by Vite's optimizer and missing from its public type)
   gets `\0uf-scan:<abs>` (`SCAN_ID_PREFIX`). The scanner reads every id it gets from disk with its
   own loaders, so a module id would fail the whole scan, and the authored file would expose its
-  compile-time imports as dependencies; it externalises ids that contain `\0`. Each target's
+  compile-time imports as dependencies; it externalizes ids that contain `\0`. Each target's
   toolchain lists the runtime imports of its compiled output in `optimizeDeps.include` instead.
 - **A scoped sheet** (ADR-0063), `./Hello.uf.tsx.css`, which every target's output imports for
   a component with a stylesheet, resolves to `/abs/Hello.uf.tsx.css` with its query, from one of
@@ -351,7 +351,7 @@ one in these ways:
   another plugin's answer works. A plugin isn't asked about a specifier that hides the extension. The dependency scan gets
   the `\0uf-scan:` id, as it does for a local file. You don't need `optimizeDeps.exclude`.
 - **SSR keeps the file in its module graph.** The plugin answers before Vite decides what to
-  externalise, and Vite never externalises a `.tsx` or `.ts` file, so you don't need `ssr.noExternal`.
+  externalize, and Vite never externalizes a `.tsx` or `.ts` file, so you don't need `ssr.noExternal`.
 - **The package has its own project graph,** with the package's root as its root (ADR-0071). So a diagnostic names a file the same way wherever the package is installed. A
   file in `node_modules` finds its root by its path, and a linked workspace package outside the
   project's root by its nearest named `package.json`. A compile error names the file relative to

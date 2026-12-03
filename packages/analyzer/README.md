@@ -4,7 +4,7 @@ Passes P2 (analyze) and P3 (lower) of the Unframework compiler (plan §5.1):
 
 - `analyze(parsed)` checks a parsed `.uf.tsx` module and lowers each component's returned JSX into
   the portable IR, or a `.uf.ts` module and its composables (ADR-0069). It reports every construct
-  it cannot lower as a diagnostic, and never copies code through unanalysed (P2). It never throws. A syntax error stops it. Any other module-level
+  it cannot lower as a diagnostic, and never copies code through unanalyzed (P2). It never throws. A syntax error stops it. Any other module-level
   error (an import, a top-level declaration) drops every component, which are still checked, so
   that fixing it reveals nothing new; an error in a component drops that component only.
 - JSX text means what every JSX implementation agrees it means. Babel (Vue's and Solid's JSX)

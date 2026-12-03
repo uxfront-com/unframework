@@ -99,10 +99,10 @@ framework-specific.
   or `client`) and the reference, a local function's call flag included. Setup code adds
   structural references: a `write` or an `emit` hook replaces a whole write or call of `emit`
   once the references in its value or arguments are rewritten, nested ones first (`timer =
-  setInterval(() => count.value++, 1000)`), and its replacement is parenthesised where it could
+  setInterval(() => count.value++, 1000)`), and its replacement is parenthesized where it could
   not stand as a statement or an arrow's body; without the hook the write keeps its form with its
   target spelled as a read (`count += step`). `writtenValue` gives the value a write stores, with
-  the operands parenthesised as its operator needs (`count * (a + b)`), for a setter. `api` and
+  the operands parenthesized as its operator needs (`count * (a + b)`), for a setter. `api` and
   `event` rules spell `nextTick` and an event parameter's members. Everything else stays as the
   author wrote it: literals, spacing and comments. Code is never re-printed from an AST, since
   oxc-codegen writes `1000` as `1e3` and drops comments. `parseExpression` and

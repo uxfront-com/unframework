@@ -22,7 +22,7 @@ targets receive the IR frozen, a target's missing capability cell counts as unsu
 output files whose paths differ only in case are reported, since they collide on macOS and Windows.
 The `resolve` option gives each imported `.uf.tsx` module's public API (ADR-0053), which the
 analyzer lowers a parent's components by; `createFileResolver({ root, readFile, typeOracle })`
-reads the file, analyses its declarations (never its children's), their types read through the
+reads the file, analyzes its declarations (never its children's), their types read through the
 type oracle over the same root (ADR-0067), and caches that by its contents and its shapes. Without
 `typeOracle`, a child's types are read from its own module alone. An import it
 cannot resolve is UF1202, and a resolver that throws UF9001. The resolver's `stylesheet` reads each
@@ -57,7 +57,7 @@ A module's text depends only on the target and the helper, so every compile that
 the same file, and a caller that writes a tree writes each once. A caller must write them beside
 the components. A target that gives one module two texts is UF9001, and a shared module whose
 copy would take a helper module's place is UF1104.
-The `typeOracle` option is the type oracle (plan §5.5, ADR-0067): before it analyses, `compile()`
+The `typeOracle` option is the type oracle (plan §5.5, ADR-0067): before it analyzes, `compile()`
 asks it for the shape of each type the analyzer reads (`shapeQueries`), and the analyzer lowers
 props from those shapes, so a props type may come from another file or a package. Its queries name
 files relative to its root, as `filename` is. Without it, `compile()` uses an in-process syntactic
