@@ -29,8 +29,7 @@ A bin killed by a signal exits 2.
 
 An existing `package.json` is never overwritten. When `init` refuses because one of its files is in
 the way, the `package.json` stays written, so run `unframework init --force` in the directory if you
-want to replace that file. Note that `--force` leaves a `unframework.config.mts`, `.js` or `.mjs` in
-place, and the new `unframework.config.ts` takes precedence over it.
+want to replace that file. `--force` leaves a `unframework.config.mts`, `.js` or `.mjs` in place, and the new `unframework.config.ts` takes precedence over it.
 
 `main(argv, io?)` runs a command line, `argv` without Node and the script, and gives the exit code. It
 never throws. `io` holds the working directory and where text goes, and defaults to the process's.
