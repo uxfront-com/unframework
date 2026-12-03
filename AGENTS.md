@@ -70,7 +70,7 @@ pnpm format:check && pnpm lint && pnpm check-types && pnpm build && pnpm --filte
 
 CI runs on every pull request, whatever its base, and the gate runs all of it that your machine can.
 These stay with CI: `Baselines` (Docker: `pnpm test:baselines:check` runs it, and on macOS the browser
-projects compare the targets live), `Parity matrix` (it merges CI's artefacts, and the corpus step's
+projects compare the targets live), `Parity matrix` (it merges CI's artifacts, and the corpus step's
 own summary judges a local run), `Changes` and `Merge gate` (they read other jobs), Lighthouse
 (nightly, and on a pull request only when `lighthouse.yml` changes) and the Workers Builds preview.
 CI runs the canaries on a pull request only when it changes the harness (`HARNESS_PATHS`), and in the
@@ -105,7 +105,7 @@ script or a check: they don't exit.
 - If you intend to change the output, run `pnpm test:update`. Then review every changed file under
   `tests/integration/cases` as you would review code. The expectations are the contract.
 - In update mode, only Vue, the reference target (D10), writes the shared expectations, but for a
-  case that names its own reference in `case.json` because Vue's cell for a capability it needs is
+  case that names its own reference in `case.json` since Vue's cell for a capability it needs is
   unsupported (`semantics/listbox`, ADR-0057). Every other target must match them in the same run. A
   change to Vue's rendering changes the expectations of all seven targets.
 - A feature is done when it also has its docs page (plan §9), in `apps/web/content/docs`, whose
@@ -119,7 +119,7 @@ corpus's and the e2e apps' own are in their `AGENTS.md`.
 | Files                                                       | Command                                                                                       |
 | ----------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
 | `cases/**/__output__/`, `__expected__/`                     | `pnpm test:update`                                                                            |
-| `cases/**/__screenshots__/`, `__expected__/geometry.*.json` | `pnpm test:baselines:download` (CI's artefact) or `pnpm test:baselines` (Docker, linux/amd64) |
+| `cases/**/__screenshots__/`, `__expected__/geometry.*.json` | `pnpm test:baselines:download` (CI's artifact) or `pnpm test:baselines` (Docker, linux/amd64) |
 | `packages/ir/schema/`                                       | `pnpm --filter @unframework.dev/ir generate`                                                  |
 | `packages/unframework/src/vendor/`                          | `pnpm --filter @uxfront/unframework vendor:jsx`                                               |
 | `tests/integration/budgets.json`                            | `pnpm test:budgets:update`                                                                    |
@@ -127,7 +127,7 @@ corpus's and the e2e apps' own are in their `AGENTS.md`.
 ### Never weaken a check
 
 - When a parity cell fails, fix the cause in the compiler or the target.
-- Do not loosen normalisation. It removes only a framework's own noise (ADR-0031).
+- Do not loosen normalization. It removes only a framework's own noise (ADR-0031).
 - Do not add pixel tolerance without a reason for that case.
 - Do not delete an assertion. Do not add `.skip`, `.only` or retries.
 - A known failure is quarantined with a reason and an issue, and the quarantine and the coverage
@@ -138,7 +138,7 @@ corpus's and the e2e apps' own are in their `AGENTS.md`.
 - Passes return diagnostics and never throw. `compile()` throws only for invalid options. A plugin
   or a target that throws becomes a diagnostic.
 - Every construct that the compiler cannot lower is a diagnostic with a stable `UF` code from the
-  catalogue. Nothing is copied into an output without analysis.
+  catalog. Nothing is copied into an output without analysis.
 - A check that cannot start fails. Every skip names its reason: a capability or a quarantine entry.
 - A flaky parity test is a bug in the compiler or in the harness. Never retry it.
 
@@ -201,7 +201,7 @@ Some files are contracts, so a change to one carries what depends on it, or merg
 change it would collide with:
 
 - **The IR:** `packages/ir/src/types.ts`, the builders, `walk`, the invariants and
-  `packages/ir/schema/`. An IR change lands before the analyser and target changes that use it.
+  `packages/ir/schema/`. An IR change lands before the analyzer and target changes that use it.
 - **A capability:** `CapabilityName` and `CAPABILITY_NAMES` in `packages/codegen/src/target.ts`,
   and `packages/codegen/src/capabilities.ts`. A new one needs a cell in every target and in
   `apps/web/content/docs/3.reference/1.targets.md`, and two changes that each add one merge in order.
@@ -279,6 +279,58 @@ The plan describes the target state, and the code is the truth for what is built
   you next touch them. Code identifiers keep their own names, like `catalogue` and
   `CatalogueEntry`. Text quoted from the code stays exactly as the code emits it, so a diagnostic's
   title or description changes in `catalogue.ts` and on the diagnostics page in one commit.
+
+### Docs pages
+
+Every docs page, changelog entry and README here follows the UXFront
+[docs structure](https://github.com/uxfront-com/.github/blob/main/DOCS.md), the same as the Open
+Components, Styleframe and Inkline sites. It gives each page type its outline: how a page opens,
+which sections it has and what they're called. The tables below add only what's Unframework's own,
+and the structure check reads them.
+
+Each page's type comes from the first row whose path matches it:
+
+| Path                                                         | Page type       | Note                                                                                |
+| ------------------------------------------------------------ | --------------- | ----------------------------------------------------------------------------------- |
+| `apps/web/content/docs/1.getting-started/1.introduction.md`  | Introduction    |                                                                                     |
+| `apps/web/content/docs/1.getting-started/2.installation.md`  | Installation    |                                                                                     |
+| `apps/web/content/docs/2.components/*.md`                    | Concept         |                                                                                     |
+| `apps/web/content/docs/3.reference/*.md`                     | Reference       |                                                                                     |
+| `apps/web/content/docs/4.tooling/{1.configuration,2.cli}.md` | Reference       |                                                                                     |
+| `apps/web/content/docs/4.tooling/*.md`                       | Concept         |                                                                                     |
+| `apps/web/content/changelog/*.md`                            | Changelog entry |                                                                                     |
+| `README.md`                                                  | skip            | Opens with a centered HTML logo and title, which the structure check can't read yet |
+| `packages/*/README.md`                                       | README          |                                                                                     |
+
+A heading starts with a capital only on its first word and on a proper noun, and an API name, a
+command or a file name goes in code formatting, like `` ## `onMounted` ``. These are Unframework's
+proper nouns, on top of the ones the docs structure lists. The milestones are the plan's:
+
+| Proper noun    |
+| -------------- |
+| React Compiler |
+| M2             |
+| M3             |
+| M4             |
+| M5             |
+
+The tests read these headings by their text, so they keep it. Rename one only together with the
+file that reads it:
+
+| Kept heading                  | Read by                                                                                                      |
+| ----------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| Syntax and components         | `tests/repo/test/diagnostics-page.test.ts:24`, against `BANDS` in `packages/diagnostics/src/catalogue.ts:18` |
+| Setup and macros              | `tests/repo/test/diagnostics-page.test.ts:24`, against `BANDS` in `packages/diagnostics/src/catalogue.ts:18` |
+| JSX and cross-component usage | `tests/repo/test/diagnostics-page.test.ts:24`, against `BANDS` in `packages/diagnostics/src/catalogue.ts:18` |
+| Portability (capabilities)    | `tests/repo/test/diagnostics-page.test.ts:24`, against `BANDS` in `packages/diagnostics/src/catalogue.ts:18` |
+| Styles                        | `tests/repo/test/diagnostics-page.test.ts:24`, against `BANDS` in `packages/diagnostics/src/catalogue.ts:18` |
+| Types                         | `tests/repo/test/diagnostics-page.test.ts:24`, against `BANDS` in `packages/diagnostics/src/catalogue.ts:18` |
+| Config and tooling            | `tests/repo/test/diagnostics-page.test.ts:24`, against `BANDS` in `packages/diagnostics/src/catalogue.ts:18` |
+| Plugins                       | `tests/repo/test/diagnostics-page.test.ts:24`, against `BANDS` in `packages/diagnostics/src/catalogue.ts:18` |
+| Internal                      | `tests/repo/test/diagnostics-page.test.ts:24`, against `BANDS` in `packages/diagnostics/src/catalogue.ts:18` |
+| New                           | `apps/web/scripts/changelog.test.ts:12`                                                                      |
+| Improved                      | `apps/web/scripts/changelog.test.ts:12`                                                                      |
+| Fixed                         | `apps/web/scripts/changelog.test.ts:12`                                                                      |
 
   <!-- BEGIN:turborepo-agent-rules -->
 

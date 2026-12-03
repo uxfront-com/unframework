@@ -147,7 +147,9 @@ all of composition, composables and their effect order included.
 
 A directive is Vue's own custom directive (ADR-0099): an `ObjectDirective`, `vFocusTrap.ts` for a
 `.uf.ts` module's. `<script setup>` imports it and resolves it by its name. An in-file one is a
-`const` there. Its hooks read the value from Vue's binding. `updated` returns early on the same
+`const` there.
+
+Its hooks read the value from Vue's binding. `updated` returns early on the same
 value, since Vue calls it after every update of the component.
 
 A `<Teleport>` is Vue's own, behind a `mounted` ref set in `onMounted`, so neither the server

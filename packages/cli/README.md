@@ -21,7 +21,7 @@ bin adds `test`, run by `@unframework.dev/testing`, and `visual` and `preview`, 
 `@unframework.dev/visual` (ADR-0087, ADR-0088). An extra command may not take a built-in one's
 name, and taking one exits 2.
 
-## build
+## `build`
 
 ```sh
 unframework build [--package] [--type-oracle syntactic|tsgo]
@@ -133,7 +133,7 @@ Packaged outputs ship with no source maps.
 - **UF7002** at `/outDir`: cleaning `outDir/package` would delete the project, a source, or a file a
   source read.
 
-## check
+## `check`
 
 ```sh
 unframework check [--format pretty|json|sarif] [--type-oracle syntactic|tsgo]
@@ -147,7 +147,7 @@ error isn't a diagnostic, so it goes to standard error as plain text. The format
 - `json`: `toJsonDiagnostics`' array.
 - `sarif`: `toSarif`'s log, version 2.1.0.
 
-## explain
+## `explain`
 
 ```sh
 unframework explain UF1002
@@ -156,7 +156,7 @@ unframework explain UF1002
 `explain` prints a code's catalog entry, with its name, severity, title and description, and its
 `docsUrl()`. An unknown code exits 2.
 
-## init
+## `init`
 
 ```sh
 unframework init [--force]

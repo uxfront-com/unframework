@@ -1,8 +1,8 @@
 # @unframework.dev/target-astro
 
 The Astro 7 target of the Unframework compiler: static `.astro` components with no client
-runtime. Astro renders a component once, on the server, so the output is the component's initial
-render: what the server render reaches of the setup, and the markup. It emits one `.astro` file
+runtime. Astro renders a component once, on the server. That means the output is the component's
+initial render: what the server render reaches of the setup, and the markup. It emits one `.astro` file
 per component (ADR-0034, ADR-0046):
 
 - **A frontmatter** at the very top when it declares anything (`src/frontmatter.ts`):
@@ -134,7 +134,9 @@ per component (ADR-0034, ADR-0046):
     Astro writes every attribute it's given, a spread's included, and the browser keeps the
     first of two. So the root reads each of its own attributes from the props whenever the
     consumer passes the key, even `undefined`, which removes it as on Vue:
-    `type={"type" in Astro.props ? type : "button"}`. The consumer's wins. Every declared name is
+    `type={"type" in Astro.props ? type : "button"}`.
+
+    The consumer's wins. Every declared name is
     destructured, `_name` where nothing reads it, so none falls through. A listener that falls
     through is dropped (`interactivity`, inert).
 
@@ -194,8 +196,8 @@ per component (ADR-0034, ADR-0046):
 
 The capabilities (`src/index.ts`): `interactivity`, `event-capture`, `event-once`,
 `event-passive`, `event-semantics` and `next-tick` are unsupported (UF4001, for information).
-Components render on the server only and each render is a new instance, so handlers, template
-refs, watchers and hooks never run and state keeps its initial value. The compiler reports only
+Components render on the server only, and each render is a new instance. That means handlers,
+template refs, watchers and hooks never run, and state keeps its initial value. The compiler reports only
 `interactivity`, once per module.
 
 Composition's `component-event`, `two-way-binding`, `model-array`, `model-modifiers` and `expose`,
@@ -207,20 +209,21 @@ unsupported in the same way. `context` and `reactive-context` are unsupported (U
 spreads, ADR-0065).
 
 `scopeAttributes` and `styleObject` are separate modules in the tree's `_unframework/`
-(ADR-0121). They go through `EmitContext.helper`, and `src/shared.ts` prints them. The frontmatter
-imports them without `.ts`, `import { scopeAttributes } from
+(ADR-0121). They go through `EmitContext.helper`, and `src/shared.ts` prints them.
+
+The frontmatter imports them without `.ts`, `import { scopeAttributes } from
 "./_unframework/scopeAttributes"`. `uniqueId` reads `Astro.locals`, and `withoutScope` is the
 fallthrough's, so both stay inline. So does every helper of a context without `helper`.
 
-`directive` is unsupported (UF4001, info, ADR-0099): a static page runs no hook, so the element
+`directive` is unsupported (UF4001, info, ADR-0099): a static page runs no hook. The element
 renders without its directive. A `.uf.ts` module's directive has no file.
 
-`transition` is unsupported (UF4001, info, ADR-0100): a static page runs no transition, so the child prints in its place, settled, with no class.
+`transition` is unsupported (UF4001, info, ADR-0100): a static page runs no transition. The child prints in its place, settled, with no class.
 
 `async-setup` is native (ADR-0101): an await is a top-level `await` in the frontmatter, and the
 Container API waits for it. An await whose value no server code reads is a separate statement.
 
-`teleport` is unsupported (UF4001, info, ADR-0098): a static page has no client to mount the content, so the output prints nothing for it.
+`teleport` is unsupported (UF4001, info, ADR-0098): a static page has no client to mount the content. The output prints nothing for it.
 
 `keyed-identity` is unsupported (UF4001, for information): a list renders once on the server, and
 nothing reorders it. No list reports it, since no IR kind requires it (ADR-0096). Every other
