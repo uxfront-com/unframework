@@ -146,8 +146,8 @@ is UF1102. It's checked as the declaration its likely fix writes (`analyze.ts`).
 
   - It holds no JSX (UF3012), and no `this`, `import.meta`, `import()`, function expression or
     class, and calls no computed member (UF1002).
-  - Chance, the clock and the locale are UF3019 as the module loads. A global only client code may
-    read (`console`, `document`, …) is UF3020. In a function, or an arrow a value holds, they mark
+  - As the module loads, chance, the clock and the locale are UF3019, and a global only client code
+    may read (`console`, `document`, …) is UF3020. In a function, or an arrow a value holds, they mark
     the constant `nondeterministic` or `clientOnly`. A value that holds such a function carries the
     mark. A value that only reads it doesn't, like `Object.keys(TABLE)` and
     `Object.values(TABLE).length`.
@@ -278,8 +278,8 @@ is UF1102. It's checked as the declaration its likely fix writes (`analyze.ts`).
 - **Models** (`setup.ts`, `models.ts`, ADR-0054): `const value = defineModel<T>("value", { default,
   required })` declares a `model` binding, read and written as `value.value`, as state is. The name
   is a camelCase string literal apart from the props, the other models and an event's change
-  callback (`valueChange`). The options are static. Anything else is UF2028, with a safe fix that
-  names a nameless model `"value"`.
+  callback (`valueChange`), and the options are static (UF2028, with a safe fix that names a
+  nameless model `"value"`).
 
   `v-model={text.value}` on a form control binds the value or checked state of the control its tag
   and static `type` make (`ModelAttribute.control`). Those are text-like inputs, number and range,
@@ -356,10 +356,11 @@ is UF1102. It's checked as the declaration its likely fix writes (`analyze.ts`).
   prop and a ref's value).
 
   The type of state and a setup `let` is one the outputs can declare. An annotated `let` without a
-  value has one that admits `undefined` (UF2021). A callback passed by name is UF2022, wrapped by a
-  safe fix. A watcher's default options are UF1002, removed by a safe fix, and `immediate` with
-  `flush: "post"` is UF2013. `onCleanup` is only called, at once (UF2013 for an immediate watcher,
-  else UF1002).
+  value has one that admits `undefined` (UF2021).
+
+  A callback passed by name is UF2022, wrapped by a safe fix. A watcher's default options are
+  UF1002, removed by a safe fix, and `immediate` with `flush: "post"` is UF2013. `onCleanup` is only
+  called, at once (UF2013 for an immediate watcher, else UF1002).
 
 - **Expressions and code** (`expressions.ts`, `code.ts`): one walk in three modes (ADR-0045). It
   resolves every name with `@typescript-eslint/scope-manager` and records it as a reference.
@@ -545,18 +546,18 @@ is UF1102. It's checked as the declaration its likely fix writes (`analyze.ts`).
   from a string only (UF3018). A static string reads alike in JSX and in JavaScript, as a static
   prop's does.
 - **Attributes** (`attribute-names.ts`, `attributes.ts`, `enumerated.ts`, `class.ts`, `style.ts`,
-  `aria.ts`): name checks first, whatever the value. Then come static values, and literals in
-  braces, written statically (UF3004).
+  `aria.ts`): name checks first, whatever the value. Then come static values, literals in braces
+  (written statically, UF3004), bindings, `class` parts, `style` declarations and spreads.
 
-  Bindings come next. A binding's kinds must fit the attribute, and every typed target's element
-  types accept its values (UF3018: an enumerated attribute's tokens, a string where a target types
-  one). Then come `class` parts and `style` declarations. `@unframework.dev/parser` parses those,
-  and what the targets can't keep apart is UF3022.
+  A binding's kinds must fit the attribute, and every typed target's element types accept its
+  values (UF3018: an enumerated attribute's tokens, a string where a target types one).
+  `@unframework.dev/parser` parses the `style` declarations. What the targets can't keep apart is
+  UF3022.
 
-  Last come spreads of objects whose keys a type declares: a prop's, a list's item's, or a setup
+  The spreads are of objects whose keys a type declares: a prop's, a list's item's, or a setup
   value's whose type is written as an annotation or as `ref`'s type argument, read from its shape. A
-  spread that reads any setup value whose type isn't written so, its source or a condition's, is UF1002.
-  One that reads a setup value whose type doesn't resolve in full is UF3048.
+  spread that reads any setup value whose type isn't written so, its source or a condition's, is
+  UF1002. One that reads a setup value whose type doesn't resolve in full is UF3048.
 
   A spread records whether its object may be nullish where it renders (`spread-source.ts`). Its
   kinds say whether its type may be, and the conditions around it narrow it as every target's
