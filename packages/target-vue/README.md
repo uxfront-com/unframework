@@ -47,6 +47,7 @@ setup as written, `.value` included (ADR-0045 to ADR-0049). In order:
      (`size: _size = 2`). The unused-variable rule ignores those locals. Vue compiles the
      pattern away, so the local never meets the `_` names of its compiled code. A required prop
      is in the pattern only when some code reads it, setup code and handlers included.
+
    - The object form is `const props = defineProps<P>()`, through
      `withDefaults(…, { title: undefined })` when a prop is optional.
    - A component that reads no prop declares its props with `defineProps<P>();` alone.
@@ -57,6 +58,7 @@ setup as written, `.value` included (ADR-0045 to ADR-0049). In order:
        which every expression but a lone identifier reads as the global
      - in the object form, a name with Vue's own `_` or `$` prefix (`__props` is declared by
        the compiled `setup`): the object is declared as `props`.
+
 4. **`const emit = defineEmits<E>();`** with the source's type argument, right after the props
    (Vue's macro order), or `defineEmits<E>();` alone when nothing calls `emit`.
 5. **The setup, in source order**:

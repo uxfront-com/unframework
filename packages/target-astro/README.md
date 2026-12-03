@@ -31,6 +31,7 @@ per component (ADR-0034, ADR-0046):
     it. Astro declares them on the component's render function alone, so a parameter the kept
     setup names is declared at the top of the frontmatter as its constraint, `type T = Item;`,
     or `unknown`.
+
   - the props the server render reads (the markup and the kept setup), destructured in the
     source's order with their defaults: `const { label, tone = "info" } = Astro.props;`. Astro
     prints no list keys, so a prop only a key reads is left out. So is a prop only client code
@@ -41,6 +42,7 @@ per component (ADR-0034, ADR-0046):
     reads it then. astro-eslint-parser counts Astro's own read of `Props` only in a file that
     names `Astro`, so L5's unused-variable rule would report it. Callers are typed by it either
     way. It holds no event props: no listener runs on Astro.
+
   - the object form keeps its object, `const props = Astro.props;`, so its references stay as
     written. An object named `Astro` or `Fragment` is declared as `props` and read as `props.x`.
     The compiled component already declares those names.
@@ -134,6 +136,7 @@ per component (ADR-0034, ADR-0046):
     `type={"type" in Astro.props ? type : "button"}`. The consumer's wins. Every declared name is
     destructured, `_name` where nothing reads it, so none falls through. A listener that falls
     through is dropped (`interactivity`, inert).
+
   - with `inheritAttrs` off, the props' rest, `{...rest}`, is the same `attrs` on its element. It
     merges the consumer's `class` and `style` and reads its own attributes first, as a root does.
     On an element other than the root it spreads `withoutScope(attrs)`, and the root keeps the
@@ -170,6 +173,7 @@ per component (ADR-0034, ADR-0046):
   The frontmatter is one scope with the setup. So a constant the component reaches only through
   another, and whose name a top-level name of the component takes, is declared under a claimed
   name (`STEP_1`). The constants and copied types that read it read it so.
+
 - **Composables** (ADR-0069, `src/composable.ts`): a `.uf.ts` module's composable is a separate
   static module, `useToggle.ts`. It keeps the source's function, its type parameters and its
   value and getter parameters as written, and its setup as a component's: each ref's initial
@@ -254,6 +258,7 @@ Its toolchain, for tests and tooling (the target's main entry never loads it):
     eslint-plugin-astro over the whole file. A `.ts` module is oxlint's alone. A component other
     than a file's main one has a component id (`X.uf.tsx.Icon.astro`, ADR-0053). The browser
     project's reference and the render server take it as they take a main id.
+
 - **`…/toolchain/client`**: inserts the server HTML into the container and moves the
   component's styles to `<head>`. Nothing is hydrated, so there's nothing to settle. Props travel
   as JSON. It takes no listeners (`on`): nothing emits. `rerender` is a new server render with

@@ -57,6 +57,7 @@ export default function Counter(
   The object form keeps its name (`card.title`). A prop no expression reads takes no default, and a
   props object nothing reads is `_props` (an object form's name that is `_` and more is kept):
   unused bindings fail L5.
+
 - The source's `import type` names the output reads, by name (ADR-0067): from a `.ts` module or a
   package as written, `import type { BadgeProps } from "./types"`, and from a child's output,
   `import Field, { type FieldProps } from "./Field"`. The output of the module's main component also
@@ -134,6 +135,7 @@ export default function Counter(
   Solid calls the callback untracked, so a branch that is one interpolation is a fragment
   (`{(user) => <>{user().name + props.label}</>}`). Solid compiles that to a memo. The rules are
   syntactic: a value taken where none was needed renders alike.
+
 - Lists are `<KeyedFor each={items} by={(item) => item.id}>{(item) => <li>…</li>}</KeyedFor>`.
   That's a shared helper over `<For>` whose rows follow the source's `key`, printed as `by`
   (`keyed-identity`, emulated, ADR-0096). `<For>` follows the items themselves, so an item replaced
@@ -142,6 +144,7 @@ export default function Counter(
   A row is an object of getters named as the item, read as `item.value` and `item.index`. TypeScript
   narrows these as it narrows a prop. `by` takes the item and the index as values, as the key reads
   them. A parameter neither callback reads is left out of it.
+
 - `directive` is emulated (ADR-0099): a ref factory, `ref={vFocusTrap(() => open())}`, joined to the
   element's own ref callback where it has one. Its `onMount`, effect and `onCleanup` queue the hooks
   through a shared `queueHook`, which runs them in Vue's order.
@@ -159,6 +162,7 @@ export default function Counter(
   `lengthAdjust` on `<textPath>`, `href` on `<mpath>`, `tabindex` on `<dialog>`). Solid renders it
   as written: `<stop offset="0" {...{ fill: props.colour }} />`. Alone on its element, or where the
   types forbid it, the object is typed `Record<string, unknown>`, as TypeScript checks it otherwise.
+
 - `class="a b"` for static names, and `classList={{ active: props.active }}` for toggles beside
   them, a condition that may not be a boolean in `Boolean(…)`. A lone string part is the class
   itself (``class={`tone-${props.tone}`}``). Any other class goes through `cx`, a helper shared in
@@ -215,6 +219,7 @@ The setup's items in source order (`src/setup.ts`), after `mergeProps`:
   run on its last state only. A template or a getter that throws on such a state (a list shrunk
   before its selected index moves), or a run that hides an element and shows it again (which Solid
   then creates anew, without its focus), is a declared difference (ADR-0048).
+
 - The watcher rule (the `interactivity` capability, emulated, `src/helpers.ts`, ADR-0048). A watcher
   is a job of a scheduler, Vue's, printed after the component:
   - `createWatcher` tracks its source (each source of an array) with `createReaction`. The reaction
@@ -264,6 +269,7 @@ The setup's items in source order (`src/setup.ts`), after `mergeProps`:
   tracks a timer's, a listener's, an observer's and a `create…` call's callback from anywhere. So
   those stay as written. Each runs outside any tracking scope, so `untrack` changes nothing but says
   so.
+
 - An async `watchEffect` is the helper's callback as written, an `async` arrow. The rule reads a
   `create…` call's callback as called later, async or not. Its sources are listed, so what it reads
   after an `await` is no dependency, as on Vue.
@@ -278,6 +284,7 @@ The setup's items in source order (`src/setup.ts`), after `mergeProps`:
   doesn't narrow it in a closure of that function, where it gets an assertion too (`props.owner!`).
   A read inside a narrowed branch's handler reads the branch's accessor instead (src/narrowing.ts),
   and an unmarked read is never asserted.
+
 - `createWatcher`'s previous value is typed `T` (`T | undefined` on an immediate watcher, and a
   mutable tuple for an array of sources, which a callback may annotate). Solid's `on` types it
   `T | undefined` and runs its cleanups on every re-run, which the contract forbids. A callback's
@@ -386,6 +393,7 @@ export function useToggle(initial: boolean) {
   So the joined module reads a module value only after the main output declares it, whatever the
   join's order and the files' import cycle. The joined module then exports those names beside the
   source's own.
+
 - A composable's watchers keep their own module's queue (`createWatcher`), apart from the
   caller's, so `composable-effect-order` is unsupported (UF4005, info). Its hooks attach to the
   calling component, so they run on its mount and unmount, once for each call.
@@ -404,6 +412,7 @@ export function useToggle(initial: boolean) {
   after every native one. So where a component listens to a delegated event natively after its
   target (`once`, `passive`), its plain listeners of that event are native too (`on:click={save}`).
   They all run in the DOM's order.
+
 - Solid takes one listener of an event per element (`solid/jsx-no-duplicate-props`). An element's
   others of that event, and a listener Solid's props can't type (`encrypted` off media elements,
   `click`'s `PointerEvent`), are added from its `ref` callback with `addEventListener`. Where an
@@ -521,6 +530,7 @@ Everything a parent passes is a prop, read through the props object (`src/compos
 
   A root's static class merges with a conditional, not `cx`, so it calls no helper. A root's class
   from parts or from a spread merges through `cx`.
+
 - A bound `<textarea>`'s `ref` callback, `textCaret`, sets its text again, so a hydrated field's
   caret is after its text, as a client render leaves it (ADR-0095).
 - Solid's server writes a `<select>`'s and a `<textarea>`'s `value` as an attribute. So a `<select>`
@@ -531,6 +541,7 @@ Everything a parent passes is a prop, read through the props object (`src/compos
   Options another component renders aren't the `<select>`'s to mark. Its `ref` selects them,
   `ref={(select) => selectOptions(select, size)}`, once they're rendered, as the state changes, and
   as options come and go (a `MutationObserver`). Vue's `vModelSelect` does the same in the browser.
+
 - A single `<select>` calls `selectOptions` from its `ref` even when it marks its options, and the
   marks are then for the server. Where no option holds the state, Vue's `vModelSelect` selects none
   (`selectedIndex` -1), also once the options change. The browser would select the first.

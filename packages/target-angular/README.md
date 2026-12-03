@@ -41,6 +41,7 @@ options need come next. The component comes last.
   that file's names. So its input reads it from the props type by indexed access (ADR-0067):
   `input.required<BadgeProps["label"]>()`, and with a default
   `input<Exclude<BadgeProps["tone"], undefined>, BadgeProps["tone"]>(…)`.
+
 - **Generic components** (ADR-0068). A generic component is a generic class,
   `export default class List<T extends Item = Item>`, its constraints and defaults as written. ngtsc
   infers its type parameters from a consumer's inputs. A select's `v-model` of a state of such a
@@ -61,6 +62,7 @@ options need come next. The component comes last.
   (`src/plan.ts`, `withOutputNames`), since angular-eslint's `no-output-rename` rejects an alias.
   It's `onSave` for a local function, `fieldElement` for a template ref and `currentPage` for any
   other value.
+
 - **Template.** One `@let name = this.name();` per signal the template reads (an input, a state, a
   derived value, a setup-once constant: props first, then the setup's in source order), then the
   markup of the Angular dialect (`@unframework.dev/codegen`'s `angularDialect`). That markup uses
@@ -72,6 +74,7 @@ options need come next. The component comes last.
   type-checks as it does in the source. A `track` expression may read only its item, `$index` and
   the component's members, so a signal a key reads is read there as `this.label()`. Constants, ids
   and methods are members, read by name.
+
 - **Members.** A template sees only its component's members. So each allowed global the template
   reads (`Math`, `String`) is a `protected readonly` member of the same name. So is each module
   value the template reads, a constant or an import: `protected readonly SIZES = SIZES;`. Class code
@@ -81,6 +84,7 @@ options need come next. The component comes last.
   member takes another (`currentSave`). A template statement that calls a module's function is
   `void` (`(click)="void track('z')"`), since nothing here says what it returns. A member the
   template uses is `protected`, and one only the class uses is `private`.
+
 - **Names.** Angular's compiler accepts a signal input only in a class whose decorator is imported
   as `Component`. So a component named `Component` takes the class name `Component_1` and is
   exported under its own name. An import a source name takes is imported under another name
@@ -308,6 +312,7 @@ parent, so the composable's effects stay the component's view effects.
   `@if (this.defaultTemplate(); as template)`. A parent fills a child's `repeated` default slot with
   `<ng-template uf<Child>Default>`, so a hand-written consumer passes its content in that template
   too (ADR-0126).
+
 - **Models.** A text field, a text area and a select write the state through a template variable of
   the control, which types its value. Vue's `vModelText` (trim, lazy, a number's cast) goes through
   `modelText`, which keeps the field's own text where it already means the value (`12.5kg` for
@@ -324,6 +329,7 @@ parent, so the composable's effects stay the component's view effects.
   first in the element's one template listener of its event. It runs ahead of an author's listener
   there, a `once` or `passive` one included (a capture listener runs before the bubble phase at its
   target, on Vue too, and keeps its directive).
+
 - **Fallthrough.** A component whose root is an element, a component or a `<component is>` over tags
   (ADR-0119, in each `@case`), and that doesn't set `inheritAttrs: false`, declares `class` and
   `style` inputs and merges them into its root. The class goes among its parts, and the style in one
@@ -337,6 +343,7 @@ parent, so the composable's effects stay the component's view effects.
   and the root's own listener running first (ADR-0118). The directive and the listeners' types are
   shared helper modules (ADR-0121). A ref on a component that exposes nothing reads its `ufElement`,
   a `viewChild` of its root, which a root component forwards.
+
 - **What passes on to a root component (ADR-0130).** A prop, a model or an event the root component
   declares is an input, a model or an output of the component's own, typed through the root
   component's class (`ReturnType<Base["tone"]>`) and bound on it. A held prop is one the component
@@ -365,6 +372,7 @@ written through `set`), so a listener is (`src/listeners.ts`):
   arguments (`record('thank ' + organiser.name)`, `save({ ...owner, name: owner.name })`, as Angular
   22 reads spreads): the template keeps the prop narrowed. A state an argument reads is read from
   the class (`this.selected()`), and declares no `@let`.
+
 - In both, a call of a function that may return a value drops it (`void toggle()`,
   `void moveFrom(row, $event)`): Angular calls `preventDefault()` when a listener's value is
   `false`, and every other target drops a handler's value.
@@ -381,6 +389,7 @@ written through `set`), so a listener is (`src/listeners.ts`):
   Only what changes something stays (`src/statements.ts`). A read of a signal (`this.count()`) is no
   change, so `return count.value > 0;` is `return;`. A branch or a side that changes nothing goes
   (`c ? save() : false` is `if (c) this.save();`).
+
 - `(ufClickCapture)="record('capture')"`: a listener with an option. Templates have no syntax for
   one, so the file declares an exported attribute directive per event and option
   (`[ufClickCapture]`, `[ufClickOnce]`, `[ufWheelPassive]`, emulated). The directive listens to its
@@ -404,6 +413,7 @@ written through `set`), so a listener is (`src/listeners.ts`):
   The chain's last statement is `void` when it may have a value. Within one listener, an async
   listener's continuation runs after the later listeners' synchronous code. The browser may run it
   between two listeners of a person's input. An error thrown by one stops the later ones.
+
 - An event named after a JavaScript reserved word (`delete`) is emitted from a template statement
   through `this.` (`this.delete.emit(id)`), which reads it as a member.
 
@@ -528,6 +538,7 @@ Tests and tooling build, check and run the Angular output through three subpaths
 
     The linker runs over the pre-bundled framework in the browser and over the packages the SSR
     module graph inlines on the server, so no JIT compiler runs.
+
   - `frameworkCompile(files, context)` (L3) and `typecheck(files, context)` (L4): one ngtsc
     program over every file, reported per file. ngtsc type-checks as it compiles, so L3, L4 and
     the Vite path add `context.declarations` to their programs: the declarations of the modules

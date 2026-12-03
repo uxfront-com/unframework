@@ -31,6 +31,7 @@ export default component$<BadgeProps>(({ label, tone = "info" }) => {
   copied types in source order (ADR-0068). They're an exported type no component reaches and a
   re-export (`export type { Tone } from "./types"`). The interfaces the output declares take another
   name where the source's types take theirs (`CardEvents_1`).
+
 - A generic component is a generic arrow in `component$`, and its parameter carries the props type:
   `component$(<T,>({ items }: ListProps<T>) => …)`. TypeScript makes the component it returns
   generic too, so a consumer's JSX infers `T` from the props it passes, with no cast (ADR-0068). The
@@ -62,6 +63,7 @@ export default component$<BadgeProps>(({ label, tone = "info" }) => {
   spread, `{...{ list: "colours" }}`. TypeScript leaves its keys unchecked. A static
   `contenteditable` that `contentEditable` doesn't take (`"plaintext-only"`) is an object spread
   too.
+
 - An SVG `<title>` with one child that types as `string | undefined`: Qwik types `<title>`'s
   children as a string, in SVG as in HTML. That means several parts, a number, `null` or JSX fail
   L4, though Qwik renders them. A text, or a value that's a string or `undefined` (`{label}`,
@@ -76,6 +78,7 @@ export default component$<BadgeProps>(({ label, tone = "info" }) => {
   targets. That happens only where TypeScript reads its syntax as sometimes nullish. TS2869 and
   TS2871 reject the guard on `n + 1` and on `a ?? "x"`. They reject it on `a ?? null` too, whose
   nullish fallback becomes `""` instead. A prop whose declared type is never nullish needs no guard.
+
 - An `<option>`'s text, by the same rule: Qwik types its `children` as a string too, so
   `<option>{n}</option>` becomes ``<option>{`${n}`}</option>`` and `<option>Size {label}</option>`
   becomes ``<option>{`Size ${label}`}</option>``.

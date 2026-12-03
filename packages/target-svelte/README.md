@@ -36,6 +36,7 @@ instance script when it takes props or has a setup, and its markup (plan §6):
   Script lines are indented, except for lines inside a multi-line literal. The target finds those
   by parsing the code. `</script` in copied code is written `<\/script`, as a guard: the analyzer
   rejects it.
+
 - **Types** (ADR-0067, ADR-0068). The types a component reads from another file are imported by
   name, under the source's names. A `.ts` module's or a package's are imported from the specifier
   as written, `import type { Tone } from "./types"`. A child's are imported from its output,
@@ -54,6 +55,7 @@ instance script when it takes props or has a setup, and its markup (plan §6):
   and the attribute is single-quoted where the text holds a `"`:
   `generics='T extends "don\u0027t" | "b"'`. A scoped slot's props that name a type parameter are
   `Snippet<[{ item: T }]>`. Both cells are native.
+
 - **Shared modules** (ADR-0070). A value the component reads of a `.ts` module is imported as the
   source imports it, `import { sizes } from "./tokens"`, from the copy beside the outputs. The
   module's constants it reads, and those they read, are declared as written, with the types they
@@ -70,6 +72,7 @@ instance script when it takes props or has a setup, and its markup (plan §6):
   A fill's snippet hides a name only from the markup between the child's tags. So a module value
   it would hide keeps its name, and every `typeof` reads that name. The component reads it
   through an alias, `const label_1 = label;` (`src/modules.ts`).
+
 - **Composables** (ADR-0069). A `.uf.ts` module's composable is a separate module,
   `useToggle.svelte.ts`, and vite-plugin-svelte compiles its runes. It holds the source's exported
   function, with its parameters and type parameters as written and its setup lowered as a
@@ -91,6 +94,7 @@ instance script when it takes props or has a setup, and its markup (plan §6):
   for `useSwitch`). A getter and a callback are passed as written. Both cells, `composables` and
   `composable-effect-order`, are native: the composable's effects and hooks run where its call
   sits.
+
 - **Setup** (ADR-0045 to ADR-0049), in source order after `$props()`, with what it imports from
   `svelte` and `svelte/events` (each name claimed beside the source's):
 
@@ -148,6 +152,7 @@ instance script when it takes props or has a setup, and its markup (plan §6):
   `import { once } from "./_unframework/once"`. It imports `modelText` as
   `./_unframework/modelText.svelte`. `refObject` and `restAttributes` stay inline, after the
   setup, and so does every helper of a context without `helper`.
+
 - `directive` is native (ADR-0099): an attachment, `{@attach vFocusTrap(() => open)}`. Its
   factory, `vFocusTrap.svelte.ts` for a `.uf.ts` module's, runs `mounted` untracked, an `$effect`
   for `updated` and its teardown for `unmounted`. In a branch, the value is a `{@const}` the
@@ -170,6 +175,7 @@ instance script when it takes props or has a setup, and its markup (plan §6):
   `bind:this` has set. Each `provide` whose value reads only props, module values and globals
   moves too, since `setContext` after an await throws. A `provide` that reads an awaited value or a
   later item is UF1002, and the component emits nothing.
+
 - **Composition** (ADR-0053 to ADR-0055), with what it imports beside `svelte`:
 
   | Source                                              | Svelte                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
@@ -205,6 +211,7 @@ instance script when it takes props or has a setup, and its markup (plan §6):
   children's sheets load, and cascade, in Vue's order. Content filled into a child whose sheet
   uses `:slotted()`, a snippet's included, carries the child's `-s`, and the fill of a
   `<component is>` that of each candidate.
+
 - **Markup** (`svelteDialect` in `@unframework.dev/codegen`). `{expr}`, `{#if}{:else if}{:else}{/if}`,
   `{#each source as item, index (key)}…{/each}` (the index only when an expression reads it),
   `name={expr}`, and Svelte's shorthands where the value is the variable of the same name
@@ -263,6 +270,7 @@ Its toolchain, for tests and tooling (the target's main entry never loads it):
   `experimental.async`, in Vite through `dynamicCompileOptions` and in L3 and L15 alike. Only
   that one does: the runtime flag such a module turns on is the page's (ADR-0101,
   `src/toolchain/async.ts`).
+
 - **`…/toolchain/client`**: mounts with `mount` and `flushSync`. `settled` settles. Each key of
   the props reads a separate `$state.raw` box (`src/toolchain/props.svelte.ts`), so a value is
   the caller's own object, never a deep proxy (identity and `structuredClone` hold, ADR-0046).
@@ -275,6 +283,7 @@ Its toolchain, for tests and tooling (the target's main entry never loads it):
   key's same value would hand an effect's teardown Svelte's value from before the flush,
   `undefined`. The test's listeners are callback props in it, `onchange` for an event `change`,
   kept across a rerender (ADR-0050).
+
 - **`…/toolchain/hydrate`** (L12, ADR-0095): hydrates with `hydrate` and `recover: false`, and
   reports `[svelte] hydration_*` warnings as mismatches. `renderForHydration` is `renderToString`.
 - **`…/toolchain/server`**: renders with `svelte/server` and returns the `body`.

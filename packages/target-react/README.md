@@ -15,6 +15,7 @@ component, written as a React developer would write it (plan §6):
   (`title: _title`). One whose root is a `<component is>` over tags takes `className`, `style` and
   what every tag takes, typed as every tag's props with the listeners of whichever renders. It takes
   a consumer's ref through a callback (ADR-0119, ADR-0122).
+
 - the types the source imports, by name, where the output reads them (ADR-0067): from a `.ts`
   module or a package as written, `import type { BadgeProps } from "./types"`, and from a
   child's output, `import Field, { type FieldProps } from "./Field"`. The output of the module's
@@ -43,6 +44,7 @@ component, written as a React developer would write it (plan §6):
   TS2871 reject the guard on `n + 1` and on `a ?? "x"`. They reject it on `a ?? null` too, whose
   nullish fallback becomes `""` instead (`a ?? ""`). A `string` or `number` prop that is never
   absent needs no guard.
+
 - `className="a b"` for a static class. Any other class goes through `cx`, a helper shared in the
   tree's `_unframework/cx.ts` (`className={cx("badge", tone, { active })}`, ADR-0121). The
   `class-binding` capability is emulated.
@@ -364,6 +366,7 @@ The tests and tooling build, check and run React output through three entries:
   `react-compiler/needless-opt-out`. A file in which nothing compiled is a warning too, except a
   `.ts` module that declares no hook. That's a shared module with nothing to compile (ADR-0070). A
   `.ts` module parses without JSX.
+
 - `@unframework.dev/target-react/toolchain/client` (browser): mounts with `createRoot` inside
   `act`, rerenders with new props through `root.render`, passes the test's listeners as event
   props (`onChange` for `change`), and runs a user's action inside `act`, with

@@ -77,6 +77,7 @@ Everything in `@unframework.dev/target-solid`'s README holds here, except what S
   what a write changes, the DOM included, when it flushes. A derived value is a function,
   `const doubled = () => count() * 2`, and it reads the latest values too (`interactivity`,
   emulated).
+
 - **Watchers.** `createWatcher` and `createWatchEffect` keep Solid 1's scheduler, with two
   changes. A write of `createState` queues the scheduler's flush at the write, as Vue's is queued.
   And the flush calls `flush()` before the watchers that run before the DOM updates, and again
@@ -108,6 +109,7 @@ Everything in `@unframework.dev/target-solid`'s README holds here, except what S
 
   A directive's factory runs on the server too. There its primitives only take their hydration
   keys.
+
 - **Fallthrough (ADR-0118).** Solid 2 has no `splitProps`: `const others = omit(props, "title")`
   leaves the declared names out of what the root spreads. Where the props' rest is spread on an
   element other than the root, `omit` leaves the styled parents' scope attributes out of it. It
@@ -118,6 +120,7 @@ Everything in `@unframework.dev/target-solid`'s README holds here, except what S
   that as one string. A root with both its own `ref` and the consumer's takes them as one `ref`
   array. A ref on a child that exposes nothing goes through `clearedRef`: the child's spread hands
   it the element from a `ref` callback.
+
 - **Teleport and transition.** `Teleport` renders Solid 2's `<Portal>` once the component has
   mounted, with the teleports in the order they rendered. That portal inserts no wrapper.
   `Transition` resolves its child on the server too.
@@ -150,6 +153,7 @@ corpus. In a project it's the project root, or `package.resolveFrom.solid2` (ADR
   `tests/toolchains/solid2/tsconfig.json`. Its `paths` map Solid's packages to that directory's
   copy. The lint (L5) is oxlint with the shared baseline and eslint-plugin-solid's v2-strict rules
   (`tests/toolchains/solid2/output.oxlintrc.json`).
+
 - `@unframework.dev/target-solid2/toolchain/client` (browser): mounts with `render` and flushes.
   Its props are a proxy with a signal per key, and a rerender writes them and flushes.
 - `@unframework.dev/target-solid2/toolchain/hydrate` (browser, L12, ADR-0095): runs the server
