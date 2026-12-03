@@ -454,8 +454,8 @@ reported at a component's first stylesheet import.
 
 ### Capabilities
 
-Every cell is native except those in this paragraph and the next. `event-capture`, `event-once` and
-`event-passive` are emulated (the directives above, helper `uf<Event><Option>`). So are `use-id`
+Every cell is native except those in this paragraph and the next two. `event-capture`, `event-once`
+and `event-passive` are emulated (the directives above, helper `uf<Event><Option>`). So are `use-id`
 (`idCounter`), `next-tick` (`nextTick`) and `class-binding` (`classNames`, for a class part that may
 be an array or an object). `style-binding` is emulated too (`styleObject`, for a style bound to a
 value that a merge spreads, ADR-0065). So is `raw-html`, with `TrustedHtmlPipe`: a pure pipe that
