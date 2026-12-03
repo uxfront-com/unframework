@@ -1,10 +1,10 @@
 # @unframework.dev/visual
 
-Visual parity and the preview for a project's examples (plan §8.6, ADR-0087, ADR-0088). It finds every `*.example.uf.tsx`
-file, renders each on every target in Chromium, and compares each target's geometry, computed
-styles and pixels with the reference target's, live or against baselines committed beside each
-example. Each run writes `report.json`, an image of every capture and `report.html`, a page that shows
-them.
+Visual parity and the preview for a project's examples (plan §8.6, ADR-0087, ADR-0088). It finds
+every `*.example.uf.tsx` file and renders each on every target in Chromium. Then it compares each
+target's geometry, computed styles and pixels with the reference target's, live or against
+baselines committed beside each example. Each run writes `report.json`, an image of every capture
+and `report.html`, a page that shows them.
 
 `unframework preview` shows every example and component side by side on every target while you
 work, and `unframework preview build` writes the same as a static site (below).
@@ -13,7 +13,7 @@ work, and `unframework preview build` writes the same as a static site (below).
 unframework visual [--target <t>]... [--baseline | --live] [--update] [--out <dir>]
 ```
 
-The umbrella's bin registers the command, and loads `./cli` only when it runs, since
+The umbrella's bin registers the command. It loads `./cli` only when the command runs, since
 `@unframework.dev/cli` sits below this package in `LAYERS` (ADR-0086). The docs page is
 `apps/web/content/docs/4.tooling/6.visual.md`.
 
@@ -26,30 +26,34 @@ The umbrella's bin registers the command, and loads `./cli` only when it runs, s
 ## Examples
 
 An example is a `*.example.uf.tsx` file whose default export takes no props. `discoverExamples`
-finds them under the root at any depth, sorted by id, the path from the root without the suffix
-(`examples/Buttons`). It skips `node_modules`, `dist`, dot directories and the run directory.
+finds them under the root at any depth and sorts them by id. An example's id is its path from the
+root without the suffix (`examples/Buttons`). It skips `node_modules`, `dist`, dot directories and
+the run directory.
 
 `checkExamples` compiles each one with no target and reports UF7011 at the props parameter of a
-default export that declares props. It leaves an example that doesn't compile to the run, which
-fails it on every target with the error, and throws for one with no default export.
+default export that declares props. It leaves an example that doesn't compile to the run, and the
+run fails it on every target with the error. It throws for an example with no default export.
 
-Each example also has a `category` and a `title`, which `discoverExamples` derives from its path
-(ADR-0110): the directory's name in title case, or its parent's when the directory is `examples`,
-and the file name in words without the category's own words in front, so
-`src/components/button/examples/ButtonColors` is `Colors` in `Button`. An example at the root, or
-in a root `examples/`, is in `Examples`.
+Each example also has a `category` and a `title`, and `discoverExamples` derives both from its
+path (ADR-0110). The category is the directory's name in title case, or its parent's when the
+directory is `examples`. The title is the file name in words, without the category's own words in
+front.
+
+For example, `src/components/button/examples/ButtonColors` is `Colors` in `Button`. An
+example at the root, or in a root `examples/`, is in `Examples`.
 
 The preview's catalog reads the doc comment on each example's default export
-(`readExampleMetadata` in `src/examples.ts`): its text is the `description`, and `@category` (groups
-split on `/`), `@title` and `@order` (a finite number) override the derived values. It reports
-UF7012, a warning, at each tag that's empty, not a number or given twice, for which the example
-keeps the derived value. The preview sorts the examples by `order`, those without one last, then by
-title, then by id. `unframework visual` never reads the comment, so it changes no capture and no
-report.
+(`readExampleMetadata` in `src/examples.ts`). The comment's text is the `description`, and
+`@category` (groups split on `/`), `@title` and `@order` (a finite number) override the derived
+values. It reports UF7012, a warning, at each tag that's empty, not a number or given twice. The
+example keeps the derived value for that tag.
+
+The preview sorts the examples by `order`, those without one last, then by title, then by id.
+`unframework visual` never reads the comment. So it changes no capture and no report.
 
 `@layout` gives the example's `layout` in its frame (ADR-0114): `none`, or flex words like
-`column align-start gap`, where `gap` is `1rem` on a scale from `gap-xs` to `gap-xl`. A malformed value is UF7012 too, and the preview centers that
-example.
+`column align-start gap`. In those words, `gap` is `1rem` on a scale from `gap-xs` to `gap-xl`. A
+malformed value is UF7012 too, and the preview centers that example.
 
 `exampleBaselines(example)` gives the baselines beside it:
 `__screenshots__/<name>-chromium-linux.png` and `__expected__/geometry.<name>.json`, in the example's
@@ -61,35 +65,36 @@ directory.
 `{ exitCode, report?, reportPath?, diagnostics }`. It:
 
 1. Refuses `--update` with live pixels, and outside `BASELINE_ENVIRONMENT`, before it writes
-   anything. These throw `VisualUsageError`, which the CLI reports with exit 2.
+   anything. These throw `VisualUsageError`, and the CLI reports it with exit 2.
 2. Checks the run directory: never the root or a directory above it, never one that holds
    `.unframework/specs/` or lies in it, and never a non-empty one that no earlier run marked with
    `.unframework-visual`.
 3. Discovers the examples and checks them. UF7011 stops the run with exit 1.
-4. Writes one case per example under `.unframework/specs/` (`writeSpecs`): `visual.test.ts`, which
+4. Writes one case per example under `.unframework/specs/` (`writeSpecs`): a `visual.test.ts` that
    calls `captureExample` from `./browser`, and a `case.json` whose `main` is the example.
 5. Builds `defineTestConfig({ root, pixels, include })`, keeps its `browser:<target>` projects,
    and gives each the `ufExampleCapture` command and the run's `ufVisual` context. It keeps this
    package out of Vite's dependency pre-bundling, as the testing package is.
 6. Empties the run directory, once the configuration has loaded, so a run that can't start keeps
    the last report.
-7. Runs them with Vitest in this process, so the command's captures reach the report. Then it
-   writes `<out>/report.json`, from the captures and each test's result, and `report.html`
-   beside it (`renderReport`), and prints a line per example, then the paths of `report.json`
+7. Runs them with Vitest in this process. So the command's captures reach the report. Then it
+   writes `<out>/report.json` from the captures and each test's result, and `report.html` beside
+   it (`renderReport`). It then prints a line per example, then the paths of `report.json`
    (`report:`) and `report.html` (`page:`).
 
-`./browser`'s `captureExample(id, caseId, component)` declares one test, which mounts the example,
-settles it and captures it with the testing package's `captureVisual`, sent to `ufExampleCapture`.
-The test fails with L10's message when the capture fails.
+`./browser`'s `captureExample(id, caseId, component)` declares one test. The test mounts the
+example, settles it and captures it with the testing package's `captureVisual`, sent to
+`ufExampleCapture`. It fails with L10's message when the capture fails.
 
 `ufExampleCapture` locates the capture at the example (`exampleLocation`) and runs the testing
-package's `captureAt`, so the font audit, the policy and the comparison are L10's own, with no
-image code here. Its location writes each target's capture to `<out>/<id>/<target>.png`, publishes
-the reference's live capture there, and leaves what a failed comparison got to in
-`<out>/<id>/<target>/`: `actual.png` and `geometry.actual.json`, then `reference.png`, and
-`diff.png` when the two images are the same size. The command records which of them exist for
-the report. A missing baseline fails
-`missing-artefact`, naming `unframework visual --update`.
+package's `captureAt`. So the font audit, the policy and the comparison are L10's own, and there's
+no image code here.
+
+Its location writes each target's capture to `<out>/<id>/<target>.png` and publishes the
+reference's live capture there. When a comparison fails, the location leaves what the comparison
+got to in `<out>/<id>/<target>/`: `actual.png` and `geometry.actual.json`, then `reference.png`, and
+`diff.png` when the two images are the same size. The command records which of them exist for the
+report. A missing baseline fails `missing-artefact`, naming `unframework visual --update`.
 
 ## The report
 
@@ -97,16 +102,16 @@ the report. A missing baseline fails
 
 - `pixels`, `update`, `reference`, `targets` and `passed`.
 - `examples`, each with its `id`, its `file` relative to the root and one cell per target, in the
-  run's order: `target`, `role`, `status` (`passed` or `failed`), `outcome` (L10's,
+  run's order. A cell has `target`, `role`, `status` (`passed` or `failed`), `outcome` (L10's,
   `not-captured` or `test-failed`), `message`, `diffPixels` (`null` when none were compared),
-  every `geometry` delta and `images`, relative to the report: `capture`, and for a failed
-  comparison each of `actual`, `geometry`, `reference` and `diff` it left.
+  every `geometry` delta and `images`. The `images` are relative to the report: `capture`, and for
+  a failed comparison each of `actual`, `geometry`, `reference` and `diff` it left.
 
 A cell with no capture fails as `not-captured`, with its test's errors, the example's compile
 errors first. A cell whose capture matched fails as `test-failed` when its test failed after it,
 as the setup file judged it (L8, L13). A follower whose reference never finished the example fails
-`reference-not-run` (ADR-0091), and a cell captured twice fails too, so a cell passes only when
-its own comparison and its test did.
+`reference-not-run` (ADR-0091), and a cell captured twice fails too. That means a cell passes only
+when its own comparison and its test did.
 
 ## The report page
 
@@ -120,190 +125,231 @@ server and makes no request but those images. It holds:
   capture, or `actual.png` when it left no capture, its target, its role, its status and its
   outcome. The grid holds seven cells across from 70rem and wraps below that.
 - For each failed cell, a section with its message, a diff overlay and its geometry deltas. The
-  overlay is a radio group, so the arrow keys switch it, over one frame that stacks the cell's
-  `reference.png`, `actual.png` and `diff.png`, and it offers only the images the cell left. The
-  section names the files the cell didn't leave. The delta table lists the first
-  `MAX_DELTA_ROWS` (100) deltas, with the node's path, the property and both values, and names
-  the total when it holds more.
+  overlay is a radio group over one frame that stacks the cell's `reference.png`, `actual.png` and
+  `diff.png`. So the arrow keys switch it. It offers only the images the cell left.
 
-Every value is escaped, and every path is encoded segment by segment, so a path in the report
-stays a relative file.
+  The section names the files the cell didn't leave. The delta table lists the first
+  `MAX_DELTA_ROWS` (100) deltas, with the node's path, the property and both values, and names the
+  total when it holds more.
+
+`renderReport` escapes every value and encodes every path segment by segment, so a path in the
+report stays a relative file.
 
 ## The preview
 
-`unframework preview [--target <t>]... [--port <n>]` (`./cli`'s `preview`) runs `startPreview`,
-prints the shell's URL and each target's origin, and runs until SIGINT or SIGTERM, then closes
+`unframework preview [--target <t>]... [--port <n>]` (`./cli`'s `preview`) runs `startPreview` and
+prints the shell's URL and each target's origin. It runs until SIGINT or SIGTERM, then closes
 every server and exits 0. It exits 2 on a usage error, nothing to show or a configuration that
 won't load. The docs page is `apps/web/content/docs/4.tooling/7.preview.md`.
 
-`startPreview({ root, targets?, port?, toolchainDirs? })` resolves to `{ url, frames, diagnostics, close }`
-once every server listens (ADR-0088), where `diagnostics` holds UF7012 for each malformed tag in an
-example's doc comment, which the command prints to stderr:
+`startPreview({ root, targets?, port?, toolchainDirs? })` resolves to
+`{ url, frames, diagnostics, close }` once every server listens (ADR-0088). Its `diagnostics` hold
+UF7012 for each malformed tag in an example's doc comment, and the command prints them to stderr:
 
 - **One Vite dev server per target** (`src/preview/servers.ts`), on `127.0.0.1` and a port the
   system picks: the preview's plugin, the unframework plugin and the target's `vite("browser")`
-  fragment (`loadToolchain` from the testing package's `./config`), then the project's `vite`
-  config for `mode: "preview"`, merged in with the testing package's `withProjectVite`, its
+  fragment (`loadToolchain` from the testing package's `./config`). The project's `vite` config
+  for `mode: "preview"` merges in after them, with the testing package's `withProjectVite`, its
   plugins first (ADR-0104). The toolchain gets the pass-through declarations and the project's
   plugins. `targetServerOptions` reads the config, and `targetServerConfig` builds a server's
-  configuration without starting it. That plugin serves the frame
-  page at `/__uf/frame`, its module, which mounts the selection with the target's adapter
-  (`toolchainClientFile`) and loads each entry lazily, and an empty `vitest/browser`. A target
-  that renders on the server (`renderCommandName`, Astro's) gets `POST /__uf/render`, which runs
-  the command and which the frame passes to the adapter as `MountOptions.renderCommand`. Vite's
-  `oxc` transform is set so Analog's Angular plugin leaves it on, and each server's cache is
-  `node_modules/.vite/uf-preview-<target>`. The package is kept out of pre-bundling.
+  configuration without starting it.
+
+  That plugin serves the frame page at `/__uf/frame`, its module and an empty `vitest/browser`.
+  The module mounts the selection with the target's adapter (`toolchainClientFile`) and loads each
+  entry lazily. A target that renders on the server (`renderCommandName`, Astro's) gets
+  `POST /__uf/render`. That route runs the command, and the frame passes it to the adapter as
+  `MountOptions.renderCommand`.
+
+  Vite's `oxc` transform is set so Analog's Angular plugin leaves it on. Each server's cache is
+  `node_modules/.vite/uf-preview-<target>`, and the package is kept out of pre-bundling.
+
 - **The shell** (`src/preview/shell.ts`) is a static page served at `/` on `port`, any free one
   by default, with no build and no dependency. Its sidebar holds two ARIA trees with a filter: the
   examples by category and the components (`readCatalogue`: the default export of each `.uf.tsx`
-  under `srcDir`). Its canvas shows one labeled iframe per target, all or one at a time, and a
-  docked panel holds the controls: each prop's name above its field, a short choice as a row of
-  segments, a dot and " (changed)" on a field that left its first value, a count and a **Reset**
-  on each group, and a status line with **Reset all**. It keeps the selection in the URL's hash, follows
+  under `srcDir`).
+
+  Its canvas shows one labeled iframe per target, all or one at a time. A docked panel holds the
+  controls: each prop's name above its field, a short choice as a row of segments, a dot and
+  " (changed)" on a field that left its first value, a count and a **Reset** on each group, and a
+  status line with **Reset all**. The shell keeps the selection in the URL's hash, follows
   `prefers-color-scheme`, and keeps a theme the reader picks in `localStorage`.
+
 - **The protocol** (`src/preview/protocol.ts`): the shell sends `render` messages, `{ seq, entry,
   props }`, and each frame (`./frame`, `src/preview/frame.ts`) answers `ready` on load and
   `rendered` or `failed` with the `seq`. Each side checks the other's origin and window.
 - **Embeds** (ADR-0112): the shell's server also serves `embedPage` (`src/preview/embed.ts`) at
   `/embed.html`, and 404s every other path. `embed.html?example=<id>&target=<target>` checks both
-  against its own lists (`EmbedData`: the frames' `{ target, src }` and the examples' ids), then
-  `location.replace`s itself with that target's frame page and `?example=<id>`, or shows why it
-  can't, as text. A frame with `example` and no `shell` parameter is standalone: it renders
-  `example:<id>` once with no props, through the same `render` as the shell's frames, adds no
-  message listener and posts nothing. A failed render, an unknown id included, replaces the page
-  with its message. Any `shell` parameter keeps the shell's path. Each frame's caption in the
-  shell links the selected example's URL on its target (**Open**), and hides it for a component.
+  against its own lists (`EmbedData`: the frames' `{ target, src }` and the examples' ids). Then
+  it `location.replace`s itself with that target's frame page and `?example=<id>`, or shows why it
+  can't, as text.
+
+  A frame with `example` and no `shell` parameter is standalone: it renders `example:<id>` once
+  with no props, through the same `render` as the shell's frames, adds no message listener and
+  posts nothing. A failed render, an unknown id included, replaces the page with its message. Any
+  `shell` parameter keeps the shell's path. Each frame's caption in the shell links the selected
+  example's URL on its target (**Open**), and hides it for a component.
+
 - **An embed's options** (ADR-0116): `controls=true`, `theme=light|dark` and `resize=true` on
-  `embed.html`, read by `embedOptions` (`src/preview/embed-options.ts`), which the embed page writes
-  into its script and the frame imports, so both read a URL the same way. Any other value shows a
-  message that names the parameter. `embed.html` forwards only the options it checked, and the
-  frame checks them again. With `controls`, the frame draws the example's groups below it in a
-  shadow root (`<uf-embed-controls>`, `:host { all: initial }`), from `FrameOptions.controls`,
-  which each frame module carries by entry key, and rerenders on each input through the same
-  `render`. `controlKit` (`src/preview/panel.ts`) holds the fields, the segment rule, the changed
-  state, **Reset** and **Reset all**, the reference disclosure and the props rule, and the shell
-  writes it into its page with `toString()`, so the shell's frames and an embed take the same
-  props. A failed rerender shows its message in the example's area (`[data-uf-embed-example]`)
-  only. With `controls` and no `resize`, the page fits the iframe: the area takes the space above
-  the panel, which takes at most half the frame. With `resize`, the page takes its natural height:
-  no `height: 100%`, and no `min-height: 100%` on the container. With `theme`, the frame sets
-  `data-theme` and `color-scheme` on `<html>` before the first render, and takes
-  `{ type: "unframework:embed", kind: "theme", theme }` with exactly those keys, from its parent
-  window only. With `resize`, it posts `{ type: "unframework:embed", kind: "resize", height }` to
-  its parent after the first render and on each change of height, deduplicated. Without options,
-  the standalone frame is ADR-0112's.
+  `embed.html`, read by `embedOptions` (`src/preview/embed-options.ts`). The embed page writes it
+  into its script and the frame imports it. So both read a URL the same way.
+
+  Any other value shows a message that names the parameter. `embed.html` forwards only the options
+  it checked, and the frame checks them again.
+
+  With `controls`, the frame draws the example's groups below it in a shadow root
+  (`<uf-embed-controls>`, `:host { all: initial }`), from `FrameOptions.controls`. Each frame
+  module carries those by entry key. The frame rerenders on each input through the same `render`.
+
+  `controlKit` (`src/preview/panel.ts`) holds the fields, the segment rule, the changed state,
+  **Reset** and **Reset all**, the reference disclosure and the props rule. The shell writes it
+  into its page with `toString()`, so the shell's frames and an embed take the same props. A
+  failed rerender shows its message in the example's area (`[data-uf-embed-example]`) only.
+
+  With `controls` and no `resize`, the page fits the iframe: the area takes the space above the
+  panel, and the panel takes at most half the frame. With `resize`, the page takes its natural
+  height: no `height: 100%`, and no `min-height: 100%` on the container.
+
+  With `theme`, the frame sets `data-theme` and `color-scheme` on `<html>` before the first
+  render. It takes `{ type: "unframework:embed", kind: "theme", theme }` with exactly those keys,
+  from its parent window only. With `resize`, it posts
+  `{ type: "unframework:embed", kind: "resize", height }` to its parent after the first render and
+  on each change of height, deduplicated. Without options, the standalone frame is ADR-0112's.
+
 - **Layouts** (ADR-0114): each target's frame module carries the `layouts` of the examples that
-  set one, by entry key, and the frame puts the entry's layout, or the centered default, on the
-  fresh mount container it makes for each new entry, as inline style (`layoutStyle` in
-  `src/preview/layout.ts`). The frame page sets `html, body { margin: 0; height: 100%; }`, so the
+  set one, by entry key. For each new entry, the frame makes a fresh mount container and puts the
+  entry's layout, or the centered default, on it as inline style (`layoutStyle` in
+  `src/preview/layout.ts`). The frame page sets `html, body { margin: 0; height: 100%; }`. So the
   container fills the iframe.
 - **Controls** (`src/preview/controls.ts`, `propControls`): `boolean`, `string`, `number` and a
   union of string literals, as written or resolved from an alias (`ApiMember.literals`), with
   `| undefined` read as optional. Any other prop is listed as not controllable, with a short
   phrase for what its type is ("an object") and the type. An optional boolean or a union with at
   most 4 choices of at most 24 characters together, "Default" counted, is a row of segments
-  (`controlKit().segmented`), a longer union a list, and a required boolean a checkbox.
+  (`controlKit().segmented`). A longer union is a list, and a required boolean a checkbox.
 - **An example's controls** (`src/preview/instrument.ts`, ADR-0113): the catalog gives each
   example one group per listed component it renders that has a controllable prop, in the order of
-  its first instance, with a prop every instance sets named "Set by the example". Each live
-  control is an optional prop of the example, `ufControl<n>`, which the servers bind on every
-  instance that leaves the prop unset, through the unframework plugin's `transformSource`. The
-  rewrite adds no line break, and `unframework visual` never sees it. An example that declares
+  its first instance. A prop that every instance sets is named "Set by the example".
+
+  Each live control is an optional prop of the example, `ufControl<n>`. The servers bind it on
+  every instance that leaves the prop unset, through the unframework plugin's `transformSource`.
+  The rewrite adds no line break, and `unframework visual` never sees it. An example that declares
   props or doesn't compile is served as written.
+
 - **`close()`** stops the shell and every target's server, then what a toolchain's commands
-  started (`toolchain.close`, Astro's render servers). A start that fails closes what it started, and its error names each reason with the targets it stopped (`startFailure`), once for the targets that failed alike.
+  started (`toolchain.close`, Astro's render servers). A start that fails closes what it started.
+  Its error names each reason with the targets it stopped (`startFailure`), once for the targets
+  that failed alike.
 
 ## The static build
 
-`unframework preview build [--target <t>]... [--out <dir>]` runs `buildPreview`, prints its
-`diagnostics` (UF7012) to stderr as the dev path does, then the site's path and its targets, and
-exits 0. It exits 2 on a usage error, an `--out` it refuses, nothing to
-show, a configuration that won't load or a build that fails. The docs page's "Build a static
-preview" and "Deploy" sections cover it.
+`unframework preview build [--target <t>]... [--out <dir>]` runs `buildPreview` and prints its
+`diagnostics` (UF7012) to stderr, as the dev path does. Then it prints the site's path and its
+targets, and exits 0. It exits 2 on a usage error, an `--out` it refuses, nothing to show, a
+configuration that won't load or a build that fails. The docs page's "Build a static preview" and
+"Deploy" sections cover it.
 
-`buildPreview({ root, targets?, out?, toolchainDirs? })` resolves to `{ out, targets, diagnostics }` once every
-target is built and every render server closed (ADR-0111):
+`buildPreview({ root, targets?, out?, toolchainDirs? })` resolves to
+`{ out, targets, diagnostics }` once every target is built and every render server closed
+(ADR-0111):
 
 - **One Vite build per target** (`buildTarget` in `src/preview/servers.ts`), on the config
   `targetServerConfig` gives the dev server, into `<out>/<target>/`: the frame page as the input,
   written as `frame.html`, and its files under `assets/`. Its `base` is `/`, since Qwik's plugin
-  refuses a relative one, and `experimental.renderBuiltUrl` makes every URL among the files
-  relative. The preview's plugin makes the frame page's tags relative too. The builds are
-  development builds (`mode: "development"`, with `NODE_ENV` set while they run), since React's
-  adapter needs `act`, and the plugin makes every path under the root, or its repository, relative.
+  refuses a relative one. `experimental.renderBuiltUrl` makes every URL among the files relative.
+
+  The preview's plugin makes the frame page's tags relative too. The builds are development builds
+  (`mode: "development"`, with `NODE_ENV` set while they run), since React's adapter needs `act`.
+  The plugin makes every path under the root, or its repository, relative.
+
 - **The shell** is `shellPage` written as `<out>/index.html`, framing `./<target>/frame.html`.
-  `ShellData.frames` is `{ target, src }`: each frame page's URL, from which the shell takes the
-  frame's origin. In the static site every frame shares the shell's origin, and a frame refuses a
-  shell at any other origin (`FrameOptions.staticPreview`): it sends and takes no message.
+  `ShellData.frames` is `{ target, src }`: each frame page's URL. The shell takes the frame's origin
+  from it.
+
+  In the static site every frame shares the shell's origin. A frame refuses a shell at any other
+  origin (`FrameOptions.staticPreview`): it sends and takes no message.
+
 - **The embed page** is `embedPage` written as `<out>/embed.html`, beside `index.html`, with the
   same relative frame URLs (ADR-0112). An embed with `controls=true` on Astro shows
   `STATIC_RENDER_MESSAGE` in its example's area for a changed control, and renders again at
   "Default", or after **Reset all** (ADR-0116).
 - **Astro** (a target with a `renderCommandName`) is rendered at build time by
-  `renderTargetEntries`, through a server in middleware mode, with each entry's initial props
-  (`initialProps`: none for an example, a component's required props at their controls' initial
-  values). Each render is `<out>/astro/renders/<n>.json`, a `StaticRender` (`{ props, html }`, or
+  `renderTargetEntries`, through a server in middleware mode. Each entry renders with its initial
+  props (`initialProps`: none for an example, a component's required props at their controls'
+  initial values).
+
+  Each render is `<out>/astro/renders/<n>.json`, a `StaticRender` (`{ props, html }`, or
   `{ props, error }` for a render that failed). The frame module mounts each entry's recorded
   reference, and the frame's `staticRenders` transport reads its file. Other props fail with
   `STATIC_RENDER_MESSAGE`.
-- **`--out`** is `.unframework/preview` by default (`DEFAULT_PREVIEW_OUT`). The build empties it,
-  so `checkPreviewOut` refuses the root, a directory above it, and one that isn't empty and has no
+
+- **`--out`** is `.unframework/preview` by default (`DEFAULT_PREVIEW_OUT`). The build empties it.
+  So `checkPreviewOut` refuses the root, a directory above it, and one that isn't empty and has no
   `.unframework-preview` marker (`PREVIEW_MARKER`).
 
 ## Tests
 
-`pnpm --filter @unframework.dev/visual test` runs the package's tests, in Node but for the
+`pnpm --filter @unframework.dev/visual test` runs the package's tests in Node, except the
 `browser` project below. `run.test.ts` runs a whole visual run in Chromium on
-`test/fixtures/differs`, whose example draws a blue box on Vue and a red one on React, and checks
-that the run fails and that the report and its page hold the cell's diff and deltas. The
-command's tests drive `ufExampleCapture` with a fake browser.
+`test/fixtures/differs`. That fixture's example draws a blue box on Vue and a red one on React.
+
+`run.test.ts` checks that the run fails and that the report and its page hold the cell's diff and
+deltas. The command's tests drive `ufExampleCapture` with a fake browser.
 
 The `browser` project runs `test/**/*.browser.test.ts` in Chromium. `report-page.browser.test.ts`
 renders the fixture runs under `test/fixtures/report-failed` (one failed cell on seven targets)
 and `test/fixtures/report-missing` (cells that left fewer files) to `.output/<fixture>/report.html`,
-which stays on disk, and checks the grid, the overlay by keyboard, the delta table, the tab order
-and axe-core, through the testing package's `toHaveNoAxeViolations`.
+and the page stays on disk. It checks the grid, the overlay by keyboard, the delta table, the tab
+order and axe-core, through the testing package's `toHaveNoAxeViolations`.
 
 `project-config.test.ts` runs the fixture projects under `test/fixtures/project-plugins` and
-`test/fixtures/live-fonts*`: an example that imports a module only the project's own plugin serves
-passes on seven targets, a preview server's resolved plugins hold that plugin and its config
-refuses the keys the server owns, and an example in the system's font fails `font-fallback`
-without `liveFonts`, passes on seven targets once the list names the families that run reported,
-and still fails with another family listed or against baselines.
+`test/fixtures/live-fonts*`. It checks that an example that imports a module only the project's own
+plugin serves passes on seven targets. It checks that a preview server's resolved plugins hold that
+plugin, and that its config refuses the keys the server owns.
 
-`preview.test.ts` starts the preview on `tests/e2e/design-system`, loads the shell in Chromium and checks seven
-frames from seven origins, a control that reaches all of them, and that no port listens after
-`close()` or after the command's SIGINT. It also opens `embed.html` on the shell's server for each
-target, which lands on that target's server, standalone.
+It also checks that an example in the system's font fails `font-fallback` without `liveFonts`, and
+passes on seven targets once the list names the families that run reported. The example still fails
+with another family listed or against baselines.
 
-For an embed's options (ADR-0116), `preview.test.ts` opens `controls=true` on each of the seven targets and compares each value's render with the
-shell's frame, Astro's included, checks the first field shows whole in an iframe of 300 px and of
-150 px, and, on `test/fixtures/embed` (Vue and Astro), that `theme` recolors a component under
-`[data-theme="dark"]`, that a project's global styles leave the panel's styles as they are, and
-that the reported height settles with nothing scrolling, before and after a control changes it.
+`preview.test.ts` starts the preview on `tests/e2e/design-system` and loads the shell in Chromium.
+It checks seven frames from seven origins, a control that reaches all of them, and that no port
+listens after `close()` or after the command's SIGINT. It also opens `embed.html` on the shell's
+server for each target. Each lands on that target's server, standalone.
+
+For an embed's options (ADR-0116), `preview.test.ts` opens `controls=true` on each of the seven
+targets. It compares each value's render with the shell's frame, Astro's included, and checks the
+first field shows whole in an iframe of 300 px and of 150 px. On `test/fixtures/embed` (Vue and
+Astro), it checks that `theme` recolors a component under `[data-theme="dark"]` and that a
+project's global styles leave the panel's styles as they are. On the same fixture, it checks that
+the reported height settles with nothing scrolling, before and after a control changes it.
 
 `preview-catalogue.test.ts` covers the catalog, the controls and the command's arguments.
-`embed-options.test.ts` covers `embedOptions` and `controlKit`'s props rule,
-`preview-panel.test.ts` its segment rule, and
-`frame.browser.test.ts` runs `startFrame` standalone with a recording mount: the mode set before
-the first mount, the panel's rerenders and a failure in the area alone, the theme message's filter,
-and a value the frame doesn't take.
+`embed-options.test.ts` covers `embedOptions` and `controlKit`'s props rule, and
+`preview-panel.test.ts` its segment rule. `frame.browser.test.ts` runs `startFrame` standalone
+with a recording mount: the mode set before the first mount, the panel's rerenders and a failure
+in the area alone, the theme message's filter, and a value the frame doesn't take.
 
 `preview-build.test.ts` runs `unframework preview build` on `tests/e2e/design-system` once, into a
-temporary directory, serves the site under `/sub/` with a server that only maps URLs to files, and
-checks, in Chromium, seven frames from the shell's origin, every example rendered on every target,
-Astro's frame equal to the dev preview's, and a changed prop failing Astro's frame with the static
-message. For embeds, it opens `embed.html` on each target alone and compares the example with the
-shell's frame, frames all seven from a second origin that posts each a render and hears nothing
-back, and checks the message for each missing or unknown value, and for each option's bad value on
-the embed page and on a frame. With the options (ADR-0116), it checks that a plain embed forwards
-none, that `controls=true` shows the catalog's groups on seven targets and renders each value as
-the shell's frame does, leaves the example's DOM and styles as they are and keeps Astro's panel
-on a failed render, that the panel and its first field fill an iframe of 300 px and of 150 px,
-that the theme message from a second origin changes the mode in place and that one from another
-window, of another shape or to an embed without `theme` changes nothing, and that `resize=true`,
-alone and with controls, settles on a height below the iframe's first 1000 px with nothing
-scrolling. It also checks the site holds no
-path of the machine, the command's exit 2 on a bad
-argument and on each `--out` it refuses, and, on `test/fixtures/astro-throws`, a render that fails
-at build time, and, on `test/fixtures/metadata`, that the command prints UF7012 and still exits 0.
+temporary directory. It serves the site under `/sub/` with a server that only maps URLs to files.
+Then it checks, in Chromium, seven frames from the shell's origin, every example rendered on every
+target, Astro's frame equal to the dev preview's, and a changed prop failing Astro's frame with
+the static message.
+
+For embeds, it opens `embed.html` on each target alone and compares the example with the shell's
+frame. It frames all seven from a second origin that posts each a render and hears nothing back.
+It checks the message for each missing or unknown value, and for each option's bad value on the
+embed page and on a frame.
+
+With the options (ADR-0116), it checks that a plain embed forwards none. Then it checks that
+`controls=true` shows the catalog's groups on seven targets, renders each value as the shell's
+frame does, leaves the example's DOM and styles as they are and keeps Astro's panel on a failed
+render. It checks that the panel and its first field fill an iframe of 300 px and of 150 px.
+
+It checks that the theme message from a second origin changes the mode in place, and that one from
+another window, of another shape or to an embed without `theme` changes nothing. It checks that
+`resize=true`, alone and with controls, settles on a height below the iframe's first 1000 px with
+nothing scrolling.
+
+It also checks that the site holds no path of the machine, and the command's exit 2 on a bad
+argument and on each `--out` it refuses. On `test/fixtures/astro-throws`, it checks a render that
+fails at build time. On `test/fixtures/metadata`, it checks that the command prints UF7012 and
+still exits 0.
