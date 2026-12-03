@@ -16,10 +16,10 @@ process's.
 
 `extra` adds commands by name, each a `Command` with `usage`, `summary` and a `load()` that resolves
 to `{ run }`, listed after the built-in ones in the usage text. A package above this one adds its
-commands that way, since `LAYERS` keeps this package from importing it (ADR-0086). The
-umbrella's bin adds `test`, run by `@unframework.dev/testing`, and `visual` and `preview`, run by
+commands that way, since `LAYERS` keeps this package from importing it (ADR-0086): the umbrella's
+bin adds `test`, run by `@unframework.dev/testing`, and `visual` and `preview`, run by
 `@unframework.dev/visual` (ADR-0087, ADR-0088). An extra command may not take a built-in one's
-name. Taking one exits 2.
+name, and taking one exits 2.
 
 ## build
 
@@ -29,9 +29,10 @@ unframework build [--package] [--type-oracle syntactic|tsgo]
 
 `build` compiles each `srcDir/**/*.uf.{tsx,ts}` that Node's `glob` finds through the project graph, in
 sorted order. It skips `node_modules`, `outDir` and every `*.example.uf.tsx`. `unframework visual`
-renders those, and nothing packages them (ADR-0087). `glob` doesn't enter a symlinked or a dot
-directory, or one it can't read. Then it cleans each `outDir/<target>` of the config's `targets` and
-writes it:
+renders those, and nothing packages them (ADR-0087).
+
+`glob` doesn't enter a symlinked or a dot directory, or one it can't read. Then `build` cleans each
+`outDir/<target>` of the config's `targets` and writes it:
 
 - **The outputs,** in the directories their sources have under `srcDir`. Each file equals what
   `compile()` gives, byte for byte, but for the comment below.
@@ -92,10 +93,12 @@ does a source that reads a file above `srcDir`, like a sheet, since `./source/*`
 Each target's packager resolves from `package.resolveFrom`: one path or a path per target, with the
 project's root as the default. It's never a dependency of the CLI. Each target ships like this:
 
-- **Angular:** ng-packagr builds the Angular Package Format, partially compiled, so a consumer's linker
-  finishes it. `./angular` takes its `exports["."]` with the paths prefixed again. The entry point
-  also exports the barrel's slot directives. A consumer imports them to fill a named slot.
-  `@angular/common` is an optional peer beside `@angular/core`.
+- **Angular:** ng-packagr builds the Angular Package Format, partially compiled, so a consumer's
+  linker finishes it. `./angular` takes its `exports["."]` with the paths prefixed again.
+
+  The entry point also exports the barrel's slot directives. A consumer imports them to fill a named
+  slot. `@angular/common` is an optional peer beside `@angular/core`.
+
 - **Astro:** the emitted sources. Astro's compiler builds them in the consumer's app. It needs no
   packager.
 - **Qwik:** a Vite library build with `qwikVite()` writes one `index.qwik.mjs`, with each sheet inlined,
@@ -183,9 +186,10 @@ its `exclude`, so your framework's JSX types don't check these files (ADR-0080).
 any stylesheet.
 
 The exception is a project whose `package.json` sets `"type": "commonjs"`. `npm init -y` writes it.
-The example's config is an ES module, so there `check` and `build` exit 2 with UF7001. Set
-`"type": "module"`, or rename the file `unframework.config.mts`. A `package.json` with no `type` works,
-with a warning from Node.
+The example's config is an ES module, so there `check` and `build` exit 2 with UF7001.
+
+Set `"type": "module"`, or rename the file `unframework.config.mts`. A `package.json` with no `type`
+works, with a warning from Node.
 
 `init` writes no test yet. ADR-0076 left the test file out while `@unframework.dev/testing` was
 private, and `init` hasn't caught up with its release.
