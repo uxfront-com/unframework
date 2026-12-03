@@ -34,13 +34,15 @@ The TypeOracle interface and the syntactic resolver (plan §5.5).
   every part that declares it makes it so. A name that a module neither declares nor imports is a
   global of TypeScript's lib (`Date`, `Element`): it stays opaque, and isn't unresolved.
 
-  - **Utility types.** `Partial`, `Required`, `Pick`, `Omit` and `Readonly` map the members of
-    the object they're given. Those members keep their files and declarations. `Required` takes
-    `undefined` out of an optional member's type, as TypeScript does without
-    `exactOptionalPropertyTypes`. A utility over a type that isn't an object, or with no
-    arguments, is unresolved. So are `Pick` and `Omit` with keys that aren't literals or over an
-    object with a numeric member (`2` and `"2"` are two keys to TypeScript, and one name here),
-    and a `Pick` of a key the object lacks.
+  - **Utility types.** `Partial`, `Required`, `Pick`, `Omit` and `Readonly` map the members of the
+    object they're given. Those members keep their files and declarations.
+
+    `Required` takes `undefined` out of an optional member's type, as TypeScript does without
+    `exactOptionalPropertyTypes`. A utility over a type that isn't an object, or with no arguments,
+    is unresolved. So are `Pick` and `Omit` with keys that aren't literals or over an object with a
+    numeric member (`2` and `"2"` are two keys to TypeScript, and one name here), and a `Pick` of a
+    key the object lacks.
+
   - **Generic declarations** are instantiated with their arguments and their parameters'
     defaults. A default reads the parameters before it. Each instantiation is one object with its
     `typeArguments`, so `Tree<string>` inside itself is a cycle.
@@ -84,11 +86,9 @@ The TypeOracle interface and the syntactic resolver (plan §5.5).
   It keeps each file parsed and each shape until `update` names a file the shape was read from: a
   file it read, a candidate of a relative specifier that didn't exist, or a package as
   `pkg:<name>`. So an edit drops the shapes of the file and of every module that reached a type
-  through it.
-
-  When a package is installed, removed or changed, the adapter resolves and reads it
-  again, every version of it. A workspace package linked under `node_modules` is a package too, so
-  an edit to its sources takes its `pkg:<name>`, not their paths.
+  through it, and a package installed, removed or changed is resolved and read again, every
+  version of it. A workspace package linked under `node_modules` is a package too, so an edit to
+  its sources takes its `pkg:<name>`, not their paths.
 
 - **`printType`** prints the resolved shape, with an instantiation reached inside itself by its
   name and arguments (`Tree<string>`). It rejects a type with unresolved parts. It also rejects a
