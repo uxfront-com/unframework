@@ -39,7 +39,7 @@ and the file name in words without the category's own words in front, so
 `src/components/button/examples/ButtonColors` is `Colors` in `Button`. An example at the root, or
 in a root `examples/`, is in `Examples`.
 
-The preview's catalogue reads the doc comment on each example's default export
+The preview's catalog reads the doc comment on each example's default export
 (`readExampleMetadata` in `src/examples.ts`): its text is the `description`, and `@category` (groups
 split on `/`), `@title` and `@order` (a finite number) override the derived values. It reports
 UF7012, a warning, at each tag that's empty, not a number or given twice, for which the example
@@ -48,7 +48,7 @@ title, then by id. `unframework visual` never reads the comment, so it changes n
 report.
 
 `@layout` gives the example's `layout` in its frame (ADR-0114): `none`, or flex words like
-`column align-start gap`, where `gap` is `1rem` on a scale from `gap-xs` to `gap-xl`. A malformed value is UF7012 too, and the preview centres that
+`column align-start gap`, where `gap` is `1rem` on a scale from `gap-xs` to `gap-xl`. A malformed value is UF7012 too, and the preview centers that
 example.
 
 `exampleBaselines(example)` gives the baselines beside it:
@@ -156,7 +156,7 @@ example's doc comment, which the command prints to stderr:
 - **The shell** (`src/preview/shell.ts`) is a static page served at `/` on `port`, any free one
   by default, with no build and no dependency. Its sidebar holds two ARIA trees with a filter: the
   examples by category and the components (`readCatalogue`: the default export of each `.uf.tsx`
-  under `srcDir`). Its canvas shows one labelled iframe per target, all or one at a time, and a
+  under `srcDir`). Its canvas shows one labeled iframe per target, all or one at a time, and a
   docked panel holds the controls: each prop's name above its field, a short choice as a row of
   segments, a dot and " (changed)" on a field that left its first value, a count and a **Reset**
   on each group, and a status line with **Reset all**. It keeps the selection in the URL's hash, follows
@@ -193,7 +193,7 @@ example's doc comment, which the command prints to stderr:
   its parent after the first render and on each change of height, deduplicated. Without options,
   the standalone frame is ADR-0112's.
 - **Layouts** (ADR-0114): each target's frame module carries the `layouts` of the examples that
-  set one, by entry key, and the frame puts the entry's layout, or the centred default, on the
+  set one, by entry key, and the frame puts the entry's layout, or the centered default, on the
   fresh mount container it makes for each new entry, as inline style (`layoutStyle` in
   `src/preview/layout.ts`). The frame page sets `html, body { margin: 0; height: 100%; }`, so the
   container fills the iframe.
@@ -203,7 +203,7 @@ example's doc comment, which the command prints to stderr:
   phrase for what its type is ("an object") and the type. An optional boolean or a union with at
   most 4 choices of at most 24 characters together, "Default" counted, is a row of segments
   (`controlKit().segmented`), a longer union a list, and a required boolean a checkbox.
-- **An example's controls** (`src/preview/instrument.ts`, ADR-0113): the catalogue gives each
+- **An example's controls** (`src/preview/instrument.ts`, ADR-0113): the catalog gives each
   example one group per listed component it renders that has a controllable prop, in the order of
   its first instance, with a prop every instance sets named "Set by the example". Each live
   control is an optional prop of the example, `ufControl<n>`, which the servers bind on every
@@ -278,11 +278,11 @@ target, which lands on that target's server, standalone.
 
 For an embed's options (ADR-0116), `preview.test.ts` opens `controls=true` on each of the seven targets and compares each value's render with the
 shell's frame, Astro's included, checks the first field shows whole in an iframe of 300 px and of
-150 px, and, on `test/fixtures/embed` (Vue and Astro), that `theme` recolours a component under
+150 px, and, on `test/fixtures/embed` (Vue and Astro), that `theme` recolors a component under
 `[data-theme="dark"]`, that a project's global styles leave the panel's styles as they are, and
 that the reported height settles with nothing scrolling, before and after a control changes it.
 
-`preview-catalogue.test.ts` covers the catalogue, the controls and the command's arguments.
+`preview-catalogue.test.ts` covers the catalog, the controls and the command's arguments.
 `embed-options.test.ts` covers `embedOptions` and `controlKit`'s props rule,
 `preview-panel.test.ts` its segment rule, and
 `frame.browser.test.ts` runs `startFrame` standalone with a recording mount: the mode set before
@@ -297,7 +297,7 @@ message. For embeds, it opens `embed.html` on each target alone and compares the
 shell's frame, frames all seven from a second origin that posts each a render and hears nothing
 back, and checks the message for each missing or unknown value, and for each option's bad value on
 the embed page and on a frame. With the options (ADR-0116), it checks that a plain embed forwards
-none, that `controls=true` shows the catalogue's groups on seven targets and renders each value as
+none, that `controls=true` shows the catalog's groups on seven targets and renders each value as
 the shell's frame does, leaves the example's DOM and styles as they are and keeps Astro's panel
 on a failed render, that the panel and its first field fill an iframe of 300 px and of 150 px,
 that the theme message from a second origin changes the mode in place and that one from another

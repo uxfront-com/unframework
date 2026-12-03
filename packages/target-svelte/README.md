@@ -33,7 +33,7 @@ instance script when it takes props or has a setup, and its markup (plan §6):
   as does the object form (`_` and its name). A props object whose name Svelte reserves
   (`$`-prefixed) is named `props`. Script lines are indented, but for lines inside a multi-line
   literal, which the target finds by parsing the code. `</script` in copied code is written
-  `<\/script`, as a guard: the analyser rejects it.
+  `<\/script`, as a guard: the analyzer rejects it.
 - **Types** (ADR-0067, ADR-0068). The types a component reads from another file are imported by
   name, under the source's names: a `.ts` module's or a package's from the specifier as written,
   `import type { Tone } from "./types"`, and a child's from its output, beside the child,
@@ -179,7 +179,7 @@ instance script when it takes props or has a setup, and its markup (plan §6):
   assigns it on every render. Beside `bind:group` it stays `value={…}`: Svelte's client
   assigns it there on every render, and its server checks the input only through it. Svelte
   writes "0" for one that becomes nullish on a rerender (test/assigned-values.browser.test.ts
-  pins it), so the analyser reports a value that may be nullish there (UF1002). A class is one `class={…}` (clsx): a lone value, the toggles'
+  pins it), so the analyzer reports a value that may be nullish there (UF1002). A class is one `class={…}` (clsx): a lone value, the toggles'
   object, or an array of static names, toggles and values; never `class:` directives, which
   remove a token a value produces (ADR-0038). A style is a static `style="…"` when every
   declaration is static, otherwise one `style:` directive per declaration in source order:

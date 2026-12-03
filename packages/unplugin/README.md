@@ -105,7 +105,7 @@ integration harness does (`sourceUtilities` in `tests/integration/harness/stylef
 On a Vite dev server, a `.uf.tsx` file outside `server.fs.allow` gets the same 403 as any other
 file there, whichever id a request names it by: the file itself, its module id, a component id or
 its scoped sheet's id, with any query. The plugin reads and compiles the file in `load`, where
-Vite's own check never runs, so `load` asks Vite's `isFileLoadingAllowed` first. That honours
+Vite's own check never runs, so `load` asks Vite's `isFileLoadingAllowed` first. That honors
 `server.fs.strict` and `server.fs.deny` as Vite does, and with `strict` off nothing is refused.
 
 A file that a served module imports still loads, even from outside the allow list, because Vite
@@ -343,8 +343,8 @@ resolves to, so an entry that hides the extension works, and so does a `#` subpa
 specifier that resolves to anything else stays the bundler's. A shipped source differs from a local
 one in these ways:
 
-- **The dependency optimiser never sees the file.** `this.resolve` would register a `.uf.ts` file of
-  `node_modules` with Vite's optimiser, which bundles it as plain TypeScript, and a `.uf.tsx` file
+- **The dependency optimizer never sees the file.** `this.resolve` would register a `.uf.ts` file of
+  `node_modules` with Vite's optimizer, which bundles it as plain TypeScript, and a `.uf.tsx` file
   too in a project that adds `.tsx` to `optimizeDeps.extensions`, so on Vite a bare specifier
   asks a resolver of its own first, which only finds the file (ADR-0075). A specifier that names a
   source and that resolver doesn't place in `node_modules` goes on through `this.resolve`, so
@@ -365,7 +365,7 @@ relative path, so importing a package's component from one reports UF1202.
 ## Diagnostics and the guard
 
 - Warnings and info diagnostics go to `this.warn`, with their code frame, and fail no module.
-- Errors fail the module through `this.error`, with `formatDiagnostics` (uncoloured): every error's
+- Errors fail the module through `this.error`, with `formatDiagnostics` (uncolored): every error's
   `UF` code, message and code frame. `this.error` only records the message on esbuild, which drops it, so
   `load` throws the same message there.
 - UF7005 and UF7006 fail the start of a dev server or a build, and UF7010 is a warning (see

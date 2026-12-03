@@ -89,7 +89,7 @@ ADR-0049 record the decisions):
 A write's mirror makes every read in client code see it at once, in the same function, another
 listener of the same event, a called function or after an `await`, whatever React has rendered;
 render reads the state. A read a template's condition narrows for a handler written in its branch
-(the analyser's `template` paths) is the rendered value, which TypeScript narrows there as in the
+(the analyzer's `template` paths) is the rendered value, which TypeScript narrows there as in the
 source; every other read keeps its mirror or live getter, whatever condition is around it, and
 a narrowed path that React's spelling does not narrow (a live getter's call, a prop's mirror in a
 closure) is asserted (`currentSelected()!.name`, `ownerRef.current!.name`). Writes
@@ -158,7 +158,7 @@ component, as before.
 
 Every name the output introduces (`cx`, `setCount`, `countRef`, `CounterEvents`, `listen`,
 `CSSProperties`, `_props`) is claimed around the source's own names, so none captures another.
-The target reports nothing: what React cannot render as the other targets do is the analyser's
+The target reports nothing: what React cannot render as the other targets do is the analyzer's
 to reject (ADR-0033).
 
 ## Composition (M3)
@@ -267,11 +267,11 @@ useToggle(false)`, imported from its output beside the `.uf.ts`, `import { useTo
   whose result the output never reads is a bare call, which still runs the hook.
 - A value argument is passed as written, and the hook reads it once. A getter is a function of
   what the caller renders, `() => quantity`, which the hook calls in render; a new one each
-  render, so the hook's memos over it run again, and with React Compiler, which memoises it, only
+  render, so the hook's memos over it run again, and with React Compiler, which memoizes it, only
   when what it reads changes. A callback is client code, `(reached) => { …; onLimit?.(reached); }`,
   which the hook calls through its mirror of the last render's.
 - A composable's ref or computed value takes its kinds from the type its API writes, as written
-  or as the analyser infers it from the value, so a read a condition narrows in client code is
+  or as the analyzer infers it from the value, so a read a condition narrows in client code is
   asserted, `currentUser()!.name`, as a component's own computed value's is.
 
 ## Shared modules
@@ -313,7 +313,7 @@ The tests and tooling build, check and run React output through three entries:
   the component's HTML only.
 
 `test/toolchain.test.ts` pins each shape the opt-out covers: React Compiler bails out on it
-without the directive, and passes L3 with it; and its neighbours, which it compiles, get none.
+without the directive, and passes L3 with it; and its neighbors, which it compiles, get none.
 `test/events.test.ts` checks the event table against react-dom's registrations and
 `@types/react`'s props; `test/setup.test.ts` pins the setup, events and listeners as the target
 writes them, and `test/lint-probes.ts` (`M2_SHAPES`) holds the same shapes, which L3, L4 and L5
@@ -323,7 +323,7 @@ listen to natively, and a `ref` of each element's interface (`src/elements.ts`, 
 types' `DomElementFor` over lib.dom) on every element of the vocabulary.
 `test/attributes.test.ts` checks the attribute spellings and values against `@types/react` for
 every attribute the IR can hold (the names its types lack are the IR's `UNDECLARED_ATTRIBUTES`,
-which the analyser rejects), and pins the one gap left: SVG's `<title>`, which React types as
+which the analyzer rejects), and pins the one gap left: SVG's `<title>`, which React types as
 HTML's. `test/composable.test.ts` compiles every source of the composable and shared-module
 cases (`COMPOSABLE_CASES` in `../codegen/test/composable-cases.ts`: `cases/composables/`,
 `cases/modules/` and the three `semantics/composable-*` cases) through `compile()` and runs L3,

@@ -3,7 +3,7 @@
 The TypeOracle interface and the syntactic resolver (plan §5.5).
 
 - **`TypeOracle`** is the seam between the compiler and a type-checker: `resolveShape`,
-  `printType`, `update` and `dispose`, all asynchronous, with serialisable results. A query names
+  `printType`, `update` and `dispose`, all asynchronous, with serializable results. A query names
   a type as written: its file, relative to the oracle's root, and the span of its type node there.
   An adapter with a checker may also answer `checkDirectiveValues(file, source, queries)`
   (ADR-0109): for each directive's value in the `source` a caller compiles, whether its type is

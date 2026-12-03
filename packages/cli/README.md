@@ -150,7 +150,7 @@ error isn't a diagnostic, so it goes to standard error as plain text. The format
 unframework explain UF1002
 ```
 
-`explain` prints a code's catalogue entry, with its name, severity, title and description, and its
+`explain` prints a code's catalog entry, with its name, severity, title and description, and its
 `docsUrl()`. An unknown code exits 2.
 
 ## init

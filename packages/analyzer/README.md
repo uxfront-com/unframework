@@ -1,6 +1,6 @@
 # @unframework.dev/analyzer
 
-Passes P2 (analyse) and P3 (lower) of the Unframework compiler (plan §5.1):
+Passes P2 (analyze) and P3 (lower) of the Unframework compiler (plan §5.1):
 
 - `analyze(parsed)` checks a parsed `.uf.tsx` module and lowers each component's returned JSX into
   the portable IR, or a `.uf.ts` module and its composables (ADR-0069). It reports every construct
@@ -11,7 +11,7 @@ Passes P2 (analyse) and P3 (lower) of the Unframework compiler (plan §5.1):
   decodes character references and then trims lines; TypeScript, oxc (the React target's JSX)
   and esbuild trim the raw lines first, also trimming Unicode whitespace, and split them at U+2028
   and U+2029. `readJsxText` and `readJsxAttribute` read text and attribute strings by Babel's
-  rules and find every place the others disagree, which the analyser reports (UF3009) instead
+  rules and find every place the others disagree, which the analyzer reports (UF3009) instead
   of choosing one, with a fix that keeps Babel's reading wherever applying every fix of the text
   reveals nothing new; `decodeJsx` decodes references. The tests check this against Babel, oxc
   and esbuild themselves. JSX decodes only XHTML's named references: a name only HTML decodes
@@ -67,7 +67,7 @@ checked as the declaration its likely fix writes (`analyze.ts`).
   candidate of `<component is>`, are UF6006: its consumer's props infer `T`.
 - **Types from other modules** (`shapes.ts`, ADR-0067): `import type` (or a `type` specifier) from
   any module but the authoring API and a framework is a `typeImports` entry, which every output
-  re-imports by name; `export type { … } from` is a `typeExports` re-export. The analyser is
+  re-imports by name; `export type { … } from` is a `typeExports` re-export. The analyzer is
   synchronous, so `shapeQueries(parsed)` lists the types whose shapes it reads (each props
   annotation, each type argument of `defineEmits`, `defineModel` and `defineSlots`, each
   `InjectionKey<…>`'s argument, and each annotation or type argument in a function's body that
@@ -157,7 +157,7 @@ checked as the declaration its likely fix writes (`analyze.ts`).
     wrong number of arguments, a getter or a callback not written in place, and a member the
     composable doesn't return are UF1002.
 
-- **The authoring API** (`authoring.ts`): named imports from `"@uxfront/unframework"`, recognised by the
+- **The authoring API** (`authoring.ts`): named imports from `"@uxfront/unframework"`, recognized by the
   binding each declares (ADR-0006), as the package exports them (a test reads its `index.ts`).
   Anything else is UF2016.
 - **Composition** (`api.ts`, `components.ts`, ADR-0053 to ADR-0055):
@@ -252,7 +252,7 @@ checked as the declaration its likely fix writes (`analyze.ts`).
   modules a bundler plugin registers such as a styling engine's, becomes one of the module's
   `passThroughImports`, which every output keeps as written: named imports, each read only as a
   call in a `class` part (an `Import` reference), or a side-effect import, whatever its suffix.
-  What the analyser classifies itself (the authoring API, a framework, a `.uf.tsx` or relative
+  What the analyzer classifies itself (the authoring API, a framework, a `.uf.tsx` or relative
   module) never passes through. A default, namespace or type-only import, a name read anywhere
   else, and a name nothing reads are UF5006; a local name a setup binding couldn't take, or a
   prop's, is UF2003.
@@ -370,7 +370,7 @@ checked as the declaration its likely fix writes (`analyze.ts`).
   listeners are judged by Svelte 5.57.1's five handler-dependent accessibility rules (`a11y.ts`,
   UF3030), on the source's listeners, its tables Svelte's own.
 - **Teleport** (`teleport.ts`, ADR-0098): `<Teleport to>`, the authoring API written only as a
-  tag, recognised by its import's binding, lowered to a `Teleport` node around its one element,
+  tag, recognized by its import's binding, lowered to a `Teleport` node around its one element,
   which is checked where the teleport is (UF3003 for an element its place does not permit), and
   `to` decoded as JSX decodes an attribute. `to` is a static selector (UF3053), and the content
   exactly one element (UF3054). Another attribute is UF3035, `key` UF3014, `ref` UF3046, a spread,
@@ -378,7 +378,7 @@ checked as the declaration its likely fix writes (`analyze.ts`).
   UF1002. A component whose whole render is a teleport is a root of kind `other`, wrapped in a
   fragment.
 - **Transition** (`transition.ts`, ADR-0100): `<Transition name appear>`, the authoring API written
-  only as a tag, recognised by its import's binding, lowered to a `Transition` node around its one
+  only as a tag, recognized by its import's binding, lowered to a `Transition` node around its one
   element or one conditional of elements. `name` is a string literal with no whitespace, `"v"` by
   default, and `appear` a literal (UF3058). The child is one element, or one conditional whose
   every branch is one element or nothing (UF3057). Another attribute is UF3035, `key` UF3014, `ref`
@@ -434,7 +434,7 @@ and esbuild (JSX text), and Angular's template parser over a seeded fuzz of ever
 expression form. `types-conformance.test.ts` runs `tsc` (the executable, never the API) over
 probes of every attribute of every element against Vue's, React's, Solid's, Qwik's, Svelte's and
 Astro's element types, resolved from the target packages, under the names each target prints:
-what the analyser accepts in a binding, every target's types accept, and every name it accepts,
+what the analyzer accepts in a binding, every target's types accept, and every name it accepts,
 the authoring types, React's and Vue's declare. `kinds-conformance.test.ts` pins the setup's
 kinds against TypeScript's inference, `events-conformance.test.ts` the IR's event vocabulary
 against the authoring types, lib.dom and React's synthetic events, and `a11y-conformance.test.ts`

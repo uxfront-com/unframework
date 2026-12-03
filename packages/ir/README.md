@@ -1,6 +1,6 @@
 # @unframework.dev/ir
 
-The Unframework intermediate representation: what the analyser knows about a `.uf.tsx` module, as
+The Unframework intermediate representation: what the analyzer knows about a `.uf.tsx` module, as
 plain, versioned, schema-validated JSON (plan §5.3).
 
 - **Types:** `UfModule` (its components, exports and the local type declarations their props,
@@ -30,7 +30,7 @@ plain, versioned, schema-validated JSON (plan §5.3).
   its hooks' code (`v-focus-trap={open.value}`, ADR-0099), a list's body that is a component, a component's attributes
   (`Prop`, `Listener`, `ModelBinding`, `Class`, `Style`, `Ref`) and fills, an element's `v-model`
   (`Model`), the setup items `Model`, `Provide` and `Inject`, the binding kinds `model`, `slots`,
-  `slotScope`, `context` and `component`, and a slot's presence (`Slot` references). The analyser
+  `slotScope`, `context` and `component`, and a slot's presence (`Slot` references). The analyzer
   lowers none of it yet: M3's lanes do.
 - **Async setup (ADR-0101):** the setup item `Await` (`const user = await loadUser(props.id)`),
   whose `value` is the awaited expression without `await`, its binding kind `awaited`, a read-only
@@ -43,7 +43,7 @@ plain, versioned, schema-validated JSON (plan §5.3).
   reads through `Import` references; and the
   forms ADR-0038 and ADR-0039 defer: a `style` bound to one value (`StyleAttribute.value`), a
   `class` part that may be an array or an object (`DynamicClass.collection`), a spread's `style`
-  key and vendor-prefixed properties, which the analyser lowers since ADR-0065.
+  key and vendor-prefixed properties, which the analyzer lowers since ADR-0065.
 - **Cross-file types, generics, composables and shared modules (ADR-0067 to ADR-0070):** a
   module's `typeImports` and `typeExports` (type re-exports, and exported types no component
   reaches), its `moduleImports` of values from relative `.ts` modules and its top-level
@@ -57,7 +57,7 @@ plain, versioned, schema-validated JSON (plan §5.3).
   them (`ApiMember.literals`), for UF3039; a `.uf.ts` module's `ModuleApi.composables`
   (`ComposableApi`, with `hasEffects`), imported by `Composable` names; and the `Use` setup item,
   a composable's call whose members are `usedState`, `usedDerived`, `usedFn` and `usedConst`
-  bindings. Every new field is absent when empty. The analyser fills all of them, and every
+  bindings. Every new field is absent when empty. The analyzer fills all of them, and every
   target emits them, each composable through the target's `emitComposable`.
 - **Builders:** one per type (`createModule`, `createComponent`, `createElement`, `createFor`,
   `createExpression`, `createCode`, `createWriteReference`, `createFunctionCode`,
@@ -71,7 +71,7 @@ plain, versioned, schema-validated JSON (plan §5.3).
   `client` for what runs in the browser), and `spansOf` (every span of a module). `summarize`
   says what each local function does, itself and through the functions it calls (writes, emits,
   reads, calls, `nextTick`, `await`, template refs, setup `let`s, client-only globals, whether it
-  escapes as a value): the analyser, the invariants and every target judge a call by it, and the
+  escapes as a value): the analyzer, the invariants and every target judge a call by it, and the
   IR holds no summary a plugin could falsify. `summarizeTracked` leaves out the references marked
   `later` (in a function client code hands to a timer, `then`, `addEventListener` or
   `onCleanup`, ADR-0048): what a `watchEffect` tracks, which every target lists as its
@@ -86,7 +86,7 @@ plain, versioned, schema-validated JSON (plan §5.3).
   spread's `class` merges with the element's); `true` for exactly the HTML boolean attributes; a
   canonical `class` and a `style` whose declarations do not overlap; nothing the targets render
   differently (`portability.ts`), bound or static; no code or document the compiler cannot
-  analyse (`srcdoc`, `javascript:` URLs, `data:` URLs a frame loads); text where every target
+  analyze (`srcdoc`, `javascript:` URLs, `data:` URLs a frame loads); text where every target
   renders it alike, with only characters HTML keeps; props every target can declare, with static
   defaults, and a local `Props` only as the props type of every component its props reach;
   stylesheets only in a one-component module, with a scope id exactly when there are any, and
@@ -133,16 +133,16 @@ plain, versioned, schema-validated JSON (plan §5.3).
   `x.value`, and its function where the setup evaluates code only when pure; and a composable's
   setup keeps a component's rules, with its arguments, its items and the members it returns.
   The compiler emits from no module that breaks one, a plugin's included, and checks itself that
-  a plugin's code is the analyser's.
+  a plugin's code is the analyzer's.
 - **Portability facts:** what the targets render differently from the same markup
   (`portability.ts`): elements Vue does not know, template syntax, attributes a framework acts on
   or sets as state, `contenteditable` with children, empty URLs React drops, whitespace Svelte
   drops, attributes Angular cannot bind, text the parser moves or drops, and the root elements
-  tied to their parent that Angular's host breaks (`CONTEXTUAL_ROOT_ELEMENTS`). The analyser reports each
+  tied to their parent that Angular's host breaks (`CONTEXTUAL_ROOT_ELEMENTS`). The analyzer reports each
   at its source, and the invariants reject them in any IR; but for a bound `value` that may be
-  nullish where some targets set the property (`NULLISH_VALUE_ELEMENTS`), which the analyser
+  nullish where some targets set the property (`NULLISH_VALUE_ELEMENTS`), which the analyzer
   alone can tell: the IR holds no kinds.
-- **Vocabulary:** the HTML elements, attributes and content-model facts the analyser validates
+- **Vocabulary:** the HTML elements, attributes and content-model facts the analyzer validates
   against, and the printers and targets lay out by (`html.ts`), with the boolean attributes a value
   can be bound to and the attributes React and Qwik type as numbers; the SVG elements and
   attributes, case-exact (`svg.ts`); CSS facts: unitless properties, shorthands as Chromium
@@ -156,11 +156,11 @@ plain, versioned, schema-validated JSON (plan §5.3).
   with the `BROWSER_GLOBALS` and `SCHEDULING_GLOBALS` a server-safe watcher may not, and
   `readsDom`, the reads that see what a render changes) and the reserved prop, parameter and
   setup binding names (`names.ts`). Its tables are maps, read with names from the source.
-  `ID_REFERENCE_ATTRIBUTES` and `idReferencesIn` are how the analyser and the tests' normaliser
+  `ID_REFERENCE_ATTRIBUTES` and `idReferencesIn` are how the analyzer and the tests' normalizer
   both find id references (the generated-id prefix, ADR-0031). `listBoxSize` reads a `<select>` as
   HTML does: a single-selection list box with an option a drop-down would select starts with none
   selected (the `listbox` capability), and what is known only at run time counts as one.
 
 The IR has no dependencies and imports nothing from TypeScript: it is pure data. The tables say
-where each comes from; the analyser's conformance tests check them against the frameworks and
+where each comes from; the analyzer's conformance tests check them against the frameworks and
 parse5.

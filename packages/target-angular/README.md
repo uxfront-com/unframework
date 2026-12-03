@@ -89,7 +89,7 @@ that only tests it, asserts it or reads through it (`.focus()`) needs no `?? nul
 
 TypeScript narrows a ref's value and a prop where a condition shows it present (`if
 (selected.value) emit("select", selected.value)`), but never a call, which is how the class reads
-both. So each read the analyser marks narrowed (`BindingReference.narrowed`, ADR-0046) asserts its
+both. So each read the analyzer marks narrowed (`BindingReference.narrowed`, ADR-0046) asserts its
 path present (`src/narrowing.ts`): `this.selected()!`, `this.draft().email!` for a member path,
 and `this.field()!.nativeElement` for a template ref (inside `?.nativeElement` the assertion would
 leave the chain optional). A template statement asserts a state's read so too (`this.selected()!`);
@@ -138,7 +138,7 @@ before its first `await` are tracked. Effects run during change detection, which
 schedules as a macrotask: the writes of one handler run a watcher once, and writes on both sides of
 an `await` may run it once or twice (the semantics contract allows both).
 
-A field initialiser runs while the class constructs, before Angular sets any input. So a setup
+A field initializer runs while the class constructs, before Angular sets any input. So a setup
 `let` whose initial value reads an input, a seeded state or constant, a derived value or another
 such `let` is declared without one and assigned in `ngOnInit`, in source order with the seeded
 values: `private remaining!: number;` and `this.remaining = this.limit();`, definitely assigned
@@ -151,7 +151,7 @@ type is known so); otherwise, as a last resort, a private method computes the va
 is typed by it (`ReturnType<typeof this.initialFound>`), since a target reads no type oracle.
 
 A local function code passes as a value is an arrow field, declared before every other field of
-the setup: a field initialiser runs while the class constructs, in field order, and an initial
+the setup: a field initializer runs while the class constructs, in field order, and an initial
 value that calls a function which passes it on (`names.toSorted(compare)`) finds it there, as the
 source finds its hoisted function.
 
@@ -214,7 +214,7 @@ function is async, and Angular prevents the default on `false`.
 Where the call runs keeps its order among the caller's hooks and effects, in source order
 (`src/plan.ts`, `CallPlacement`):
 
-- By default, a field initialiser.
+- By default, a field initializer.
 - The constructor, for a composable with effects that comes after a hook or an effect the
   constructor registers (`afterNextRender`, `afterRenderEffect`).
 - `ngOnInit`, where a value or a getter argument reads an input, or reads what reads one. The
@@ -365,7 +365,7 @@ is written through `set`), so a listener is (`src/listeners.ts`):
   in a `WeakSet<EventTarget>` per event and tells whether it ran there before, as `{ once: true }`
   removes a listener from its own element only (each row of a list runs its own once). A
   `passive` listener joins them: the element has a listener that is not passive, so scrolling
-  waits either way (the analyser rejects `preventDefault()` in a passive listener). The chain's
+  waits either way (the analyzer rejects `preventDefault()` in a passive listener). The chain's
   last statement is `void` when it may have a value. Within one listener, an async listener's
   continuation runs after the later listeners' synchronous code, where the browser may run it
   between two listeners of a person's input; an error thrown by one stops the later ones.
@@ -410,7 +410,7 @@ above, helper `uf<Event><Option>`), `use-id` (emulated, `idCounter`), `next-tick
 `nextTick`), `class-binding` (emulated, `classNames`, for a class part that may be an array or an
 object), `style-binding` (emulated, `styleObject`, for a style bound to a value that a merge
 spreads; ADR-0065), `raw-html` (emulated, `TrustedHtmlPipe`, a pure pipe that marks `innerHTML`'s
-markup trusted, so Angular's sanitiser keeps it as written; ADR-0097) and composition's cells that ADR-0056 decides: `named-slot`, `scoped-slot` and
+markup trusted, so Angular's sanitizer keeps it as written; ADR-0097) and composition's cells that ADR-0056 decides: `named-slot`, `scoped-slot` and
 `slot-forwarding` (emulated, the slot directives `uf<Component><Slot>`), `model-array`
 (`toggle`), `model-modifiers` (`modelText`), `fallthrough` (the shared `Fallthrough` directive), `expose` (`ufElement`, where a component exposes nothing), `reactive-context`
 (`refObject`) and `dynamic-component` (`@switch`), all emulated, `default-slot-presence` and

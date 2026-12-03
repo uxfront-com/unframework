@@ -242,7 +242,7 @@ The setup's items in source order (`src/setup.ts`), after `mergeProps`:
 - An async `watchEffect` is the helper's callback as written, an `async` arrow: the rule reads a
   `create…` call's callback as called later, async or not, and its sources are listed, so what it
   reads after an `await` is no dependency, as on Vue.
-- A read the source's TypeScript narrows keeps its narrowing (`src/asserted.ts`). The analyser
+- A read the source's TypeScript narrows keeps its narrowing (`src/asserted.ts`). The analyzer
   marks each read of a ref's value or a prop that a condition shows present
   (`BindingReference.narrowed`), and Solid reads state and derived values through a call, which
   TypeScript never narrows, so such a read gets a non-null assertion:
@@ -397,7 +397,7 @@ Every name the output introduces (`props`, `rawProps`, `_props`, `defaults`, `cx
 `flushQueued`, `nextTick`, `KeyedFor`, `narrowed`, the events' interface, the `solid-js` imports) is
 claimed around the source's own names, so none captures another. The target reports one
 difference, `composable-effect-order` (UF4005, info); what else Solid cannot render as the other
-targets do is the analyser's to reject (ADR-0033).
+targets do is the analyzer's to reject (ADR-0033).
 
 The shared helpers are modules of their own in the tree's `_unframework/` (ADR-0121), put through
 `EmitContext.helper` and printed by `src/shared.ts`: `cx.ts`, `styleProperties.ts`,
@@ -580,6 +580,6 @@ source, `Coalesced`), cleanups and the hooks after them, listeners and their opt
 template refs, lifecycle hooks, branches narrowed on state). `test/setup.test.ts`
 and `test/listeners.test.ts` pin the setup's and the listeners' shapes, and the event table
 against Solid's types and compiler; `test/lint-probes.ts` holds the M1 and M2 shapes L5 must
-accept. `test/attributes.test.ts` type-checks every binding the analyser
+accept. `test/attributes.test.ts` type-checks every binding the analyzer
 accepts, as the output writes it, against Solid's JSX types, and proves that each attribute the
 output spreads is one those types reject (`src/attributes.ts`).
