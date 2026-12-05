@@ -1,5 +1,23 @@
 # @unframework.dev/testing
 
+## 0.3.6
+
+### Patch Changes
+
+- 1e29d53: Run the hydrate projects after the browser followers in a live Chromium run. Every page project's browser commands go through Vitest's main process, so the eight hydrate projects beside the followers slowed their screenshots, clicks and ARIA snapshots: in a loaded full run, a follower's 10-scenario test took 30 to 33 seconds of its 60-second timeout, and 13 seconds once the hydrate projects ran after it. The full run got shorter too. Update runs, CI's baseline mode, Firefox and WebKit keep their groups.
+- Updated dependencies [e1066c6]
+  - @unframework.dev/target-angular@0.5.1
+  - @unframework.dev/target-astro@0.5.1
+  - @unframework.dev/target-qwik@0.5.1
+  - @unframework.dev/target-react@0.5.1
+  - @unframework.dev/target-solid@0.5.1
+  - @unframework.dev/target-svelte@0.5.1
+  - @unframework.dev/target-vue@0.3.2
+  - @unframework.dev/codegen@0.5.1
+  - @unframework.dev/compiler@0.4.3
+  - @unframework.dev/unplugin@0.4.3
+  - @unframework.dev/target-solid2@0.4.1
+
 ## 0.3.5
 
 ### Patch Changes
