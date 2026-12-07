@@ -1,5 +1,7 @@
-// The two local test loops. `pnpm test:quick` is the loop to run while you work: the unit tests
-// of the packages the branch changed, the repo invariants and the corpus's `compile` project.
+// The two local test loops. `pnpm test:quick` is the loop to run while you work: oxfmt and oxlint
+// on the files the branch changed, the type checks of the packages it changed and of their
+// dependents, then the unit tests of the packages it changed, the repo invariants and the corpus's
+// `compile` project.
 // `pnpm test:full` is the loop to run before a pull request: what CI's test jobs run.
 //
 //   pnpm test:quick                  changed since the merge base of origin/main and HEAD
@@ -11,6 +13,7 @@
 // failed. It never fetches, and it reads and sets no UF_* variable: turbo.json puts UF_* in the
 // `test` task's hash, so a new one would miss every cache.
 import { spawnSync } from "node:child_process";
+import { existsSync } from "node:fs";
 import { join } from "node:path";
 
 /** The repository's root. */
@@ -36,14 +39,17 @@ export interface Step {
 	commands: Array<Command>;
 	/** The CI jobs in `.github/workflows/ci.yml` it stands for. */
 	jobs: Array<string>;
+	/** Why the step doesn't run, decided when the steps are built. */
+	skip?: string;
 }
 
-export type StepStatus = "passed" | "failed";
+export type StepStatus = "passed" | "failed" | "skipped";
 
 export interface StepResult {
 	name: string;
 	status: StepStatus;
 	seconds: number;
+	note?: string;
 }
 
 /**
@@ -67,12 +73,64 @@ export function quickUnitArgs(base: string): Array<string> {
 	];
 }
 
+/**
+ * The turbo arguments of `test:quick`'s type step. `...[<base>]` takes the dependents too, since a
+ * changed export can break the packages that import it, and `check-types` starts no browser. The
+ * repo invariants join as in the unit step: their type check covers `scripts/`, which no package
+ * owns.
+ */
+export function quickTypeArgs(base: string): Array<string> {
+	return [
+		"exec",
+		"turbo",
+		"run",
+		"check-types",
+		`--filter=...[${base}]`,
+		`--filter=${REPO_TESTS}`,
+		"--continue",
+	];
+}
+
+/**
+ * Lets oxfmt and oxlint pass when every file given is one they skip: a generated output their
+ * configs ignore on purpose, or a kind of file they don't read, like an image.
+ */
+const NO_ERROR_ON_UNMATCHED = "--no-error-on-unmatched-pattern";
+
+/** The oxfmt arguments of `test:quick`'s format step, for the changed <files>. */
+export function quickFormatArgs(files: ReadonlyArray<string>): Array<string> {
+	return ["exec", "oxfmt", "--check", NO_ERROR_ON_UNMATCHED, ...files];
+}
+
+/** The oxlint arguments of `test:quick`'s lint step, for the changed <files>. */
+export function quickLintArgs(files: ReadonlyArray<string>): Array<string> {
+	return ["exec", "oxlint", NO_ERROR_ON_UNMATCHED, ...files];
+}
+
 /** The Vitest arguments of `test:quick`'s corpus step: L1 and L2 on all seven targets. */
 export const QUICK_COMPILE_VITEST_ARGS: ReadonlyArray<string> = ["--project", "compile"];
 
-/** The steps of `test:quick`, for the merge base <base>. */
-export function quickSteps(base: string): Array<Step> {
+/**
+ * The steps of `test:quick`, for the merge base <base> and the changed <files> that still exist.
+ * The format and lint steps skip an empty list: given no file, oxfmt and oxlint check the whole
+ * repository.
+ */
+export function quickSteps(base: string, files: ReadonlyArray<string>): Array<Step> {
+	const skip = files.length === 0 ? { skip: "no file changed" } : {};
 	return [
+		{
+			name: "format",
+			commands: [{ command: "pnpm", args: quickFormatArgs(files) }],
+			jobs: [],
+			...skip,
+		},
+		{
+			name: "lint",
+			commands: [{ command: "pnpm", args: quickLintArgs(files) }],
+			jobs: [],
+			...skip,
+		},
+		{ name: "types", commands: [{ command: "pnpm", args: quickTypeArgs(base) }], jobs: [] },
 		{ name: "unit", commands: [{ command: "pnpm", args: quickUnitArgs(base) }], jobs: [] },
 		{
 			name: "compile",
@@ -155,7 +213,7 @@ export const EXCLUDED_JOBS: Readonly<Record<string, string>> = {
 	gate: "Merge gate reads the other jobs' results, not a test: each step here reports its own",
 };
 
-/** 0 when every step passed, 1 otherwise. */
+/** 0 when every step passed or was skipped, 1 otherwise. */
 export function exitCode(results: ReadonlyArray<StepResult>): number {
 	return results.every((result) => result.status !== "failed") ? 0 : 1;
 }
@@ -166,8 +224,11 @@ function print(line: string): void {
 	process.stdout.write(`${line}\n`);
 }
 
-function git(args: Array<string>): { status: number | null; stdout: string; stderr: string } {
-	const result = spawnSync("git", args, { cwd: ROOT, encoding: "utf8" });
+function git(
+	args: Array<string>,
+	cwd: string = ROOT,
+): { status: number | null; stdout: string; stderr: string } {
+	const result = spawnSync("git", args, { cwd, encoding: "utf8" });
 	return { status: result.status, stdout: result.stdout.trim(), stderr: result.stderr.trim() };
 }
 
@@ -191,6 +252,24 @@ export function resolveMergeBase(ref: string): string {
 	return base.stdout;
 }
 
+/**
+ * The files the branch changed since <base>, in the repository whose root is <cwd>: committed,
+ * uncommitted and untracked, deleted ones included.
+ */
+export function changedFiles(base: string, cwd: string = ROOT): Array<string> {
+	const tracked = git(["diff", "--no-renames", "--name-only", base], cwd);
+	const untracked = git(["ls-files", "--others", "--exclude-standard"], cwd);
+	if (tracked.status !== 0 || untracked.status !== 0) {
+		throw new Error(`git could not list the changed files: ${tracked.stderr || untracked.stderr}`);
+	}
+	return [...tracked.stdout.split("\n"), ...untracked.stdout.split("\n")].filter(Boolean);
+}
+
+/** The changed files that still exist, which the format and lint steps check. */
+export function existingChangedFiles(base: string, cwd: string = ROOT): Array<string> {
+	return changedFiles(base, cwd).filter((file) => existsSync(join(cwd, file)));
+}
+
 function format(command: Command): string {
 	return [command.command, ...command.args].join(" ");
 }
@@ -198,6 +277,9 @@ function format(command: Command): string {
 function runStep(step: Step): StepResult {
 	const started = performance.now();
 	const seconds = () => (performance.now() - started) / 1000;
+	if (step.skip !== undefined) {
+		return { name: step.name, status: "skipped", seconds: seconds(), note: step.skip };
+	}
 	for (const command of step.commands) {
 		print(`\n[test-loop] ${step.name}: ${format(command)}\n`);
 		const result = spawnSync(command.command, command.args, {
@@ -258,18 +340,25 @@ function parseArgs(argv: Array<string>): { mode: "quick" | "full"; base: string;
 function main(): number {
 	const options = parseArgs(process.argv.slice(2));
 	if (options.list) {
-		list(options.mode, options.mode === "quick" ? quickSteps("<merge-base>") : FULL_STEPS);
+		list(
+			options.mode,
+			options.mode === "quick" ? quickSteps("<merge-base>", ["<changed files>"]) : FULL_STEPS,
+		);
 		return 0;
 	}
 	const base = resolveMergeBase(options.base);
 	print(
 		`[test-loop] test:${options.mode}: changes since ${base.slice(0, 12)}, the merge base of ${options.base} and HEAD`,
 	);
-	const steps = options.mode === "quick" ? quickSteps(base) : FULL_STEPS;
+	const steps =
+		options.mode === "quick" ? quickSteps(base, existingChangedFiles(base)) : FULL_STEPS;
 	const results = steps.map((step) => runStep(step));
 	print(`\n[test-loop] test:${options.mode}`);
 	for (const result of results) {
-		print(`  ${result.name.padEnd(9)}${result.status.padEnd(8)}${result.seconds.toFixed(1)} s`);
+		const note = result.note ? ` (${result.note})` : "";
+		print(
+			`  ${result.name.padEnd(9)}${result.status.padEnd(8)}${result.seconds.toFixed(1)} s${note}`,
+		);
 	}
 	return exitCode(results);
 }

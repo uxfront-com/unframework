@@ -1,15 +1,22 @@
-import { readFileSync } from "node:fs";
+import { execFileSync } from "node:child_process";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 
 import { describe, expect, it } from "vitest";
 
 import {
+	changedFiles,
 	EXCLUDED_JOBS,
+	existingChangedFiles,
 	exitCode,
 	FULL_STEPS,
 	INTEGRATION,
 	QUICK_COMPILE_VITEST_ARGS,
+	quickFormatArgs,
+	quickLintArgs,
 	quickSteps,
+	quickTypeArgs,
 	quickUnitArgs,
 	REPO_TESTS,
 } from "../../../scripts/test-loop.ts";
@@ -67,6 +74,57 @@ function result(status: StepStatus): StepResult {
 }
 
 describe("test:quick", () => {
+	it("checks format, lint and types first, then runs the tests", () => {
+		expect(quickSteps("abc123", ["a.ts"]).map((step) => step.name)).toEqual([
+			"format",
+			"lint",
+			"types",
+			"unit",
+			"compile",
+		]);
+	});
+
+	it("formats and lints the changed files, letting the ones the tools skip pass", () => {
+		const files = ["scripts/test-loop.ts", "apps/web/app/pages/changelog/[slug].vue"];
+		expect(quickFormatArgs(files)).toEqual([
+			"exec",
+			"oxfmt",
+			"--check",
+			"--no-error-on-unmatched-pattern",
+			...files,
+		]);
+		expect(quickLintArgs(files)).toEqual([
+			"exec",
+			"oxlint",
+			"--no-error-on-unmatched-pattern",
+			...files,
+		]);
+		const steps = quickSteps("abc123", files);
+		expect(steps.find((step) => step.name === "format")?.commands[0]?.args).toEqual(
+			quickFormatArgs(files),
+		);
+		expect(steps.find((step) => step.name === "lint")?.commands[0]?.args).toEqual(
+			quickLintArgs(files),
+		);
+		expect(steps.filter((step) => step.skip !== undefined)).toEqual([]);
+	});
+
+	it("skips formatting and linting when no file changed, since no path means the whole repository", () => {
+		const skipped = quickSteps("abc123", []).filter((step) => step.skip !== undefined);
+		expect(skipped.map((step) => step.name)).toEqual(["format", "lint"]);
+	});
+
+	it("type-checks the changed packages, their dependents and scripts/", () => {
+		const args = quickTypeArgs("abc123");
+		expect(args.slice(0, 4)).toEqual(["exec", "turbo", "run", "check-types"]);
+		expect(args).toContain("--filter=...[abc123]");
+		expect(args).toContain(`--filter=${REPO_TESTS}`);
+		expect(args).toContain("--continue");
+		const types = quickSteps("abc123", []).find((step) => step.name === "types");
+		expect(types?.commands[0]?.args).toEqual(args);
+		expect(types?.skip).toBeUndefined();
+	});
+
 	it("selects the changed packages without their dependents, leaving the corpus's full run out", () => {
 		const args = quickUnitArgs("abc123");
 		expect(args).toContain("--filter=[abc123]");
@@ -76,11 +134,57 @@ describe("test:quick", () => {
 	});
 
 	it("runs the corpus's compile project alone", () => {
-		const compile = quickSteps("abc123").find((step) => step.name === "compile");
+		const compile = quickSteps("abc123", []).find((step) => step.name === "compile");
 		const args = compile?.commands[0]?.args ?? [];
 		expect(args).toContain("--");
 		expect(args.slice(args.indexOf("--") + 1)).toEqual(["--project", "compile"]);
 		expect(QUICK_COMPILE_VITEST_ARGS).toEqual(["--project", "compile"]);
+	});
+});
+
+describe("changedFiles", () => {
+	function gitIn(cwd: string, ...args: Array<string>): string {
+		return execFileSync("git", args, { cwd, encoding: "utf8" }).trim();
+	}
+
+	it("lists committed, uncommitted and untracked changes, and leaves deleted files out of the checked ones", () => {
+		const repo = mkdtempSync(join(tmpdir(), "test-loop-"));
+		try {
+			gitIn(repo, "init", "--quiet");
+			gitIn(repo, "config", "user.email", "test@example.com");
+			gitIn(repo, "config", "user.name", "test");
+			gitIn(repo, "config", "commit.gpgsign", "false");
+			writeFileSync(join(repo, ".gitignore"), "ignored.ts\n");
+			for (const file of ["kept.ts", "edited.ts", "deleted.ts", "committed-delete.ts"]) {
+				writeFileSync(join(repo, file), "export {};\n");
+			}
+			gitIn(repo, "add", ".");
+			gitIn(repo, "commit", "--quiet", "-m", "base");
+			const base = gitIn(repo, "rev-parse", "HEAD");
+			writeFileSync(join(repo, "committed.ts"), "export {};\n");
+			gitIn(repo, "add", "committed.ts");
+			gitIn(repo, "rm", "--quiet", "committed-delete.ts");
+			gitIn(repo, "commit", "--quiet", "-m", "branch");
+			writeFileSync(join(repo, "edited.ts"), "export const a = 1;\n");
+			rmSync(join(repo, "deleted.ts"));
+			writeFileSync(join(repo, "untracked.ts"), "export {};\n");
+			writeFileSync(join(repo, "ignored.ts"), "export {};\n");
+
+			expect(changedFiles(base, repo).toSorted()).toEqual([
+				"committed-delete.ts",
+				"committed.ts",
+				"deleted.ts",
+				"edited.ts",
+				"untracked.ts",
+			]);
+			expect(existingChangedFiles(base, repo).toSorted()).toEqual([
+				"committed.ts",
+				"edited.ts",
+				"untracked.ts",
+			]);
+		} finally {
+			rmSync(repo, { recursive: true, force: true });
+		}
 	});
 });
 
@@ -182,8 +286,8 @@ describe("the loops", () => {
 
 	it("exit 0 only when every step passed", () => {
 		expect(exitCode([])).toBe(0);
-		expect(exitCode([result("passed"), result("passed")])).toBe(0);
+		expect(exitCode([result("passed"), result("skipped")])).toBe(0);
 		expect(exitCode([result("passed"), result("failed")])).toBe(1);
-		expect(exitCode([result("failed"), result("passed")])).toBe(1);
+		expect(exitCode([result("failed"), result("skipped")])).toBe(1);
 	});
 });
