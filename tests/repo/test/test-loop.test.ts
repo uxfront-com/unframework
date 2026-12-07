@@ -107,6 +107,14 @@ describe("test:full", () => {
 		}
 	});
 
+	it("leaves the canaries to CI, for any diff", () => {
+		const commands = FULL_STEPS.flatMap((step) => step.commands).map((command) =>
+			[command.command, ...command.args].join(" "),
+		);
+		expect(commands.filter((command) => command.includes("canaries"))).toEqual([]);
+		expect(EXCLUDED_JOBS["canaries"]).toContain("runs in CI");
+	});
+
 	it("names the jobs it leaves out in .github/CONTRIBUTING.md's list", () => {
 		const contributing = readFileSync(join(root, ".github", "CONTRIBUTING.md"), "utf8");
 		expect(contributingExcludedJobs(contributing).toSorted()).toEqual(
@@ -172,10 +180,10 @@ describe("the loops", () => {
 		expect(manifest.scripts["test:full"]).toBe("node scripts/test-loop.ts full");
 	});
 
-	it("exit 0 only when every step passed or was skipped", () => {
+	it("exit 0 only when every step passed", () => {
 		expect(exitCode([])).toBe(0);
-		expect(exitCode([result("passed"), result("skipped")])).toBe(0);
+		expect(exitCode([result("passed"), result("passed")])).toBe(0);
 		expect(exitCode([result("passed"), result("failed")])).toBe(1);
-		expect(exitCode([result("failed"), result("skipped")])).toBe(1);
+		expect(exitCode([result("failed"), result("passed")])).toBe(1);
 	});
 });

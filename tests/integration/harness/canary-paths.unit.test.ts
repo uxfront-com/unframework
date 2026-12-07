@@ -584,8 +584,7 @@ describe("the canaries' rule for each event (ADR-0123)", () => {
 		expect(unknown.stderr).toContain("no rule for the event");
 	});
 
-	// scripts/test-loop.ts reads this output for `pnpm test:full`, which runs the canaries on any
-	// path on CANARY_PATHS, as the merge queue does.
+	// The answer for any path on CANARY_PATHS, as the merge queue gives it.
 	it("prints the CANARY_PATHS answer with no --event", () => {
 		expect(runScript("packages/compiler/src/compile.ts\n")).toMatchObject({
 			status: 0,

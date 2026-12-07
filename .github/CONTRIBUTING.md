@@ -74,17 +74,18 @@ code (plan P1). Before you open a pull request:
 
 1. `pnpm check-types && pnpm lint && pnpm format:check`
 2. `pnpm test:full`. It runs what CI's test jobs run: every package's tests, the whole corpus, the
-   `bench` project, the e2e apps, the sample design system's tests and visual suite from
-   tarballs, and the canaries when the branch changes a path on
-   `CANARY_PATHS` (`tests/integration/scripts/canary-paths.ts`). CI runs those canaries in the
-   merge queue, and on a pull request only when it changes the harness itself (`HARNESS_PATHS`,
-   ADR-0123), so run them here before review when your change can break one. It leaves out the CI jobs it
+   `bench` project, the e2e apps, and the sample design system's tests and visual suite from
+   tarballs. It leaves out the CI jobs it
    can't stand in for, and `pnpm test:full --list` names each with its reason. The `bench` step
    measures each case's compile time against `basics/hello` in the same run, so run `test:full`
    with nothing else busy on the machine.
    The jobs it leaves out:
    - `check`: format, lint and types, which step 1 runs.
-   - `changes`: CI's gate, which `test:full` reuses for the canaries alone.
+   - `changes`: CI's gate. `test:full` runs every step.
+   - `canaries`: CI runs them in the merge queue for a change on `CANARY_PATHS`
+     (`tests/integration/scripts/canary-paths.ts`), and on a pull request only when it changes the
+     harness itself (`HARNESS_PATHS`, ADR-0123). After a harness change, `pnpm test:canaries L5 L8`
+     runs the layers you choose, before review.
    - `baselines`: it needs Docker. See step 4.
    - `parity`: it merges CI's artefacts. The corpus's own summary judges the local run.
    - `build`: it builds the docs site, not a test.
