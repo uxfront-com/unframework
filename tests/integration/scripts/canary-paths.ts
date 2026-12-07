@@ -1,8 +1,8 @@
 // Whether a run of ci.yml runs the canaries (ADR-0073, ADR-0123), the test jobs (ADR-0084) and
 // Build (ADR-0134): CI's `changes` job pipes the changed files here, one per line, with
 // `--event <name>`, and this prints `canaries=<bool>`, `tests=<bool>` and `build=<bool>` for
-// $GITHUB_OUTPUT. With no `--event`, it prints the answer for every path on CANARY_PATHS, which
-// `pnpm test:full` reads (scripts/test-loop.ts). It imports Node's builtins alone, because that job
+// $GITHUB_OUTPUT. With no `--event`, it prints the answer for every path on CANARY_PATHS, the merge
+// queue's. It imports Node's builtins alone, because that job
 // installs nothing. The shared `changes` action decides the rest: a release-only change skips every
 // gated job (ADR-0134).
 import { existsSync, readFileSync } from "node:fs";

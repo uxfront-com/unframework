@@ -36,17 +36,14 @@ export interface Step {
 	commands: Array<Command>;
 	/** The CI jobs in `.github/workflows/ci.yml` it stands for. */
 	jobs: Array<string>;
-	/** `canary-paths`: runs only when the branch changes a path on CANARY_PATHS, as CI does. */
-	when?: "canary-paths";
 }
 
-export type StepStatus = "passed" | "failed" | "skipped";
+export type StepStatus = "passed" | "failed";
 
 export interface StepResult {
 	name: string;
 	status: StepStatus;
 	seconds: number;
-	note?: string;
 }
 
 /**
@@ -142,19 +139,15 @@ export const FULL_STEPS: ReadonlyArray<Step> = [
 		],
 		jobs: ["pack", "e2e", "design-system"],
 	},
-	{
-		name: "canaries",
-		commands: [{ command: "pnpm", args: ["test:canaries"] }],
-		jobs: ["canaries"],
-		when: "canary-paths",
-	},
 ];
 
 /** The CI jobs `test:full` leaves out, each with its reason. `.github/CONTRIBUTING.md` names them too. */
 export const EXCLUDED_JOBS: Readonly<Record<string, string>> = {
 	check:
 		"format, lint and types, not tests: run `pnpm format:check && pnpm lint && pnpm check-types` first",
-	changes: "CI's gate: test:full runs every step, and reuses the gate for the canaries alone",
+	changes: "CI's gate: test:full runs every step",
+	canaries:
+		"runs in CI (merge queue, or the PR for harness changes): `pnpm test:canaries <layers>` runs chosen layers after a harness change",
 	baselines:
 		"needs Docker: `pnpm test:baselines:check` runs it, and on macOS the browser projects compare the targets live",
 	parity: "merges CI's artefacts: the corpus step's own summary judges the local run",
@@ -162,7 +155,7 @@ export const EXCLUDED_JOBS: Readonly<Record<string, string>> = {
 	gate: "Merge gate reads the other jobs' results, not a test: each step here reports its own",
 };
 
-/** 0 when every step passed or was skipped, 1 otherwise. */
+/** 0 when every step passed, 1 otherwise. */
 export function exitCode(results: ReadonlyArray<StepResult>): number {
 	return results.every((result) => result.status !== "failed") ? 0 : 1;
 }
@@ -198,44 +191,13 @@ export function resolveMergeBase(ref: string): string {
 	return base.stdout;
 }
 
-/** The files the branch changed since <base>: committed, uncommitted and untracked. */
-function changedFiles(base: string): Array<string> {
-	const tracked = git(["diff", "--no-renames", "--name-only", base]);
-	const untracked = git(["ls-files", "--others", "--exclude-standard"]);
-	if (tracked.status !== 0 || untracked.status !== 0) {
-		throw new Error(`git could not list the changed files: ${tracked.stderr || untracked.stderr}`);
-	}
-	return [...tracked.stdout.split("\n"), ...untracked.stdout.split("\n")].filter(Boolean);
-}
-
-/** CI's own gate: tests/integration/scripts/canary-paths.ts, given the changed files. */
-function changesCanaryPaths(base: string): boolean {
-	const gate = spawnSync(process.execPath, ["tests/integration/scripts/canary-paths.ts"], {
-		cwd: ROOT,
-		encoding: "utf8",
-		input: `${changedFiles(base).join("\n")}\n`,
-	});
-	if (gate.status !== 0) {
-		throw new Error(`canary-paths.ts failed: ${gate.stderr.trim()}`);
-	}
-	return /^canaries=true$/m.test(gate.stdout);
-}
-
 function format(command: Command): string {
 	return [command.command, ...command.args].join(" ");
 }
 
-function runStep(step: Step, base: string): StepResult {
+function runStep(step: Step): StepResult {
 	const started = performance.now();
 	const seconds = () => (performance.now() - started) / 1000;
-	if (step.when === "canary-paths" && !changesCanaryPaths(base)) {
-		return {
-			name: step.name,
-			status: "skipped",
-			seconds: seconds(),
-			note: "no canary path changed",
-		};
-	}
 	for (const command of step.commands) {
 		print(`\n[test-loop] ${step.name}: ${format(command)}\n`);
 		const result = spawnSync(command.command, command.args, {
@@ -253,8 +215,7 @@ function runStep(step: Step, base: string): StepResult {
 function list(mode: "quick" | "full", steps: ReadonlyArray<Step>): void {
 	for (const step of steps) {
 		const jobs = step.jobs.length > 0 ? ` (CI: ${step.jobs.join(", ")})` : "";
-		const when = step.when === "canary-paths" ? " [only when a canary path changed]" : "";
-		print(`${step.name}${jobs}${when}`);
+		print(`${step.name}${jobs}`);
 		for (const command of step.commands) {
 			print(`  ${format(command)}`);
 		}
@@ -305,13 +266,10 @@ function main(): number {
 		`[test-loop] test:${options.mode}: changes since ${base.slice(0, 12)}, the merge base of ${options.base} and HEAD`,
 	);
 	const steps = options.mode === "quick" ? quickSteps(base) : FULL_STEPS;
-	const results = steps.map((step) => runStep(step, base));
+	const results = steps.map((step) => runStep(step));
 	print(`\n[test-loop] test:${options.mode}`);
 	for (const result of results) {
-		const note = result.note ? ` (${result.note})` : "";
-		print(
-			`  ${result.name.padEnd(9)}${result.status.padEnd(8)}${result.seconds.toFixed(1)} s${note}`,
-		);
+		print(`  ${result.name.padEnd(9)}${result.status.padEnd(8)}${result.seconds.toFixed(1)} s`);
 	}
 	return exitCode(results);
 }

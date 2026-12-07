@@ -21,8 +21,8 @@ pnpm test:update                      # golden outputs and shared expectations; 
 pnpm test:baselines                   # the Linux screenshots and geometry, in Docker
 pnpm test:baselines:download          # or the ones CI's Baselines job generated for this branch
 pnpm test:baselines:check             # compare with them as CI does, in Docker
-pnpm test:canaries                    # after a harness change: every live layer must catch its corruption
-pnpm test:canaries L5 L8              # the canaries of some layers
+pnpm test:canaries                    # every live layer must catch its corruption: over an hour, so CI runs it
+pnpm test:canaries L5 L8              # the canaries of some layers: the local check after a harness change
 pnpm test:budgets:update              # remeasure and rewrite tests/integration/budgets.json
 ```
 
