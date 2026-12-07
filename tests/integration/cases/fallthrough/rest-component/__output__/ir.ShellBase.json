@@ -1,0 +1,93 @@
+{
+  "irVersion": 1,
+  "file": "fallthrough/rest-component/ShellBase.uf.tsx",
+  "components": [
+    {
+      "name": "ShellBase",
+      "span": {
+        "start": 181,
+        "end": 335
+      },
+      "props": [],
+      "types": [],
+      "slots": {
+        "binding": "slots@227",
+        "type": {
+          "code": "{ default?(): Element }",
+          "span": {
+            "start": 247,
+            "end": 270
+          }
+        },
+        "slots": [
+          {
+            "name": "default",
+            "optional": true,
+            "span": {
+              "start": 249,
+              "end": 268
+            }
+          }
+        ],
+        "span": {
+          "start": 221,
+          "end": 274
+        }
+      },
+      "bindings": [
+        {
+          "id": "slots@227",
+          "name": "slots",
+          "kind": "slots",
+          "span": {
+            "start": 227,
+            "end": 232
+          }
+        }
+      ],
+      "setup": [],
+      "render": {
+        "kind": "Element",
+        "tag": "label",
+        "attributes": [
+          {
+            "kind": "Static",
+            "name": "class",
+            "value": "shell",
+            "span": {
+              "start": 291,
+              "end": 304
+            }
+          }
+        ],
+        "children": [
+          {
+            "kind": "SlotOutlet",
+            "slot": "default",
+            "fallback": [],
+            "span": {
+              "start": 305,
+              "end": 324
+            }
+          }
+        ],
+        "span": {
+          "start": 284,
+          "end": 332
+        }
+      }
+    }
+  ],
+  "exports": [
+    {
+      "kind": "default",
+      "name": "default",
+      "local": "ShellBase",
+      "span": {
+        "start": 181,
+        "end": 335
+      }
+    }
+  ],
+  "types": []
+}

@@ -260,7 +260,9 @@ function ownFallthroughTag(
 ): ReadonlyArray<string> | undefined {
 	if (component.inheritAttrs === false) {
 		const element = restElement(component);
-		return element && [element.tag];
+		// The component the rest is spread on places it on its own (ADR-0136).
+		const rest = element ? undefined : restComponent(component);
+		return element ? [element.tag] : rest && childTags(module, rest.component, seen).fallthrough;
 	}
 	if (component.render.kind === "Element") {
 		return [component.render.tag];
@@ -281,6 +283,10 @@ function ownRefTag(
 	if (component.exposes?.functions.length) {
 		return undefined;
 	}
+	const rest = component.inheritAttrs === false ? restComponent(component) : undefined;
+	if (rest) {
+		return childTags(module, rest.component, seen).ref;
+	}
 	if (component.render.kind === "Element") {
 		return [component.render.tag];
 	}
@@ -296,7 +302,7 @@ function ownRefTag(
  * The tags of the element what a consumer passes and the component does not declare lands on
  * (`ComponentApi.fallthroughTag`): its root element's, its `<component is>` root's (ADR-0122),
  * its root component's own, or with `inheritAttrs: false` the element that spreads the props'
- * rest. `undefined` where a consumer passes nothing but what the component declares (UF3045).
+ * rest, or the own of the component that does (ADR-0136). `undefined` where a consumer passes nothing but what the component declares (UF3045).
  */
 export function fallthroughTags(
 	component: UfComponent,
@@ -323,6 +329,25 @@ export function restElement(component: UfComponent): ElementNode | undefined {
 	walk(component.render, {
 		enter(node) {
 			if (found || node.kind !== "Element") {
+				return;
+			}
+			if (node.attributes.some((attribute) => attribute.kind === "Rest")) {
+				found = node;
+			}
+		},
+	});
+	return found;
+}
+
+/**
+ * The component that spreads the props' rest, `<ControlBase {...rest} />` (ADR-0136), where no
+ * element does.
+ */
+export function restComponent(component: UfComponent): ComponentNode | undefined {
+	let found: ComponentNode | undefined;
+	walk(component.render, {
+		enter(node) {
+			if (found || node.kind !== "Component") {
 				return;
 			}
 			if (node.attributes.some((attribute) => attribute.kind === "Rest")) {

@@ -1,0 +1,271 @@
+{
+  "irVersion": 1,
+  "file": "fallthrough/rest-component/Minimal.uf.tsx",
+  "components": [
+    {
+      "name": "Minimal",
+      "span": {
+        "start": 332,
+        "end": 566
+      },
+      "props": [
+        {
+          "name": "size",
+          "optional": false,
+          "type": {
+            "code": "\"sm\" | \"lg\"",
+            "span": {
+              "start": 391,
+              "end": 402
+            }
+          },
+          "binding": "size@366",
+          "span": {
+            "start": 385,
+            "end": 402
+          }
+        }
+      ],
+      "propsParameter": {
+        "form": "destructured",
+        "type": {
+          "code": "{ size: \"sm\" | \"lg\" }",
+          "span": {
+            "start": 383,
+            "end": 404
+          }
+        },
+        "span": {
+          "start": 364,
+          "end": 404
+        }
+      },
+      "types": [],
+      "inheritAttrs": false,
+      "bindings": [
+        {
+          "id": "size@366",
+          "name": "size",
+          "kind": "prop",
+          "span": {
+            "start": 366,
+            "end": 370
+          }
+        }
+      ],
+      "setup": [],
+      "render": {
+        "kind": "Fragment",
+        "children": [
+          {
+            "kind": "Component",
+            "component": "ShellBase",
+            "attributes": [
+              {
+                "kind": "Class",
+                "items": [
+                  {
+                    "kind": "Dynamic",
+                    "value": {
+                      "code": "`minimal minimal-${size}`",
+                      "span": {
+                        "start": 483,
+                        "end": 508
+                      },
+                      "refs": [
+                        {
+                          "kind": "Binding",
+                          "binding": "size@366",
+                          "span": {
+                            "start": 502,
+                            "end": 506
+                          }
+                        }
+                      ]
+                    },
+                    "span": {
+                      "start": 483,
+                      "end": 508
+                    }
+                  }
+                ],
+                "span": {
+                  "start": 476,
+                  "end": 509
+                }
+              }
+            ],
+            "fills": [
+              {
+                "slot": "default",
+                "children": [
+                  {
+                    "kind": "Component",
+                    "component": "ControlBase",
+                    "attributes": [
+                      {
+                        "kind": "Rest",
+                        "span": {
+                          "start": 530,
+                          "end": 539
+                        }
+                      }
+                    ],
+                    "fills": [],
+                    "span": {
+                      "start": 517,
+                      "end": 542
+                    }
+                  }
+                ],
+                "span": {
+                  "start": 517,
+                  "end": 542
+                }
+              }
+            ],
+            "span": {
+              "start": 465,
+              "end": 559
+            }
+          }
+        ],
+        "span": {
+          "start": 465,
+          "end": 559
+        }
+      }
+    }
+  ],
+  "exports": [
+    {
+      "kind": "default",
+      "name": "default",
+      "local": "Minimal",
+      "span": {
+        "start": 332,
+        "end": 566
+      }
+    }
+  ],
+  "types": [],
+  "imports": [
+    {
+      "specifier": "./ControlBase.uf.tsx",
+      "file": "ControlBase.uf.tsx",
+      "api": {
+        "file": "ControlBase.uf.tsx",
+        "components": [
+          {
+            "name": "ControlBase",
+            "export": "default",
+            "props": [],
+            "events": [],
+            "models": [
+              {
+                "name": "checked",
+                "optional": true,
+                "type": "boolean",
+                "default": "false"
+              }
+            ],
+            "slots": [],
+            "exposes": [],
+            "inheritAttrs": true,
+            "root": "element",
+            "rootTag": "input",
+            "fallthroughTag": "input",
+            "fallthroughOwn": {
+              "attributes": [
+                {
+                  "name": "type",
+                  "value": "checkbox"
+                },
+                {
+                  "name": "role",
+                  "value": "switch"
+                },
+                {
+                  "name": "v-model"
+                }
+              ],
+              "listeners": [
+                "keydown"
+              ]
+            },
+            "refTag": "input"
+          }
+        ],
+        "keys": []
+      },
+      "names": [
+        {
+          "kind": "Component",
+          "imported": "default",
+          "local": "ControlBase",
+          "span": {
+            "start": 62,
+            "end": 73
+          }
+        }
+      ],
+      "span": {
+        "start": 55,
+        "end": 102
+      }
+    },
+    {
+      "specifier": "./ShellBase.uf.tsx",
+      "file": "ShellBase.uf.tsx",
+      "api": {
+        "file": "ShellBase.uf.tsx",
+        "components": [
+          {
+            "name": "ShellBase",
+            "export": "default",
+            "props": [],
+            "events": [],
+            "models": [],
+            "slots": [
+              {
+                "name": "default",
+                "optional": true
+              }
+            ],
+            "exposes": [],
+            "inheritAttrs": true,
+            "root": "element",
+            "rootTag": "label",
+            "fallthroughTag": "label",
+            "fallthroughOwn": {
+              "attributes": [
+                {
+                  "name": "class",
+                  "value": "shell"
+                }
+              ],
+              "listeners": []
+            },
+            "refTag": "label"
+          }
+        ],
+        "keys": []
+      },
+      "names": [
+        {
+          "kind": "Component",
+          "imported": "default",
+          "local": "ShellBase",
+          "span": {
+            "start": 110,
+            "end": 119
+          }
+        }
+      ],
+      "span": {
+        "start": 103,
+        "end": 146
+      }
+    }
+  ]
+}

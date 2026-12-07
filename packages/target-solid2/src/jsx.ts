@@ -163,8 +163,11 @@ export function solidJsx(
 	const root = composition.fallthrough;
 	const printed = { class: false, style: false };
 	const pending = new Set(composition.scopeRoots);
+	// The rest spread on a component leaves the `class` and the `style` to the root (ADR-0136).
 	const isRoot = (element: ElementNode) =>
-		plan ? isSpan(plan.target?.span, element.span) : isSpan(root, element.span);
+		plan
+			? isSpan((plan.onComponent ? plan.root : plan.target)?.span, element.span)
+			: isSpan(root, element.span);
 	const isTarget = (element: ElementNode) => isSpan(plan?.target?.span, element.span);
 	/** Whether the spread and the root's `ref` are printed already. */
 	const spreaded = { target: false, root: false };
@@ -214,6 +217,13 @@ export function solidJsx(
 	};
 	const passed = (name: "class" | "style", context: JsxContext): AstExpression =>
 		context.placeholders.expression(`${object!}.${name}`, "argument");
+	/** The root's `class={props.class}` and `style`, where it merged neither with its own. */
+	const unmerged = (element: ElementNode, context: JsxContext): Array<JsxAttributeItem> =>
+		isRoot(element)
+			? (["class", "style"] as const)
+					.filter((name) => !printed[name])
+					.map((name) => js.jsxAttribute(name, js.jsxExpressionContainer(passed(name, context))))
+			: [];
 	// `class={props.class ? \`card ${props.class}\` : "card"}` for static names: no helper, which
 	// two components joined into one module would both declare (the unplugin's `joinModules`).
 	const mergedClass = (names: string, context: JsxContext): JsxAttribute => {
@@ -497,20 +507,20 @@ export function solidJsx(
 				pending.delete(key);
 				spreaded.target ||= target;
 				spreaded.root ||= ref;
+				// The rest spread on a component carries the consumer's `ref` to it, and leaves the
+				// `class` and the `style` to the root (ADR-0136).
+				const onComponent = plan!.onComponent === true;
 				return [
+					...(ref && onComponent ? unmerged(element, context) : []),
 					...(ref && plan!.rootScope ? [scopeSpread(context)] : []),
-					...(ref && !holdsOwnRef(element) ? [forwardedRef(context)] : []),
+					...(ref && !onComponent && !holdsOwnRef(element) ? [forwardedRef(context)] : []),
 					...(target ? [spread(context)] : []),
 				];
 			}
 			if (!pending.delete(key)) {
 				return [];
 			}
-			const fallthrough = isRoot(element)
-				? (["class", "style"] as const)
-						.filter((name) => !printed[name])
-						.map((name) => js.jsxAttribute(name, js.jsxExpressionContainer(passed(name, context))))
-				: [];
+			const fallthrough = unmerged(element, context);
 			scopeHelper ??= imports.claim(SCOPE_HELPER);
 			const picked = context.placeholders.expression(`${scopeHelper}(${object!})`, "argument");
 			return [...fallthrough, js.jsxSpreadAttribute(picked)];

@@ -1,0 +1,17 @@
+---
+import Toggle from "./Toggle.astro";
+import type { ComponentProps } from "astro/types";
+
+interface Props
+  extends
+    Omit<ComponentProps<typeof Toggle>, "label" | "size">,
+    Partial<Pick<ComponentProps<typeof Toggle>, "size">> {
+  label: string;
+  class?: string;
+  style?: Record<string, string | number | undefined>;
+}
+
+const { label, class: className, style, ...attrs } = Astro.props;
+---
+
+<Toggle size="lg" label={label} class:list={["primary", className]} style={style} {...attrs} />

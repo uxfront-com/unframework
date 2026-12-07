@@ -21,7 +21,7 @@ import type {
 	UfModule,
 } from "@unframework.dev/ir";
 
-import { restElement } from "./fallthrough.ts";
+import { restComponent, restElement } from "./fallthrough.ts";
 
 /** The local names of a component's fallthrough props, `class` and `style`. */
 export interface Fallthrough {
@@ -56,7 +56,7 @@ export function slotProp(slot: string): string {
  */
 export function takesFallthrough(component: UfComponent): boolean {
 	if (component.inheritAttrs === false) {
-		return restElement(component) !== undefined;
+		return restElement(component) !== undefined || restComponent(component) !== undefined;
 	}
 	const { render } = component;
 	if (render.kind === "Element") {
@@ -152,7 +152,7 @@ function chosenComponent(
  */
 export function rootTakesFallthrough(component: UfComponent, module: UfModule): boolean {
 	if (component.inheritAttrs === false) {
-		return restElement(component) !== undefined;
+		return restElement(component) !== undefined || restComponent(component) !== undefined;
 	}
 	const { render } = component;
 	if (render.kind === "Element") {
@@ -179,7 +179,11 @@ export function rootTakesFallthrough(component: UfComponent, module: UfModule): 
 		return api?.inheritAttrs !== false || api.fallthroughTag !== undefined;
 	}
 	const own = module.components.find((each) => each.name === name);
-	return own?.inheritAttrs !== false || restElement(own) !== undefined;
+	return (
+		own?.inheritAttrs !== false ||
+		restElement(own) !== undefined ||
+		restComponent(own) !== undefined
+	);
 }
 
 /**
@@ -189,8 +193,9 @@ export function rootTakesFallthrough(component: UfComponent, module: UfModule): 
  */
 export function hasOwnStyle(component: UfComponent): boolean {
 	const { render } = component;
+	// The rest spread on a component leaves the `class` and the `style` to the root (ADR-0136).
 	const root =
-		component.inheritAttrs === false
+		component.inheritAttrs === false && !restComponent(component)
 			? restElement(component)
 			: render.kind === "Element"
 				? render
@@ -320,8 +325,10 @@ export function composedRender(
 
 	const { render } = component;
 	// With `inheritAttrs: false`, the element that spreads the props' rest takes the fallthrough
-	// (`rewriteElement`), and the root nothing.
-	const root = component.inheritAttrs === false ? undefined : fallthrough;
+	// (`rewriteElement`), and the root nothing, but where the rest is spread on a component, which
+	// leaves the `class` and the `style` to the root (ADR-0136).
+	const root =
+		component.inheritAttrs === false && !restComponent(component) ? undefined : fallthrough;
 	if (render.kind === "Element") {
 		const element = rewriteElement(render);
 		if (!root) {

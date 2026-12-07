@@ -74,8 +74,8 @@ export function lowerDynamic(
 		);
 		return undefined;
 	}
-	// The props' rest is spread on one element (ADR-0118), and `is` chooses among several: each
-	// tag or candidate would take it, so it is reported once, here.
+	// The props' rest is spread on one element or component (ADR-0136), and `is` chooses among
+	// several: each tag or candidate would take it, so it is reported once, here.
 	const rest = node.openingElement.attributes.find(
 		(item): item is AST.JSXSpreadAttribute =>
 			item.type === "JSXSpreadAttribute" && isRestSpread(item, render),
@@ -84,7 +84,7 @@ export function lowerDynamic(
 		reporter.report(
 			"UF2001",
 			rest,
-			`\`${render.restProps!.name}\` is spread on \`<component is>\`: the props' rest is spread whole on one element, and \`is\` chooses among several (ADR-0118).`,
+			`\`${render.restProps!.name}\` is spread on \`<component is>\`: the props' rest is spread whole on one element or component, and \`is\` chooses among several (ADR-0118, ADR-0136).`,
 			{ help: `Spread it on an element, \`<input {...${render.restProps!.name}} />\`.` },
 		);
 		lowerChildren(node.children, place, render);

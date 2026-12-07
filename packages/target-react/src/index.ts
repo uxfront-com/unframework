@@ -810,6 +810,8 @@ function compositionInterfaces(plan: ReactPlan): Array<TypeDeclaration> {
 		const props = type(own ? "ComponentPropsWithRef" : "ComponentPropsWithoutRef");
 		const { target } = passing;
 		const rootComponent = target.kind === "Component" && !passing.inner;
+		// The component the props' rest is spread on types it, its `ref` included (ADR-0136).
+		const componentTarget = target.kind === "Component";
 		// A prop it passes on that its root component requires and that it sets itself is optional
 		// to its consumer (ADR-0130).
 		const optional = rootComponent ? requiredSetOn(component, target) : [];
@@ -818,11 +820,11 @@ function compositionInterfaces(plan: ReactPlan): Array<TypeDeclaration> {
 		const omitted = quoted([
 			...new Set([
 				...passing.declared,
-				...(rootComponent
+				...(componentTarget
 					? rootComponentProps(
 							target,
 							(child, slot) => composition.scoped(child, slot),
-							component.forwards,
+							rootComponent ? component.forwards : undefined,
 						)
 					: []),
 				...optional,
@@ -832,12 +834,12 @@ function compositionInterfaces(plan: ReactPlan): Array<TypeDeclaration> {
 			handle ?? (passing.refTags === undefined || own ? undefined : elementUnion(passing.refTags));
 		// A `<component is>` root's are what every tag takes, and its listeners take the event of
 		// whichever tag renders, so a listener it merges with its own takes that event (ADR-0122).
-		const bases = rootComponent
+		const bases = componentTarget
 			? [`typeof ${target.component}`]
 			: passing.tags.map((each) => JSON.stringify(each));
 		// Tags of one interface (`h2`, `h3`) type their listeners alike.
 		const element = elementUnion(passing.tags);
-		const dom = !rootComponent && element.includes(" | ") && type("DOMAttributes");
+		const dom = !componentTarget && element.includes(" | ") && type("DOMAttributes");
 		const parts = [
 			dom
 				? `Omit<${bases.map((base) => `${props}<${base}>`).join(" & ")}, ${omitted} | keyof ${dom}<${element}>>`

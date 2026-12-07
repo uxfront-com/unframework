@@ -41,6 +41,7 @@ import {
 	createLifecycleItem,
 	createParameter,
 	createRefAttribute,
+	createRestAttribute,
 	createSlotFill,
 	createSlotReference,
 	createStaticClass,
@@ -443,6 +444,16 @@ describe("requiredCapabilities over a component's attributes, slots and `<compon
 		expect(required.get("expose")).toEqual(at);
 		expect(required.has("class-binding")).toBe(false);
 		expect(required.has("style-binding")).toBe(false);
+	});
+
+	it("derives fallthrough at the props' rest a component takes (ADR-0136)", () => {
+		const module = composition();
+		module.components[0]!.inheritAttrs = false;
+		const at = find("label={label}");
+		field(module).attributes.push(createRestAttribute(at));
+		const required = requiredCapabilities(module);
+		expect(required.get("fallthrough")).toEqual(at);
+		expect(required.has("expose")).toBe(false);
 	});
 
 	it("derives a scoped slot at a fill with a parameter and an outlet with props", () => {

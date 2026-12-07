@@ -178,8 +178,9 @@ export interface JsxDialect {
 		context: JsxContext,
 	): Array<AST.JSXAttributeItem>;
 	/**
-	 * `{...rest}` on an element (ADR-0118): what the component's consumer passes it that it does
-	 * not declare. No default: each target names and spreads its rest its own way.
+	 * `{...rest}` on an element (ADR-0118), or on a component, whose tag `element` carries
+	 * (ADR-0136): what the component's consumer passes it that it does not declare. No default:
+	 * each target names and spreads its rest its own way.
 	 */
 	restAttribute?(
 		attribute: RestAttribute,
@@ -597,6 +598,10 @@ function componentElement(
 				return dialect.eventAttribute
 					? dialect.eventAttribute(attribute, element, context)
 					: eventJsxAttribute(attribute, element, context);
+			// The props' rest spread on a component (ADR-0136), as on an element: each target names
+			// and spreads its rest its own way.
+			case "Rest":
+				return hook(context, "restAttribute")(attribute, element, context);
 			default:
 				return unreachable(attribute);
 		}

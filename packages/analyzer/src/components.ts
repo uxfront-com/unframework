@@ -15,6 +15,7 @@ import {
 	createParameter,
 	createParameterPattern,
 	createPropAttribute,
+	createRestAttribute,
 	createSlotFill,
 	createSlotOutlet,
 	createStaticClass,
@@ -28,15 +29,16 @@ import type {
 	Handler,
 	Namespace,
 	Parameter,
+	RestAttribute,
 	SlotFill,
 	SlotOutletNode,
 	Span,
 } from "@unframework.dev/ir";
 import type { AST } from "@unframework.dev/parser";
 
-import { keyName } from "./api.ts";
+import { keyName, rootElementOf } from "./api.ts";
 import { attributesOf, canonicalName, isAttributeOf, takesByName } from "./attribute-names.ts";
-import { keyCase, lowerAttributes, misplacedKey } from "./attributes.ts";
+import { claimRest, keyCase, lowerAttributes, misplacedKey } from "./attributes.ts";
 import { closest, literalOutsideUnion, renameFix } from "./cross-component.ts";
 import { directiveOnNonElement, isDirectiveAttribute } from "./directives.ts";
 import { ELEMENT_INTERFACES } from "./element-interfaces.ts";
@@ -78,8 +80,13 @@ export function lowerComponent(
 		if (info === undefined) {
 			unknownComponent(node, name, render);
 		}
-		// Its content is still checked, as an element's is once its tag is reported.
-		lowerChildren(node.children, FILL, render);
+		// Its content is still checked, as an element's is once its tag is reported, as a fill the
+		// child may render many times.
+		lowerChildren(
+			node.children,
+			FILL,
+			inFill(render, `the API of ${name.name} can't be read, so it may render the fill many times`),
+		);
 		return { node: undefined, key: undefined };
 	}
 	return lowerComponentAs(node, name, info, place, render, listBody);
@@ -150,12 +157,10 @@ export function lowerComponentAs(
 		}
 		if (item.type === "JSXSpreadAttribute") {
 			if (isRestSpread(item, render)) {
-				reporter.report(
-					"UF2001",
-					item,
-					`\`${render.restProps!.name}\` is spread on <${info.name}>, a component: the props' rest is spread on one element (ADR-0118).`,
-					{ help: `Spread it on an element, \`<input {...${render.restProps!.name}} />\`.` },
-				);
+				const rest = restOnComponent(item, node.openingElement, api, info, render);
+				if (rest) {
+					attributes.push(rest);
+				}
 				continue;
 			}
 			reporter.unsupported(
@@ -338,7 +343,7 @@ function componentRefProblem(
 			// Vue's ref would hold the root element, the other targets' the root component's exposed
 			// functions, which this component does not expose (ADR-0118).
 			return report(
-				`\`${info.name}\`'s root, \`${api.exposingRoot}\`, exposes functions, which \`${info.name}\` does not expose: a ref on \`${info.name}\` would hold those functions on most targets and its root element on Vue.`,
+				`\`${info.name}\` passes a ref on to \`${api.exposingRoot}\`, its root or the component its props' rest is spread on, which exposes functions \`${info.name}\` does not expose: a ref on \`${info.name}\` would hold those functions on most targets and an element on Vue.`,
 				`Expose from ${info.name} with \`defineExpose({ … })\`, or give it an element root.`,
 			);
 		}
@@ -798,15 +803,20 @@ function reachesRootDeclaration(
 			? `\`${declaration.name}\` event`
 			: `${declaration.kind} \`${declaration.name}\``;
 	const [message, help] =
-		declaration.reason === "bound"
+		declaration.reason === "rest"
 			? [
-					`\`${written}\` reaches ${component}'s own ${what}, which ${through} binds on its root itself: a model a consumer binds too would have two owners, which drift apart (ADR-0130).`,
-					`Declare the model on ${through}, and bind it on ${component} with ${through}'s own.`,
+					`\`${written}\` reaches ${component}'s own ${what} through the props' rest ${through} spreads on it, which passes no name ${component} declares on yet (ADR-0136).`,
+					`Declare it on ${through}, and pass it to ${component} from there.`,
 				]
-			: [
-					`\`${written}\` reaches ${component}'s own ${what} through ${through}'s root, and ${component} has type parameters, which the targets cannot give a consumer's value alike (ADR-0130).`,
-					`Declare it on ${through} with its type, and pass it to ${component}.`,
-				];
+			: declaration.reason === "bound"
+				? [
+						`\`${written}\` reaches ${component}'s own ${what}, which ${through} binds on its root itself: a model a consumer binds too would have two owners, which drift apart (ADR-0130).`,
+						`Declare the model on ${through}, and bind it on ${component} with ${through}'s own.`,
+					]
+				: [
+						`\`${written}\` reaches ${component}'s own ${what} through ${through}'s root, and ${component} has type parameters, which the targets cannot give a consumer's value alike (ADR-0130).`,
+						`Declare it on ${through} with its type, and pass it to ${component}.`,
+					];
 	render.reporter.unsupported(item.name, message, { help });
 	return true;
 }
@@ -1030,6 +1040,79 @@ function passedAttributes(
 	});
 }
 
+/**
+ * The props' rest spread on a component (ADR-0136): the component takes it as if a consumer
+ * passed it, so it needs a fallthrough element of its own to place it on (UF2001).
+ */
+function restOnComponent(
+	item: AST.JSXSpreadAttribute,
+	opening: AST.JSXOpeningElement,
+	api: ComponentApi,
+	info: ComponentInfo,
+	render: RenderContext,
+): RestAttribute | undefined {
+	const { reporter } = render;
+	const name = render.restProps!.name;
+	const accepted = claimRest(item, render);
+	// The root keeps the consumer's `class` and `style`, so it is one element or one component
+	// other than this one (ADR-0136).
+	const root = rootElementOf(render.component);
+	const rootName = root?.openingElement.name;
+	if (root?.openingElement === opening) {
+		reporter.report(
+			"UF2001",
+			item,
+			`\`${name}\` is spread on <${info.name}>, the root: the root keeps the consumer's \`class\` and \`style\`, and the props' rest is spread on another element or component (ADR-0136).`,
+			{
+				help: "Keep `inheritAttrs` on and remove the rest: what a consumer passes falls through to a root component (ADR-0118).",
+			},
+		);
+		return undefined;
+	}
+	if (!root || (rootName?.type === "JSXIdentifier" && rootName.name === "component")) {
+		reporter.report(
+			"UF2001",
+			item,
+			`\`${name}\` is spread on <${info.name}>, and the root that keeps the consumer's \`class\` and \`style\` is not one element or one component (ADR-0136).`,
+			{ help: "Give the component one root element or component." },
+		);
+		return undefined;
+	}
+	const ref = opening.attributes.find(
+		(each) =>
+			each.type === "JSXAttribute" &&
+			each.name.type === "JSXIdentifier" &&
+			each.name.name === "ref",
+	);
+	if (ref) {
+		reporter.unsupported(
+			ref,
+			`A \`ref\` on <${info.name}>, which the props' rest is spread on, is not supported yet: the rest carries the consumer's ref to it (ADR-0136).`,
+			{ help: `Put the ref on an element inside ${info.name}, or remove it.` },
+		);
+	}
+	if (takesFallthrough(api)) {
+		return accepted ? createRestAttribute(span(item)) : undefined;
+	}
+	const why =
+		api.inheritAttrs === false
+			? `${info.name} sets \`inheritAttrs: false\` and spreads no \`...rest\` of its own`
+			: api.root === "dynamic" || api.rootTags !== undefined
+				? `${info.name}'s root is a \`<component is>\`, which chooses among several elements`
+				: api.root === "component"
+					? `${info.name}'s root component takes nothing it does not declare`
+					: `${info.name}'s root is not one element or one component`;
+	reporter.report(
+		"UF2001",
+		item,
+		`\`${name}\` is spread on <${info.name}>, which has no one element to place it on: ${why} (ADR-0136).`,
+		{
+			help: `Spread it on an element, \`<input {...${name}} />\`, or on a component whose root is one element.`,
+		},
+	);
+	return undefined;
+}
+
 /** Whether a spread spreads the props' rest, `{...rest}` (ADR-0118). */
 export function isRestSpread(item: AST.JSXSpreadAttribute, render: RenderContext): boolean {
 	if (item.argument.type !== "Identifier" || !render.restProps) {
@@ -1088,6 +1171,7 @@ function lowerFills(
 				help: `Declare one in ${info.name} with \`defineSlots<{ default?(): Element }>()\`, or remove the children.`,
 			},
 		);
+		restInUndeclared(content, "default", info, render);
 		return undefined;
 	}
 	const at = { start: content[0]!.start, end: content.at(-1)!.end };
@@ -1095,7 +1179,7 @@ function lowerFills(
 	if (forwarded) {
 		return [createSlotFill("default", [], at, { forward: "default" })];
 	}
-	const children = lowerChildren(node.children, FILL, inFill(render));
+	const children = lowerChildren(node.children, FILL, inFill(render, repeats(api, "default")));
 	return children.length ? [createSlotFill("default", children, at)] : [];
 }
 
@@ -1133,11 +1217,56 @@ function forwardedDefault(content: ReadonlyArray<AST.JSXChild>, render: RenderCo
 }
 
 /**
- * The render context of a fill's content (ADR-0054): a function the child may call many times,
- * or none, so what renders once, the props' rest (ADR-0118), cannot be in it.
+ * The render context of a fill's content (ADR-0054): a function the child calls when it renders
+ * the slot. Where it may call it many times at once (`repeats`), or a fill around it may be, what
+ * renders once, the props' rest, cannot be in it (ADR-0118, ADR-0136).
  */
-function inFill(render: RenderContext): RenderContext {
-	return render.fill ? render : { ...render, fill: true };
+function inFill(render: RenderContext, repeats: string | undefined): RenderContext {
+	const why = render.fill?.repeats ?? repeats;
+	return { ...render, fill: why === undefined ? {} : { repeats: why } };
+}
+
+/**
+ * The props' rest spread in the fill of a slot a child doesn't declare, which is not lowered
+ * (UF3038): no API says how often the child renders it, so it is reported as a fill that may
+ * render many times (UF2001, ADR-0136).
+ */
+function restInUndeclared(
+	fill: unknown,
+	slot: string,
+	info: ComponentInfo,
+	render: RenderContext,
+): void {
+	const visit = (value: unknown): void => {
+		if (!value || typeof value !== "object") {
+			return;
+		}
+		if (Array.isArray(value)) {
+			value.forEach(visit);
+			return;
+		}
+		const node = value as AST.JSXSpreadAttribute;
+		if (node.type === "JSXSpreadAttribute" && isRestSpread(node, render)) {
+			claimRest(node, {
+				...render,
+				fill: { repeats: `${info.name} declares no slot \`${slot}\`` },
+			});
+			return;
+		}
+		for (const [key, child] of Object.entries(value)) {
+			if (key !== "parent") {
+				visit(child);
+			}
+		}
+	};
+	visit(fill);
+}
+
+/** Why a child may render a slot it declares many times at once (ADR-0126), if it may. */
+function repeats(api: ComponentApi, slot: string): string | undefined {
+	return api.slots.find((each) => each.name === slot)?.repeated
+		? `${api.name} renders the slot \`${slot}\` more than once`
+		: undefined;
 }
 
 /** Where a fill's content is lowered: inside a component, whose DOM parent the child decides. */
@@ -1219,6 +1348,7 @@ function lowerSlotObject(
 					...(meant ? { fixes: renameFix(meant, text, property.key, others) } : {}),
 				},
 			);
+			restInUndeclared(property.value, slot, info, render);
 			valid = false;
 			continue;
 		}
@@ -1268,7 +1398,7 @@ function lowerSlotObject(
 		for (const variable of variables) {
 			render.loopVariables.set(variable.declaration, variable);
 		}
-		const children = lowerContent(value.body, FILL, inFill(render));
+		const children = lowerContent(value.body, FILL, inFill(render, repeats(api, slot)));
 		fills.push(createSlotFill(slot, children, at, parameter ? { parameter } : {}));
 	}
 	if (!valid) {

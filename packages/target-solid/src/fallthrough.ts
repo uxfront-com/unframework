@@ -73,6 +73,12 @@ export interface FallthroughPlan {
 	/** Whether that root takes the scope attributes too: where the props' rest is spread. */
 	rootScope: boolean;
 	/**
+	 * Set where the props' rest is spread on a component (ADR-0136): the rest carries the
+	 * consumer's `ref` to it, so the root takes none, and the root merges the consumer's `class`
+	 * and `style`, which the rest leaves out.
+	 */
+	onComponent?: true;
+	/**
 	 * What the root component sets itself that the component passes on (ADR-0130): the props,
 	 * which take the consumer's value where it passes one, and the events, whose listeners call
 	 * the consumer's after them. Absent where there is none.
@@ -220,6 +226,33 @@ export function planFallthrough(
 	}
 	const root = single;
 	const element = restElement(component);
+	// The props' rest spread on a component, which places it on its own fallthrough element, and
+	// the consumer's `ref` with it; the root keeps the `class` and the `style` (ADR-0136).
+	const restOn = element ? undefined : restComponent(component);
+	const restBase = restOn && root && rootBase(restOn, component, module, names);
+	if (restOn && root && restBase !== undefined) {
+		const composed = composedListeners(restOn, component, declared);
+		const handlers = [...new Set(composed.values())];
+		return {
+			type: omitted(restBase, handlers, [
+				...handlers.map((prop) => `${prop}?: ${handlerType(restBase, prop)}`),
+				...exposedRef,
+			]),
+			plan: {
+				target: restOn,
+				rest: true,
+				split: [
+					...new Set([...declared, ...(exposes ? ["ref"] : []), "class", "style", ...handlers]),
+				],
+				composed,
+				models: new Set(),
+				unscoped: true,
+				root,
+				rootScope: true,
+				onComponent: true,
+			},
+		};
+	}
 	// The consumer's `ref` holds the root element where the component exposes nothing (D4).
 	const ref = !exposes && root ? root : undefined;
 	const refType = (target: ElementNode | ComponentNode) =>
@@ -354,6 +387,22 @@ export function restElement(component: UfComponent): ElementNode | undefined {
 	walk(component.render, {
 		enter(node) {
 			if (node.kind !== "Element" || found) {
+				return;
+			}
+			if (node.attributes.some((attribute) => attribute.kind === "Rest")) {
+				found = node;
+			}
+		},
+	});
+	return found;
+}
+
+/** The component that spreads the props' rest, where no element does (ADR-0136). */
+export function restComponent(component: UfComponent): ComponentNode | undefined {
+	let found: ComponentNode | undefined;
+	walk(component.render, {
+		enter(node) {
+			if (node.kind !== "Component" || found) {
 				return;
 			}
 			if (node.attributes.some((attribute) => attribute.kind === "Rest")) {
@@ -521,7 +570,10 @@ function ownFallthroughTag(
 	seen: Set<string>,
 ): string | undefined {
 	if (component.inheritAttrs === false) {
-		return restElement(component)?.tag;
+		const rest = restComponent(component);
+		return rest && !restElement(component)
+			? childFallthroughTag(module, rest.component, component)
+			: restElement(component)?.tag;
 	}
 	const root = singleRoot(component);
 	if (!root) {

@@ -628,7 +628,12 @@ function emitComponent(component: UfComponent, context: EmitContext): OutputFile
 							? {
 									component: {
 										className: rootElement.root.component,
-										query: plan.members.claim("rootComponent"),
+										// The component the props' rest is spread on, or the root (ADR-0136).
+										query: plan.members.claim(
+											rootElement.root.attributes.some((attribute) => attribute.kind === "Rest")
+												? "restComponent"
+												: "rootComponent",
+										),
 									},
 								}
 							: { type: rootElement.type! },

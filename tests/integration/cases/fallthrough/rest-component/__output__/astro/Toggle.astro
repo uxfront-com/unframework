@@ -1,0 +1,29 @@
+---
+import ControlBase from "./ControlBase.astro";
+import ShellBase from "./ShellBase.astro";
+import { scopeAttributes } from "./_unframework/scopeAttributes";
+import type { HTMLAttributes } from "astro/types";
+
+interface Props extends Omit<HTMLAttributes<"input">, "size" | "label" | "checked"> {
+  size: "sm" | "lg";
+  label: string;
+  class?: string;
+  style?: Record<string, string | number | undefined>;
+}
+
+const { size, label, class: className, style, ...attrs } = Astro.props;
+
+/** What the consumer passes, but its styled parents' scope attributes, which the root keeps. */
+function withoutScope(rest: object): Record<string, unknown> {
+  return Object.fromEntries(Object.entries(rest).filter(([key]) => !key.startsWith("data-uf-")));
+}
+---
+
+<ShellBase
+  class:list={[`toggle toggle-${size}`, className]}
+  style={style}
+  {...scopeAttributes(Astro.props)}
+>
+  <ControlBase class="toggle-field" {...withoutScope(attrs)} />
+  <span>{label}</span>
+</ShellBase>

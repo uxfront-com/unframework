@@ -1,0 +1,1306 @@
+{
+  "irVersion": 1,
+  "file": "fallthrough/rest-component/Settings.uf.tsx",
+  "components": [
+    {
+      "name": "Settings",
+      "span": {
+        "start": 228,
+        "end": 1938
+      },
+      "props": [],
+      "types": [],
+      "bindings": [
+        {
+          "id": "focuses@273",
+          "name": "focuses",
+          "kind": "state",
+          "span": {
+            "start": 273,
+            "end": 280
+          }
+        },
+        {
+          "id": "minimal@299",
+          "name": "minimal",
+          "kind": "templateRef",
+          "span": {
+            "start": 299,
+            "end": 306
+          }
+        },
+        {
+          "id": "toggle@353",
+          "name": "toggle",
+          "kind": "templateRef",
+          "span": {
+            "start": 353,
+            "end": 359
+          }
+        },
+        {
+          "id": "primary@406",
+          "name": "primary",
+          "kind": "templateRef",
+          "span": {
+            "start": 406,
+            "end": 413
+          }
+        }
+      ],
+      "setup": [
+        {
+          "kind": "State",
+          "binding": "focuses@273",
+          "initial": {
+            "code": "0",
+            "span": {
+              "start": 287,
+              "end": 288
+            },
+            "refs": []
+          },
+          "span": {
+            "start": 267,
+            "end": 290
+          }
+        },
+        {
+          "kind": "TemplateRef",
+          "binding": "minimal@299",
+          "type": {
+            "code": "HTMLInputElement",
+            "span": {
+              "start": 324,
+              "end": 340
+            }
+          },
+          "span": {
+            "start": 293,
+            "end": 344
+          }
+        },
+        {
+          "kind": "TemplateRef",
+          "binding": "toggle@353",
+          "type": {
+            "code": "HTMLInputElement",
+            "span": {
+              "start": 377,
+              "end": 393
+            }
+          },
+          "span": {
+            "start": 347,
+            "end": 397
+          }
+        },
+        {
+          "kind": "TemplateRef",
+          "binding": "primary@406",
+          "type": {
+            "code": "HTMLInputElement",
+            "span": {
+              "start": 431,
+              "end": 447
+            }
+          },
+          "span": {
+            "start": 400,
+            "end": 451
+          }
+        }
+      ],
+      "render": {
+        "kind": "Element",
+        "tag": "form",
+        "attributes": [
+          {
+            "kind": "Static",
+            "name": "aria-label",
+            "value": "Settings",
+            "span": {
+              "start": 473,
+              "end": 494
+            }
+          }
+        ],
+        "children": [
+          {
+            "kind": "Element",
+            "tag": "p",
+            "attributes": [
+              {
+                "kind": "Static",
+                "name": "id",
+                "value": "settings-hint",
+                "span": {
+                  "start": 505,
+                  "end": 523
+                }
+              }
+            ],
+            "children": [
+              {
+                "kind": "Text",
+                "value": "Applies at once.",
+                "span": {
+                  "start": 524,
+                  "end": 540
+                }
+              }
+            ],
+            "span": {
+              "start": 502,
+              "end": 544
+            }
+          },
+          {
+            "kind": "Component",
+            "component": "Minimal",
+            "attributes": [
+              {
+                "kind": "Ref",
+                "binding": "minimal@299",
+                "span": {
+                  "start": 568,
+                  "end": 581
+                }
+              },
+              {
+                "kind": "Prop",
+                "name": "size",
+                "value": {
+                  "code": "\"sm\"",
+                  "span": {
+                    "start": 595,
+                    "end": 599
+                  },
+                  "refs": []
+                },
+                "span": {
+                  "start": 590,
+                  "end": 599
+                }
+              },
+              {
+                "kind": "Static",
+                "name": "id",
+                "value": "minimal",
+                "span": {
+                  "start": 608,
+                  "end": 620
+                }
+              },
+              {
+                "kind": "Static",
+                "name": "aria-label",
+                "value": "Minimal",
+                "span": {
+                  "start": 629,
+                  "end": 649
+                }
+              },
+              {
+                "kind": "Static",
+                "name": "aria-describedby",
+                "value": "settings-hint",
+                "span": {
+                  "start": 658,
+                  "end": 690
+                }
+              },
+              {
+                "kind": "Static",
+                "name": "data-test",
+                "value": "minimal",
+                "span": {
+                  "start": 699,
+                  "end": 718
+                }
+              },
+              {
+                "kind": "Class",
+                "items": [
+                  {
+                    "kind": "Static",
+                    "value": "wide",
+                    "span": {
+                      "start": 727,
+                      "end": 739
+                    }
+                  }
+                ],
+                "span": {
+                  "start": 727,
+                  "end": 739
+                }
+              },
+              {
+                "kind": "Style",
+                "declarations": [
+                  {
+                    "kind": "Static",
+                    "property": "margin-top",
+                    "value": "4px",
+                    "span": {
+                      "start": 755,
+                      "end": 770
+                    }
+                  }
+                ],
+                "span": {
+                  "start": 748,
+                  "end": 771
+                }
+              },
+              {
+                "kind": "Event",
+                "event": "focus",
+                "handler": {
+                  "kind": "Inline",
+                  "function": {
+                    "parameters": [],
+                    "body": {
+                      "code": "focuses.value++",
+                      "span": {
+                        "start": 795,
+                        "end": 810
+                      },
+                      "refs": [
+                        {
+                          "kind": "Write",
+                          "binding": "focuses@273",
+                          "operator": "++",
+                          "span": {
+                            "start": 795,
+                            "end": 810
+                          },
+                          "target": {
+                            "start": 795,
+                            "end": 808
+                          },
+                          "arrowBody": true
+                        }
+                      ]
+                    },
+                    "expression": true,
+                    "span": {
+                      "start": 789,
+                      "end": 810
+                    }
+                  },
+                  "span": {
+                    "start": 789,
+                    "end": 810
+                  }
+                },
+                "span": {
+                  "start": 780,
+                  "end": 811
+                }
+              }
+            ],
+            "fills": [],
+            "span": {
+              "start": 551,
+              "end": 820
+            }
+          },
+          {
+            "kind": "Component",
+            "component": "Toggle",
+            "attributes": [
+              {
+                "kind": "Ref",
+                "binding": "toggle@353",
+                "span": {
+                  "start": 843,
+                  "end": 855
+                }
+              },
+              {
+                "kind": "Prop",
+                "name": "size",
+                "value": {
+                  "code": "\"sm\"",
+                  "span": {
+                    "start": 869,
+                    "end": 873
+                  },
+                  "refs": []
+                },
+                "span": {
+                  "start": 864,
+                  "end": 873
+                }
+              },
+              {
+                "kind": "Prop",
+                "name": "label",
+                "value": {
+                  "code": "\"Toggle\"",
+                  "span": {
+                    "start": 888,
+                    "end": 896
+                  },
+                  "refs": []
+                },
+                "span": {
+                  "start": 882,
+                  "end": 896
+                }
+              },
+              {
+                "kind": "Static",
+                "name": "id",
+                "value": "toggle",
+                "span": {
+                  "start": 905,
+                  "end": 916
+                }
+              },
+              {
+                "kind": "Static",
+                "name": "aria-describedby",
+                "value": "settings-hint",
+                "span": {
+                  "start": 925,
+                  "end": 957
+                }
+              },
+              {
+                "kind": "Static",
+                "name": "data-test",
+                "value": "toggle",
+                "span": {
+                  "start": 966,
+                  "end": 984
+                }
+              },
+              {
+                "kind": "Class",
+                "items": [
+                  {
+                    "kind": "Static",
+                    "value": "wide",
+                    "span": {
+                      "start": 993,
+                      "end": 1005
+                    }
+                  }
+                ],
+                "span": {
+                  "start": 993,
+                  "end": 1005
+                }
+              },
+              {
+                "kind": "Style",
+                "declarations": [
+                  {
+                    "kind": "Static",
+                    "property": "margin-top",
+                    "value": "4px",
+                    "span": {
+                      "start": 1021,
+                      "end": 1036
+                    }
+                  }
+                ],
+                "span": {
+                  "start": 1014,
+                  "end": 1037
+                }
+              },
+              {
+                "kind": "Event",
+                "event": "focus",
+                "handler": {
+                  "kind": "Inline",
+                  "function": {
+                    "parameters": [],
+                    "body": {
+                      "code": "focuses.value++",
+                      "span": {
+                        "start": 1061,
+                        "end": 1076
+                      },
+                      "refs": [
+                        {
+                          "kind": "Write",
+                          "binding": "focuses@273",
+                          "operator": "++",
+                          "span": {
+                            "start": 1061,
+                            "end": 1076
+                          },
+                          "target": {
+                            "start": 1061,
+                            "end": 1074
+                          },
+                          "arrowBody": true
+                        }
+                      ]
+                    },
+                    "expression": true,
+                    "span": {
+                      "start": 1055,
+                      "end": 1076
+                    }
+                  },
+                  "span": {
+                    "start": 1055,
+                    "end": 1076
+                  }
+                },
+                "span": {
+                  "start": 1046,
+                  "end": 1077
+                }
+              }
+            ],
+            "fills": [],
+            "span": {
+              "start": 827,
+              "end": 1086
+            }
+          },
+          {
+            "kind": "Component",
+            "component": "PrimaryToggle",
+            "attributes": [
+              {
+                "kind": "Ref",
+                "binding": "primary@406",
+                "span": {
+                  "start": 1116,
+                  "end": 1129
+                }
+              },
+              {
+                "kind": "Prop",
+                "name": "label",
+                "value": {
+                  "code": "\"Primary\"",
+                  "span": {
+                    "start": 1144,
+                    "end": 1153
+                  },
+                  "refs": []
+                },
+                "span": {
+                  "start": 1138,
+                  "end": 1153
+                }
+              },
+              {
+                "kind": "Static",
+                "name": "id",
+                "value": "primary",
+                "span": {
+                  "start": 1162,
+                  "end": 1174
+                }
+              },
+              {
+                "kind": "Static",
+                "name": "aria-describedby",
+                "value": "settings-hint",
+                "span": {
+                  "start": 1183,
+                  "end": 1215
+                }
+              },
+              {
+                "kind": "Static",
+                "name": "data-test",
+                "value": "primary",
+                "span": {
+                  "start": 1224,
+                  "end": 1243
+                }
+              },
+              {
+                "kind": "Class",
+                "items": [
+                  {
+                    "kind": "Static",
+                    "value": "wide",
+                    "span": {
+                      "start": 1252,
+                      "end": 1264
+                    }
+                  }
+                ],
+                "span": {
+                  "start": 1252,
+                  "end": 1264
+                }
+              },
+              {
+                "kind": "Style",
+                "declarations": [
+                  {
+                    "kind": "Static",
+                    "property": "margin-top",
+                    "value": "4px",
+                    "span": {
+                      "start": 1280,
+                      "end": 1295
+                    }
+                  }
+                ],
+                "span": {
+                  "start": 1273,
+                  "end": 1296
+                }
+              },
+              {
+                "kind": "Event",
+                "event": "focus",
+                "handler": {
+                  "kind": "Inline",
+                  "function": {
+                    "parameters": [],
+                    "body": {
+                      "code": "focuses.value++",
+                      "span": {
+                        "start": 1320,
+                        "end": 1335
+                      },
+                      "refs": [
+                        {
+                          "kind": "Write",
+                          "binding": "focuses@273",
+                          "operator": "++",
+                          "span": {
+                            "start": 1320,
+                            "end": 1335
+                          },
+                          "target": {
+                            "start": 1320,
+                            "end": 1333
+                          },
+                          "arrowBody": true
+                        }
+                      ]
+                    },
+                    "expression": true,
+                    "span": {
+                      "start": 1314,
+                      "end": 1335
+                    }
+                  },
+                  "span": {
+                    "start": 1314,
+                    "end": 1335
+                  }
+                },
+                "span": {
+                  "start": 1305,
+                  "end": 1336
+                }
+              }
+            ],
+            "fills": [],
+            "span": {
+              "start": 1093,
+              "end": 1345
+            }
+          },
+          {
+            "kind": "Component",
+            "component": "Field",
+            "attributes": [
+              {
+                "kind": "Prop",
+                "name": "label",
+                "value": {
+                  "code": "\"Name\"",
+                  "span": {
+                    "start": 1373,
+                    "end": 1379
+                  },
+                  "refs": []
+                },
+                "span": {
+                  "start": 1367,
+                  "end": 1379
+                }
+              },
+              {
+                "kind": "Static",
+                "name": "id",
+                "value": "name",
+                "span": {
+                  "start": 1388,
+                  "end": 1397
+                }
+              },
+              {
+                "kind": "Static",
+                "name": "aria-describedby",
+                "value": "settings-hint",
+                "span": {
+                  "start": 1406,
+                  "end": 1438
+                }
+              },
+              {
+                "kind": "Static",
+                "name": "data-test",
+                "value": "name",
+                "span": {
+                  "start": 1447,
+                  "end": 1463
+                }
+              },
+              {
+                "kind": "Class",
+                "items": [
+                  {
+                    "kind": "Static",
+                    "value": "wide",
+                    "span": {
+                      "start": 1472,
+                      "end": 1484
+                    }
+                  }
+                ],
+                "span": {
+                  "start": 1472,
+                  "end": 1484
+                }
+              },
+              {
+                "kind": "Style",
+                "declarations": [
+                  {
+                    "kind": "Static",
+                    "property": "margin-top",
+                    "value": "4px",
+                    "span": {
+                      "start": 1500,
+                      "end": 1515
+                    }
+                  }
+                ],
+                "span": {
+                  "start": 1493,
+                  "end": 1516
+                }
+              },
+              {
+                "kind": "Event",
+                "event": "focus",
+                "handler": {
+                  "kind": "Inline",
+                  "function": {
+                    "parameters": [],
+                    "body": {
+                      "code": "focuses.value++",
+                      "span": {
+                        "start": 1540,
+                        "end": 1555
+                      },
+                      "refs": [
+                        {
+                          "kind": "Write",
+                          "binding": "focuses@273",
+                          "operator": "++",
+                          "span": {
+                            "start": 1540,
+                            "end": 1555
+                          },
+                          "target": {
+                            "start": 1540,
+                            "end": 1553
+                          },
+                          "arrowBody": true
+                        }
+                      ]
+                    },
+                    "expression": true,
+                    "span": {
+                      "start": 1534,
+                      "end": 1555
+                    }
+                  },
+                  "span": {
+                    "start": 1534,
+                    "end": 1555
+                  }
+                },
+                "span": {
+                  "start": 1525,
+                  "end": 1556
+                }
+              }
+            ],
+            "fills": [],
+            "span": {
+              "start": 1352,
+              "end": 1565
+            }
+          },
+          {
+            "kind": "Element",
+            "tag": "p",
+            "attributes": [],
+            "children": [
+              {
+                "kind": "Text",
+                "value": "Focuses: ",
+                "span": {
+                  "start": 1575,
+                  "end": 1584
+                }
+              },
+              {
+                "kind": "Interpolation",
+                "value": {
+                  "code": "focuses.value",
+                  "span": {
+                    "start": 1585,
+                    "end": 1598
+                  },
+                  "refs": [
+                    {
+                      "kind": "Binding",
+                      "binding": "focuses@273",
+                      "span": {
+                        "start": 1585,
+                        "end": 1598
+                      }
+                    }
+                  ]
+                },
+                "span": {
+                  "start": 1584,
+                  "end": 1599
+                }
+              }
+            ],
+            "span": {
+              "start": 1572,
+              "end": 1603
+            }
+          },
+          {
+            "kind": "Element",
+            "tag": "button",
+            "attributes": [
+              {
+                "kind": "Static",
+                "name": "type",
+                "value": "button",
+                "span": {
+                  "start": 1618,
+                  "end": 1631
+                }
+              },
+              {
+                "kind": "Event",
+                "event": "click",
+                "handler": {
+                  "kind": "Inline",
+                  "function": {
+                    "parameters": [],
+                    "body": {
+                      "code": "minimal.value?.focus()",
+                      "span": {
+                        "start": 1647,
+                        "end": 1669
+                      },
+                      "refs": [
+                        {
+                          "kind": "Binding",
+                          "binding": "minimal@299",
+                          "span": {
+                            "start": 1647,
+                            "end": 1660
+                          }
+                        }
+                      ]
+                    },
+                    "expression": true,
+                    "span": {
+                      "start": 1641,
+                      "end": 1669
+                    }
+                  },
+                  "span": {
+                    "start": 1641,
+                    "end": 1669
+                  }
+                },
+                "span": {
+                  "start": 1632,
+                  "end": 1670
+                }
+              }
+            ],
+            "children": [
+              {
+                "kind": "Text",
+                "value": "Focus minimal",
+                "span": {
+                  "start": 1671,
+                  "end": 1700
+                }
+              }
+            ],
+            "span": {
+              "start": 1610,
+              "end": 1709
+            }
+          },
+          {
+            "kind": "Element",
+            "tag": "button",
+            "attributes": [
+              {
+                "kind": "Static",
+                "name": "type",
+                "value": "button",
+                "span": {
+                  "start": 1724,
+                  "end": 1737
+                }
+              },
+              {
+                "kind": "Event",
+                "event": "click",
+                "handler": {
+                  "kind": "Inline",
+                  "function": {
+                    "parameters": [],
+                    "body": {
+                      "code": "toggle.value?.focus()",
+                      "span": {
+                        "start": 1753,
+                        "end": 1774
+                      },
+                      "refs": [
+                        {
+                          "kind": "Binding",
+                          "binding": "toggle@353",
+                          "span": {
+                            "start": 1753,
+                            "end": 1765
+                          }
+                        }
+                      ]
+                    },
+                    "expression": true,
+                    "span": {
+                      "start": 1747,
+                      "end": 1774
+                    }
+                  },
+                  "span": {
+                    "start": 1747,
+                    "end": 1774
+                  }
+                },
+                "span": {
+                  "start": 1738,
+                  "end": 1775
+                }
+              }
+            ],
+            "children": [
+              {
+                "kind": "Text",
+                "value": "Focus toggle",
+                "span": {
+                  "start": 1776,
+                  "end": 1804
+                }
+              }
+            ],
+            "span": {
+              "start": 1716,
+              "end": 1813
+            }
+          },
+          {
+            "kind": "Element",
+            "tag": "button",
+            "attributes": [
+              {
+                "kind": "Static",
+                "name": "type",
+                "value": "button",
+                "span": {
+                  "start": 1828,
+                  "end": 1841
+                }
+              },
+              {
+                "kind": "Event",
+                "event": "click",
+                "handler": {
+                  "kind": "Inline",
+                  "function": {
+                    "parameters": [],
+                    "body": {
+                      "code": "primary.value?.focus()",
+                      "span": {
+                        "start": 1857,
+                        "end": 1879
+                      },
+                      "refs": [
+                        {
+                          "kind": "Binding",
+                          "binding": "primary@406",
+                          "span": {
+                            "start": 1857,
+                            "end": 1870
+                          }
+                        }
+                      ]
+                    },
+                    "expression": true,
+                    "span": {
+                      "start": 1851,
+                      "end": 1879
+                    }
+                  },
+                  "span": {
+                    "start": 1851,
+                    "end": 1879
+                  }
+                },
+                "span": {
+                  "start": 1842,
+                  "end": 1880
+                }
+              }
+            ],
+            "children": [
+              {
+                "kind": "Text",
+                "value": "Focus primary",
+                "span": {
+                  "start": 1881,
+                  "end": 1910
+                }
+              }
+            ],
+            "span": {
+              "start": 1820,
+              "end": 1919
+            }
+          }
+        ],
+        "span": {
+          "start": 467,
+          "end": 1931
+        }
+      }
+    }
+  ],
+  "exports": [
+    {
+      "kind": "default",
+      "name": "default",
+      "local": "Settings",
+      "span": {
+        "start": 228,
+        "end": 1938
+      }
+    }
+  ],
+  "types": [],
+  "imports": [
+    {
+      "specifier": "./Field.uf.tsx",
+      "file": "Field.uf.tsx",
+      "api": {
+        "file": "Field.uf.tsx",
+        "components": [
+          {
+            "name": "Field",
+            "export": "default",
+            "props": [
+              {
+                "name": "label",
+                "optional": false,
+                "type": "string"
+              }
+            ],
+            "events": [],
+            "models": [],
+            "slots": [],
+            "exposes": [],
+            "inheritAttrs": false,
+            "root": "component",
+            "fallthroughTag": "input",
+            "fallthroughOwn": {
+              "attributes": [],
+              "listeners": []
+            },
+            "refTag": "label"
+          }
+        ],
+        "keys": []
+      },
+      "names": [
+        {
+          "kind": "Component",
+          "imported": "default",
+          "local": "Field",
+          "span": {
+            "start": 68,
+            "end": 73
+          }
+        }
+      ],
+      "span": {
+        "start": 61,
+        "end": 96
+      }
+    },
+    {
+      "specifier": "./Minimal.uf.tsx",
+      "file": "Minimal.uf.tsx",
+      "api": {
+        "file": "Minimal.uf.tsx",
+        "components": [
+          {
+            "name": "Minimal",
+            "export": "default",
+            "props": [
+              {
+                "name": "size",
+                "optional": false,
+                "type": "\"sm\" | \"lg\""
+              }
+            ],
+            "events": [],
+            "models": [],
+            "slots": [],
+            "exposes": [],
+            "inheritAttrs": false,
+            "root": "component",
+            "fallthroughTag": "input",
+            "fallthroughOwn": {
+              "attributes": [
+                {
+                  "name": "type",
+                  "value": "checkbox"
+                },
+                {
+                  "name": "role",
+                  "value": "switch"
+                },
+                {
+                  "name": "v-model"
+                }
+              ],
+              "listeners": [
+                "keydown"
+              ]
+            },
+            "refTag": "input",
+            "restRef": true,
+            "rootDeclarations": [
+              {
+                "name": "checked",
+                "kind": "model",
+                "component": "ControlBase",
+                "through": "Minimal",
+                "reason": "rest"
+              }
+            ]
+          }
+        ],
+        "keys": []
+      },
+      "names": [
+        {
+          "kind": "Component",
+          "imported": "default",
+          "local": "Minimal",
+          "span": {
+            "start": 104,
+            "end": 111
+          }
+        }
+      ],
+      "span": {
+        "start": 97,
+        "end": 136
+      }
+    },
+    {
+      "specifier": "./PrimaryToggle.uf.tsx",
+      "file": "PrimaryToggle.uf.tsx",
+      "api": {
+        "file": "PrimaryToggle.uf.tsx",
+        "components": [
+          {
+            "name": "PrimaryToggle",
+            "export": "default",
+            "props": [
+              {
+                "name": "label",
+                "optional": false,
+                "type": "string"
+              },
+              {
+                "name": "size",
+                "optional": true,
+                "type": "\"sm\" | \"lg\"",
+                "held": true
+              }
+            ],
+            "events": [],
+            "models": [],
+            "slots": [],
+            "exposes": [],
+            "inheritAttrs": true,
+            "root": "component",
+            "fallthroughTag": "input",
+            "fallthroughOwn": {
+              "attributes": [
+                {
+                  "name": "type",
+                  "value": "checkbox"
+                },
+                {
+                  "name": "role",
+                  "value": "switch"
+                },
+                {
+                  "name": "v-model"
+                }
+              ],
+              "listeners": [
+                "keydown"
+              ]
+            },
+            "refTag": "input",
+            "restRef": true,
+            "forwards": {
+              "props": [
+                {
+                  "name": "size",
+                  "optional": false,
+                  "type": "\"sm\" | \"lg\"",
+                  "held": true
+                }
+              ],
+              "models": [],
+              "events": []
+            },
+            "rootDeclarations": [
+              {
+                "name": "checked",
+                "kind": "model",
+                "component": "ControlBase",
+                "through": "Toggle",
+                "reason": "rest"
+              }
+            ]
+          }
+        ],
+        "keys": []
+      },
+      "names": [
+        {
+          "kind": "Component",
+          "imported": "default",
+          "local": "PrimaryToggle",
+          "span": {
+            "start": 144,
+            "end": 157
+          }
+        }
+      ],
+      "span": {
+        "start": 137,
+        "end": 188
+      }
+    },
+    {
+      "specifier": "./Toggle.uf.tsx",
+      "file": "Toggle.uf.tsx",
+      "api": {
+        "file": "Toggle.uf.tsx",
+        "components": [
+          {
+            "name": "Toggle",
+            "export": "default",
+            "props": [
+              {
+                "name": "size",
+                "optional": false,
+                "type": "\"sm\" | \"lg\""
+              },
+              {
+                "name": "label",
+                "optional": false,
+                "type": "string"
+              }
+            ],
+            "events": [],
+            "models": [],
+            "slots": [],
+            "exposes": [],
+            "inheritAttrs": false,
+            "root": "component",
+            "fallthroughTag": "input",
+            "fallthroughOwn": {
+              "attributes": [
+                {
+                  "name": "type",
+                  "value": "checkbox"
+                },
+                {
+                  "name": "role",
+                  "value": "switch"
+                },
+                {
+                  "name": "v-model"
+                }
+              ],
+              "listeners": [
+                "keydown"
+              ]
+            },
+            "refTag": "input",
+            "restRef": true,
+            "rootDeclarations": [
+              {
+                "name": "checked",
+                "kind": "model",
+                "component": "ControlBase",
+                "through": "Toggle",
+                "reason": "rest"
+              }
+            ]
+          }
+        ],
+        "keys": []
+      },
+      "names": [
+        {
+          "kind": "Component",
+          "imported": "default",
+          "local": "Toggle",
+          "span": {
+            "start": 196,
+            "end": 202
+          }
+        }
+      ],
+      "span": {
+        "start": 189,
+        "end": 226
+      }
+    }
+  ]
+}

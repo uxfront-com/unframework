@@ -212,6 +212,39 @@ describe("svelte fallthrough", () => {
 		expect(output).toContain("function restAttributes(props: object): Record<string, unknown> {");
 	});
 
+	it("passes a root component's fallthrough on to the module's own component that spreads its rest on a child", async () => {
+		const parts = file(
+			'import { defineOptions, defineSlots } from "@uxfront/unframework";',
+			"",
+			"function Control() {",
+			'  return <input type="checkbox" />;',
+			"}",
+			"",
+			"function Shell() {",
+			"  const slots = defineSlots<{ default?(): any }>();",
+			'  return <label class="shell">{slots.default?.()}</label>;',
+			"}",
+			"",
+			"function Toggle({ label, ...rest }: { label: string }) {",
+			"  defineOptions({ inheritAttrs: false });",
+			'  return <Shell class="toggle"><Control {...rest} />{label}</Shell>;',
+			"}",
+			"",
+			"export default function Primary({ label }: { label: string }) {",
+			'  return <Toggle label={label} class="primary" />;',
+			"}",
+		);
+		const outputs = await compileSources({ "Primary.uf.tsx": parts });
+		const toggle = outputs["Toggle.svelte"]!;
+		expect(toggle).toContain('class={["toggle", className]}');
+		expect(toggle).toContain("<Control bind:ref {...restAttributes(rest)} />");
+		const primary = outputs["Primary.svelte"]!;
+		expect(primary).toContain(
+			'type Props = Omit<HTMLInputAttributes, "label" | "children" | "class" | "style" | "ref"> & {',
+		);
+		expect(primary).toContain("{...attributes}");
+	});
+
 	it("sets the root's own ref and the `ref` prop through one function binding", async () => {
 		const field = file(
 			'import { onMounted, useTemplateRef } from "@uxfront/unframework";',

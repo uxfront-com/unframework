@@ -342,33 +342,41 @@ export function lowerAttributes(
 }
 
 /**
- * `{...rest}`, the props' rest spread on an element (ADR-0118): once, on an element that renders
- * at most once, since what a consumer passes lands on one element. A rest the setup rejects
- * (UF2001, without `inheritAttrs: false`) renders nothing more.
+ * `{...rest}`, the props' rest spread on an element (ADR-0118). A rest the setup rejects (UF2001,
+ * without `inheritAttrs: false`) renders nothing more.
  */
 function restSpread(item: AST.JSXSpreadAttribute, element: ElementContext): Attribute | undefined {
-	const { render } = element;
+	return claimRest(item, element.render) ? createRestAttribute(span(item)) : undefined;
+}
+
+/**
+ * Claims the props' rest for the element or the component `item` spreads it on (ADR-0118,
+ * ADR-0136): once, where it renders at most once, since what a consumer passes lands on one
+ * element or component. A fill renders once at most only where its child renders the slot so.
+ * Returns whether the setup accepts the rest too, so the spread renders.
+ */
+export function claimRest(item: AST.JSXSpreadAttribute, render: RenderContext): boolean {
 	const rest = render.restProps!;
 	const report = (message: string, related?: { span: Span; message: string }) => {
 		render.reporter.report("UF2001", item, message, {
-			help: `Spread \`${rest.name}\` on one element outside any list.`,
+			help: `Spread \`${rest.name}\` on one element or component outside any list.`,
 			...(related ? { related: [related] } : {}),
 		});
-		return undefined;
+		return false;
 	};
 	if (render.enclosing.length) {
 		return report(
-			`\`${rest.name}\` is spread inside a list: what a consumer passes lands on one element, and a list renders many.`,
+			`\`${rest.name}\` is spread inside a list: what a consumer passes lands on one element or component, and a list renders many.`,
 		);
 	}
-	if (render.fill) {
+	if (render.fill?.repeats !== undefined) {
 		return report(
-			`\`${rest.name}\` is spread inside a slot's fill: what a consumer passes lands on one element, and the child may render a fill many times.`,
+			`\`${rest.name}\` is spread inside a slot's fill that may render many times (${render.fill.repeats}): what a consumer passes lands on one element or component.`,
 		);
 	}
 	if (rest.spread) {
 		return report(
-			`\`${rest.name}\` is spread twice: what a consumer passes lands on one element.`,
+			`\`${rest.name}\` is spread twice: what a consumer passes lands on one element or component.`,
 			{
 				span: rest.spread,
 				message: "First spread here",
@@ -376,7 +384,7 @@ function restSpread(item: AST.JSXSpreadAttribute, element: ElementContext): Attr
 		);
 	}
 	rest.spread = span(item);
-	return rest.accepted ? createRestAttribute(span(item)) : undefined;
+	return rest.accepted;
 }
 
 /**

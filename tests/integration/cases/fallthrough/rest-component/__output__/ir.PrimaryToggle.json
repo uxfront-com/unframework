@@ -1,0 +1,239 @@
+{
+  "irVersion": 1,
+  "file": "fallthrough/rest-component/PrimaryToggle.uf.tsx",
+  "components": [
+    {
+      "name": "PrimaryToggle",
+      "span": {
+        "start": 127,
+        "end": 259
+      },
+      "props": [
+        {
+          "name": "label",
+          "optional": false,
+          "type": {
+            "code": "string",
+            "span": {
+              "start": 185,
+              "end": 191
+            }
+          },
+          "binding": "label@167",
+          "span": {
+            "start": 178,
+            "end": 191
+          }
+        }
+      ],
+      "propsParameter": {
+        "form": "destructured",
+        "type": {
+          "code": "{ label: string }",
+          "span": {
+            "start": 176,
+            "end": 193
+          }
+        },
+        "span": {
+          "start": 165,
+          "end": 193
+        }
+      },
+      "types": [],
+      "forwards": {
+        "props": [
+          {
+            "name": "size",
+            "optional": false,
+            "type": "\"sm\" | \"lg\"",
+            "held": true
+          }
+        ],
+        "models": [],
+        "events": []
+      },
+      "bindings": [
+        {
+          "id": "label@167",
+          "name": "label",
+          "kind": "prop",
+          "span": {
+            "start": 167,
+            "end": 172
+          }
+        }
+      ],
+      "setup": [],
+      "render": {
+        "kind": "Fragment",
+        "children": [
+          {
+            "kind": "Component",
+            "component": "Toggle",
+            "attributes": [
+              {
+                "kind": "Prop",
+                "name": "size",
+                "value": {
+                  "code": "\"lg\"",
+                  "span": {
+                    "start": 219,
+                    "end": 223
+                  },
+                  "refs": []
+                },
+                "span": {
+                  "start": 214,
+                  "end": 223
+                }
+              },
+              {
+                "kind": "Prop",
+                "name": "label",
+                "value": {
+                  "code": "label",
+                  "span": {
+                    "start": 231,
+                    "end": 236
+                  },
+                  "refs": [
+                    {
+                      "kind": "Binding",
+                      "binding": "label@167",
+                      "span": {
+                        "start": 231,
+                        "end": 236
+                      }
+                    }
+                  ]
+                },
+                "span": {
+                  "start": 224,
+                  "end": 237
+                }
+              },
+              {
+                "kind": "Class",
+                "items": [
+                  {
+                    "kind": "Static",
+                    "value": "primary",
+                    "span": {
+                      "start": 238,
+                      "end": 253
+                    }
+                  }
+                ],
+                "span": {
+                  "start": 238,
+                  "end": 253
+                }
+              }
+            ],
+            "fills": [],
+            "span": {
+              "start": 206,
+              "end": 256
+            }
+          }
+        ],
+        "span": {
+          "start": 206,
+          "end": 256
+        }
+      }
+    }
+  ],
+  "exports": [
+    {
+      "kind": "default",
+      "name": "default",
+      "local": "PrimaryToggle",
+      "span": {
+        "start": 127,
+        "end": 259
+      }
+    }
+  ],
+  "types": [],
+  "imports": [
+    {
+      "specifier": "./Toggle.uf.tsx",
+      "file": "Toggle.uf.tsx",
+      "api": {
+        "file": "Toggle.uf.tsx",
+        "components": [
+          {
+            "name": "Toggle",
+            "export": "default",
+            "props": [
+              {
+                "name": "size",
+                "optional": false,
+                "type": "\"sm\" | \"lg\""
+              },
+              {
+                "name": "label",
+                "optional": false,
+                "type": "string"
+              }
+            ],
+            "events": [],
+            "models": [],
+            "slots": [],
+            "exposes": [],
+            "inheritAttrs": false,
+            "root": "component",
+            "fallthroughTag": "input",
+            "fallthroughOwn": {
+              "attributes": [
+                {
+                  "name": "type",
+                  "value": "checkbox"
+                },
+                {
+                  "name": "role",
+                  "value": "switch"
+                },
+                {
+                  "name": "v-model"
+                }
+              ],
+              "listeners": [
+                "keydown"
+              ]
+            },
+            "refTag": "input",
+            "restRef": true,
+            "rootDeclarations": [
+              {
+                "name": "checked",
+                "kind": "model",
+                "component": "ControlBase",
+                "through": "Toggle",
+                "reason": "rest"
+              }
+            ]
+          }
+        ],
+        "keys": []
+      },
+      "names": [
+        {
+          "kind": "Component",
+          "imported": "default",
+          "local": "Toggle",
+          "span": {
+            "start": 7,
+            "end": 13
+          }
+        }
+      ],
+      "span": {
+        "start": 0,
+        "end": 37
+      }
+    }
+  ]
+}

@@ -203,10 +203,13 @@ export interface RenderContext {
 	/** The loop variables of the lists around the node being lowered, outermost first. */
 	readonly enclosing: Array<LoopVariable>;
 	/**
-	 * Set while a slot's fill is lowered (ADR-0054): a function the child may call many times, so
-	 * what renders once cannot be in it, as in a list.
+	 * Set while a slot's fill is lowered (ADR-0054): a function the child calls when it renders the
+	 * slot. `repeats` says why the child may call it many times at once, so what renders once, the
+	 * props' rest, cannot be in it, as in a list (ADR-0136): a slot the child renders more than once
+	 * (`ApiSlot.repeated`), or a child whose API can't be read. Absent where every fill around the
+	 * node renders once at most.
 	 */
-	readonly fill?: true;
+	readonly fill?: { readonly repeats?: string };
 	/** What the setup declares. */
 	readonly setup: SetupScope;
 	/** The `ref` attribute that attaches each template ref, by the identifier that declares it. */
