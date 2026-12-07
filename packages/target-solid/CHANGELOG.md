@@ -1,5 +1,17 @@
 # @unframework.dev/target-solid
 
+## 0.6.0
+
+### Minor Changes
+
+- 650f63a: Spread the props' rest on one child component (ADR-0136). A component with `defineOptions({ inheritAttrs: false })` can write `<Control {...rest} />`, and a consumer's attributes, listeners and ref land on the child's fallthrough element, while its `class` and `style` stay on the root. The rest may also sit in a slot's fill the child renders once at most, for an element or a component.
+
+### Patch Changes
+
+- Updated dependencies [650f63a]
+  - @unframework.dev/ir@0.6.0
+  - @unframework.dev/codegen@0.6.0
+
 ## 0.5.1
 
 ### Patch Changes
