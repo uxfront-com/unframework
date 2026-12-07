@@ -580,7 +580,12 @@ export const qwik: Target = defineTarget({
 			}
 		}
 		if (restHelper && passed?.tag !== undefined) {
-			const type = `${names.core("PropsOf", { type: true })}<${JSON.stringify(passed.tag)}>`;
+			// A component the rest is spread on types it, but for what the component sets on it
+			// itself (ADR-0136).
+			const props = names.core("PropsOf", { type: true });
+			const type = passed.restComponent
+				? `Partial<${props}<typeof ${passed.restComponent.component}>>`
+				: `${props}<${JSON.stringify(passed.tag)}>`;
 			helperCode.push(restAttributesHelper(restHelper, type));
 		}
 		if (teleport) {
@@ -984,7 +989,8 @@ function elementProps(plan: SetupPlan): string | undefined {
 	const omitted = new Set(passed.declared);
 	// The ref the component takes apart from the rest is a signal (see `ownProps`), and a
 	// component whose root holds no element for a ref (a root component that exposes) takes none.
-	if (passed.refLocal !== undefined || !passed.rootRef) {
+	// The rest spread on a component carries the ref to it, which types it (ADR-0136).
+	if (passed.refLocal !== undefined || (!passed.rootRef && !passed.restComponent)) {
 		omitted.add("ref");
 	}
 	const props = plan.names.core("PropsOf", { type: true });
@@ -992,12 +998,13 @@ function elementProps(plan: SetupPlan): string | undefined {
 	// tag's would be `string | number | readonly string[]`, and passes the rest on to its own
 	// element: `PropsOf<typeof Base>`, without the props the root sets itself, which a consumer
 	// then need not pass.
-	const root = passed.rootComponent;
+	const root = passed.rootComponent ?? passed.restComponent;
 	// A prop it passes on that its root component requires and that it sets itself is optional to
 	// its consumer (ADR-0130).
-	const optional = root ? requiredSetOn(plan.component, root) : [];
+	const optional = passed.rootComponent ? requiredSetOn(plan.component, passed.rootComponent) : [];
 	if (root) {
-		for (const name of [...setByRoot(root, plan.module, plan.component.forwards), ...optional]) {
+		const forwards = passed.rootComponent ? plan.component.forwards : undefined;
+		for (const name of [...setByRoot(root, plan.module, forwards), ...optional]) {
 			omitted.add(name);
 		}
 	}
@@ -1232,8 +1239,14 @@ function passThrough(
 	};
 	if (passed.rest !== undefined) {
 		const found = printed.rest ? elementHolding(root, printed.rest) : undefined;
+		// The rest spread on a component leaves the `class` and the `style` to the root
+		// (ADR-0136).
+		const merged = passed.restComponent ? rootElement(root) : undefined;
+		if (fallthrough && merged) {
+			mergeFallthrough(merged, fallthrough);
+		}
 		for (const target of found ? [found] : roots()) {
-			if (fallthrough) {
+			if (fallthrough && !merged) {
 				mergeFallthrough(target, fallthrough);
 			}
 			const attributes = target.openingElement.attributes;

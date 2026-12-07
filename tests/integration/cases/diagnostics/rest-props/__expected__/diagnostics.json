@@ -14,7 +14,7 @@
       "column": 47,
       "offset": 291
     },
-    "help": "Call `defineOptions({ inheritAttrs: false })` and spread `rest` on one element, or remove the rest.",
+    "help": "Call `defineOptions({ inheritAttrs: false })` and spread `rest` on one element or component, or remove the rest.",
     "fixes": [
       {
         "title": "Turn fallthrough off with `defineOptions`",

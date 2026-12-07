@@ -1807,11 +1807,21 @@ function checkComponentAttributes(
 				checkListener(attribute, at, place, walk);
 				break;
 			}
+			// The props' rest, spread on a component (ADR-0136): only where nothing falls through to
+			// the root, once.
+			case "Rest":
+				if (walk.component.inheritAttrs !== false) {
+					errors.push({
+						path: at,
+						message: "must be in a component with `inheritAttrs: false` (ADR-0118)",
+					});
+				}
+				once("...rest", at);
+				break;
 			case "Spread":
 			case "Model":
 			case "RawHtml":
 			case "Directive":
-			case "Rest":
 				break;
 			default:
 				unreachable(attribute);

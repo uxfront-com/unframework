@@ -115,6 +115,8 @@ Everything in `@unframework.dev/target-solid`'s README holds here, except what S
   element other than the root, `omit` leaves the styled parents' scope attributes out of it. It
   does that by rule, with no helper:
   `omit(omit(props, "label", "ref"), (name) => String(name).startsWith("data-uf-"))`.
+  On a child component (ADR-0136), `omit` leaves `class` and `style` out of the rest too. The root
+  merges them, and the rest carries the `ref` to the child.
 
   An element's `class` is typed a string, since Solid 2 types it any `ClassValue`. The root merges
   that as one string. A root with both its own `ref` and the consumer's takes them as one `ref`

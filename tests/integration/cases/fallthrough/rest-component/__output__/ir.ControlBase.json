@@ -1,0 +1,217 @@
+{
+  "irVersion": 1,
+  "file": "fallthrough/rest-component/ControlBase.uf.tsx",
+  "components": [
+    {
+      "name": "ControlBase",
+      "span": {
+        "start": 142,
+        "end": 470
+      },
+      "props": [],
+      "types": [],
+      "bindings": [
+        {
+          "id": "checked@190",
+          "name": "checked",
+          "kind": "model",
+          "span": {
+            "start": 190,
+            "end": 197
+          }
+        },
+        {
+          "id": "toggleOnEnter@264",
+          "name": "toggleOnEnter",
+          "kind": "localFn",
+          "span": {
+            "start": 264,
+            "end": 277
+          }
+        }
+      ],
+      "setup": [
+        {
+          "kind": "Model",
+          "binding": "checked@190",
+          "name": "checked",
+          "type": {
+            "code": "boolean",
+            "span": {
+              "start": 212,
+              "end": 219
+            }
+          },
+          "default": {
+            "code": "false",
+            "span": {
+              "start": 243,
+              "end": 248
+            },
+            "refs": []
+          },
+          "span": {
+            "start": 184,
+            "end": 252
+          }
+        },
+        {
+          "kind": "Function",
+          "binding": "toggleOnEnter@264",
+          "form": "declaration",
+          "function": {
+            "parameters": [
+              {
+                "name": "event",
+                "type": {
+                  "code": "KeyboardEvent",
+                  "span": {
+                    "start": 285,
+                    "end": 298
+                  }
+                },
+                "event": "KeyboardEvent",
+                "span": {
+                  "start": 278,
+                  "end": 298
+                }
+              }
+            ],
+            "body": {
+              "code": "{\n    if (event.key === \"Enter\") checked.value = !checked.value;\n  }",
+              "span": {
+                "start": 300,
+                "end": 368
+              },
+              "refs": [
+                {
+                  "kind": "Event",
+                  "member": "key",
+                  "span": {
+                    "start": 310,
+                    "end": 319
+                  }
+                },
+                {
+                  "kind": "Write",
+                  "binding": "checked@190",
+                  "operator": "=",
+                  "span": {
+                    "start": 333,
+                    "end": 363
+                  },
+                  "target": {
+                    "start": 333,
+                    "end": 346
+                  },
+                  "value": {
+                    "start": 349,
+                    "end": 363
+                  }
+                },
+                {
+                  "kind": "Binding",
+                  "binding": "checked@190",
+                  "span": {
+                    "start": 350,
+                    "end": 363
+                  }
+                }
+              ]
+            },
+            "span": {
+              "start": 277,
+              "end": 368
+            }
+          },
+          "span": {
+            "start": 255,
+            "end": 368
+          }
+        }
+      ],
+      "render": {
+        "kind": "Element",
+        "tag": "input",
+        "attributes": [
+          {
+            "kind": "Static",
+            "name": "type",
+            "value": "checkbox",
+            "span": {
+              "start": 385,
+              "end": 400
+            }
+          },
+          {
+            "kind": "Static",
+            "name": "role",
+            "value": "switch",
+            "span": {
+              "start": 401,
+              "end": 414
+            }
+          },
+          {
+            "kind": "Model",
+            "value": {
+              "code": "checked.value",
+              "span": {
+                "start": 424,
+                "end": 437
+              },
+              "refs": [
+                {
+                  "kind": "Binding",
+                  "binding": "checked@190",
+                  "span": {
+                    "start": 424,
+                    "end": 437
+                  }
+                }
+              ]
+            },
+            "control": "checkbox",
+            "span": {
+              "start": 415,
+              "end": 438
+            }
+          },
+          {
+            "kind": "Event",
+            "event": "keydown",
+            "handler": {
+              "kind": "Function",
+              "binding": "toggleOnEnter@264",
+              "span": {
+                "start": 450,
+                "end": 463
+              }
+            },
+            "span": {
+              "start": 439,
+              "end": 464
+            }
+          }
+        ],
+        "children": [],
+        "span": {
+          "start": 378,
+          "end": 467
+        }
+      }
+    }
+  ],
+  "exports": [
+    {
+      "kind": "default",
+      "name": "default",
+      "local": "ControlBase",
+      "span": {
+        "start": 142,
+        "end": 470
+      }
+    }
+  ],
+  "types": []
+}

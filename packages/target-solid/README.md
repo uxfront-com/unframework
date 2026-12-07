@@ -486,32 +486,33 @@ few files.
 
 Everything a parent passes is a prop, read through the props object (`src/composition.ts`):
 
-| Source                                       | Solid                                                                                                         |
-| -------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
-| `import Field from "./Field.uf.tsx"`         | `import Field from "./Field"`; a component that renders itself calls its own function                         |
-| `<Field label="Name" tone={tone.value} />`   | `<Field label="Name" tone={tone()} />`                                                                        |
-| `onClear={clear}` on a component             | `onClear={clear}`, the handler taking the event's payload                                                     |
-| a component as a `.map` root                 | `<KeyedFor>`, as an element                                                                                   |
-| `defineSlots<{ … }>()`                       | an interface of props: `children?: JSX.Element`, `title?: JSX.Element`, `item?: (props: P) => JSX.Element`    |
-| `{slots.default?.()}`, `{slots.title?.()}`   | `{props.children}`, `{props.title}`; `{props.item?.({ item })}` for a scoped slot                             |
-| `{slots.title?.() ?? <em>None</em>}`         | `{props.title ?? <em>None</em>}`                                                                              |
-| `slots.title` as a condition                 | `props.title`                                                                                                 |
-| a fill, `{{ title: () => <h2 />, item }}`    | `title={<h2 />}`, `item={({ item }) => …}`; the default slot's fill is the children, or `children={…}`        |
-| forwarding, `{{ title: slots.title }}`       | `title={props.title}`, `children={props.children}`                                                            |
-| `defineModel<number>("value", { default })`  | `value?` and `onValueChange?` props; a local signal while `props.value === undefined`                         |
-| `value.value = x`                            | `setValue(x)`: writes the local signal and calls `props.onValueChange?.(x)`                                   |
-| `v-model:value={count.value}`                | `value={count()} onValueChange={setCount}`                                                                    |
-| `class` and `style` on a component           | merged into its root: ``class={props.class ? `card ${props.class}` : "card"}``, `style={props.style}`         |
-| `id`, `aria-*`, `onClick` on a component     | `const [, others] = splitProps(props, ["title"]);` and `{...others}` on its root, after its own attributes    |
-| `{ label, ...rest }` and `<input {...rest}>` | `const [, rest] = splitProps(props, ["label", "ref"]);`, `{...restAttributes(rest)}` last on the `<input>`    |
-| `defineOptions({ inheritAttrs: false })`     | nothing falls through but to the rest's element; the root takes the consumer's `ref`                          |
-| `defineExpose({ focus })`                    | a `ref` prop, `untrack(() => props.ref?.({ focus }))`                                                         |
-| `ref={field}` on a component                 | `let field: T \| null = null`, set by the `ref` callback and emptied on cleanup, as an element's              |
-| `InjectionKey<Theme> = Symbol("…")`          | `export const ThemeKey = createContext<Theme>()` in the output of its module's main component                 |
-| `provide(ThemeKey, value)`                   | `<ThemeKey.Provider value={…}>` around the template, the value read once in `untrack` where it reads a prop   |
-| `inject(ThemeKey, fallback)`                 | `useContext(ThemeKey) ?? fallback`                                                                            |
-| a provided ref, `provide(CountKey, count)`   | `{ get value() { return count(); } }` (`refObject`); the key is `createContext<{ readonly value: number }>()` |
-| `<component is={…}>`                         | `<Dynamic component={…}>`                                                                                     |
+| Source                                         | Solid                                                                                                                                                                 |
+| ---------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `import Field from "./Field.uf.tsx"`           | `import Field from "./Field"`; a component that renders itself calls its own function                                                                                 |
+| `<Field label="Name" tone={tone.value} />`     | `<Field label="Name" tone={tone()} />`                                                                                                                                |
+| `onClear={clear}` on a component               | `onClear={clear}`, the handler taking the event's payload                                                                                                             |
+| a component as a `.map` root                   | `<KeyedFor>`, as an element                                                                                                                                           |
+| `defineSlots<{ … }>()`                         | an interface of props: `children?: JSX.Element`, `title?: JSX.Element`, `item?: (props: P) => JSX.Element`                                                            |
+| `{slots.default?.()}`, `{slots.title?.()}`     | `{props.children}`, `{props.title}`; `{props.item?.({ item })}` for a scoped slot                                                                                     |
+| `{slots.title?.() ?? <em>None</em>}`           | `{props.title ?? <em>None</em>}`                                                                                                                                      |
+| `slots.title` as a condition                   | `props.title`                                                                                                                                                         |
+| a fill, `{{ title: () => <h2 />, item }}`      | `title={<h2 />}`, `item={({ item }) => …}`; the default slot's fill is the children, or `children={…}`                                                                |
+| forwarding, `{{ title: slots.title }}`         | `title={props.title}`, `children={props.children}`                                                                                                                    |
+| `defineModel<number>("value", { default })`    | `value?` and `onValueChange?` props; a local signal while `props.value === undefined`                                                                                 |
+| `value.value = x`                              | `setValue(x)`: writes the local signal and calls `props.onValueChange?.(x)`                                                                                           |
+| `v-model:value={count.value}`                  | `value={count()} onValueChange={setCount}`                                                                                                                            |
+| `class` and `style` on a component             | merged into its root: ``class={props.class ? `card ${props.class}` : "card"}``, `style={props.style}`                                                                 |
+| `id`, `aria-*`, `onClick` on a component       | `const [, others] = splitProps(props, ["title"]);` and `{...others}` on its root, after its own attributes                                                            |
+| `{ label, ...rest }` and `<input {...rest}>`   | `const [, rest] = splitProps(props, ["label", "ref"]);`, `{...restAttributes(rest)}` last on the `<input>`                                                            |
+| `{ label, ...rest }` and `<Control {...rest}>` | the props' rest on a child component (ADR-0136): `class` and `style` split out and merged into the root, `{...restAttributes(rest)}` on the child, its `ref` included |
+| `defineOptions({ inheritAttrs: false })`       | nothing falls through but to the rest's element; the root takes the consumer's `ref`                                                                                  |
+| `defineExpose({ focus })`                      | a `ref` prop, `untrack(() => props.ref?.({ focus }))`                                                                                                                 |
+| `ref={field}` on a component                   | `let field: T \| null = null`, set by the `ref` callback and emptied on cleanup, as an element's                                                                      |
+| `InjectionKey<Theme> = Symbol("…")`            | `export const ThemeKey = createContext<Theme>()` in the output of its module's main component                                                                         |
+| `provide(ThemeKey, value)`                     | `<ThemeKey.Provider value={…}>` around the template, the value read once in `untrack` where it reads a prop                                                           |
+| `inject(ThemeKey, fallback)`                   | `useContext(ThemeKey) ?? fallback`                                                                                                                                    |
+| a provided ref, `provide(CountKey, count)`     | `{ get value() { return count(); } }` (`refObject`); the key is `createContext<{ readonly value: number }>()`                                                         |
+| `<component is={…}>`                           | `<Dynamic component={…}>`                                                                                                                                             |
 
 `v-model` on a form control is the control's state and Vue's event for it (`src/models.ts`):
 

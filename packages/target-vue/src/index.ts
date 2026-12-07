@@ -105,8 +105,18 @@ export const vue: Target = defineTarget({
 		"async-setup": { support: "native" },
 	},
 	emit(component: UfComponent, context: EmitContext): Array<OutputFile> {
-		const { block, rewrite, listeners, components, keys, textCaret, mounted, instanceRefs, rest } =
-			scriptSetup(component, context.module);
+		const {
+			block,
+			rewrite,
+			listeners,
+			components,
+			keys,
+			textCaret,
+			mounted,
+			instanceRefs,
+			rest,
+			elementExpose,
+		} = scriptSetup(component, context.module);
 		const root = asyncRootChild(component, context.module);
 		/** Each piece of an async child, inside a `<Suspense>` that takes the piece's directives. */
 		const suspended = (pieces: ReadonlyArray<MarkupPiece>): Array<MarkupPiece> =>
@@ -131,6 +141,10 @@ export const vue: Target = defineTarget({
 			name: "v-bind",
 			text: `v-bind="${rest.element}"`,
 		};
+		// The child whose element a ref on the component holds, which the component exposes, takes
+		// a template ref of its own (ADR-0136).
+		const exposedRef = elementExpose && `ref="${elementExpose.key}"`;
+		const onRest = elementExpose?.node.attributes.some((attribute) => attribute.kind === "Rest");
 		const dialect: typeof vueDialect = {
 			...vueDialect,
 			// A ref on a child that exposes nothing reads the child's instance, whose `$el` the
@@ -147,7 +161,8 @@ export const vue: Target = defineTarget({
 			...(spread === undefined
 				? {}
 				: {
-						restAttribute: () => [spread],
+						restAttribute: () =>
+							onRest && exposedRef ? [{ name: "ref", text: exposedRef }, spread] : [spread],
 						orderAttributes: (attributes) => {
 							const ordered = vueDialect.orderAttributes!(attributes);
 							if (!ordered.includes(spread)) {
@@ -191,7 +206,17 @@ export const vue: Target = defineTarget({
 			// An async child renders under a `<Suspense>` of its own, which Vue requires (ADR-0101);
 			// as the root, it takes the `$attrs` that `<Suspense>` would drop. A list's row and a
 			// branch put their `v-for`, `:key` and `v-if` on the `<Suspense>`.
-			component: (node) => suspended([{ kind: "component", component: node, directives: [] }]),
+			component: (node) =>
+				suspended([
+					{
+						kind: "component",
+						component: node,
+						directives:
+							exposedRef && !onRest && node === elementExpose.node
+								? [{ name: "ref", text: exposedRef }]
+								: [],
+					},
+				]),
 			conditional: (branches) => suspended(vueDialect.conditional(branches)),
 			list: (parts) => suspended(vueDialect.list(parts)),
 			transition: ({ node, container }) => [

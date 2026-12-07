@@ -1,0 +1,348 @@
+{
+  "irVersion": 1,
+  "file": "fallthrough/rest-component/Toggle.uf.tsx",
+  "components": [
+    {
+      "name": "Toggle",
+      "span": {
+        "start": 301,
+        "end": 602
+      },
+      "props": [
+        {
+          "name": "size",
+          "optional": false,
+          "type": {
+            "code": "\"sm\" | \"lg\"",
+            "span": {
+              "start": 366,
+              "end": 377
+            }
+          },
+          "binding": "size@334",
+          "span": {
+            "start": 360,
+            "end": 378
+          }
+        },
+        {
+          "name": "label",
+          "optional": false,
+          "type": {
+            "code": "string",
+            "span": {
+              "start": 386,
+              "end": 392
+            }
+          },
+          "binding": "label@340",
+          "span": {
+            "start": 379,
+            "end": 392
+          }
+        }
+      ],
+      "propsParameter": {
+        "form": "destructured",
+        "type": {
+          "code": "{ size: \"sm\" | \"lg\"; label: string }",
+          "span": {
+            "start": 358,
+            "end": 394
+          }
+        },
+        "span": {
+          "start": 332,
+          "end": 394
+        }
+      },
+      "types": [],
+      "inheritAttrs": false,
+      "bindings": [
+        {
+          "id": "size@334",
+          "name": "size",
+          "kind": "prop",
+          "span": {
+            "start": 334,
+            "end": 338
+          }
+        },
+        {
+          "id": "label@340",
+          "name": "label",
+          "kind": "prop",
+          "span": {
+            "start": 340,
+            "end": 345
+          }
+        }
+      ],
+      "setup": [],
+      "render": {
+        "kind": "Fragment",
+        "children": [
+          {
+            "kind": "Component",
+            "component": "ShellBase",
+            "attributes": [
+              {
+                "kind": "Class",
+                "items": [
+                  {
+                    "kind": "Dynamic",
+                    "value": {
+                      "code": "`toggle toggle-${size}`",
+                      "span": {
+                        "start": 473,
+                        "end": 496
+                      },
+                      "refs": [
+                        {
+                          "kind": "Binding",
+                          "binding": "size@334",
+                          "span": {
+                            "start": 490,
+                            "end": 494
+                          }
+                        }
+                      ]
+                    },
+                    "span": {
+                      "start": 473,
+                      "end": 496
+                    }
+                  }
+                ],
+                "span": {
+                  "start": 466,
+                  "end": 497
+                }
+              }
+            ],
+            "fills": [
+              {
+                "slot": "default",
+                "children": [
+                  {
+                    "kind": "Component",
+                    "component": "ControlBase",
+                    "attributes": [
+                      {
+                        "kind": "Class",
+                        "items": [
+                          {
+                            "kind": "Static",
+                            "value": "toggle-field",
+                            "span": {
+                              "start": 518,
+                              "end": 538
+                            }
+                          }
+                        ],
+                        "span": {
+                          "start": 518,
+                          "end": 538
+                        }
+                      },
+                      {
+                        "kind": "Rest",
+                        "span": {
+                          "start": 539,
+                          "end": 548
+                        }
+                      }
+                    ],
+                    "fills": [],
+                    "span": {
+                      "start": 505,
+                      "end": 551
+                    }
+                  },
+                  {
+                    "kind": "Element",
+                    "tag": "span",
+                    "attributes": [],
+                    "children": [
+                      {
+                        "kind": "Interpolation",
+                        "value": {
+                          "code": "label",
+                          "span": {
+                            "start": 565,
+                            "end": 570
+                          },
+                          "refs": [
+                            {
+                              "kind": "Binding",
+                              "binding": "label@340",
+                              "span": {
+                                "start": 565,
+                                "end": 570
+                              }
+                            }
+                          ]
+                        },
+                        "span": {
+                          "start": 564,
+                          "end": 571
+                        }
+                      }
+                    ],
+                    "span": {
+                      "start": 558,
+                      "end": 578
+                    }
+                  }
+                ],
+                "span": {
+                  "start": 505,
+                  "end": 578
+                }
+              }
+            ],
+            "span": {
+              "start": 455,
+              "end": 595
+            }
+          }
+        ],
+        "span": {
+          "start": 455,
+          "end": 595
+        }
+      }
+    }
+  ],
+  "exports": [
+    {
+      "kind": "default",
+      "name": "default",
+      "local": "Toggle",
+      "span": {
+        "start": 301,
+        "end": 602
+      }
+    }
+  ],
+  "types": [],
+  "imports": [
+    {
+      "specifier": "./ControlBase.uf.tsx",
+      "file": "ControlBase.uf.tsx",
+      "api": {
+        "file": "ControlBase.uf.tsx",
+        "components": [
+          {
+            "name": "ControlBase",
+            "export": "default",
+            "props": [],
+            "events": [],
+            "models": [
+              {
+                "name": "checked",
+                "optional": true,
+                "type": "boolean",
+                "default": "false"
+              }
+            ],
+            "slots": [],
+            "exposes": [],
+            "inheritAttrs": true,
+            "root": "element",
+            "rootTag": "input",
+            "fallthroughTag": "input",
+            "fallthroughOwn": {
+              "attributes": [
+                {
+                  "name": "type",
+                  "value": "checkbox"
+                },
+                {
+                  "name": "role",
+                  "value": "switch"
+                },
+                {
+                  "name": "v-model"
+                }
+              ],
+              "listeners": [
+                "keydown"
+              ]
+            },
+            "refTag": "input"
+          }
+        ],
+        "keys": []
+      },
+      "names": [
+        {
+          "kind": "Component",
+          "imported": "default",
+          "local": "ControlBase",
+          "span": {
+            "start": 62,
+            "end": 73
+          }
+        }
+      ],
+      "span": {
+        "start": 55,
+        "end": 102
+      }
+    },
+    {
+      "specifier": "./ShellBase.uf.tsx",
+      "file": "ShellBase.uf.tsx",
+      "api": {
+        "file": "ShellBase.uf.tsx",
+        "components": [
+          {
+            "name": "ShellBase",
+            "export": "default",
+            "props": [],
+            "events": [],
+            "models": [],
+            "slots": [
+              {
+                "name": "default",
+                "optional": true
+              }
+            ],
+            "exposes": [],
+            "inheritAttrs": true,
+            "root": "element",
+            "rootTag": "label",
+            "fallthroughTag": "label",
+            "fallthroughOwn": {
+              "attributes": [
+                {
+                  "name": "class",
+                  "value": "shell"
+                }
+              ],
+              "listeners": []
+            },
+            "refTag": "label"
+          }
+        ],
+        "keys": []
+      },
+      "names": [
+        {
+          "kind": "Component",
+          "imported": "default",
+          "local": "ShellBase",
+          "span": {
+            "start": 110,
+            "end": 119
+          }
+        }
+      ],
+      "span": {
+        "start": 103,
+        "end": 146
+      }
+    }
+  ]
+}

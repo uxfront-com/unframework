@@ -111,11 +111,16 @@ export function componentApi(candidate: ApiCandidate, context: ApiContext): Comp
 	// false` the element that spreads the props' rest. A root component's is its own, which
 	// `fillRootComponents` reads once every component's API is known.
 	const rootOpening = rootElementOf(node)?.openingElement;
+	const target = api.inheritAttrs ? undefined : restTarget(node);
+	// A component the rest is spread on places it by its own API (ADR-0136), which
+	// `fillRootComponents` reads too.
 	const fallthrough = api.inheritAttrs
 		? root.tag === undefined || !rootOpening
 			? undefined
 			: { tag: root.tag, svg: root.tag === "svg", opening: rootOpening }
-		: restElement(node);
+		: target && !isComponentName(target.tag)
+			? target
+			: undefined;
 	if (fallthrough) {
 		api.fallthroughTag = fallthrough.tag;
 		if (fallthrough.svg) {
@@ -129,11 +134,13 @@ export function componentApi(candidate: ApiCandidate, context: ApiContext): Comp
 		api.fallthroughOwn = ownOf(rootOpening);
 	}
 	// A ref holds what the component exposes, or else its root element (ADR-0118), the one of
-	// a `<component is>` root that renders (ADR-0122).
-	if (!api.exposes.length && root.tag !== undefined) {
+	// a `<component is>` root that renders (ADR-0122), or the one of the component the rest is
+	// spread on, which `fillRootComponents` reads (ADR-0136).
+	const restComponent = target !== undefined && isComponentName(target.tag);
+	if (!api.exposes.length && root.tag !== undefined && !restComponent) {
 		api.refTag = root.tag;
 	}
-	if (!api.exposes.length && root.tags !== undefined) {
+	if (!api.exposes.length && root.tags !== undefined && !restComponent) {
 		api.refTags = root.tags;
 	}
 	if (root.tags !== undefined) {
@@ -158,6 +165,14 @@ export function fillRootComponents(
 	apis: ReadonlyArray<{ node: ComponentFunction; api: ComponentApi }>,
 	rootApi: (name: AST.JSXIdentifier) => ComponentApi | undefined,
 ): void {
+	// The components that spread the props' rest on a component, which places it (ADR-0136).
+	const rests = apis.flatMap(({ node, api }) => {
+		const target = api.inheritAttrs ? undefined : restTarget(node);
+		return target?.opening.name.type === "JSXIdentifier" && isComponentName(target.tag)
+			? [{ api, name: target.opening.name }]
+			: [];
+	});
+	const restful = new Set(rests.map(({ api }) => api));
 	const roots = apis.flatMap(({ node, api }) => {
 		if (api.root !== "component") {
 			return [];
@@ -168,8 +183,14 @@ export function fillRootComponents(
 			: [];
 	});
 	// A chain in the module is as long as its components at most.
-	for (let round = 0; round <= roots.length; round++) {
+	for (let round = 0; round <= roots.length + rests.length; round++) {
 		let changed = false;
+		for (const { api, name } of rests) {
+			const child = rootApi(name);
+			if (child && restOn(api, child)) {
+				changed = true;
+			}
+		}
 		for (const { api, name, opening, own } of roots) {
 			const child = rootApi(name);
 			if (!child) {
@@ -194,6 +215,10 @@ export function fillRootComponents(
 				}
 				changed = true;
 			}
+			// A ref on a component that spreads its rest on a component is that one's (ADR-0136).
+			if (restful.has(api)) {
+				continue;
+			}
 			if (!api.exposes.length && child.refTag !== undefined && !api.refTag) {
 				api.refTag = child.refTag;
 				changed = true;
@@ -201,6 +226,10 @@ export function fillRootComponents(
 			// A ref on it holds the element its root component's `<component is>` renders (ADR-0122).
 			if (!api.exposes.length && child.refTags !== undefined && !api.refTags) {
 				api.refTags = child.refTags;
+				changed = true;
+			}
+			if (!api.exposes.length && child.restRef && !api.restRef) {
+				api.restRef = true;
 				changed = true;
 			}
 			// What a consumer passes reaches the root component, whose declarations take it first: it
@@ -222,6 +251,62 @@ export function fillRootComponents(
 			break;
 		}
 	}
+}
+
+/**
+ * Fills what a component that spreads its props' rest on `child` takes from it (ADR-0136): its
+ * fallthrough element, which a parent checks what falls through against, and, where the
+ * component exposes nothing, the element a ref holds. A name `child` declares that the component
+ * doesn't passes on to nothing yet (`rest`), and neither does one `child` holds back. Returns
+ * whether anything changed.
+ */
+function restOn(api: ComponentApi, child: ComponentApi): boolean {
+	const before = JSON.stringify(api);
+	if (child.fallthroughTag !== undefined) {
+		api.fallthroughTag = child.fallthroughTag;
+		if (child.fallthroughNamespace) {
+			api.fallthroughNamespace = child.fallthroughNamespace;
+		}
+		if (child.fallthroughOwn) {
+			api.fallthroughOwn = child.fallthroughOwn;
+		}
+	}
+	if (!api.exposes.length) {
+		if (child.refTag !== undefined) {
+			api.refTag = child.refTag;
+		}
+		if (child.refTags !== undefined) {
+			api.refTags = child.refTags;
+		}
+		if (child.refTag !== undefined || child.refTags !== undefined) {
+			api.restRef = true;
+		}
+		const exposing = child.exposes.length ? child.name : child.exposingRoot;
+		if (exposing !== undefined) {
+			api.exposingRoot = exposing;
+		}
+	}
+	const props = new Set([...api.props, ...api.models].map(({ name }) => name));
+	const events = new Set(api.events.map(({ name }) => name));
+	const through = api.name;
+	const component = child.name;
+	const reason = "rest" as const;
+	const rootDeclarations: Array<ApiRootDeclaration> = [
+		...child.props.flatMap(({ name }) =>
+			props.has(name) ? [] : [{ name, kind: "prop" as const, component, through, reason }],
+		),
+		...child.models.flatMap(({ name }) =>
+			props.has(name) ? [] : [{ name, kind: "model" as const, component, through, reason }],
+		),
+		...child.events.flatMap(({ name }) =>
+			events.has(name) ? [] : [{ name, kind: "event" as const, component, through, reason }],
+		),
+		...(child.rootDeclarations ?? []),
+	];
+	if (rootDeclarations.length) {
+		api.rootDeclarations = rootDeclarations;
+	}
+	return JSON.stringify(api) !== before;
 }
 
 /** A component's own props, models and events: its API's, without what it passes on. */
@@ -358,7 +443,7 @@ function boundModels(opening: AST.JSXOpeningElement): Array<string> {
 }
 
 /** The JSX element a component returns, without parentheses. */
-function rootElementOf(node: ComponentFunction): AST.JSXElement | undefined {
+export function rootElementOf(node: ComponentFunction): AST.JSXElement | undefined {
 	const body = node.body;
 	const statements =
 		body?.type === "BlockStatement"
@@ -377,11 +462,6 @@ function rootElementOf(node: ComponentFunction): AST.JSXElement | undefined {
 	return returned?.type === "JSXElement" ? returned : undefined;
 }
 
-/**
- * The element that spreads the props' rest, `<input {...rest} />` (ADR-0118): the first in
- * source order, as the setup's checks allow one only, with whether it is an SVG element, inside
- * an `<svg>` as the analyser places it. `<component is>` is none: its rest is UF2001.
- */
 /**
  * The fallthrough element's own attributes and listeners, as its source writes them (ADR-0118),
  * which a parent checks a listener it passes with (UF3030). A spread's keys are left out.
@@ -419,7 +499,13 @@ function ownOf(opening: AST.JSXOpeningElement): ApiFallthroughOwn {
 	return own;
 }
 
-function restElement(
+/**
+ * The element or the component that spreads the props' rest, `<input {...rest} />` (ADR-0118,
+ * ADR-0136): the first in source order, as the setup's checks allow one only, with whether it is
+ * an SVG element, inside an `<svg>` as the analyser places it. `<component is>` is none: its rest
+ * is UF2001.
+ */
+function restTarget(
 	node: ComponentFunction,
 ): { tag: string; svg: boolean; opening: AST.JSXOpeningElement } | undefined {
 	const [parameter] = node.params;
@@ -455,7 +541,6 @@ function restElement(
 			const opening = value as AST.JSXOpeningElement;
 			if (
 				opening.name.type === "JSXIdentifier" &&
-				!isComponentName(opening.name.name) &&
 				opening.attributes.some(
 					(item) =>
 						item.type === "JSXSpreadAttribute" &&

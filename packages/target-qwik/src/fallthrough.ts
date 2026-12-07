@@ -64,6 +64,12 @@ export class Passed {
 	/** Whether a consumer's ref holds the component's root element (it exposes nothing). */
 	readonly rootRef: boolean;
 	/**
+	 * The component the props' rest is spread on, where no element spreads it (ADR-0136): it types
+	 * what the rest takes, the rest carries the consumer's ref to it, and the root keeps the
+	 * `class` and the `style`.
+	 */
+	readonly restComponent: ComponentNode | undefined;
+	/**
 	 * The component's own template ref on its root component, where a consumer's ref holds the
 	 * same element. Qwik serialises a component's props, so the root component takes one signal,
 	 * the consumer's or else this one, and a visible task fills this one from the consumer's.
@@ -98,7 +104,10 @@ export class Passed {
 		this.tag = fallthroughTag(component, module);
 		this.tags = target?.kind === "Dynamic" ? dynamicTags(target) : undefined;
 		this.rest = target === undefined ? undefined : fresh("attributes");
+		this.restComponent =
+			component.inheritAttrs === false && target?.kind === "Component" ? target : undefined;
 		this.rootRef =
+			this.restComponent === undefined &&
 			component.exposes === undefined &&
 			((root !== undefined && (root.kind === "Element" || holdsElement(module, root.component))) ||
 				target?.kind === "Dynamic");
@@ -166,15 +175,15 @@ export class Passed {
 
 /**
  * The node that spreads the props' rest, where what a consumer passes lands: the root element,
- * a root component that takes what falls through, or with `inheritAttrs: false` the element that
- * spreads the source's `{...rest}`.
+ * a root component that takes what falls through, or with `inheritAttrs: false` the element or
+ * the component that spreads the source's `{...rest}` (ADR-0136).
  */
 export function fallthroughTarget(
 	component: UfComponent,
 	module: UfModule,
 ): ElementNode | ComponentNode | DynamicNode | undefined {
 	if (component.inheritAttrs === false) {
-		return restElement(component);
+		return restElement(component) ?? restComponent(component);
 	}
 	const root = singleRoot(component);
 	if (!root) {
@@ -271,9 +280,26 @@ export function restElement(component: UfComponent): ElementNode | undefined {
 	return found;
 }
 
+/** The component that spreads the props' rest, where no element does (ADR-0136). */
+export function restComponent(component: UfComponent): ComponentNode | undefined {
+	let found: ComponentNode | undefined;
+	walk(component.render, {
+		enter(node) {
+			if (node.kind !== "Component" || found) {
+				return;
+			}
+			if (node.attributes.some((attribute) => attribute.kind === "Rest")) {
+				found = node;
+			}
+		},
+	});
+	return found;
+}
+
 /**
  * The tag a consumer's attributes and listeners land on (`ComponentApi.fallthroughTag`): the
- * root element's, the root component's own, or with `inheritAttrs: false` the rest element's.
+ * root element's, the root component's own, or with `inheritAttrs: false` the rest element's,
+ * or the own of the component the rest is spread on (ADR-0136).
  */
 export function fallthroughTag(
 	component: UfComponent,
@@ -281,7 +307,10 @@ export function fallthroughTag(
 	seen: ReadonlySet<string> = new Set(),
 ): string | undefined {
 	if (component.inheritAttrs === false) {
-		return restElement(component)?.tag;
+		const rest = restElement(component) ? undefined : restComponent(component);
+		return rest
+			? childTag(module, rest.component, "fallthroughTag", new Set([...seen, component.name]))
+			: restElement(component)?.tag;
 	}
 	const root = singleRoot(component);
 	if (root?.kind === "Element") {
@@ -375,6 +404,11 @@ function childTag(
 	}
 	if (own.exposes) {
 		return undefined;
+	}
+	// A ref holds the element of the component the props' rest is spread on (ADR-0136).
+	const rest = own.inheritAttrs === false ? restComponent(own) : undefined;
+	if (rest) {
+		return childTag(module, rest.component, tag, new Set([...seen, own.name]));
 	}
 	const root = singleRoot(own);
 	if (root?.kind === "Element") {

@@ -2468,7 +2468,7 @@ function restWithoutOptions(
 		rest.span,
 		`\`...${rest.name}\` holds what a consumer passes that the component does not declare, which falls through to its root unless \`defineOptions({ inheritAttrs: false })\` turns that off (ADR-0118).`,
 		{
-			help: `Call \`defineOptions({ inheritAttrs: false })\` and spread \`${rest.name}\` on one element, or remove the rest.`,
+			help: `Call \`defineOptions({ inheritAttrs: false })\` and spread \`${rest.name}\` on one element or component, or remove the rest.`,
 			...(edits.length
 				? {
 						fixes: [

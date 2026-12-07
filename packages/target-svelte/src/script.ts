@@ -97,6 +97,7 @@ import {
 	refTags,
 	rootDynamicNode,
 	restAttributesHelper,
+	restComponent,
 	restElement,
 	rootComponentNames,
 	rootComponentNode,
@@ -140,7 +141,7 @@ export interface InstanceScript {
 	/** The render tree the markup prints (`composition.ts`). */
 	render: ElementNode | FragmentNode;
 	/** What the markup writes for what falls through (ADR-0118), which the dialect prints. */
-	fallthrough: Pick<FallthroughMarkup, "refs" | "listeners" | "rest">;
+	fallthrough: Pick<FallthroughMarkup, "refs" | "listeners" | "rest" | "restRef">;
 	/** The `styleText` helper's name, where a style is bound to one value (ADR-0065). */
 	styleText?: string;
 	/**
@@ -171,6 +172,8 @@ export interface FallthroughMarkup {
 	listeners: ReadonlyMap<EventAttribute | ListenerAttribute, string>;
 	/** What the element that spreads the props' rest spreads: `rest`, `restAttributes(rest)`. */
 	rest?: string;
+	/** The component that spreads it binds the `ref` prop to its own: `bind:ref` (ADR-0136). */
+	restRef?: string;
 }
 
 /** The modules a script imports from, in the order it prints them. */
@@ -991,6 +994,7 @@ class ScriptWriter {
 				refs: fallthrough.refs,
 				listeners: fallthrough.listeners,
 				...(fallthrough.rest === undefined ? {} : { rest: fallthrough.rest }),
+				...(fallthrough.restRef === undefined ? {} : { restRef: fallthrough.restRef }),
 			},
 			...(styleText ? { styleText } : {}),
 			...(teleport ? { teleport } : {}),
@@ -1507,7 +1511,10 @@ class ScriptWriter {
 		// spreads last (ADR-0118): the props' rest, and the element's attributes in the props type.
 		const tags = fallthrough ? fallthroughTags(component, this.#module) : undefined;
 		const spread = tags !== undefined && rootTakesFallthrough(component, this.#module);
-		const restAt = component.inheritAttrs === false ? restElement(component) : undefined;
+		const restAt =
+			component.inheritAttrs === false
+				? (restElement(component) ?? restComponent(component))
+				: undefined;
 		const restAtRoot = restAt === undefined || restAt === component.render;
 		const singleRoot =
 			component.render.kind === "Element" || rootComponentNode(component) !== undefined;
@@ -2325,7 +2332,10 @@ class ScriptWriter {
 		}
 		const rootAttributes: Array<string> = [];
 		const ref = this.#ref;
-		if (ref && rootNode) {
+		// The rest spread on a component carries the ref to it, which binds its own `ref` prop
+		// (ADR-0136).
+		const restOn = component.inheritAttrs === false ? restComponent(component) : undefined;
+		if (ref && rootNode && !restOn) {
 			const property = rootNode.kind === "Component" ? "ref" : "this";
 			const attributes: ReadonlyArray<Attribute | ComponentAttribute> = rootNode.attributes;
 			const own = attributes.find(
@@ -2363,7 +2373,7 @@ class ScriptWriter {
 			);
 		}
 		const spread = this.#spread;
-		const restAt = restElement(component);
+		const restAt = restElement(component) ?? restOn;
 		return {
 			...(rootNode ? { root: rootNode.span } : {}),
 			rootAttributes,
@@ -2374,6 +2384,7 @@ class ScriptWriter {
 						rest: spread.strip ? `${spread.strip}(${spread.rest})` : spread.rest,
 					}
 				: {}),
+			...(ref && restOn ? { restRef: bind("ref", ref.local) } : {}),
 		};
 	}
 
@@ -3260,7 +3271,7 @@ export function modelTextHelper(name: string, on: string): string {
 function ownListeners(component: UfComponent): Array<EventAttribute> {
 	const node =
 		component.inheritAttrs === false
-			? restElement(component)
+			? (restElement(component) ?? restComponent(component))
 			: component.render.kind === "Element"
 				? component.render
 				: (rootComponentNode(component) ?? rootDynamicNode(component));

@@ -4,6 +4,6 @@ error[UF2001]: `...rest` holds what a consumer passes that the component does no
 4 | export default function Field({ label, ...rest }: { label: string }) {
   |                                        ^^^^^^^
   |
-  = help: Call `defineOptions({ inheritAttrs: false })` and spread `rest` on one element, or remove the rest.
+  = help: Call `defineOptions({ inheritAttrs: false })` and spread `rest` on one element or component, or remove the rest.
   = fix (safe): Turn fallthrough off with `defineOptions`
   = see: https://unframework.dev/diagnostics/UF2001

@@ -144,7 +144,9 @@ export function astroRender(
 
 	// The node that takes the fallthrough: a root component or `<component is>` takes it before
 	// it branches.
-	const target = fallthrough?.target;
+	// Where the props' rest is spread on a component, the root takes the `class` and the `style`
+	// (ADR-0136).
+	const target = fallthrough?.classRoot ?? fallthrough?.target;
 	const nodes = (children: ReadonlyArray<RenderNode>): Array<RenderNode> => children.map(node);
 	const fills = (each: ReadonlyArray<SlotFill>): Array<SlotFill> =>
 		each.map((fill) => ({ ...fill, children: nested(() => nodes(fill.children)) }));

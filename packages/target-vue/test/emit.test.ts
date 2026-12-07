@@ -1228,6 +1228,45 @@ export default function Field({ label, ...rest }: { label: string }) {
 			expect(field).toContain('.filter(([name]) => !name.startsWith("data-uf-"))');
 		});
 
+		it("binds the props' rest on a child component, and exposes the child's element", async () => {
+			const files = await emittedFiles(`
+import { defineOptions, defineSlots } from "@uxfront/unframework";
+
+function Control() {
+  return <input type="checkbox" />;
+}
+
+function Shell() {
+  const slots = defineSlots<{ default?(): any }>();
+  return <label class="shell">{slots.default?.()}</label>;
+}
+
+function Toggle({ label, ...rest }: { label: string }) {
+  defineOptions({ inheritAttrs: false });
+  return <Shell class="toggle"><Control {...rest} />{label}</Shell>;
+}
+
+export default function Primary({ label }: { label: string }) {
+  return <Toggle label={label} class="primary" />;
+}`);
+			const toggle = files["Toggle.vue"]!;
+			// The module's own child types what the rest takes, as an imported one's API would.
+			expect(toggle).toContain('IntrinsicElementAttributes["input"]');
+			expect(toggle).toContain('class="toggle"\n    v-bind="rootAttrs($attrs)"');
+			expect(toggle).toContain('<Control ref="controlComponent" v-bind="restAttrs($attrs)" />');
+			expect(toggle).toContain(
+				"defineExpose({ ufElement: computed(() => controlComponent.value?.$el ?? null) });",
+			);
+			expect(toggle).toContain(
+				'name === "class" || name === "style" || name.startsWith("data-uf-")',
+			);
+			const primary = files["Primary.vue"]!;
+			expect(primary).toContain('<Toggle ref="toggleComponent" :label="label" class="primary" />');
+			expect(primary).toContain(
+				"defineExpose({ ufElement: computed(() => toggleComponent.value?.ufElement ?? null) });",
+			);
+		});
+
 		it("binds `$attrs` as it is where the rest is the root's", async () => {
 			const field = await emitSource(`
 import { defineOptions } from "@uxfront/unframework";

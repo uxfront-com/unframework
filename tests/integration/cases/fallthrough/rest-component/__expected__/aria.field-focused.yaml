@@ -1,0 +1,12 @@
+- form "Settings":
+  - paragraph: Applies at once.
+  - switch "Minimal"
+  - switch "Toggle" [checked]
+  - text: Toggle
+  - switch "Primary"
+  - text: PrimaryName
+  - textbox "Name"
+  - paragraph: "Focuses: 2"
+  - button "Focus minimal"
+  - button "Focus toggle"
+  - button "Focus primary"

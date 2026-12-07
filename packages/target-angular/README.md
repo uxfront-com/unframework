@@ -349,6 +349,10 @@ parent, so the composable's effects stay the component's view effects.
   shared helper modules (ADR-0121). A ref on a component that exposes nothing reads its `ufElement`,
   a `viewChild` of its root, which a root component forwards.
 
+  Where the props' rest is spread on a child component (ADR-0136), the child binds the records,
+  `[ufAttributes]` and `[ufListeners]`, and the root the `class` and `style` inputs. The component's
+  `ufElement` reads the child's, through a `viewChild` of `#ufElement` on the child.
+
 - **What passes on to a root component (ADR-0130).** A prop, a model or an event the root component
   declares is an input, a model or an output of the component's own, typed through the root
   component's class (`ReturnType<Base["tone"]>`) and bound on it. A held prop is one the component

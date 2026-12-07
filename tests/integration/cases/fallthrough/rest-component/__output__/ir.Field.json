@@ -1,0 +1,208 @@
+{
+  "irVersion": 1,
+  "file": "fallthrough/rest-component/Field.uf.tsx",
+  "components": [
+    {
+      "name": "Field",
+      "span": {
+        "start": 192,
+        "end": 408
+      },
+      "props": [
+        {
+          "name": "label",
+          "optional": false,
+          "type": {
+            "code": "string",
+            "span": {
+              "start": 251,
+              "end": 257
+            }
+          },
+          "binding": "label@224",
+          "span": {
+            "start": 244,
+            "end": 257
+          }
+        }
+      ],
+      "propsParameter": {
+        "form": "destructured",
+        "type": {
+          "code": "{ label: string }",
+          "span": {
+            "start": 242,
+            "end": 259
+          }
+        },
+        "span": {
+          "start": 222,
+          "end": 259
+        }
+      },
+      "types": [],
+      "inheritAttrs": false,
+      "bindings": [
+        {
+          "id": "label@224",
+          "name": "label",
+          "kind": "prop",
+          "span": {
+            "start": 224,
+            "end": 229
+          }
+        }
+      ],
+      "setup": [],
+      "render": {
+        "kind": "Fragment",
+        "children": [
+          {
+            "kind": "Component",
+            "component": "ShellBase",
+            "attributes": [],
+            "fills": [
+              {
+                "slot": "default",
+                "children": [
+                  {
+                    "kind": "Element",
+                    "tag": "span",
+                    "attributes": [],
+                    "children": [
+                      {
+                        "kind": "Interpolation",
+                        "value": {
+                          "code": "label",
+                          "span": {
+                            "start": 345,
+                            "end": 350
+                          },
+                          "refs": [
+                            {
+                              "kind": "Binding",
+                              "binding": "label@224",
+                              "span": {
+                                "start": 345,
+                                "end": 350
+                              }
+                            }
+                          ]
+                        },
+                        "span": {
+                          "start": 344,
+                          "end": 351
+                        }
+                      }
+                    ],
+                    "span": {
+                      "start": 338,
+                      "end": 358
+                    }
+                  },
+                  {
+                    "kind": "Element",
+                    "tag": "input",
+                    "attributes": [
+                      {
+                        "kind": "Rest",
+                        "span": {
+                          "start": 372,
+                          "end": 381
+                        }
+                      }
+                    ],
+                    "children": [],
+                    "span": {
+                      "start": 365,
+                      "end": 384
+                    }
+                  }
+                ],
+                "span": {
+                  "start": 338,
+                  "end": 384
+                }
+              }
+            ],
+            "span": {
+              "start": 320,
+              "end": 401
+            }
+          }
+        ],
+        "span": {
+          "start": 320,
+          "end": 401
+        }
+      }
+    }
+  ],
+  "exports": [
+    {
+      "kind": "default",
+      "name": "default",
+      "local": "Field",
+      "span": {
+        "start": 192,
+        "end": 408
+      }
+    }
+  ],
+  "types": [],
+  "imports": [
+    {
+      "specifier": "./ShellBase.uf.tsx",
+      "file": "ShellBase.uf.tsx",
+      "api": {
+        "file": "ShellBase.uf.tsx",
+        "components": [
+          {
+            "name": "ShellBase",
+            "export": "default",
+            "props": [],
+            "events": [],
+            "models": [],
+            "slots": [
+              {
+                "name": "default",
+                "optional": true
+              }
+            ],
+            "exposes": [],
+            "inheritAttrs": true,
+            "root": "element",
+            "rootTag": "label",
+            "fallthroughTag": "label",
+            "fallthroughOwn": {
+              "attributes": [
+                {
+                  "name": "class",
+                  "value": "shell"
+                }
+              ],
+              "listeners": []
+            },
+            "refTag": "label"
+          }
+        ],
+        "keys": []
+      },
+      "names": [
+        {
+          "kind": "Component",
+          "imported": "default",
+          "local": "ShellBase",
+          "span": {
+            "start": 62,
+            "end": 71
+          }
+        }
+      ],
+      "span": {
+        "start": 55,
+        "end": 98
+      }
+    }
+  ]
+}
