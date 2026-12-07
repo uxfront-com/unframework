@@ -259,8 +259,8 @@ export function resolveMergeBase(ref: string): string {
 }
 
 /**
- * The files the branch changed since <base>, relative to <cwd>: committed, uncommitted and
- * untracked, deleted ones included.
+ * The files the branch changed since <base>, in the repository whose root is <cwd>: committed,
+ * uncommitted and untracked, deleted ones included.
  */
 export function changedFiles(base: string, cwd: string = ROOT): Array<string> {
 	const tracked = git(["diff", "--no-renames", "--name-only", base], cwd);
