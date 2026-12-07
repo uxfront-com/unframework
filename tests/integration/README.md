@@ -301,7 +301,10 @@ compiles of every case, so a run without it fills each L15 cell with `skip(not i
 `pnpm test:canaries L15`.
 
 `pnpm test:budgets:update` measures every cell and writes `budgets.json`,
-which is never edited by hand: a change that adds a case or changes an output's size runs it again.
+which is never edited by hand: a change to an output's size runs it again. For a new case,
+`pnpm test:budgets:update -- --missing` measures only the cases with no budget, and
+`-- --case <id>`, repeatable, only the cases it names. Both leave every other
+entry as it was, and time each case against `basics/hello` as a full run does.
 A time is the main thread's CPU time, as a ratio with the `basics/hello` compile run right before
 each iteration, so both see the same load and `basics/hello`'s own never fails (ADR-0133).
 A size is the target's framework compile (`frameworkEmit` in its toolchain), bundled and minified by

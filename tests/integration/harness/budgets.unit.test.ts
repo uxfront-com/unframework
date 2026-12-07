@@ -16,11 +16,15 @@ import {
 	cpuTime,
 	measureSize,
 	measureTimes,
+	mergeBudgets,
+	missingBudgets,
+	namedCases,
 	pairedRatio,
+	parseUpdateArgs,
 	readBudgets,
 	staleBudgets,
 } from "../scripts/budgets.ts";
-import type { CaseCost } from "../scripts/budgets.ts";
+import type { Budgets, CaseCost } from "../scripts/budgets.ts";
 import { errorState, listCases } from "./cases.ts";
 import { ENGINE_DECLARATIONS } from "./engines.ts";
 import { committedOutputFiles } from "./output-files.ts";
@@ -105,7 +109,7 @@ describe("budgetProblems", () => {
 	});
 
 	it("fails a case or a target with no budget, with what to run", () => {
-		const missing = ["No budget for this cell. Run `pnpm test:budgets:update`."];
+		const missing = ["No budget for this cell. Run `pnpm test:budgets:update -- --missing`."];
 		expect(budgetProblems(undefined, "vue", 1, size)).toEqual(missing);
 		expect(budgetProblems(budget, "react", 1, size)).toEqual(missing);
 	});
@@ -213,6 +217,117 @@ describe("staleBudgets", () => {
 		expect(
 			staleBudgets({ cases: { [lost.id]: { time: 1, sizes: { [target]: size } } } }, corpus),
 		).toEqual([`${lost.id} › ${target}`]);
+	});
+});
+
+describe("missingBudgets", () => {
+	const corpus = listCases();
+	const full = (): Budgets => ({
+		cases: Object.fromEntries(
+			budgetedCases(corpus).map((info) => [
+				info.id,
+				{
+					time: 1,
+					sizes: Object.fromEntries(
+						TARGET_NAMES.filter((target) => errorState(info, target) === false).map((target) => [
+							target,
+							size,
+						]),
+					),
+				},
+			]),
+		),
+	});
+
+	it("finds nothing when every budgeted case has a size on each target it has output for", () => {
+		expect(missingBudgets(full(), corpus)).toEqual([]);
+	});
+
+	it("finds a case with no entry, and one missing a target, and never one with no output", () => {
+		const budgets = full();
+		delete budgets.cases["state/counter"];
+		delete budgets.cases[CALIBRATION]!.sizes.vue;
+		expect(missingBudgets(budgets, corpus).map((info) => info.id)).toEqual([
+			CALIBRATION,
+			"state/counter",
+		]);
+		expect(missingBudgets({ cases: {} }, corpus).map((info) => info.id)).not.toContain(
+			"diagnostics/ambiguous-jsx-text",
+		);
+	});
+});
+
+describe("namedCases", () => {
+	const corpus = listCases();
+
+	it("gives each named case once, in the order named", () => {
+		expect(
+			namedCases(["state/counter", CALIBRATION, "state/counter"], corpus).map((info) => info.id),
+		).toEqual(["state/counter", CALIBRATION]);
+	});
+
+	it("refuses an id the corpus doesn't hold", () => {
+		expect(() => namedCases(["state/no-such-case"], corpus)).toThrow(
+			"`--case state/no-such-case` names no case of the corpus.",
+		);
+	});
+
+	it("refuses a case with output on no target", () => {
+		expect(() => namedCases(["diagnostics/ambiguous-jsx-text"], corpus)).toThrow(
+			"`--case diagnostics/ambiguous-jsx-text` has output on no target, so it has no budget.",
+		);
+	});
+});
+
+describe("mergeBudgets", () => {
+	const cost = (time: number): CaseCost => ({ time, sizes: { vue: size } });
+	const recorded: Budgets = { cases: { "a/one": cost(1), "b/two": cost(2), "c/three": cost(3) } };
+	const order = ["a/one", "a/zero", "b/two", "bb/new", "c/three"];
+	const write = (budgets: Budgets) => `${JSON.stringify(budgets, null, 2)}\n`;
+
+	it("replaces one case's entry and leaves every other byte as it was", () => {
+		const merged = write(mergeBudgets(recorded, { "b/two": cost(9) }, order));
+		expect(merged).toBe(write(recorded).replace('"time": 2', '"time": 9'));
+	});
+
+	it("puts a new case where a full update would", () => {
+		const merged = mergeBudgets(recorded, { "bb/new": cost(4), "a/zero": cost(5) }, order);
+		expect(Object.keys(merged.cases)).toEqual(order);
+		expect(merged.cases["bb/new"]).toEqual(cost(4));
+	});
+
+	it("keeps a stale entry where it was, for staleBudgets to report", () => {
+		const stale: Budgets = {
+			cases: { "a/one": cost(1), "gone/case": cost(7), "c/three": cost(3) },
+		};
+		const merged = mergeBudgets(stale, { "b/two": cost(2) }, order);
+		expect(Object.keys(merged.cases)).toEqual(["a/one", "gone/case", "b/two", "c/three"]);
+		expect(merged.cases["gone/case"]).toEqual(cost(7));
+	});
+
+	it("leaves the recorded budgets alone", () => {
+		const before = write(recorded);
+		mergeBudgets(recorded, { "b/two": cost(9), "bb/new": cost(4) }, order);
+		expect(write(recorded)).toBe(before);
+	});
+});
+
+describe("parseUpdateArgs", () => {
+	it("asks for a full update with no flag", () => {
+		expect(parseUpdateArgs(["--update"])).toBeUndefined();
+	});
+
+	it("reads each --case and --missing, past the `--` pnpm passes on", () => {
+		expect(parseUpdateArgs(["--update", "--", "--case", "a/one", "--case=b/two"])).toEqual({
+			cases: ["a/one", "b/two"],
+			missing: false,
+		});
+		expect(parseUpdateArgs(["--update", "--missing"])).toEqual({ cases: [], missing: true });
+	});
+
+	it("refuses a flag it doesn't know, and a --case with no id", () => {
+		expect(() => parseUpdateArgs(["--update", "--cases", "a/one"])).toThrow(/--cases/);
+		expect(() => parseUpdateArgs(["--update", "--case"])).toThrow(/--case/);
 	});
 });
 

@@ -122,7 +122,7 @@ corpus's and the e2e apps' own are in their `AGENTS.md`.
 | `cases/**/__screenshots__/`, `__expected__/geometry.*.json` | `pnpm test:baselines:download` (CI's artifact) or `pnpm test:baselines` (Docker, linux/amd64) |
 | `packages/ir/schema/`                                       | `pnpm --filter @unframework.dev/ir generate`                                                  |
 | `packages/unframework/src/vendor/`                          | `pnpm --filter @uxfront/unframework vendor:jsx`                                               |
-| `tests/integration/budgets.json`                            | `pnpm test:budgets:update`                                                                    |
+| `tests/integration/budgets.json`                            | `pnpm test:budgets:update`, or `-- --missing` for new cases only                              |
 
 ### Never weaken a check
 

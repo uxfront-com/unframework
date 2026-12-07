@@ -3,6 +3,10 @@
 //
 //   pnpm --filter @unframework.dev/integration budgets   the `bench` project, then its summary
 //   pnpm test:budgets:update                         measures, and writes `budgets.json`
+//   pnpm test:budgets:update -- --missing            measures only the cases with no budget
+//   pnpm test:budgets:update -- --case <id>          measures only that case; repeatable
+//
+// A partial update writes only its cases' entries and leaves every other entry byte for byte.
 //
 // A compile's time is a ratio with `basics/hello` on the same machine, since an absolute time
 // would measure the runner as much as the compiler. Each of a case's compiles is paired with a
@@ -11,6 +15,7 @@
 // bundled and minified with what its consumer already has left external.
 import { readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, posix } from "node:path";
+import { parseArgs } from "node:util";
 import { gzipSync } from "node:zlib";
 
 import type { Toolchain, ToolchainFile } from "@unframework.dev/codegen";
@@ -83,7 +88,7 @@ export function budgetProblems(
 ): Array<string> {
 	const limit = budget?.sizes[target];
 	if (!budget || !limit) {
-		return ["No budget for this cell. Run `pnpm test:budgets:update`."];
+		return ["No budget for this cell. Run `pnpm test:budgets:update -- --missing`."];
 	}
 	const update = "Run `pnpm test:budgets:update` if the change is intended.";
 	const problems: Array<string> = [];
@@ -122,6 +127,68 @@ export function staleBudgets(budgets: Budgets, cases: ReadonlyArray<CaseInfo>): 
 /** The cases a budget can judge: a case with output on no target has no cell to fail. */
 export function budgetedCases(cases: ReadonlyArray<CaseInfo>): Array<CaseInfo> {
 	return cases.filter((info) => TARGET_NAMES.some((target) => errorState(info, target) === false));
+}
+
+/**
+ * The budgeted cases with no entry in `budgets`, or with a target they have output for and no
+ * size: what `--missing` measures.
+ */
+export function missingBudgets(budgets: Budgets, cases: ReadonlyArray<CaseInfo>): Array<CaseInfo> {
+	return budgetedCases(cases).filter((info) => {
+		const budget = budgets.cases[info.id];
+		return (
+			!budget ||
+			TARGET_NAMES.some((target) => errorState(info, target) === false && !budget.sizes[target])
+		);
+	});
+}
+
+/**
+ * The cases `--case` names, once each. An id the corpus doesn't hold, or a case with output on no
+ * target, throws before anything is measured.
+ */
+export function namedCases(
+	ids: ReadonlyArray<string>,
+	cases: ReadonlyArray<CaseInfo>,
+): Array<CaseInfo> {
+	const known = new Map(cases.map((info) => [info.id, info]));
+	return [...new Set(ids)].map((id) => {
+		const info = known.get(id);
+		if (!info) {
+			throw new Error(`\`--case ${id}\` names no case of the corpus.`);
+		}
+		if (!budgetedCases([info]).length) {
+			throw new Error(`\`--case ${id}\` has output on no target, so it has no budget.`);
+		}
+		return info;
+	});
+}
+
+/**
+ * `budgets` with each of `measured`'s entries in place of its own, and every other entry as it
+ * was. A new case goes before the first entry that comes after it in `order`, the corpus's, so
+ * the file keeps the order a full update writes.
+ */
+export function mergeBudgets(
+	budgets: Budgets,
+	measured: Budgets["cases"],
+	order: ReadonlyArray<string>,
+): Budgets {
+	const rank = new Map(order.map((id, index) => [id, index]));
+	const ids = Object.keys(budgets.cases);
+	for (const id of Object.keys(measured)) {
+		if (Object.hasOwn(budgets.cases, id)) {
+			continue;
+		}
+		const own = rank.get(id) ?? Infinity;
+		const after = ids.findIndex((other) => (rank.get(other) ?? -1) > own);
+		ids.splice(after === -1 ? ids.length : after, 0, id);
+	}
+	return {
+		cases: Object.fromEntries(
+			ids.map((id) => [id, Object.hasOwn(measured, id) ? measured[id]! : budgets.cases[id]!]),
+		),
+	};
 }
 
 /** One timed iteration of a case: a {@link CALIBRATION} compile, then the case's, back to back. */
@@ -320,15 +387,23 @@ export async function bundleSize(
 	}
 }
 
-/** Measures every cell and writes `budgets.json`: the baseline, which the margins sit on. */
-async function update(): Promise<void> {
-	const cases = budgetedCases(listCases());
-	const times = await measureTimes(cases, join(ROOT, "cases"));
-	const budgets: Budgets = { cases: {} };
+/**
+ * Each case's budget: its time, paired with a {@link CALIBRATION} compile as in a full run
+ * (ADR-0133), and its size on each target it has output for.
+ */
+async function measureBudgets(
+	cases: ReadonlyArray<CaseInfo>,
+	calibration: CaseInfo,
+): Promise<Budgets["cases"]> {
+	const times = await measureTimes(
+		[calibration, ...cases.filter((info) => info !== calibration)],
+		join(ROOT, "cases"),
+	);
+	const budgets: Budgets["cases"] = {};
 	for (const info of cases) {
 		// Two decimals, rounded up: more would only record the noise.
 		const time = Math.ceil(times.get(info.id)! * 100) / 100;
-		budgets.cases[info.id] = { time, sizes: {} };
+		budgets[info.id] = { time, sizes: {} };
 	}
 	for (const target of TARGET_NAMES) {
 		const toolchain = await loadToolchain(target);
@@ -337,11 +412,98 @@ async function update(): Promise<void> {
 				continue;
 			}
 			const files = committedOutputFiles(info, target);
-			budgets.cases[info.id]!.sizes[target] = await measureSize(toolchain, target, files);
+			budgets[info.id]!.sizes[target] = await measureSize(toolchain, target, files);
 		}
 	}
+	return budgets;
+}
+
+/** Which cases a partial update measures: `--case`'s, and with `--missing` each with no budget. */
+export interface PartialUpdate {
+	cases: ReadonlyArray<string>;
+	missing: boolean;
+}
+
+/** What a partial update measures, and the budgets it writes over. */
+interface Selection {
+	recorded: Budgets;
+	cases: ReadonlyArray<CaseInfo>;
+	missing: ReadonlyArray<CaseInfo>;
+}
+
+/** The cases a partial update measures, in the corpus's order. Throws on a bad `--case`. */
+function select(partial: PartialUpdate, corpus: ReadonlyArray<CaseInfo>): Selection {
+	const recorded = readBudgets();
+	const named = namedCases(partial.cases, corpus);
+	const missing = partial.missing ? missingBudgets(recorded, corpus) : [];
+	const cases = budgetedCases(corpus).filter(
+		(info) => named.includes(info) || missing.includes(info),
+	);
+	return { recorded, cases, missing };
+}
+
+/**
+ * Measures every cell and writes `budgets.json`: the baseline, which the margins sit on. A partial
+ * update measures only its cases, and writes their entries over the recorded ones.
+ */
+async function update(
+	corpus: ReadonlyArray<CaseInfo>,
+	selection: Selection | undefined,
+): Promise<void> {
+	const budgeted = budgetedCases(corpus);
+	const calibration = corpus.find((info) => info.id === CALIBRATION);
+	if (!calibration) {
+		throw new Error(`The corpus has no ${CALIBRATION}, which every time divides.`);
+	}
+	if (!selection) {
+		writeBudgets({ cases: await measureBudgets(budgeted, calibration) });
+		process.stdout.write(`[uf:budgets] ${budgeted.length} case(s) measured → ${BUDGETS_FILE}\n`);
+		return;
+	}
+	const { recorded, cases, missing } = selection;
+	if (!cases.length) {
+		process.stdout.write("[uf:budgets] Every budgeted case has its budgets: nothing to write.\n");
+		return;
+	}
+	const budgets = mergeBudgets(
+		recorded,
+		await measureBudgets(cases, calibration),
+		corpus.map((info) => info.id),
+	);
+	writeBudgets(budgets);
+	const ids = (list: ReadonlyArray<CaseInfo>) => list.map((info) => info.id).join(", ");
+	process.stdout.write(`[uf:budgets] Measured ${ids(cases)} → ${BUDGETS_FILE}\n`);
+	if (missing.length) {
+		process.stdout.write(`[uf:budgets] Added the missing budgets of ${ids(missing)}.\n`);
+	}
+	const stale = staleBudgets(budgets, budgeted);
+	const dropped = staleBudgets(recorded, budgeted).filter((entry) => !stale.includes(entry));
+	if (dropped.length) {
+		process.stdout.write(`[uf:budgets] Dropped the stale budgets of ${dropped.join(", ")}.\n`);
+	}
+	if (stale.length) {
+		process.stdout.write(
+			`[uf:budgets] Stale budgets left: ${stale.join(", ")}. A plain \`pnpm test:budgets:update\` drops them.\n`,
+		);
+	}
+}
+
+function writeBudgets(budgets: Budgets): void {
 	writeFileSync(BUDGETS_FILE, `${JSON.stringify(budgets, null, 2)}\n`);
-	process.stdout.write(`[uf:budgets] ${cases.length} case(s) measured → ${BUDGETS_FILE}\n`);
+}
+
+/** The partial update the flags ask for, if any. pnpm may pass on the `--` before them. */
+export function parseUpdateArgs(argv: ReadonlyArray<string>): PartialUpdate | undefined {
+	const { values } = parseArgs({
+		args: argv.filter((arg) => arg !== "--"),
+		options: {
+			update: { type: "boolean" },
+			case: { type: "string", multiple: true },
+			missing: { type: "boolean" },
+		},
+	});
+	const cases = values.case ?? [];
+	return cases.length || values.missing ? { cases, missing: values.missing ?? false } : undefined;
 }
 
 async function main(): Promise<number> {
@@ -359,7 +521,16 @@ async function main(): Promise<number> {
 		console.error("[uf] `pnpm test:budgets:update` measures every target: unset UF_TARGETS.");
 		return 1;
 	}
-	await update();
+	const corpus = listCases();
+	let selection: Selection | undefined;
+	try {
+		const partial = parseUpdateArgs(process.argv.slice(2));
+		selection = partial && select(partial, corpus);
+	} catch (error) {
+		console.error(`[uf] \`pnpm test:budgets:update\`: ${(error as Error).message}`);
+		return 1;
+	}
+	await update(corpus, selection);
 	return 0;
 }
 
