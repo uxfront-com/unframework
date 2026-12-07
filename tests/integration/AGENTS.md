@@ -24,6 +24,8 @@ pnpm test:baselines:check             # compare with them as CI does, in Docker
 pnpm test:canaries                    # after a harness change: every live layer must catch its corruption
 pnpm test:canaries L5 L8              # the canaries of some layers
 pnpm test:budgets:update              # remeasure and rewrite tests/integration/budgets.json
+pnpm test:budgets:update -- --missing # measure only the cases with no budget, such as a new one
+pnpm test:budgets:update -- --case state/counter   # measure only that case; repeatable
 ```
 
 A run that names a project, applies a filter or sets `UF_TARGETS` is a partial run. Its summary
@@ -64,7 +66,8 @@ node --input-type=module -e 'import {readFileSync} from "node:fs";import {compil
    scenarios and the expected axe rules.
 3. Write the area, the name and every scenario in kebab-case. Name each scenario of `expectParity`
    with a string literal.
-4. Run `pnpm test:update`.
+4. Run `pnpm test:update`, then `pnpm test:budgets:update -- --missing` for the case's L15 budget.
+   It measures only the new case and leaves every other entry of `budgets.json` as it was.
 5. Run `pnpm test:baselines:download` after CI's `Baselines` job, or `pnpm test:baselines`, for
    the screenshots and the geometry.
 6. Review every new file.
