@@ -79,19 +79,21 @@ merge queue for a change on `CANARY_PATHS` (`tests/integration/scripts/canary-pa
 
 ```sh
 pnpm format   # oxfmt; pnpm lint:fix for oxlint's fixes
-pnpm exec oxlint <files> && pnpm exec oxfmt --check <files>   # lint and format the files you touched
-pnpm test:quick   # the changed packages' tests, the repo invariants and the compile project
+pnpm test:quick   # format, lint and types for what changed, its tests, the repo invariants and the compile project
 pnpm test:quick --base <ref>   # changed since the merge base of <ref> and HEAD, not origin/main
 pnpm --filter @unframework.dev/analyzer test   # one package's own tests
 pnpm --filter @unframework.dev/integration test -- --project compile   # L1 and L2 only: the fastest corpus check
 pnpm new:package <dir> "<description>"   # a new package; then add it to LAYERS
 ```
 
-Use `pnpm test:quick` while you work. It runs the unit tests of the packages changed since the
-merge base of `origin/main` and HEAD, the repo invariants and the corpus's `compile` project, so
-fetch `origin/main` first. It runs no `browser:*`, `ssr:*` or `toolchain:*` project and no e2e app:
-those are for the gate. A change to `turbo.json` or `tsconfig.base.json` counts every package as
-changed, so `test:quick` then runs every unit suite.
+Use `pnpm test:quick` while you work. It compares with the merge base of `origin/main` and HEAD,
+so fetch `origin/main` first. It runs oxfmt and oxlint on the files changed since then, the type
+checks of the packages changed and of those that depend on them, then the unit tests of the
+changed packages, the repo invariants and the corpus's `compile` project. Each step runs whatever
+the earlier ones returned, and `pnpm test:quick --list` prints them. It runs no `browser:*`,
+`ssr:*` or `toolchain:*` project and no e2e app: those are for the gate. A change to `turbo.json`
+or `tsconfig.base.json` counts every package as changed, so `test:quick` then runs every type check
+and every unit suite.
 
 Only errors fail `pnpm lint`, never warnings. Never start `pnpm dev`, `pnpm --filter web dev` or `pnpm --filter web preview` in a
 script or a check: they don't exit.

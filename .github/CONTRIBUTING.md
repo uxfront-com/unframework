@@ -44,30 +44,32 @@ git config blame.ignoreRevsFile .git-blame-ignore-revs
 
 ## Scripts
 
-| Command                        | Does                                                                                     |
-| ------------------------------ | ---------------------------------------------------------------------------------------- |
-| `pnpm build`                   | Builds every workspace (`turbo run build`)                                               |
-| `pnpm dev`                     | Runs every workspace's `dev` task                                                        |
-| `pnpm check-types`             | Type-checks every workspace with TypeScript 7 (tsgo)                                     |
-| `pnpm test`                    | Runs every workspace's tests, the integration corpus on all seven targets included       |
-| `pnpm test:quick`              | Runs the changed packages' tests, the repo invariants and the corpus's `compile` project |
-| `pnpm test:full`               | Runs what CI's test jobs run, before a pull request                                      |
-| `pnpm test:update`             | Rewrites the corpus's golden outputs and shared expectations (refused in CI)             |
-| `pnpm test:baselines`          | Rewrites the Linux screenshot baselines in Docker                                        |
-| `pnpm test:baselines:download` | Copies in the Linux screenshot baselines that CI generated for the branch                |
-| `pnpm test:canaries`           | Checks that every live test layer catches the corruption it exists for                   |
-| `pnpm test:budgets:update`     | Rewrites the compile time and output size budgets (refused in CI)                        |
-| `pnpm lint`                    | Lints the repo with oxlint (type-aware)                                                  |
-| `pnpm format`                  | Formats the repo with oxfmt                                                              |
-| `pnpm new:package`             | Creates a package from the package template                                              |
-| `pnpm changeset`               | Records a change to a published package                                                  |
+| Command                        | Does                                                                               |
+| ------------------------------ | ---------------------------------------------------------------------------------- |
+| `pnpm build`                   | Builds every workspace (`turbo run build`)                                         |
+| `pnpm dev`                     | Runs every workspace's `dev` task                                                  |
+| `pnpm check-types`             | Type-checks every workspace with TypeScript 7 (tsgo)                               |
+| `pnpm test`                    | Runs every workspace's tests, the integration corpus on all seven targets included |
+| `pnpm test:quick`              | Checks format, lint and types, then runs the tests, for what the branch changed    |
+| `pnpm test:full`               | Runs what CI's test jobs run, before a pull request                                |
+| `pnpm test:update`             | Rewrites the corpus's golden outputs and shared expectations (refused in CI)       |
+| `pnpm test:baselines`          | Rewrites the Linux screenshot baselines in Docker                                  |
+| `pnpm test:baselines:download` | Copies in the Linux screenshot baselines that CI generated for the branch          |
+| `pnpm test:canaries`           | Checks that every live test layer catches the corruption it exists for             |
+| `pnpm test:budgets:update`     | Rewrites the compile time and output size budgets (refused in CI)                  |
+| `pnpm lint`                    | Lints the repo with oxlint (type-aware)                                            |
+| `pnpm format`                  | Formats the repo with oxfmt                                                        |
+| `pnpm new:package`             | Creates a package from the package template                                        |
+| `pnpm changeset`               | Records a change to a published package                                            |
 
 ## Verifying a change
 
-Use `pnpm test:quick` while you work. It runs the unit tests of the packages changed since the
-merge base of `origin/main` and HEAD, the repo invariants and the corpus's `compile` project. It
-runs no `browser:*`, `ssr:*` or `toolchain:*` project and no e2e app: those are for before a pull
-request. Fetch `origin/main` first, or pass `--base <ref>` to compare with another branch.
+Use `pnpm test:quick` while you work. It runs oxfmt and oxlint on the files changed since the
+merge base of `origin/main` and HEAD, and the type checks of the packages changed and of those
+that depend on them. Then it runs the unit tests of the changed packages, the repo invariants and
+the corpus's `compile` project. It runs no `browser:*`, `ssr:*` or `toolchain:*` project and no
+e2e app: those are for before a pull request. Fetch `origin/main` first, or pass `--base <ref>`
+to compare with another branch.
 
 A change to the compiler is done when the corpus is green on every target, not when it emits
 code (plan P1). Before you open a pull request:
