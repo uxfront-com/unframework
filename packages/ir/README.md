@@ -33,7 +33,9 @@ plain, versioned, schema-validated JSON (plan §5.3).
 
   Composition adds the render nodes `Component`, `SlotOutlet` and `Dynamic`. `Dynamic` is
   `<component is>`, with `only`, the attributes only some of its tags take (ADR-0119). A
-  `ComponentApi.root` of `"dynamic"` comes with its `rootTags`.
+  `ComponentApi.root` of `"dynamic"` comes with its `rootTags`. A component node takes the props'
+  rest, `Rest`, where a component spreads it there (ADR-0136), and `ComponentApi.restRef` marks a
+  component whose ref holds that child's element.
 
   The render node `Teleport` is `<Teleport to>`: one element mounted elsewhere (ADR-0098). The
   render node `Transition` is `<Transition name appear>`: Vue's classes on one element or one

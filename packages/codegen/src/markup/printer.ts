@@ -1366,6 +1366,10 @@ export function printMarkup(
 					}
 					break;
 				}
+				// The props' rest spread on a component (ADR-0136), as on an element.
+				case "Rest":
+					printed.push(...hook(of, "restAttribute")(attributeContext));
+					break;
 				default:
 					unreachable(attribute);
 			}

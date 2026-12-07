@@ -241,10 +241,137 @@ describe("the props' rest", () => {
 			expect(problems(source, run(source).diagnostics)).toContain(problem);
 		}
 	});
+});
 
-	it("is spread on no component", () => {
-		const source = `${CHILDREN}export function Outer({ label, ...rest }: { label: string }) {\n  defineOptions({ inheritAttrs: false });\n  return <div><Save title={label} {...rest} /></div>;\n}\n`;
-		expect(problems(source, run(source).diagnostics)).toEqual(["UF2001 {...rest}"]);
+describe("the props' rest on a component (ADR-0136)", () => {
+	const SLOTS =
+		'import { defineEmits, defineExpose, defineModel, defineOptions, defineSlots, useTemplateRef } from "@uxfront/unframework";\n';
+	/** A control whose root is its <input>, and a shell that renders its default slot once. */
+	const BASES = `${SLOTS}
+function Control() {
+  const checked = defineModel<boolean>("checked", { default: false });
+  const emit = defineEmits<{ toggle: [] }>();
+  return <input type="checkbox" v-model={checked.value} onChange={() => emit("toggle")} />;
+}
+function Shell() {
+  const slots = defineSlots<{ default?(): any; each?(): any }>();
+  return <label class="shell">{slots.default?.()}</label>;
+}
+function Many({ items }: { items: string[] }) {
+  const slots = defineSlots<{ default?(): any }>();
+  return <ul>{items.map((item) => <li key={item}>{slots.default?.()}</li>)}</ul>;
+}
+function Closed() {
+  defineOptions({ inheritAttrs: false });
+  return <input />;
+}
+function Pair() {
+  return <><p>a</p><p>b</p></>;
+}
+function Exposing() {
+  const input = useTemplateRef<HTMLInputElement>();
+  function focus() {
+    input.value?.focus();
+  }
+  defineExpose({ focus });
+  return <input ref={input} />;
+}
+`;
+	/** A component that spreads its rest as `body` says, after the bases. */
+	const spread = (body: string, options = true) =>
+		`${BASES}export function Switch({ size, items, ...rest }: { size: string; items: string[] }) {\n  ${options ? "defineOptions({ inheritAttrs: false });\n  " : ""}return ${body};\n}\n`;
+	const apiOf = (result: ReturnType<typeof run>, name: string) =>
+		result.api!.components.find((each) => each.name === name)!;
+
+	it("is spread on one component in a fill its child renders once", () => {
+		const source = spread("<Shell class={size}><Control {...rest} /></Shell>");
+		const result = run(source);
+		expect(result.diagnostics).toEqual([]);
+		const api = apiOf(result, "Switch");
+		expect(api.fallthroughTag).toBe("input");
+		expect(api.refTag).toBe("input");
+		expect(api.restRef).toBe(true);
+		expect(api.rootDeclarations).toEqual([
+			{ name: "checked", kind: "model", component: "Control", through: "Switch", reason: "rest" },
+			{ name: "toggle", kind: "event", component: "Control", through: "Switch", reason: "rest" },
+		]);
+	});
+
+	it("lets an element in a fill its child renders once spread it too", () => {
+		const source = spread("<Shell><input {...rest} /></Shell>");
+		const result = run(source);
+		expect(result.diagnostics).toEqual([]);
+		expect(apiOf(result, "Switch").refTag).toBe("label");
+	});
+
+	it("reports what it doesn't apply to", () => {
+		for (const [body, message] of [
+			["<Shell><Control {...rest} /><Control {...rest} /></Shell>", "spread twice"],
+			["<Shell><Control {...rest} /><input {...rest} /></Shell>", "spread twice"],
+			[
+				"<ul>{items.map((item) => <li key={item}><Control {...rest} /></li>)}</ul>",
+				"inside a list",
+			],
+			["<Many items={items}><Control {...rest} /></Many>", "renders the slot `default` more"],
+			["<Shell><Closed {...rest} /></Shell>", "spreads no `...rest` of its own"],
+			["<Shell><Pair {...rest} /></Shell>", "not one element or one component"],
+			["<Control {...rest} />", "the root"],
+			["<><Shell /><Control {...rest} /></>", "is not one element or one component"],
+		] as const) {
+			const source = spread(body);
+			const { diagnostics } = run(source);
+			expect(problems(source, diagnostics), body).toContain("UF2001 {...rest}");
+			expect(diagnostics.find((each) => each.code === "UF2001")!.message, body).toContain(message);
+		}
+	});
+
+	it("reports it in the fill of a child whose API can't be read, or of a slot it doesn't declare", () => {
+		const unread = `${BASES}import Unknown from "./Unknown.uf.tsx";\nexport function Switch({ ...rest }: {}) {\n  defineOptions({ inheritAttrs: false });\n  return <Shell><Unknown><Control {...rest} /></Unknown></Shell>;\n}\n`;
+		const unreadRun = run(unread);
+		expect(problems(unread, unreadRun.diagnostics)).toContain("UF2001 {...rest}");
+		expect(unreadRun.diagnostics.find((each) => each.code === "UF2001")!.message).toContain(
+			"the API of Unknown can't be read",
+		);
+		const undeclared = spread("<Shell>{{ other: () => <Control {...rest} /> }}</Shell>");
+		const undeclaredRun = run(undeclared);
+		expect(codes(undeclaredRun.diagnostics)).toEqual(["UF3038", "UF2001"]);
+		expect(undeclaredRun.diagnostics[1]!.message).toContain("Shell declares no slot `other`");
+		const closed = spread("<Closed><Control {...rest} /></Closed>");
+		expect(codes(run(closed).diagnostics)).toEqual(["UF3038", "UF2001"]);
+	});
+
+	it("needs inheritAttrs: false, as on an element", () => {
+		const source = spread("<Shell><Control {...rest} /></Shell>", false);
+		const { diagnostics } = run(source);
+		expect(problems(source, diagnostics)).toEqual(["UF2001 ...rest"]);
+		expect(diagnostics[0]!.help).toContain("on one element or component");
+	});
+
+	it("is spread once on <component is>, which chooses among several", () => {
+		const source = spread(
+			'<Shell><component is={size === "a" ? Control : Closed} {...rest} /></Shell>',
+		);
+		const { diagnostics } = run(source);
+		expect(problems(source, diagnostics)).toEqual(["UF2001 {...rest}"]);
+		expect(diagnostics[0]!.message).toContain("one element or component");
+	});
+
+	it("takes no ref of the component's own on the rest's component", () => {
+		const source = `${BASES}export function Switch({ ...rest }: {}) {\n  defineOptions({ inheritAttrs: false });\n  const control = useTemplateRef<HTMLInputElement>();\n  return <Shell><Control ref={control} {...rest} /></Shell>;\n}\n`;
+		const { diagnostics } = run(source);
+		expect(problems(source, diagnostics)).toEqual(["UF1002 ref={control}"]);
+	});
+
+	it("reports what a consumer passes that the rest's component declares, and a ref through one that exposes", () => {
+		const source = `${spread("<Shell><Control {...rest} /></Shell>")}export function Page() {\n  return <div><Switch size="s" items={[]} checked={true} onToggle={() => {}} /></div>;\n}\nexport function Holder({ ...rest }: {}) {\n  defineOptions({ inheritAttrs: false });\n  return <Shell><Exposing {...rest} /></Shell>;\n}\nexport function Page2() {\n  const held = useTemplateRef<HTMLInputElement>();\n  return <div><Holder ref={held} /></div>;\n}\n`;
+		const { diagnostics } = run(source);
+		expect(problems(source, diagnostics)).toEqual([
+			"UF1002 checked",
+			"UF1002 onToggle",
+			"UF3046 ref={held}",
+		]);
+		expect(diagnostics[0]!.message).toContain("through the props' rest Switch spreads on it");
+		expect(diagnostics[2]!.message).toContain("`Holder` passes a ref on to `Exposing`");
 	});
 });
 
@@ -313,7 +440,7 @@ describe("what a parent cannot pass, and how it is told", () => {
 		expect(apiOf(result, "Wrap").exposingRoot).toBe("SearchField");
 		expect(codes(result.diagnostics)).toEqual(["UF3046"]);
 		expect(result.diagnostics[0]!.message).toBe(
-			"`Wrap`'s root, `SearchField`, exposes functions, which `Wrap` does not expose: a ref on `Wrap` would hold those functions on most targets and its root element on Vue.",
+			"`Wrap` passes a ref on to `SearchField`, its root or the component its props' rest is spread on, which exposes functions `Wrap` does not expose: a ref on `Wrap` would hold those functions on most targets and an element on Vue.",
 		);
 	});
 

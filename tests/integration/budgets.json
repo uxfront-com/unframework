@@ -4424,6 +4424,43 @@
         }
       }
     },
+    "fallthrough/rest-component": {
+      "time": 28.71,
+      "sizes": {
+        "react": {
+          "raw": 8423,
+          "gzip": 4528
+        },
+        "vue": {
+          "raw": 5328,
+          "gzip": 2950
+        },
+        "svelte": {
+          "raw": 6758,
+          "gzip": 3760
+        },
+        "solid": {
+          "raw": 5213,
+          "gzip": 3063
+        },
+        "solid2": {
+          "raw": 5379,
+          "gzip": 3148
+        },
+        "angular": {
+          "raw": 15191,
+          "gzip": 6902
+        },
+        "qwik": {
+          "raw": 8457,
+          "gzip": 5865
+        },
+        "astro": {
+          "raw": 4808,
+          "gzip": 2859
+        }
+      }
+    },
     "fallthrough/root-component-declarations": {
       "time": 15.3,
       "sizes": {

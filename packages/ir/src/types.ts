@@ -492,8 +492,8 @@ export interface ComponentApi {
 	/**
 	 * The tag of the element a consumer's undeclared attributes and listeners land on (ADR-0118):
 	 * the root element's, the root component's own, or, with `inheritAttrs: false`, the element
-	 * that spreads the props' rest. A parent checks what falls through against it. Absent where
-	 * nothing but declared names may be passed.
+	 * that spreads the props' rest, or the own of the component that does (ADR-0136). A parent
+	 * checks what falls through against it. Absent where nothing but declared names may be passed.
 	 */
 	fallthroughTag?: string;
 	/**
@@ -532,10 +532,16 @@ export interface ComponentApi {
 	exposingRoot?: string;
 	/**
 	 * The tag of the element a `ref` on the component holds, where the component exposes nothing
-	 * (ADR-0118): its root element's, or its root component's own. Absent where a ref holds no
-	 * element.
+	 * (ADR-0118): its root element's, its root component's own, or the own of the component its
+	 * props' rest is spread on (ADR-0136). Absent where a ref holds no element.
 	 */
 	refTag?: string;
+	/**
+	 * Set where a `ref` on the component holds the fallthrough element of a child component its
+	 * props' rest is spread on (ADR-0136), its own or a root component's, through a chain of root
+	 * components that expose nothing: not its root element. Absent otherwise.
+	 */
+	restRef?: true;
 	/**
 	 * The tags of the element a `ref` on the component holds, where it exposes nothing and its
 	 * root is `dynamic` (ADR-0122): the element that renders, typed as the union of the tags' DOM
@@ -607,9 +613,10 @@ export interface ApiRootDeclaration {
 	/**
 	 * Why it does not pass on: `bound`, a model `through` binds on its root itself, which two
 	 * owners would drift apart on; `generic`, a root component with type parameters, whose types
-	 * the targets cannot give a consumer alike.
+	 * the targets cannot give a consumer alike; `rest`, a name of the component `through` spreads
+	 * its props' rest on, which no target passes on to it yet (ADR-0136).
 	 */
-	reason: "bound" | "generic";
+	reason: "bound" | "generic" | "rest";
 }
 
 /**
@@ -1875,9 +1882,10 @@ export type Attribute =
 
 /**
  * An attribute on a component (ADR-0053, ADR-0054, ADR-0118): a prop, a listener of an event the
- * child declares, a model's binding, a `ref` (what it exposes, or its root element), or what
- * falls through to the child's fallthrough element: a `class`, a `style`, an attribute of that
- * element (`Static`, `Bound`) or a native listener (`Event`, with no option).
+ * child declares, a model's binding, a `ref` (what it exposes, or its root element), what falls
+ * through to the child's fallthrough element: a `class`, a `style`, an attribute of that element
+ * (`Static`, `Bound`) or a native listener (`Event`, with no option), or the props' rest, which
+ * the child takes as if a consumer passed it (`Rest`, ADR-0136).
  */
 export type ComponentAttribute =
 	| PropAttribute
@@ -1888,7 +1896,8 @@ export type ComponentAttribute =
 	| RefAttribute
 	| StaticAttribute
 	| BoundAttribute
-	| EventAttribute;
+	| EventAttribute
+	| RestAttribute;
 
 /** A prop passed to a component, `label="Name"` or `label={name}`: a static value is a literal. */
 export interface PropAttribute {
@@ -2174,10 +2183,12 @@ export interface SpreadAttribute {
 }
 
 /**
- * `{...rest}`, the rest of a destructured props pattern, spread whole on one element of a
- * component that sets `inheritAttrs: false` (ADR-0118): the element takes what its consumer
- * passes that the component does not declare, its `class` and `style` included, as a root takes
- * them where `inheritAttrs` is on.
+ * `{...rest}`, the rest of a destructured props pattern, spread whole on one element or one
+ * component of a component that sets `inheritAttrs: false` (ADR-0118, ADR-0136). An element takes
+ * what its consumer passes that the component does not declare, its `class` and `style` included,
+ * as a root takes them where `inheritAttrs` is on. A component takes it as if a consumer passed
+ * it, and places it on its own fallthrough element, but for the `class` and the `style`, which
+ * stay on the root, and a `ref` on the component holds that element.
  */
 export interface RestAttribute {
 	kind: "Rest";

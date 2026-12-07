@@ -380,12 +380,21 @@ export function template(
 		modelAttribute: ({ attribute }) => models.attributes.get(attribute)!,
 		// The element that takes what the consumer passes binds the directive that puts it there
 		// (ADR-0118): the rest's element, or the root, which `withFallthrough` gives a `Rest`.
-		restAttribute: () => [
-			{
-				name: `[${FALLTHROUGH_ATTRIBUTE}]`,
-				text: `[${FALLTHROUGH_ATTRIBUTE}]="{ attributes: ${CONSUMER_ATTRIBUTES}, listeners: ${CONSUMER_LISTENERS} }"`,
-			},
-		],
+		// The component the props' rest is spread on takes the records through its inputs, and
+		// carries the template ref its `ufElement` query reads, where a ref holds its element
+		// (ADR-0136).
+		restAttribute: (context) =>
+			context.element.tag.startsWith("uf-")
+				? fallthrough.rootElement &&
+					sameSpan(fallthrough.rootElement.root.span, context.element.span)
+					? [{ name: `#${ELEMENT_REF}`, text: `#${ELEMENT_REF}` }]
+					: []
+				: [
+						{
+							name: `[${FALLTHROUGH_ATTRIBUTE}]`,
+							text: `[${FALLTHROUGH_ATTRIBUTE}]="{ attributes: ${CONSUMER_ATTRIBUTES}, listeners: ${CONSUMER_LISTENERS} }"`,
+						},
+					],
 		// The element that takes the consumer's attributes, which binds the directive (its `Rest`),
 		// binds its own of a name the consumer passes to the consumer's value (ADR-0118): the
 		// directive writes the record only as it changes, and Angular writes the element's own
@@ -482,14 +491,21 @@ function withFallthrough(
 	render: ElementNode | FragmentNode,
 	fallthrough: FallthroughPlan,
 ): ElementNode | FragmentNode {
-	const { target } = fallthrough;
-	return mapNodes(render, (node) =>
-		node.kind === target.kind &&
-		node.span.start === target.span.start &&
-		node.span.end === target.span.end
-			? takingPassed(node, fallthrough)
+	const { target, root } = fallthrough;
+	// Where the props' rest is spread on a component, the root takes the `class` and the `style`,
+	// and the component the records (ADR-0136).
+	const taking = mapNodes(render, (node) =>
+		node.kind === target.kind && sameSpan(node.span, target.span)
+			? takingPassed(node, fallthrough, root === undefined ? "all" : "records")
 			: undefined,
 	);
+	return root
+		? mapNodes(taking, (node) =>
+				node.kind === root.kind && sameSpan(node.span, root.span)
+					? takingPassed(node, fallthrough, "class")
+					: undefined,
+			)
+		: taking;
 }
 
 /**
@@ -564,10 +580,15 @@ function withPassedOn(
 function takingPassed(
 	root: ElementNode | ComponentNode | DynamicNode,
 	fallthrough: FallthroughPlan,
+	takes: "all" | "class" | "records",
 ): ElementNode | ComponentNode | DynamicNode {
 	const span = root.span;
 	const expression = (code: string): Expression => ({ code, span, refs: [] });
 	const attributes: Array<Attribute | ComponentAttribute> = [...root.attributes];
+	if (takes === "records") {
+		passedRecords(root, fallthrough, attributes);
+		return { ...root, attributes } as ElementNode | ComponentNode | DynamicNode;
+	}
 	const item: ClassItem = { kind: "Dynamic", value: expression("this.class()"), span };
 	const classAt = attributes.findIndex((attribute) => attribute.kind === "Class");
 	const found = attributes[classAt];
@@ -608,6 +629,23 @@ function takingPassed(
 	} else {
 		attributes.push({ kind: "Style", declarations: [declaration], span });
 	}
+	if (takes === "all") {
+		passedRecords(root, fallthrough, attributes);
+	}
+	return { ...root, attributes } as ElementNode | ComponentNode | DynamicNode;
+}
+
+/**
+ * The records of what the consumer passes, on the node that takes them (see `takingPassed`):
+ * an element through the directive, a component through its own inputs.
+ */
+function passedRecords(
+	root: ElementNode | ComponentNode | DynamicNode,
+	fallthrough: FallthroughPlan,
+	attributes: Array<Attribute | ComponentAttribute>,
+): void {
+	const span = root.span;
+	const expression = (code: string): Expression => ({ code, span, refs: [] });
 	if (fallthrough.passes && root.kind !== "Component" && !fallthrough.rest) {
 		// The root takes the records as the rest's element does: through the directive, on the
 		// element of each `@case` of a `<component is>` root (ADR-0122).
@@ -630,7 +668,6 @@ function takingPassed(
 			attributes.push(prop(LISTENERS_INPUT, CONSUMER_LISTENERS));
 		}
 	}
-	return { ...root, attributes } as ElementNode | ComponentNode | DynamicNode;
 }
 
 /**

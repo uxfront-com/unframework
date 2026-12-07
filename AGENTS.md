@@ -73,9 +73,10 @@ These stay with CI: `Baselines` (Docker: `pnpm test:baselines:check` runs it, an
 projects compare the targets live), `Parity matrix` (it merges CI's artifacts, and the corpus step's
 own summary judges a local run), `Changes` and `Merge gate` (they read other jobs), Lighthouse
 (nightly, and on a pull request only when `lighthouse.yml` changes) and the Workers Builds preview.
-CI runs the canaries on a pull request only when it changes the harness (`HARNESS_PATHS`), and in the
-merge queue for a change on `CANARY_PATHS` (`tests/integration/scripts/canary-paths.ts`), as
-`test:full` does. `pnpm test:full --list` names each step and the jobs it leaves out.
+The canaries stay with CI too: it runs them on a pull request only when it changes the harness
+(`HARNESS_PATHS`), and in the merge queue for a change on `CANARY_PATHS`
+(`tests/integration/scripts/canary-paths.ts`). After a harness change, `pnpm test:canaries L5 L8`
+runs the layers you choose. `pnpm test:full --list` names each step and the jobs it leaves out.
 
 ```sh
 pnpm format   # oxfmt; pnpm lint:fix for oxlint's fixes
@@ -124,7 +125,7 @@ corpus's and the e2e apps' own are in their `AGENTS.md`.
 | `cases/**/__screenshots__/`, `__expected__/geometry.*.json` | `pnpm test:baselines:download` (CI's artifact) or `pnpm test:baselines` (Docker, linux/amd64) |
 | `packages/ir/schema/`                                       | `pnpm --filter @unframework.dev/ir generate`                                                  |
 | `packages/unframework/src/vendor/`                          | `pnpm --filter @uxfront/unframework vendor:jsx`                                               |
-| `tests/integration/budgets.json`                            | `pnpm test:budgets:update`                                                                    |
+| `tests/integration/budgets.json`                            | `pnpm test:budgets:update`, or `-- --missing` for new cases only                              |
 
 ### Never weaken a check
 

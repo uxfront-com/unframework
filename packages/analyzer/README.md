@@ -226,6 +226,11 @@ is UF1102. It's checked as the declaration its likely fix writes (`analyze.ts`).
     default slot is `inFill`, is `inFill` (ADR-0128). Both are read once every component's API is
     known. The lowering copies them onto the slot's declaration.
 
+    A component that spreads its props' rest on a child component (ADR-0136) takes that child's
+    `fallthroughTag` and `refTag`, read once every API is known, as a root component's are. Its
+    `restRef` says a ref on it holds that child's element, and so does a root component's above
+    it. A name the child declares that it doesn't is in its `rootDeclarations`, `reason: "rest"`.
+
   - `analyze(parsed, { imports })` takes the API of each `.uf.tsx` module the source imports, and
     of each `.uf.ts` module whose composables a `.uf.tsx` imports (ADR-0069), by specifier.
     `componentImports(parsed)` lists them, and a `.uf.ts` module asks for none. An import the

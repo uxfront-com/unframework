@@ -201,6 +201,11 @@ export interface FallthroughPlan {
 	passes: boolean;
 	/** The event map its listeners are typed by: the SVG one for an `<svg>`. */
 	events: "HTMLElementEventMap" | "SVGElementEventMap";
+	/**
+	 * The root that takes the consumer's `class` and `style` apart from the records, where the
+	 * props' rest is spread on a component, {@link target} (ADR-0136). Absent otherwise.
+	 */
+	root?: ElementNode | ComponentNode;
 }
 
 /** What a parent reads of a child, its own module's or another's. */
@@ -279,11 +284,22 @@ export function childApi(
 			: root?.kind === "Dynamic" && root.candidates[0]?.kind === "Tag"
 				? root.candidates[0].tag
 				: undefined;
+	// The component the props' rest is spread on places it, and holds the element a ref holds
+	// (ADR-0136).
+	const restOn = own.inheritAttrs === false ? restComponent(own.render) : undefined;
+	const restChild = restOn && childApi(module, restOn.component, next);
 	const refTag = exposes
 		? undefined
-		: (rootTag ?? (rootChild && !rootChild.exposes ? rootChild.refTag : undefined));
+		: restOn
+			? restChild && !restChild.exposes
+				? restChild.refTag
+				: undefined
+			: (rootTag ?? (rootChild && !rootChild.exposes ? rootChild.refTag : undefined));
 	const rest = own.inheritAttrs === false ? restElement(own.render)?.element : undefined;
-	const takes = own.inheritAttrs === false ? rest?.tag : (rootTag ?? rootChild?.fallthroughTag);
+	const takes =
+		own.inheritAttrs === false
+			? (rest?.tag ?? restChild?.fallthroughTag)
+			: (rootTag ?? rootChild?.fallthroughTag);
 	const literal =
 		takes === undefined
 			? rootChild?.literal
@@ -351,6 +367,20 @@ export function planFallthrough(
 ): FallthroughPlan | undefined {
 	if (component.inheritAttrs === false) {
 		const found = restElement(component.render);
+		// On a component, which takes the records through its inputs, and the root the `class`
+		// and the `style` (ADR-0136).
+		const restOn = found ? undefined : restComponent(component.render);
+		const root = fallthroughRoot(component.render);
+		if (restOn && root && root.kind !== "Dynamic") {
+			const tag = childApi(module, restOn.component, new Set([component.name]))?.fallthroughTag;
+			return {
+				target: restOn,
+				rest: true,
+				passes: tag !== undefined,
+				events: eventsOf(tag),
+				root,
+			};
+		}
 		if (!found || angularDialect.literalRegion?.(found.element) !== undefined) {
 			return undefined;
 		}
@@ -407,7 +437,10 @@ function eventsOf(tag: string | undefined): FallthroughPlan["events"] {
 
 /** The element a ref on the component holds, which it declares as {@link ELEMENT_MEMBER}. */
 export interface RootElementPlan {
-	/** Its root, which carries the template ref the query reads. */
+	/**
+	 * Its root, which carries the template ref the query reads, or the component its props' rest
+	 * is spread on (ADR-0136).
+	 */
 	root: ElementNode | ComponentNode | DynamicNode;
 	/**
 	 * The DOM interface of a root element (`HTMLButtonElement`), or of each tag of a `<component
@@ -418,8 +451,8 @@ export interface RootElementPlan {
 
 /**
  * The element a ref on the component holds (ADR-0118), where it exposes nothing: its root
- * element, or its root component's own, which that component declares. `undefined` where a ref
- * holds no element.
+ * element, or its root component's own, which that component declares, or the own of the
+ * component its props' rest is spread on (ADR-0136). `undefined` where a ref holds no element.
  */
 export function planRootElement(
 	component: UfComponent,
@@ -427,6 +460,12 @@ export function planRootElement(
 ): RootElementPlan | undefined {
 	if (component.exposes?.functions.length) {
 		return undefined;
+	}
+	// The component the props' rest is spread on holds it (ADR-0136).
+	const restOn = component.inheritAttrs === false ? restComponent(component.render) : undefined;
+	if (restOn) {
+		const child = childApi(module, restOn.component, new Set([component.name]));
+		return child && !child.exposes && child.refTag !== undefined ? { root: restOn } : undefined;
 	}
 	const root = fallthroughRoot(component.render);
 	if (!root) {
@@ -451,6 +490,22 @@ export function planRootElement(
 	}
 	const child = childApi(module, root.component, new Set([component.name]));
 	return child && !child.exposes && child.refTag !== undefined ? { root } : undefined;
+}
+
+/** The component that spreads the props' rest, where no element does (ADR-0136). */
+export function restComponent(render: UfComponent["render"]): ComponentNode | undefined {
+	let found: ComponentNode | undefined;
+	walk(render, {
+		enter(node) {
+			if (found || node.kind !== "Component") {
+				return;
+			}
+			if (node.attributes.some((attribute) => attribute.kind === "Rest")) {
+				found = node;
+			}
+		},
+	});
+	return found;
 }
 
 /** The element that spreads the props' rest, which the analyser allows on one element. */

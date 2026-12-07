@@ -144,6 +144,8 @@ per component (ADR-0034, ADR-0046):
     merges the consumer's `class` and `style` and reads its own attributes first, as a root does. On
     an element other than the root it spreads `withoutScope(attrs)`, and the root keeps the styled
     parents' scope attributes, `{...scopeAttributes(Astro.props)}` (ADR-0063).
+  - the props' rest on a child component (ADR-0136) is `{...withoutScope(attrs)}` on the child, and
+    the root merges the consumer's `class` and `style`, which `attrs` doesn't hold.
   - `inject` is its fallback, or `undefined`, cast to the key's value type. The output of the
     key's main component exports that type under the key's name (`export type ThemeKey = Theme;`),
     and an injecting component imports it (`const theme = undefined as ThemeKey | undefined;`).

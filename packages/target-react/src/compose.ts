@@ -110,7 +110,9 @@ export class ReactComposer {
 		}
 		const { render } = plan.owner;
 		const [only] = render.kind === "Element" ? [render] : render.children;
-		if ((passing?.refTags ?? refTags) !== undefined && only) {
+		// The props' rest spread on a component carries the consumer's `ref` to it (ADR-0136).
+		const onComponent = passing?.inner === true && passing.target.kind === "Component";
+		if ((passing?.refTags ?? refTags) !== undefined && only && !onComponent) {
 			this.#refRoot = spanKey(only.span);
 		}
 		// A `<component is>` root renders one of several elements: a `ref` typed for whichever
@@ -123,7 +125,9 @@ export class ReactComposer {
 			new Set(tags.map(elementInterface)).size > 1;
 		// The root takes the consumer's `ref` apart from the rest where the rest is elsewhere, or
 		// nothing else passes through (ADR-0118), or the root is a `<component is>` (ADR-0122).
-		this.#takesRef = passing ? passing.inner || this.#dynamicRef : refTags !== undefined;
+		this.#takesRef = passing
+			? (passing.inner && !onComponent) || this.#dynamicRef
+			: refTags !== undefined;
 	}
 
 	/**

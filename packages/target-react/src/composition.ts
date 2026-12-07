@@ -308,7 +308,11 @@ export function planComposition(
 	}
 
 	const root = fallthroughRoot(component);
-	const tags = root && fallthroughTags(module, root, new Set([component.name]));
+	// The props' rest spread on a component lands on that component (ADR-0136), and the root keeps
+	// the consumer's `class` and `style`.
+	const rest = component.inheritAttrs === false ? restNode(component) : undefined;
+	const target = rest?.kind === "Component" ? rest : root;
+	const tags = target && fallthroughTags(module, target, new Set([component.name]));
 	const tag = tags?.[0];
 	// The object form takes what passes through out of its props object with a pattern in its
 	// body, whose locals the consumer's `class` and `style` are (ADR-0118).
@@ -341,10 +345,10 @@ export function planComposition(
 			: undefined;
 	const refTags = component.exposes ? undefined : refTagsOf(component, module);
 	const passing: PassingPlan | undefined =
-		root && tags !== undefined
+		target && tags !== undefined
 			? {
 					tags,
-					target: root,
+					target,
 					inner,
 					rest: scope?.props ?? names.claim("attributes"),
 					declared: declaredProps(component),
@@ -525,10 +529,17 @@ function readSlots(component: UfComponent): Set<string> {
 function fallthroughRoot(
 	component: UfComponent,
 ): ElementNode | ComponentNode | DynamicNode | undefined {
-	if (component.inheritAttrs === false) {
-		return restElement(component);
-	}
 	const { render } = component;
+	if (component.inheritAttrs === false) {
+		const rest = restNode(component);
+		if (rest?.kind !== "Component") {
+			return rest;
+		}
+		// The rest's component takes no `class` or `style`: the root does, one element or one
+		// component (ADR-0136).
+		const [only] = render.kind === "Element" ? [render] : render.children;
+		return only?.kind === "Element" || only?.kind === "Component" ? only : undefined;
+	}
 	if (render.kind === "Element") {
 		return render;
 	}
@@ -544,12 +555,15 @@ function fallthroughRoot(
 		: undefined;
 }
 
-/** The element that spreads the props' rest, `<input {...rest} />`: one at most (ADR-0118). */
-function restElement(component: UfComponent): ElementNode | undefined {
-	let found: ElementNode | undefined;
+/**
+ * The element or the component that spreads the props' rest, `<input {...rest} />`: one at most
+ * (ADR-0118, ADR-0136).
+ */
+function restNode(component: UfComponent): ElementNode | ComponentNode | undefined {
+	let found: ElementNode | ComponentNode | undefined;
 	walk(component.render, {
 		enter(node) {
-			if (node.kind !== "Element" || found) {
+			if ((node.kind !== "Element" && node.kind !== "Component") || found) {
 				return;
 			}
 			if (node.attributes.some((attribute) => attribute.kind === "Rest")) {
@@ -586,7 +600,8 @@ function fallthroughTags(
 		return undefined;
 	}
 	seen.add(own.name);
-	const root = fallthroughRoot(own);
+	const rest = own.inheritAttrs === false ? restNode(own) : undefined;
+	const root = rest?.kind === "Component" ? rest : fallthroughRoot(own);
 	return root && fallthroughTags(module, root, seen);
 }
 
@@ -641,7 +656,7 @@ export function childApi(module: UfModule, local: string): ComponentApi | undefi
 /**
  * The tags of the element a `ref` on a component that exposes nothing holds (ADR-0118): its root
  * element's, its `<component is>` root's (ADR-0122), or its root component's own, through a
- * chain of root components.
+ * chain of root components, or the own of the component its props' rest is spread on (ADR-0136).
  */
 function refTagsOf(component: UfComponent, module: UfModule): ReadonlyArray<string> | undefined {
 	const seen = new Set<string>();
@@ -649,11 +664,18 @@ function refTagsOf(component: UfComponent, module: UfModule): ReadonlyArray<stri
 	while (current && !seen.has(current.name)) {
 		seen.add(current.name);
 		const render: UfComponent["render"] = current.render;
-		if (render.kind === "Element") {
+		// A ref holds the element of the component the props' rest is spread on (ADR-0136).
+		const rest = current.inheritAttrs === false ? restNode(current) : undefined;
+		if (render.kind === "Element" && rest?.kind !== "Component") {
 			return [render.tag];
 		}
-		const only: RenderNode | undefined = render.children[0];
-		if (render.children.length !== 1) {
+		const only: RenderNode | undefined =
+			rest?.kind === "Component"
+				? rest
+				: render.kind === "Element"
+					? undefined
+					: render.children[0];
+		if (rest?.kind !== "Component" && render.kind !== "Element" && render.children.length !== 1) {
 			return undefined;
 		}
 		if (only?.kind === "Dynamic") {

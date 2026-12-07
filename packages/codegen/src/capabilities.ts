@@ -63,9 +63,9 @@ const ATTRIBUTE_CAPABILITIES: Readonly<Record<Attribute["kind"], CapabilityName>
 	Rest: "fallthrough",
 };
 /**
- * What each kind of a component's attribute needs (ADR-0055, ADR-0118): a prop only the
- * component, a `class`, a `style`, an attribute or a native listener fallthrough, a `ref` what
- * the child exposes or its root element.
+ * What each kind of a component's attribute needs (ADR-0055, ADR-0118, ADR-0136): a prop only the
+ * component, a `class`, a `style`, an attribute, a native listener or the props' rest
+ * fallthrough, a `ref` what the child exposes or its root element.
  */
 const COMPONENT_ATTRIBUTE_CAPABILITIES: Readonly<
 	Record<ComponentAttribute["kind"], CapabilityName>
@@ -79,6 +79,7 @@ const COMPONENT_ATTRIBUTE_CAPABILITIES: Readonly<
 	Static: "fallthrough",
 	Bound: "fallthrough",
 	Event: "fallthrough",
+	Rest: "fallthrough",
 };
 /**
  * The attributes that also need `interactivity` at their span, as a listener and a template ref
@@ -533,8 +534,15 @@ function componentAttribute(
 		case "Spread":
 		case "RawHtml":
 		case "Directive":
-		case "Rest":
 			use(ATTRIBUTE_CAPABILITIES[attribute.kind], attribute.span);
+			break;
+		case "Rest":
+			use(
+				onComponent
+					? COMPONENT_ATTRIBUTE_CAPABILITIES[attribute.kind]
+					: ATTRIBUTE_CAPABILITIES[attribute.kind],
+				attribute.span,
+			);
 			break;
 		case "Event":
 			// A native listener on a component falls through to its root (ADR-0118), and still needs

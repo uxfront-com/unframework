@@ -352,6 +352,7 @@ export const solid2: Target = defineTarget({
 			// A root element that takes the consumer's `ref` beside its own callback (ADR-0118).
 			(element) =>
 				plan?.root?.kind === "Element" &&
+				!plan.onComponent &&
 				plan.root.span.start === element.span.start &&
 				plan.root.span.end === element.span.end
 					? `${props.object!}.ref`

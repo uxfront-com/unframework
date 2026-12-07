@@ -1,0 +1,38 @@
+<form aria-label="Settings">
+  <p id="settings-hint">
+    "Applies at once."
+  </p>
+  <label class="minimal minimal-sm shell wide" style="margin-top: 4px;">
+    <input aria-describedby="settings-hint" aria-label="Minimal" data-test="minimal" id="minimal" role="switch" type="checkbox">
+  </label>
+  <label class="shell toggle toggle-sm wide" style="margin-top: 4px;">
+    <input aria-describedby="settings-hint" class="toggle-field" data-test="toggle" id="toggle" role="switch" type="checkbox">
+    <span>
+      "Toggle"
+    </span>
+  </label>
+  <label class="primary shell toggle toggle-lg wide" style="margin-top: 4px;">
+    <input aria-describedby="settings-hint" class="toggle-field" data-test="primary" id="primary" role="switch" type="checkbox">
+    <span>
+      "Primary"
+    </span>
+  </label>
+  <label class="shell">
+    <span>
+      "Name"
+    </span>
+    <input aria-describedby="settings-hint" class="wide" data-test="name" id="name" style="margin-top: 4px;">
+  </label>
+  <p>
+    "Focuses: 0"
+  </p>
+  <button type="button">
+    "Focus minimal"
+  </button>
+  <button type="button">
+    "Focus toggle"
+  </button>
+  <button type="button">
+    "Focus primary"
+  </button>
+</form>

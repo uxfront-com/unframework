@@ -1,0 +1,4 @@
+{
+	"description": "A component with inheritAttrs: false spreads its props' rest on a child component, whose root input takes its consumer's attributes, listeners and ref, while its own root keeps the class and style.",
+	"main": "Settings.uf.tsx"
+}

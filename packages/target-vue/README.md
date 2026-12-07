@@ -206,6 +206,11 @@ Components, slots, fallthrough and `defineExpose` (ADR-0053, ADR-0054) are Vue's
   the root `scopeAttrs($attrs)`, so the styled parents' `data-uf-*` attributes stay on the root
   (ADR-0063). In that case, the props type declares the element's attributes behind
   `/* @vue-ignore */`, since vue-tsc infers them only from a root or a bare `$attrs`.
+- the props' rest on a child component (ADR-0136) is `v-bind="restAttrs($attrs)"` on the child,
+  without `class`, `style` and the scope attributes, and the root binds those,
+  `v-bind="rootAttrs($attrs)"`. A ref on the component holds the child's element, so the component
+  exposes it, `defineExpose({ ufElement: computed(() => controlBaseComponent.value?.$el ?? null) })`,
+  and so does each root component above it. A parent reads `ufElement` there in place of `$el`.
 - a ref on a child that exposes nothing holds its root element: the child's instance is a
   separate template ref, `useTemplateRef<{ $el: HTMLButtonElement }>("saveComponent")`, and the
   source's ref a `computed` of its `$el`.

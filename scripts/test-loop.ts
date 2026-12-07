@@ -39,8 +39,6 @@ export interface Step {
 	commands: Array<Command>;
 	/** The CI jobs in `.github/workflows/ci.yml` it stands for. */
 	jobs: Array<string>;
-	/** `canary-paths`: runs only when the branch changes a path on CANARY_PATHS, as CI does. */
-	when?: "canary-paths";
 	/** Why the step doesn't run, decided when the steps are built. */
 	skip?: string;
 }
@@ -199,19 +197,15 @@ export const FULL_STEPS: ReadonlyArray<Step> = [
 		],
 		jobs: ["pack", "e2e", "design-system"],
 	},
-	{
-		name: "canaries",
-		commands: [{ command: "pnpm", args: ["test:canaries"] }],
-		jobs: ["canaries"],
-		when: "canary-paths",
-	},
 ];
 
 /** The CI jobs `test:full` leaves out, each with its reason. `.github/CONTRIBUTING.md` names them too. */
 export const EXCLUDED_JOBS: Readonly<Record<string, string>> = {
 	check:
 		"format, lint and types, not tests: run `pnpm format:check && pnpm lint && pnpm check-types` first",
-	changes: "CI's gate: test:full runs every step, and reuses the gate for the canaries alone",
+	changes: "CI's gate: test:full runs every step",
+	canaries:
+		"runs in CI (merge queue, or the PR for harness changes): `pnpm test:canaries <layers>` runs chosen layers after a harness change",
 	baselines:
 		"needs Docker: `pnpm test:baselines:check` runs it, and on macOS the browser projects compare the targets live",
 	parity: "merges CI's artefacts: the corpus step's own summary judges the local run",
@@ -276,36 +270,15 @@ export function existingChangedFiles(base: string, cwd: string = ROOT): Array<st
 	return changedFiles(base, cwd).filter((file) => existsSync(join(cwd, file)));
 }
 
-/** CI's own gate: tests/integration/scripts/canary-paths.ts, given the changed files. */
-function changesCanaryPaths(base: string): boolean {
-	const gate = spawnSync(process.execPath, ["tests/integration/scripts/canary-paths.ts"], {
-		cwd: ROOT,
-		encoding: "utf8",
-		input: `${changedFiles(base).join("\n")}\n`,
-	});
-	if (gate.status !== 0) {
-		throw new Error(`canary-paths.ts failed: ${gate.stderr.trim()}`);
-	}
-	return /^canaries=true$/m.test(gate.stdout);
-}
-
 function format(command: Command): string {
 	return [command.command, ...command.args].join(" ");
 }
 
-function runStep(step: Step, base: string): StepResult {
+function runStep(step: Step): StepResult {
 	const started = performance.now();
 	const seconds = () => (performance.now() - started) / 1000;
 	if (step.skip !== undefined) {
 		return { name: step.name, status: "skipped", seconds: seconds(), note: step.skip };
-	}
-	if (step.when === "canary-paths" && !changesCanaryPaths(base)) {
-		return {
-			name: step.name,
-			status: "skipped",
-			seconds: seconds(),
-			note: "no canary path changed",
-		};
 	}
 	for (const command of step.commands) {
 		print(`\n[test-loop] ${step.name}: ${format(command)}\n`);
@@ -324,8 +297,7 @@ function runStep(step: Step, base: string): StepResult {
 function list(mode: "quick" | "full", steps: ReadonlyArray<Step>): void {
 	for (const step of steps) {
 		const jobs = step.jobs.length > 0 ? ` (CI: ${step.jobs.join(", ")})` : "";
-		const when = step.when === "canary-paths" ? " [only when a canary path changed]" : "";
-		print(`${step.name}${jobs}${when}`);
+		print(`${step.name}${jobs}`);
 		for (const command of step.commands) {
 			print(`  ${format(command)}`);
 		}
@@ -380,7 +352,7 @@ function main(): number {
 	);
 	const steps =
 		options.mode === "quick" ? quickSteps(base, existingChangedFiles(base)) : FULL_STEPS;
-	const results = steps.map((step) => runStep(step, base));
+	const results = steps.map((step) => runStep(step));
 	print(`\n[test-loop] test:${options.mode}`);
 	for (const result of results) {
 		const note = result.note ? ` (${result.note})` : "";

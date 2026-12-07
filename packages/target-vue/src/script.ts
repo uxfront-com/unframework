@@ -55,11 +55,14 @@ import type { ModuleReads } from "./composable.ts";
 import { addDirectiveImports, directiveCode } from "./directive.ts";
 import {
 	changingElementRefs,
+	EXPOSED_ELEMENT,
+	exposedElementRefs,
+	planElementExpose,
 	planRest,
 	restAttributesType,
 	rootElementRefs,
 } from "./fallthrough.ts";
-import type { RestPlan } from "./fallthrough.ts";
+import type { ElementExpose, RestPlan } from "./fallthrough.ts";
 import { planListeners } from "./listeners.ts";
 import type { Listeners } from "./listeners.ts";
 import { moduleReach, unreachable, VUE_RESERVED, VueNames } from "./names.ts";
@@ -97,6 +100,8 @@ export interface ScriptSetup {
 	instanceRefs: ReadonlyMap<BindingId, string>;
 	/** How the template binds the props' rest (ADR-0118), when an element spreads it. */
 	rest?: RestPlan;
+	/** The child whose element the component exposes, which the template's `ref` reads (ADR-0136). */
+	elementExpose?: ElementExpose;
 }
 
 /**
@@ -219,7 +224,7 @@ export function scriptSetup(component: UfComponent, module: UfModule): ScriptSet
 	const parameter = component.propsParameter;
 	if (parameter) {
 		const read = referencedBindings(component);
-		const attributes = restAttributesType(component, () =>
+		const attributes = restAttributesType(component, module, () =>
 			imports.add("vue", "IntrinsicElementAttributes", { type: true }),
 		);
 		const type = propsType(component, parameter, attributes);
@@ -238,6 +243,7 @@ export function scriptSetup(component: UfComponent, module: UfModule): ScriptSet
 	const listeners = planListeners(component, names, { script, template });
 	const instanceRefs = rootElementRefs(component, module, names);
 	const rest = planRest(component, names);
+	const elementExpose = planElementExpose(component, module, names);
 	if (component.emits) {
 		const { emits } = component;
 		const emit = bindingOf(component, emits.binding);
@@ -298,6 +304,24 @@ export function scriptSetup(component: UfComponent, module: UfModule): ScriptSet
 	if (expose && !awaits) {
 		statements.push({ code: expose, layout: "block" });
 	}
+	// The element a ref on it holds, which a child holds (ADR-0136).
+	if (elementExpose) {
+		const { key, read, tag } = elementExpose;
+		const useTemplateRef = imports.add("vue", "useTemplateRef");
+		const computed = imports.add("vue", "computed");
+		const element = tag === undefined ? "Element" : `HTMLElementTagNameMap[${JSON.stringify(tag)}]`;
+		const instance = read === "$el" ? `{ $el: ${element} }` : `{ ${read}: ${element} | null }`;
+		statements.push(
+			{
+				code: `const ${key} = ${useTemplateRef}<${instance}>(${JSON.stringify(key)});`,
+				layout: "line",
+			},
+			{
+				code: `defineExpose({ ${EXPOSED_ELEMENT}: ${computed}(() => ${key}.value?.${read} ?? null) });`,
+				layout: "block",
+			},
+		);
+	}
 	// A bound `<textarea>` holds its text as the server wrote it once hydrated, with the caret
 	// before it, where a client render's `vModelText` sets the text of an empty field and leaves the
 	// caret after it: a local directive sets the text again, as ADR-0060 has React do (ADR-0095).
@@ -340,6 +364,7 @@ export function scriptSetup(component: UfComponent, module: UfModule): ScriptSet
 			instanceRefs,
 			...(keys ? { keys } : {}),
 			...(rest ? { rest } : {}),
+			...(elementExpose ? { elementExpose } : {}),
 		};
 	}
 	const head = imports.size > 0 ? printProgram(js.program(imports.toDeclarations())).trim() : "";
@@ -358,6 +383,7 @@ export function scriptSetup(component: UfComponent, module: UfModule): ScriptSet
 		instanceRefs,
 		...(keys ? { keys } : {}),
 		...(rest ? { rest } : {}),
+		...(elementExpose ? { elementExpose } : {}),
 		...(textCaret === undefined ? {} : { textCaret }),
 		...(mounted === undefined ? {} : { mounted }),
 	};
@@ -814,9 +840,15 @@ export function itemCode(
 				// (ADR-0122).
 				const changes = changingElementRefs(component, module).has(item.binding);
 				const read = changes ? imports.add("vue", "toRef") : imports.add("vue", "computed");
+				// A child whose ref holds an element a child of its own holds exposes it (ADR-0136).
+				const exposed = exposedElementRefs(component, module).has(item.binding);
+				const held = exposed
+					? `{ ${EXPOSED_ELEMENT}: ${item.type.code} | null }`
+					: `{ $el: ${item.type.code} }`;
+				const member = exposed ? EXPOSED_ELEMENT : "$el";
 				return [
-					`const ${instance} = ${useTemplateRef}<{ $el: ${item.type.code} }>(${JSON.stringify(instance)});`,
-					`const ${names.local(binding)} = ${read}(() => ${instance}.value?.$el ?? null);`,
+					`const ${instance} = ${useTemplateRef}<${held}>(${JSON.stringify(instance)});`,
+					`const ${names.local(binding)} = ${read}(() => ${instance}.value?.${member} ?? null);`,
 				].join("\n");
 			}
 			return `const ${names.local(binding)} = ${useTemplateRef}${typeArgument(item.type)}(${JSON.stringify(binding.name)});`;

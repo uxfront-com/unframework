@@ -214,7 +214,14 @@ export const svelte: Target = defineTarget({
 			// The props' rest, last on its element, so the consumer's attribute wins (ADR-0118).
 			...(fallthrough.rest === undefined
 				? {}
-				: { restAttribute: () => [{ name: "", text: `{...${fallthrough.rest}}` }] }),
+				: {
+						restAttribute: () => [
+							...(fallthrough.restRef === undefined
+								? []
+								: [{ name: "bind:ref", text: fallthrough.restRef }]),
+							{ name: "", text: `{...${fallthrough.rest}}` },
+						],
+					}),
 			// A style bound to one value is the declaration list `styleText` writes (ADR-0065).
 			...(styleText
 				? {

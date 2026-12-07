@@ -56,6 +56,11 @@ export interface Fallthrough {
 	/** Whether the target spreads the props' rest, `{...rest}`, where the source writes it. */
 	rest: boolean;
 	/**
+	 * The root that merges the consumer's `class` and `style`, where the props' rest is spread on
+	 * a component, the target, which takes neither (ADR-0136). Absent otherwise: the target does.
+	 */
+	classRoot?: ElementNode | ComponentNode;
+	/**
 	 * The helper that leaves the scope attributes of the styled parents out of the rest, where the
 	 * rest sits on an element other than the root, which keeps them (ADR-0063).
 	 */
@@ -106,7 +111,7 @@ export function planFallthrough(
 	const rest = component.inheritAttrs === false;
 	const [only] = render.kind === "Fragment" && render.children.length === 1 ? render.children : [];
 	if (rest) {
-		target = restElement(component);
+		target = restElement(component) ?? restComponent(component);
 	} else if (render.kind === "Element") {
 		target = render;
 	} else if (only?.kind === "Component") {
@@ -120,6 +125,16 @@ export function planFallthrough(
 	if (!target) {
 		return undefined;
 	}
+	// The rest spread on a component leaves the `class` and the `style` to the root, one element
+	// or one component, which the analyser requires (ADR-0136).
+	const classRoot =
+		rest && target.kind === "Component"
+			? render.kind === "Element"
+				? render
+				: only?.kind === "Component" || only?.kind === "Element"
+					? only
+					: undefined
+			: undefined;
 	const { scope } = spelling;
 	const className = scope.claim("className");
 	const style = scope.claim("style");
@@ -174,7 +189,7 @@ export function planFallthrough(
 	// over it, an \`undefined\` included: Astro passes a component its props as one object.
 	const passesOnTo = target.kind === "Component" && forwards ? target.component : undefined;
 	// One it sets itself that the root component requires is optional to its consumer.
-	const optional = target.kind === "Component" ? requiredSetOn(component, target) : [];
+	const optional = target.kind === "Component" && !rest ? requiredSetOn(component, target) : [];
 	return {
 		omitted: [...omitted],
 		className,
@@ -182,6 +197,7 @@ export function planFallthrough(
 		...(attributes === undefined ? {} : { attributes }),
 		target,
 		rest,
+		...(classRoot ? { classRoot } : {}),
 		own,
 		...(scopeless ? { scopeless } : {}),
 		...(tag ? { tag } : {}),
@@ -252,6 +268,22 @@ function restElement(component: UfComponent): ElementNode | undefined {
 	return found;
 }
 
+/** The component that spreads the props' rest, where no element does (ADR-0136). */
+function restComponent(component: UfComponent): ComponentNode | undefined {
+	let found: ComponentNode | undefined;
+	walk(component.render, {
+		enter(node) {
+			if (node.kind !== "Component" || found) {
+				return;
+			}
+			if (node.attributes.some((attribute) => attribute.kind === "Rest")) {
+				found = node;
+			}
+		},
+	});
+	return found;
+}
+
 /**
  * The tags of the element a child's consumer's attributes land on, as its API says: an imported
  * child's, or one of the module's own components', read through its own root (ADR-0118). Several
@@ -283,7 +315,10 @@ function componentFallthroughTags(
 	}
 	if (own.inheritAttrs === false) {
 		const element = restElement(own);
-		return element && [element.tag];
+		const restOn = element ? undefined : restComponent(own);
+		return restOn
+			? componentFallthroughTags(module, restOn.component, new Set([...seen, local]))
+			: element && [element.tag];
 	}
 	const { render } = own;
 	if (render.kind === "Element") {

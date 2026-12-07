@@ -1,0 +1,20 @@
+---
+import type { HTMLAttributes } from "astro/types";
+
+interface Props extends Omit<HTMLAttributes<"input">, "checked"> {
+  checked?: boolean;
+  class?: string;
+  style?: Record<string, string | number | undefined>;
+}
+
+const { checked = false, class: className, style, type, role, ...attrs } = Astro.props;
+---
+
+<input
+  type={"type" in Astro.props ? type : "checkbox"}
+  role={"role" in Astro.props ? role : "switch"}
+  checked={checked}
+  class:list={[className]}
+  style={style}
+  {...attrs}
+/>

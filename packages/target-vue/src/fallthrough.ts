@@ -3,7 +3,14 @@
 // need code: the props' rest, which binds `$attrs` on its element, and a ref on a child that
 // exposes nothing, which holds the child's root element, its instance's `$el`.
 import { walk } from "@unframework.dev/ir";
-import type { BindingId, ElementNode, UfComponent, UfModule } from "@unframework.dev/ir";
+import type {
+	BindingId,
+	ComponentApi,
+	ComponentNode,
+	ElementNode,
+	UfComponent,
+	UfModule,
+} from "@unframework.dev/ir";
 
 import type { VueNames } from "./names.ts";
 
@@ -21,6 +28,26 @@ export interface RestPlan {
 	functions: Array<string>;
 }
 
+/**
+ * The element a `ref` on the component holds where that is not its root element (ADR-0136): the
+ * one of the child component its props' rest is spread on, or of its root component, which holds
+ * such an element in turn. Vue's ref holds the instance, whose `$el` is the root, so the
+ * component exposes the element as `ufElement`, read off the child's instance.
+ */
+export interface ElementExpose {
+	/** The child it reads: the rest's component, or the root component. */
+	node: ComponentNode;
+	/** The key of the template ref on the child. */
+	key: string;
+	/** What the child's instance holds the element as: its `$el`, or its own `ufElement`. */
+	read: "$el" | "ufElement";
+	/** The element's tag, which types it, where it is known. */
+	tag?: string;
+}
+
+/** The name a component exposes the element a ref on it holds under, where it is not `$el`. */
+export const EXPOSED_ELEMENT = "ufElement";
+
 /** The prefix of the scope attributes a styled parent passes its child's root (ADR-0063). */
 const SCOPE_PREFIX = "data-uf-";
 
@@ -31,13 +58,38 @@ const SCOPE_PREFIX = "data-uf-";
  * so where the rest is not the root's, the root binds those and the element the others.
  */
 export function planRest(component: UfComponent, names: VueNames): RestPlan | undefined {
-	const element = restElement(component);
+	const element = restNode(component);
 	if (!element) {
 		return undefined;
 	}
 	const { render } = component;
 	if (render === element) {
 		return { element: "$attrs", functions: [] };
+	}
+	// On a component, the rest leaves the consumer's `class` and `style` to the root, with the
+	// scope attributes, which the analyser requires to be one element or one component (ADR-0136).
+	if (element.kind === "Component") {
+		const rest = names.scope.claim("restAttrs");
+		const root = names.scope.claim("rootAttrs");
+		const kept = `name === "class" || name === "style" || name.startsWith(${JSON.stringify(SCOPE_PREFIX)})`;
+		return {
+			element: `${rest}($attrs)`,
+			root: `${root}($attrs)`,
+			functions: [
+				[
+					`/** The consumer's class and style, and the scope attributes of the styled parents, for the root. */`,
+					`function ${root}(attrs: Record<string, unknown>): Record<string, unknown> {`,
+					`  return Object.fromEntries(Object.entries(attrs).filter(([name]) => ${kept}));`,
+					`}`,
+				].join("\n"),
+				[
+					`/** What the consumer passes, but what the root keeps. */`,
+					`function ${rest}(attrs: Record<string, unknown>): Record<string, unknown> {`,
+					`  return Object.fromEntries(Object.entries(attrs).filter(([name]) => !(${kept})));`,
+					`}`,
+				].join("\n"),
+			],
+		};
 	}
 	const rest = names.scope.claim("restAttrs");
 	const functions = [
@@ -76,9 +128,22 @@ export function planRest(component: UfComponent, names: VueNames): RestPlan | un
  */
 export function restAttributesType(
 	component: UfComponent,
+	module: UfModule,
 	attributes: () => string,
 ): string | undefined {
-	const element = restElement(component);
+	const rest = restNode(component);
+	// The component the rest is spread on places it on its fallthrough element, which types it
+	// (ADR-0136).
+	const tag =
+		rest?.kind === "Component"
+			? childFallthroughTag(module, rest.component, new Set([component.name]))
+			: undefined;
+	const element: ElementNode | undefined =
+		rest?.kind === "Component"
+			? tag === undefined
+				? undefined
+				: { kind: "Element", tag, attributes: [], children: [], span: rest.span }
+			: rest;
 	// A `<component :is>` root takes `$attrs` natively, but vue-tsc types a consumer's attributes
 	// from no tag of it, so the props declare what every tag takes the same way (ADR-0122).
 	const tags = element ? undefined : dynamicRootTags(component);
@@ -144,12 +209,15 @@ function listenerName(event: string): string {
 	return `on${event.charAt(0).toUpperCase()}${event.slice(1)}`;
 }
 
-/** The element that spreads the props' rest, which the analyser allows on one element. */
-function restElement(component: UfComponent): ElementNode | undefined {
-	let found: ElementNode | undefined;
+/**
+ * The element or the component that spreads the props' rest, which the analyser allows on one
+ * (ADR-0118, ADR-0136).
+ */
+function restNode(component: UfComponent): ElementNode | ComponentNode | undefined {
+	let found: ElementNode | ComponentNode | undefined;
 	walk(component.render, {
 		enter(node) {
-			if (node.kind !== "Element" || found) {
+			if ((node.kind !== "Element" && node.kind !== "Component") || found) {
 				return;
 			}
 			if (node.attributes.some((attribute) => attribute.kind === "Rest")) {
@@ -212,6 +280,27 @@ export function changingElementRefs(component: UfComponent, module: UfModule): S
 	return refs;
 }
 
+/**
+ * The template refs of {@link rootElementRefs} on a child that exposes the element a ref on it
+ * holds as `ufElement`, not its `$el` (ADR-0136).
+ */
+export function exposedElementRefs(component: UfComponent, module: UfModule): Set<BindingId> {
+	const refs = new Set<BindingId>();
+	walk(component.render, {
+		enter(node) {
+			if (node.kind !== "Component" || !restRef(module, node.component)) {
+				return;
+			}
+			for (const attribute of node.attributes) {
+				if (attribute.kind === "Ref") {
+					refs.add(attribute.binding);
+				}
+			}
+		},
+	});
+	return refs;
+}
+
 /** Whether a child's ref holds the element of whichever tag its `<component is>` root renders. */
 function rendersTags(module: UfModule, local: string): boolean {
 	for (const entry of module.imports ?? []) {
@@ -232,6 +321,125 @@ function rendersTags(module: UfModule, local: string): boolean {
 	}
 	const [only] = own.render.children;
 	return own.render.children.length === 1 && only?.kind === "Dynamic";
+}
+
+/**
+ * Where a ref on the component holds an element a child component holds, not its root element
+ * (ADR-0136): the child its props' rest is spread on, or a root component that holds one so in
+ * turn. None where the component exposes something.
+ */
+export function planElementExpose(
+	component: UfComponent,
+	module: UfModule,
+	names: VueNames,
+): ElementExpose | undefined {
+	if (component.exposes?.functions.length) {
+		return undefined;
+	}
+	const rest = component.inheritAttrs === false ? restNode(component) : undefined;
+	const { render } = component;
+	const [only] = render.kind === "Element" ? [] : render.children;
+	const node =
+		rest?.kind === "Component"
+			? exposesNothing(module, rest.component)
+				? rest
+				: undefined
+			: only?.kind === "Component" && render.kind !== "Element" && render.children.length === 1
+				? restRef(module, only.component, new Set([component.name]))
+					? only
+					: undefined
+				: undefined;
+	if (!node) {
+		return undefined;
+	}
+	const tag = componentApi(module, node.component)?.refTag;
+	return {
+		node,
+		key: names.scope.claim(
+			`${node.component.charAt(0).toLowerCase()}${node.component.slice(1)}Component`,
+		),
+		read: restRef(module, node.component, new Set([component.name])) ? EXPOSED_ELEMENT : "$el",
+		...(tag === undefined ? {} : { tag }),
+	};
+}
+
+/**
+ * Whether a ref on a child holds an element the child exposes as `ufElement` (ADR-0136): an
+ * imported child's API says (`restRef`), and one of the module's own components says through
+ * {@link planElementExpose}'s rule. `seen` stops a cycle.
+ */
+export function restRef(module: UfModule, local: string, seen: Set<string> = new Set()): boolean {
+	const api = componentApi(module, local);
+	if (api) {
+		return api.restRef === true && !api.exposes.length;
+	}
+	const own = module.components.find((each) => each.name === local);
+	if (!own || own.exposes?.functions.length || seen.has(own.name)) {
+		return false;
+	}
+	seen.add(own.name);
+	const rest = own.inheritAttrs === false ? restNode(own) : undefined;
+	if (rest?.kind === "Component") {
+		return exposesNothing(module, rest.component);
+	}
+	const { render } = own;
+	const [only] = render.kind === "Element" ? [] : render.children;
+	return (
+		render.kind !== "Element" &&
+		render.children.length === 1 &&
+		only?.kind === "Component" &&
+		restRef(module, only.component, seen)
+	);
+}
+
+/**
+ * The tag of the element what a child's consumer passes lands on: an imported child's API says,
+ * and one of the module's own components says through its root, or the element or the component
+ * its props' rest is spread on. `seen` stops a cycle.
+ */
+function childFallthroughTag(
+	module: UfModule,
+	local: string,
+	seen: Set<string>,
+): string | undefined {
+	const api = componentApi(module, local);
+	if (api) {
+		return api.fallthroughTag;
+	}
+	const own = module.components.find((each) => each.name === local);
+	if (!own || seen.has(own.name)) {
+		return undefined;
+	}
+	seen.add(own.name);
+	const { render } = own;
+	const [only] = render.kind === "Element" ? [render] : render.children;
+	const node =
+		own.inheritAttrs === false
+			? restNode(own)
+			: render.kind === "Element" || render.children.length === 1
+				? only
+				: undefined;
+	return node?.kind === "Element"
+		? node.tag
+		: node?.kind === "Component"
+			? childFallthroughTag(module, node.component, seen)
+			: undefined;
+}
+
+/** The API the resolver gives for an imported child, by its local name. */
+function componentApi(module: UfModule, local: string): ComponentApi | undefined {
+	for (const entry of module.imports ?? []) {
+		const imported = entry.names.find((name) => name.kind === "Component" && name.local === local);
+		if (!imported) {
+			continue;
+		}
+		return entry.api.components.find((each) =>
+			imported.imported === "default"
+				? each.export === "default"
+				: each.export === "named" && each.name === imported.imported,
+		);
+	}
+	return undefined;
 }
 
 /**
