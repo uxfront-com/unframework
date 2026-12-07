@@ -119,13 +119,13 @@ script or a check: they don't exit.
 Generate each of these with its command. The formatter and the linter skip them on purpose. The
 corpus's and the e2e apps' own are in their `AGENTS.md`.
 
-| Files                                                       | Command                                                                                       |
-| ----------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
-| `cases/**/__output__/`, `__expected__/`                     | `pnpm test:update`                                                                            |
-| `cases/**/__screenshots__/`, `__expected__/geometry.*.json` | `pnpm test:baselines:download` (CI's artifact) or `pnpm test:baselines` (Docker, linux/amd64) |
-| `packages/ir/schema/`                                       | `pnpm --filter @unframework.dev/ir generate`                                                  |
-| `packages/unframework/src/vendor/`                          | `pnpm --filter @uxfront/unframework vendor:jsx`                                               |
-| `tests/integration/budgets.json`                            | `pnpm test:budgets:update`, or `-- --missing` for new cases only                              |
+| Files                                                       | Command                                                                                           |
+| ----------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
+| `cases/**/__output__/`, `__expected__/`                     | `pnpm test:update`                                                                                |
+| `cases/**/__screenshots__/`, `__expected__/geometry.*.json` | `pnpm test:baselines:download` (CI's artifact) or `pnpm test:baselines` (Docker, linux/amd64)     |
+| `packages/ir/schema/`                                       | `pnpm --filter @unframework.dev/ir generate`                                                      |
+| `packages/unframework/src/vendor/`                          | `pnpm --filter @uxfront/unframework vendor:jsx`                                                   |
+| `tests/integration/budgets.json`                            | `pnpm test:budgets:update`, `-- --missing` for new cases only, or `-- --case <id>` for named ones |
 
 ### Never weaken a check
 

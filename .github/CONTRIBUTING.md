@@ -44,23 +44,23 @@ git config blame.ignoreRevsFile .git-blame-ignore-revs
 
 ## Scripts
 
-| Command                        | Does                                                                               |
-| ------------------------------ | ---------------------------------------------------------------------------------- |
-| `pnpm build`                   | Builds every workspace (`turbo run build`)                                         |
-| `pnpm dev`                     | Runs every workspace's `dev` task                                                  |
-| `pnpm check-types`             | Type-checks every workspace with TypeScript 7 (tsgo)                               |
-| `pnpm test`                    | Runs every workspace's tests, the integration corpus on all seven targets included |
-| `pnpm test:quick`              | Checks format, lint and types, then runs the tests, for what the branch changed    |
-| `pnpm test:full`               | Runs what CI's test jobs run, before a pull request                                |
-| `pnpm test:update`             | Rewrites the corpus's golden outputs and shared expectations (refused in CI)       |
-| `pnpm test:baselines`          | Rewrites the Linux screenshot baselines in Docker                                  |
-| `pnpm test:baselines:download` | Copies in the Linux screenshot baselines that CI generated for the branch          |
-| `pnpm test:canaries`           | Checks that every live test layer catches the corruption it exists for             |
-| `pnpm test:budgets:update`     | Rewrites the budgets, or only new cases' with `-- --missing` (refused in CI)       |
-| `pnpm lint`                    | Lints the repo with oxlint (type-aware)                                            |
-| `pnpm format`                  | Formats the repo with oxfmt                                                        |
-| `pnpm new:package`             | Creates a package from the package template                                        |
-| `pnpm changeset`               | Records a change to a published package                                            |
+| Command                        | Does                                                                                                               |
+| ------------------------------ | ------------------------------------------------------------------------------------------------------------------ |
+| `pnpm build`                   | Builds every workspace (`turbo run build`)                                                                         |
+| `pnpm dev`                     | Runs every workspace's `dev` task                                                                                  |
+| `pnpm check-types`             | Type-checks every workspace with TypeScript 7 (tsgo)                                                               |
+| `pnpm test`                    | Runs every workspace's tests, the integration corpus on all seven targets included                                 |
+| `pnpm test:quick`              | Checks format, lint and types, then runs the tests, for what the branch changed                                    |
+| `pnpm test:full`               | Runs what CI's test jobs run, before a pull request                                                                |
+| `pnpm test:update`             | Rewrites the corpus's golden outputs and shared expectations (refused in CI)                                       |
+| `pnpm test:baselines`          | Rewrites the Linux screenshot baselines in Docker                                                                  |
+| `pnpm test:baselines:download` | Copies in the Linux screenshot baselines that CI generated for the branch                                          |
+| `pnpm test:canaries`           | Checks that every live test layer catches the corruption it exists for                                             |
+| `pnpm test:budgets:update`     | Rewrites the budgets, or only new cases' with `-- --missing` or named cases' with `-- --case <id>` (refused in CI) |
+| `pnpm lint`                    | Lints the repo with oxlint (type-aware)                                                                            |
+| `pnpm format`                  | Formats the repo with oxfmt                                                                                        |
+| `pnpm new:package`             | Creates a package from the package template                                                                        |
+| `pnpm changeset`               | Records a change to a published package                                                                            |
 
 ## Verifying a change
 
