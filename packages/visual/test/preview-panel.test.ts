@@ -9,12 +9,13 @@ import { controlKit } from "../src/preview/panel.ts";
 
 const { segmented } = controlKit();
 
-const union = (options: Array<string>, optional = true): PropControl => ({
+const union = (options: Array<string>, optional = true, fallback?: string): PropControl => ({
 	name: "choice",
 	optional,
 	kind: "select",
 	options,
-	initial: options[0]!,
+	initial: fallback ?? options[0]!,
+	...(fallback !== undefined && { default: fallback }),
 });
 
 describe("segmented", () => {
@@ -28,7 +29,7 @@ describe("segmented", () => {
 		expect(segmented(union(["xs", "sm", "md", "lg"]))).toBe(false);
 		// A required union, or one with a default, has no Unset.
 		expect(segmented(union(["xs", "sm", "md", "lg"], false))).toBe(true);
-		expect(segmented({ ...union(["xs", "sm", "md", "lg"]), default: "md" })).toBe(true);
+		expect(segmented(union(["xs", "sm", "md", "lg"], true, "md"))).toBe(true);
 	});
 
 	it("takes choices of at most 24 characters together", () => {
@@ -38,9 +39,7 @@ describe("segmented", () => {
 		expect(segmented(union(["primary", "secondariesxx"]))).toBe(false);
 		// 24 without an Unset.
 		expect(segmented(union(["abcdefgh", "ijklmnop", "qrstuvwx"], false))).toBe(true);
-		expect(segmented({ ...union(["abcdefgh", "ijklmnop", "qrstuvwx"]), default: "ijklmnop" })).toBe(
-			true,
-		);
+		expect(segmented(union(["abcdefgh", "ijklmnop", "qrstuvwx"], true, "ijklmnop"))).toBe(true);
 	});
 
 	it("never takes a string or a number", () => {
