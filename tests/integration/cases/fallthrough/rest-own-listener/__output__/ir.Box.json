@@ -1,0 +1,216 @@
+{
+  "irVersion": 1,
+  "file": "fallthrough/rest-own-listener/Box.uf.tsx",
+  "components": [
+    {
+      "name": "Box",
+      "span": {
+        "start": 294,
+        "end": 631
+      },
+      "props": [
+        {
+          "name": "label",
+          "optional": false,
+          "type": {
+            "code": "string",
+            "span": {
+              "start": 351,
+              "end": 357
+            }
+          },
+          "binding": "label@324",
+          "span": {
+            "start": 344,
+            "end": 357
+          }
+        }
+      ],
+      "propsParameter": {
+        "form": "destructured",
+        "type": {
+          "code": "{ label: string }",
+          "span": {
+            "start": 342,
+            "end": 359
+          }
+        },
+        "span": {
+          "start": 322,
+          "end": 359
+        }
+      },
+      "types": [],
+      "emits": {
+        "binding": "emit@413",
+        "type": {
+          "code": "{ toggled: [] }",
+          "span": {
+            "start": 432,
+            "end": 447
+          }
+        },
+        "events": [
+          {
+            "name": "toggled",
+            "parameters": [],
+            "span": {
+              "start": 434,
+              "end": 445
+            }
+          }
+        ],
+        "span": {
+          "start": 407,
+          "end": 451
+        }
+      },
+      "inheritAttrs": false,
+      "bindings": [
+        {
+          "id": "label@324",
+          "name": "label",
+          "kind": "prop",
+          "span": {
+            "start": 324,
+            "end": 329
+          }
+        },
+        {
+          "id": "emit@413",
+          "name": "emit",
+          "kind": "emit",
+          "span": {
+            "start": 413,
+            "end": 417
+          }
+        }
+      ],
+      "setup": [],
+      "render": {
+        "kind": "Element",
+        "tag": "input",
+        "attributes": [
+          {
+            "kind": "Static",
+            "name": "type",
+            "value": "checkbox",
+            "span": {
+              "start": 480,
+              "end": 495
+            }
+          },
+          {
+            "kind": "Static",
+            "name": "class",
+            "value": "box",
+            "span": {
+              "start": 502,
+              "end": 513
+            }
+          },
+          {
+            "kind": "Bound",
+            "name": "aria-label",
+            "value": {
+              "code": "label",
+              "span": {
+                "start": 532,
+                "end": 537
+              },
+              "refs": [
+                {
+                  "kind": "Binding",
+                  "binding": "label@324",
+                  "span": {
+                    "start": 532,
+                    "end": 537
+                  }
+                }
+              ]
+            },
+            "span": {
+              "start": 520,
+              "end": 538
+            }
+          },
+          {
+            "kind": "Static",
+            "name": "title",
+            "value": "Box's own",
+            "span": {
+              "start": 545,
+              "end": 562
+            }
+          },
+          {
+            "kind": "Event",
+            "event": "change",
+            "handler": {
+              "kind": "Inline",
+              "function": {
+                "parameters": [],
+                "body": {
+                  "code": "emit(\"toggled\")",
+                  "span": {
+                    "start": 585,
+                    "end": 600
+                  },
+                  "refs": [
+                    {
+                      "kind": "Emit",
+                      "binding": "emit@413",
+                      "event": "toggled",
+                      "span": {
+                        "start": 585,
+                        "end": 600
+                      },
+                      "arguments": []
+                    }
+                  ]
+                },
+                "expression": true,
+                "span": {
+                  "start": 579,
+                  "end": 600
+                }
+              },
+              "span": {
+                "start": 579,
+                "end": 600
+              }
+            },
+            "span": {
+              "start": 569,
+              "end": 601
+            }
+          },
+          {
+            "kind": "Rest",
+            "span": {
+              "start": 608,
+              "end": 617
+            }
+          }
+        ],
+        "children": [],
+        "span": {
+          "start": 467,
+          "end": 624
+        }
+      }
+    }
+  ],
+  "exports": [
+    {
+      "kind": "default",
+      "name": "default",
+      "local": "Box",
+      "span": {
+        "start": 294,
+        "end": 631
+      }
+    }
+  ],
+  "types": []
+}

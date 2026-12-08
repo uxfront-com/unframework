@@ -1,0 +1,9 @@
+- region "Form":
+  - checkbox "Agree" [checked]
+  - text: Agree
+  - checkbox "Subscribe" [checked]
+  - list "Log":
+    - listitem: "agree: toggled"
+    - listitem: "agree: change on input checked=true"
+    - listitem: "subscribe: toggled"
+    - listitem: "subscribe: change on input checked=true"

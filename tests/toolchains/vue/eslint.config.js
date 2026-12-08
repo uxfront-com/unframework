@@ -45,6 +45,12 @@ export default [
 			// (`v-bind="{ appear: true }"`) so that Vue's server compiler wraps nothing in `<template>`,
 			// and which the rule doesn't read (ADR-0100).
 			"vue/require-toggle-inside-transition": "off",
+			// A `v-bind` object's place sets Vue's `mergeProps` order: which value wins, and which
+			// listener runs first. The emitter puts the props' rest last on purpose, after the
+			// element's own listeners (ADR-0118, ADR-0136), and the rule exempts the object only when
+			// an attribute or a `v-model` sits beside it, not a listener. Every other pair is still
+			// checked (ADR-0139).
+			"vue/attributes-order": ["error", { ignoreVBindObject: true }],
 		},
 	},
 ];

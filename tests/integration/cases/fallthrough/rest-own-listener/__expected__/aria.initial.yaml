@@ -1,0 +1,5 @@
+- region "Form":
+  - checkbox "Agree"
+  - text: Agree
+  - checkbox "Subscribe"
+  - list "Log"

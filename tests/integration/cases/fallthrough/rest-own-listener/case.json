@@ -1,0 +1,4 @@
+{
+	"description": "A component with inheritAttrs false puts a change listener and a title of its own on a child component and on a checkbox, then its props' rest: its own listener runs before the consumer's, and the consumer's title wins.",
+	"main": "Form.uf.tsx"
+}
