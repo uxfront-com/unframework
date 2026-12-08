@@ -159,6 +159,36 @@ describe("runVisual", () => {
 	);
 
 	it(
+		"fails every follower when the reference skips an example for a capability it declares",
+		{ timeout: 180_000 },
+		async () => {
+			const root = fixture("client-state-reference");
+			let printed = "";
+			const result = await runVisual({ root, env: {}, stdout: (text) => void (printed += text) });
+
+			expect(result.report!.reference).toBe("astro");
+			const [astro, react] = result.report!.examples[0]!.cells;
+			expect(astro).toMatchObject({
+				target: "astro",
+				role: "reference",
+				status: "skipped",
+				outcome: "requires-capability",
+			});
+			// The reference finished its spec file, and captured nothing to compare with.
+			expect(react).toMatchObject({
+				target: "react",
+				role: "follower",
+				status: "failed",
+				outcome: "missing-reference-capture",
+			});
+			expect(printed).toContain(
+				"✗ examples/Mixed: failed on react (missing-reference-capture), skipped on astro (requires interactivity)",
+			);
+			expect(result.exitCode).toBe(1);
+		},
+	);
+
+	it(
 		"runs an example with a metadata comment as it runs one without, and reads none of it",
 		{ timeout: 240_000 },
 		async () => {

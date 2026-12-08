@@ -11,7 +11,9 @@
 `unframework visual` holds every target to the reference's capture (ADR-0087). Astro renders a
 component once, on the server, and its `interactivity` cell is unsupported: template refs, watchers
 and lifecycle hooks never run there. So a state that only client code can set never shows on
-Astro. A checkbox's `indeterminate` is one: it's a DOM property with no attribute, so a component
+Astro.
+
+A checkbox's `indeterminate` is one: it's a DOM property with no attribute, so a component
 sets it from a template ref in `onMounted` or a watcher. A focus ring set on mount, or a size
 measured after it, is another.
 
@@ -82,8 +84,9 @@ passed, and ADR-0110, under which `visual` read no tag of the comment.
 - An example with `@requires interactivity` isn't compared on Astro at all, its static parts
   included. The docs tell authors to keep a client-only state in an example of its own, so the
   others stay compared on all seven targets.
-- A project whose reference lacks the capability skips the reference's cell, and each follower
-  fails as `reference-not-run` (ADR-0091). That's loud, and the fix is a reference that has it.
+- A project whose reference lacks the capability skips the reference's cell. The reference still
+  finishes its spec file, with no capture, so each follower fails as `missing-reference-capture`.
+  That's loud, and the fix is a reference that has it.
 
 ## Alternatives considered
 

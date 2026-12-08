@@ -134,11 +134,12 @@ cell passed or was skipped, and the run exits 0 then.
 that names each image by the path `report.json` gives it. So it opens from `file://` with no
 server and makes no request but those images. It holds:
 
-- A header with the run's status, the count of failed and skipped cells, the pixel mode, the reference and
-  the targets.
+- A header with the run's status, the count of failed and skipped cells, the pixel mode, the
+  reference and the targets.
 - For each example, a grid with one cell for each target of the run, in the run's order: its
   capture, or `actual.png` when it left no capture, its target, its role, its status and its
-  outcome. A skipped cell shows its reason in place of an image. The grid holds seven cells across from 70rem and wraps below that.
+  outcome. A skipped cell shows its reason in place of an image. The grid holds seven cells
+  across from 70rem and wraps below that.
 - For each failed cell, a section with its message, a diff overlay and its geometry deltas. The
   overlay is a radio group over one frame that stacks the cell's `reference.png`, `actual.png` and
   `diff.png`. So the arrow keys switch it. It offers only the images the cell left.
@@ -310,10 +311,12 @@ configuration that won't load or a build that fails. The docs page's "Build a st
 `run.test.ts` checks that the run fails and that the report and its page hold the cell's diff and
 deltas. On `test/fixtures/client-state`, seven targets, it checks that a checkbox that starts mixed
 is skipped on Astro when its example declares `@requires interactivity`, and still fails there
-when the example declares nothing or misspells the capability. The command's tests drive `ufExampleCapture` with a fake browser.
+when the example declares nothing or misspells the capability. On
+`test/fixtures/client-state-reference`, whose reference is Astro, it checks that the follower fails
+`missing-reference-capture`. The command's tests drive `ufExampleCapture` with a fake browser.
 
 The `browser` project runs `test/**/*.browser.test.ts` in Chromium. `report-page.browser.test.ts`
-renders the fixture runs under `test/fixtures/report-failed` (one failed cell on seven targets)
+renders the fixture runs under `test/fixtures/report-failed` (one failed cell on seven targets),
 `test/fixtures/report-missing` (cells that left fewer files) and `test/fixtures/report-skipped`
 (Astro skipped for a declared capability) to `.output/<fixture>/report.html`,
 and the page stays on disk. It checks the grid, the overlay by keyboard, the delta table, the tab
