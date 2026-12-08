@@ -27,10 +27,10 @@ ADR-0138). Both put back more than the one field the reader meant.
 - **A side panel.** It's 288px wide and as tall as the iframe, and it scrolls apart from the
   example. `left` mirrors `right`. In a frame narrower than 640px, a side stacks below the example
   as `bottom` does, since a 288px column would leave the example too little room.
-- **The panel collapses.** One button at the end of the panel's heading, named "Controls", with
-  `aria-expanded` and `aria-controls` naming the panel's body. Collapsed, the body is `hidden`. On a
-  side, the panel becomes a 36px rail that keeps the button and a count of the changed controls.
-  Below the example, it keeps its heading. There's no keyboard shortcut.
+- **The panel collapses.** One button in the panel's heading, at the panel's outer edge, named
+  "Controls", with `aria-expanded` and `aria-controls` naming the panel's body. Collapsed, the body
+  is `hidden`. On a side, the panel becomes a 36px rail that keeps the button and a count of the
+  changed controls. Below the example, it keeps its heading. There's no keyboard shortcut.
 - **`collapsed=true` starts it collapsed.** It takes effect only with `controls`, and without it the
   embed shows a message that says so, as an unknown value does. An embed stores nothing, so each
   load starts from its URL.
