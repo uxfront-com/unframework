@@ -27,6 +27,7 @@ import { VisualUsageError } from "../src/run.ts";
 import {
 	embedFrame,
 	expectedPanel,
+	expectBarInView,
 	expectFieldInView,
 	expectFilled,
 	expectNoScroll,
@@ -686,7 +687,7 @@ describe("an embed's options in development (ADR-0116)", () => {
 					expect(await page.locator("[data-uf-embed-failure]").count(), target).toBe(0);
 				}
 
-				// A fixed height, and an iframe's default of 150 px: the first field shows whole.
+				// A fixed height, and an iframe's default of 150 px: the pane keeps its bar, and the field.
 				for (const target of ["vue", "astro"]) {
 					for (const height of [300, undefined]) {
 						const src = `${preview.url}${EMBED_FILE}?example=examples/Buttons&target=${target}&controls=true`;
@@ -697,8 +698,13 @@ describe("an embed's options in development (ADR-0116)", () => {
 						const place = await fieldPlace(framed);
 						const at = `${target} at ${height ?? "default"}: ${JSON.stringify(place)}`;
 						expect(place.innerHeight, at).toBe(height ?? 150);
-						expectFieldInView(place, at);
 						expectFilled(place, at);
+						// Under half of 150 px, the bar takes the pane's top, and its body scrolls to the field.
+						if (height) {
+							expectFieldInView(place, at);
+						} else {
+							await expectBarInView(framed, at);
+						}
 					}
 				}
 			} finally {

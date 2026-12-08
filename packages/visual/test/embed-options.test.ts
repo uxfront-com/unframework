@@ -8,37 +8,79 @@ import { embedData, embedPage } from "../src/preview/embed.ts";
 import type { ExampleControl } from "../src/preview/instrument.ts";
 import { controlKit } from "../src/preview/panel.ts";
 import type { ControlField } from "../src/preview/panel.ts";
-import { CONTROLS_PARAM, RESIZE_PARAM, THEME_PARAM } from "../src/preview/protocol.ts";
+import {
+	COLLAPSED_PARAM,
+	CONTROLS_PARAM,
+	RESIZE_PARAM,
+	THEME_PARAM,
+} from "../src/preview/protocol.ts";
 import { shellData, shellPage } from "../src/preview/shell.ts";
 
-const NAMES = { controls: CONTROLS_PARAM, theme: THEME_PARAM, resize: RESIZE_PARAM };
+const NAMES = {
+	controls: CONTROLS_PARAM,
+	theme: THEME_PARAM,
+	resize: RESIZE_PARAM,
+	collapsed: COLLAPSED_PARAM,
+};
 const read = (query: string) => embedOptions(new URLSearchParams(query), NAMES);
 
 describe("embedOptions", () => {
 	it("turns each option on only when its parameter holds a value it takes", () => {
-		expect(read("")).toEqual({ controls: false, resize: false });
-		expect(read("example=a&target=vue")).toEqual({ controls: false, resize: false });
-		expect(read("controls=true")).toEqual({ controls: true, resize: false });
-		expect(read("resize=true")).toEqual({ controls: false, resize: true });
-		expect(read("theme=light")).toEqual({ controls: false, theme: "light", resize: false });
-		expect(read("controls=true&theme=dark&resize=true")).toEqual({
-			controls: true,
+		const off = { resize: false, collapsed: false };
+		expect(read("")).toStrictEqual(off);
+		expect(read("example=a&target=vue")).toStrictEqual(off);
+		expect(read("resize=true")).toStrictEqual({ ...off, resize: true });
+		expect(read("theme=light")).toStrictEqual({ ...off, theme: "light" });
+		expect(read("controls=true&theme=dark&resize=true")).toStrictEqual({
+			controls: "right",
 			theme: "dark",
 			resize: true,
+			collapsed: false,
+		});
+	});
+
+	it("puts the controls on the side `controls` names, `true` on the right (ADR-0139)", () => {
+		for (const [value, side] of [
+			["true", "right"],
+			["right", "right"],
+			["left", "left"],
+			["bottom", "bottom"],
+		]) {
+			expect(read(`controls=${value}`), value).toStrictEqual({
+				controls: side,
+				resize: false,
+				collapsed: false,
+			});
+		}
+		expect(read("controls=left&collapsed=true")).toStrictEqual({
+			controls: "left",
+			resize: false,
+			collapsed: true,
 		});
 	});
 
 	it("names the parameter and its values for any other value, empty and repeated ones too", () => {
+		const SIDES = "true, right, left or bottom";
 		const cases: Array<[string, string]> = [
-			["controls=yes", 'The controls parameter takes true, not "yes".'],
-			["controls=", 'The controls parameter takes true, not "".'],
-			["controls", 'The controls parameter takes true, not "".'],
-			["controls=TRUE", 'The controls parameter takes true, not "TRUE".'],
+			["controls=yes", `The controls parameter takes ${SIDES}, not "yes".`],
+			["controls=", `The controls parameter takes ${SIDES}, not "".`],
+			["controls", `The controls parameter takes ${SIDES}, not "".`],
+			["controls=TRUE", `The controls parameter takes ${SIDES}, not "TRUE".`],
+			// Top would fight the example for the first screen (ADR-0139).
+			["controls=top", `The controls parameter takes ${SIDES}, not "top".`],
 			["theme=blue", 'The theme parameter takes light or dark, not "blue".'],
 			["theme=system", 'The theme parameter takes light or dark, not "system".'],
 			["resize=1", 'The resize parameter takes true, not "1".'],
 			// Read the same by the page and the frame: a second value must be one it takes too.
-			["controls=true&controls=false", 'The controls parameter takes true, not "false".'],
+			["controls=true&controls=false", `The controls parameter takes ${SIDES}, not "false".`],
+			["controls=true&collapsed=yes", 'The collapsed parameter takes true, not "yes".'],
+			["controls=true&collapsed=false", 'The collapsed parameter takes true, not "false".'],
+			// Nothing to collapse without the controls.
+			["collapsed=true", "The collapsed parameter takes effect only with the controls parameter."],
+			[
+				"collapsed=true&theme=dark",
+				"The collapsed parameter takes effect only with the controls parameter.",
+			],
 			["theme=dark&theme=x", 'The theme parameter takes light or dark, not "x".'],
 			["theme=%3C%2Fscript%3E", 'The theme parameter takes light or dark, not "</script>".'],
 		];

@@ -47,6 +47,7 @@ import { VisualUsageError } from "../src/run.ts";
 import {
 	embedFrame,
 	expectedPanel,
+	expectBarInView,
 	expectFieldInView,
 	expectFilled,
 	expectNoScroll,
@@ -622,14 +623,51 @@ describe("unframework preview build", () => {
 						const place = await fieldPlace(frame);
 						const at = `${target} at ${height ?? "default"}: ${JSON.stringify(place)}`;
 						expect(place.innerHeight, at).toBe(height ?? 150);
-						expectFieldInView(place, at);
 						expectFilled(place, at);
+						// Under half of 150 px, the bar takes the pane's top, and its body scrolls to the field.
+						if (height) {
+							expectFieldInView(place, at);
+						} else {
+							await expectBarInView(frame, at);
+						}
 					}
 				}
 				expect(await reports(page)).toEqual([]);
 			} finally {
 				await page.close();
 				await host.close();
+			}
+		},
+	);
+
+	it(
+		"forwards a side and `collapsed` to the frame, which starts collapsed there (ADR-0139)",
+		{ timeout: 300_000 },
+		async () => {
+			const page = await browser.newPage();
+			try {
+				await page.setViewportSize({ width: 1000, height: 600 });
+				await page.goto(
+					`${site.url}${EMBED_FILE}?example=examples/Buttons&target=vue&controls=left&collapsed=true`,
+				);
+				await page.getByRole("button", { name: "Save" }).waitFor({ timeout: 60_000 });
+				expect([...new URL(page.url()).searchParams.entries()]).toEqual([
+					["example", "examples/Buttons"],
+					["controls", "left"],
+					["collapsed", "true"],
+				]);
+				const region = page.getByRole("region", { name: "Controls" });
+				const toggle = region.getByRole("button", { name: "Controls", exact: true });
+				await expect.poll(() => toggle.getAttribute("aria-expanded")).toBe("false");
+				const left = async (selector: string) => (await page.locator(selector).boundingBox())!.x;
+				expect(await left("uf-embed-controls")).toBeLessThan(await left("[data-uf-embed-example]"));
+				await toggle.click();
+				await segment(region, "variant", "secondary").check();
+				await expect
+					.poll(() => page.getByRole("button", { name: "Save" }).getAttribute("data-variant"))
+					.toBe("secondary");
+			} finally {
+				await page.close();
 			}
 		},
 	);
@@ -804,7 +842,11 @@ describe("unframework preview build", () => {
 			],
 			// An option with a value it doesn't take, on the embed page and on a frame (ADR-0116).
 			...[
-				["controls=yes", 'The controls parameter takes true, not "yes".'],
+				["controls=yes", 'The controls parameter takes true, right, left or bottom, not "yes".'],
+				[
+					"collapsed=true",
+					"The collapsed parameter takes effect only with the controls parameter.",
+				],
 				["theme=blue", 'The theme parameter takes light or dark, not "blue".'],
 				["resize=1", 'The resize parameter takes true, not "1".'],
 			].flatMap(([query, message]): Array<[string, string, string]> => [
