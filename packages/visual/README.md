@@ -224,8 +224,15 @@ UF7012 for each malformed tag in an example's doc comment, and the command print
   union of string literals, as written or resolved from an alias (`ApiMember.literals`), with
   `| undefined` read as optional. Any other prop is listed as not controllable, with a short
   phrase for what its type is ("an object") and the type. An optional boolean or a union with at
-  most 4 choices of at most 24 characters together, "Default" counted, is a row of segments
-  (`controlKit().segmented`). A longer union is a list, and a required boolean a checkbox.
+  most 4 choices of at most 24 characters together, "Unset" counted where it shows, is a row of
+  segments (`controlKit().segmented`). A longer union is a list, and a required boolean a checkbox.
+
+  An optional control starts at the prop's default (`ApiMember.default`, ADR-0138) where it reads
+  as a value of its kind, as `PropControl.default`: selected in a choice, and the placeholder of a
+  text or number field. Without one, it offers "Unset". A control at its default sends nothing. A
+  prop's `@group` tag (`ApiMember.group`) files its control under that group, after the ungrouped
+  ones (`controlKit().controlFields`).
+
 - **An example's controls** (`src/preview/instrument.ts`, ADR-0113): the catalog gives each
   example one group per listed component it renders that has a controllable prop, in the order of
   its first instance. A prop that every instance sets is named "Set by the example".
@@ -270,8 +277,8 @@ configuration that won't load or a build that fails. The docs page's "Build a st
 
 - **The embed page** is `embedPage` written as `<out>/embed.html`, beside `index.html`, with the
   same relative frame URLs (ADR-0112). An embed with `controls=true` on Astro shows
-  `STATIC_RENDER_MESSAGE` in its example's area for a changed control, and renders again at
-  "Default", or after **Reset all** (ADR-0116).
+  `STATIC_RENDER_MESSAGE` in its example's area for a changed control, and renders again with
+  every control at its default, or after **Reset all** (ADR-0116).
 - **Astro** (a target with a `renderCommandName`) is rendered at build time by
   `renderTargetEntries`, through a server in middleware mode. Each entry renders with its initial
   props (`initialProps`: none for an example, a component's required props at their controls'
@@ -324,7 +331,8 @@ the reported height settles with nothing scrolling, before and after a control c
 
 `preview-catalogue.test.ts` covers the catalog, the controls and the command's arguments.
 `embed-options.test.ts` covers `embedOptions` and `controlKit`'s props rule, and
-`preview-panel.test.ts` its segment rule. `frame.browser.test.ts` runs `startFrame` standalone
+`preview-panel.test.ts` its segment rule. `preview-panel.browser.test.ts` covers a field's
+default, "Unset" and what it sends. `frame.browser.test.ts` runs `startFrame` standalone
 with a recording mount: the mode set before the first mount, the panel's rerenders and a failure
 in the area alone, the theme message's filter, and a value the frame doesn't take.
 
