@@ -7,15 +7,17 @@
 //
 // With no shell and an example in its URL, the frame is standalone (ADR-0112): it renders that
 // example once, with no props, adds no message listener and posts no message, so any page may
-// frame it and none can drive it. Its URL may ask for more (ADR-0116): `controls=true` draws the
-// example's controls below it, `theme` sets its colour mode and takes the mode from its parent
-// window, and `resize=true` posts its content's height to its parent window. Each is checked
-// again here, since any page may open the frame by its own URL.
+// frame it and none can drive it. Its URL may ask for more (ADR-0116): `controls` draws the
+// example's controls on its right, its left or below it (ADR-0139), `collapsed=true` starts them
+// collapsed, `theme` sets its colour mode and takes the mode from its parent window, and
+// `resize=true` posts its content's height to its parent window. Each is checked again here,
+// since any page may open the frame by its own URL.
 import { embedOptions } from "./embed-options.ts";
 import type { EmbedOptions } from "./embed-options.ts";
 import { layoutStyle } from "./layout.ts";
-import { CONTROL_STYLES, controlKit, PALETTE } from "./panel.ts";
+import { controlKit, controlStyles, PALETTE } from "./panel.ts";
 import {
+	COLLAPSED_PARAM,
 	CONTROLS_PARAM,
 	EMBED_MESSAGE,
 	EXAMPLE_KEY_PREFIX,
@@ -115,6 +117,7 @@ async function standalone(
 		controls: CONTROLS_PARAM,
 		theme: THEME_PARAM,
 		resize: RESIZE_PARAM,
+		collapsed: COLLAPSED_PARAM,
 	});
 	if ("error" in embed) {
 		document.body.textContent = embed.error;
@@ -154,54 +157,62 @@ interface EmbedPage {
 	listen: (render: ReturnType<typeof renderer>) => void;
 }
 
-/** What an embed's frame adds to the frame page's style for each layout (ADR-0116). */
+/** Where a side pane sits beside the example, and below this width stacks under it (ADR-0139). */
+const SIDE_BY_SIDE = "(width >= 640px)";
+
+/**
+ * The most a side pane adds to the height an embed with `resize=true` reports: room for about six
+ * fields, past which the pane scrolls, since a pane as tall as its content would never scroll
+ * (ADR-0139).
+ */
+const PANE_REPORT_LIMIT = 420;
+
+/**
+ * What an embed's frame adds to the frame page's style for each layout (ADR-0116) and side
+ * (ADR-0139). A side pane is a 288 px column, or a 36 px rail collapsed, as tall as the frame. With
+ * `resize=true` it adds no height of its own, past the `--uf-pane-height` its content asks for.
+ */
 const EMBED_STYLES = `
 body[data-uf-embed="fixed"] { display: flex; flex-direction: column; }
-body[data-uf-embed="fixed"] > [data-uf-embed-example] { flex: 1 1 auto; min-height: 0; overflow: auto; }
-body[data-uf-embed="fixed"] > uf-embed-controls { flex: none; max-height: 50%; overflow: auto; }
+body[data-uf-embed="fixed"] > [data-uf-embed-example] { flex: 1 1 auto; min-height: 0; min-width: 0; overflow: auto; }
+body[data-uf-embed="fixed"] > uf-embed-controls { flex: none; max-height: 50%; }
 html:has(> body[data-uf-embed="natural"]), body[data-uf-embed="natural"] { height: auto; }
 [data-uf-embed-example] { display: block; }
-uf-embed-controls { display: block; }
 [data-uf-embed-example][data-failed] > [data-uf-preview-root] { display: none !important; }
 [data-uf-embed-failure] { margin: 0; padding: 1rem; font: 13px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; overflow-wrap: anywhere; }
+@media ${SIDE_BY_SIDE} {
+  body:is([data-uf-side="right"], [data-uf-side="left"]) { display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr) 288px; }
+  body[data-uf-side="left"] { grid-template-columns: 288px minmax(0, 1fr); }
+  body[data-uf-side="right"][data-uf-collapsed] { grid-template-columns: minmax(0, 1fr) 36px; }
+  body[data-uf-side="left"][data-uf-collapsed] { grid-template-columns: 36px minmax(0, 1fr); }
+  body[data-uf-side="left"] > uf-embed-controls { order: -1; }
+  body:is([data-uf-side="right"], [data-uf-side="left"]) > uf-embed-controls { max-height: none; overflow: hidden; contain: size; }
+  body[data-uf-embed="natural"]:is([data-uf-side="right"], [data-uf-side="left"]) { grid-template-rows: auto; min-height: var(--uf-pane-height, 0px); }
+}
 `;
 
 /**
- * The controls panel's styles, in its shadow root. `all: initial` stops the inherited properties
+ * The controls pane's styles, in its shadow root. `all: initial` stops the inherited properties
  * a project's global styles set on `body` at the panel's host, and the shadow root keeps the
- * panel's selectors from reaching the example and the project's from reaching the panel. The
- * padding and the headings are compact, so the heading and a first field fit in half of a 150 px
- * frame, the panel's cap when the host page sets the height.
+ * panel's selectors from reaching the example and the project's from reaching the panel.
  */
 const PANEL_STYLES = `
 :host {
-  all: initial; display: block; color-scheme: light dark;
-${PALETTE}  font: 13px/1.3 system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--fg); background: var(--panel);
+  all: initial; display: flex; flex-direction: column; min-height: 0; min-width: 0; color-scheme: light dark;
+${PALETTE}  font: 13px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--fg); background: var(--panel);
 }
 :host([data-theme="light"]) { color-scheme: light; }
 :host([data-theme="dark"]) { color-scheme: dark; }
 * { box-sizing: border-box; }
 input, select, button { font: inherit; color: inherit; }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
-${CONTROL_STYLES}.controls { overflow: visible; border-inline-start: 0; border-top: 1px solid var(--line); padding: 4px 12px 10px; line-height: 1.2; }
-.controls .uf-head { margin: 0 0 2px; }
-.controls h2 { line-height: 16px; }
-.controls [data-uf-status-line] { flex-basis: auto; margin: 0; }
-.controls summary, .controls .uf-name, .controls .uf-type, .controls .uf-link { line-height: 14px; }
-.controls .chevron { margin-top: 1px; }
-.controls [data-uf-group] > .uf-link { margin-top: 0; }
-.controls [data-uf-group] > details > summary { padding: 0; }
-.controls details > form { padding-top: 2px; gap: 6px; }
-.controls .uf-field-head { margin-bottom: 2px; }
-.controls legend.uf-name { margin-bottom: 2px; }
-.controls input:not([type="checkbox"], [type="radio"]), .controls select { padding: 1px 6px; }
-.controls .uf-segments label { padding: 0 6px; line-height: 16px; }
+${controlStyles(SIDE_BY_SIDE)}.controls { flex: 1 1 auto; }
 `;
 
 /**
  * Lays the standalone page out for its options: the example in an area of its own, then the
- * controls in a shadow root below it. The colour mode is set here, before the first render, so
- * the example never shows in the other mode first.
+ * controls in a shadow root beside or below it. The colour mode is set here, before the first
+ * render, so the example never shows in the other mode first.
  */
 function embedPage(
 	options: FrameOptions,
@@ -237,34 +248,55 @@ function embedPage(
 	let section: HTMLElement | undefined;
 	let line: HTMLElement | undefined;
 	if (embed.controls) {
+		const side = embed.controls;
+		document.body.dataset.ufSide = side;
 		host = document.createElement("uf-embed-controls");
 		const shadow = host.attachShadow({ mode: "open" });
 		const sheet = document.createElement("style");
 		sheet.textContent = PANEL_STYLES;
 		section = document.createElement("section");
 		section.className = "controls";
+		section.dataset.side = side;
 		section.setAttribute("aria-labelledby", "uf-controls-label");
-		const head = document.createElement("div");
-		head.className = "uf-head";
+		const bar = document.createElement("div");
+		bar.className = "uf-bar";
 		const heading = document.createElement("h2");
 		heading.id = "uf-controls-label";
 		heading.tabIndex = -1;
 		heading.textContent = "Controls";
+		const body = document.createElement("div");
+		body.className = "uf-body";
+		body.id = "uf-controls-body";
 		const panel = section;
 		line = kit.statusLine(() => panel, heading);
-		head.append(heading, line);
-		section.append(head);
+		let measure: (() => void) | undefined;
+		// An embed keeps no state: a stored one would follow a reader from one site's embed to
+		// another's. It starts from its URL.
+		const [toggle, badge] = kit.toggle(body, line, (collapsed) => {
+			document.body.toggleAttribute("data-uf-collapsed", collapsed);
+			measure?.();
+		});
+		// The toggle sits at the pane's outer edge, first in the bar on the left.
+		bar.append(
+			...(side === "left" ? [toggle, badge, heading, line] : [heading, line, toggle, badge]),
+		);
 		if (!groups.length) {
 			const none = document.createElement("p");
 			none.textContent = "This example has no controls.";
-			section.append(none);
+			body.append(none);
 		}
-		section.append(...kit.exampleGroups(groups));
+		body.append(...kit.exampleGroups(groups));
+		section.append(bar, body);
 		kit.refresh(section, line);
 		// A field's Enter submits its form, which would load the frame again.
 		section.addEventListener("submit", (event) => event.preventDefault());
 		shadow.append(sheet, section);
 		area.after(host);
+		kit.collapse(toggle, embed.collapsed);
+		document.body.toggleAttribute("data-uf-collapsed", embed.collapsed);
+		if (embed.resize && side !== "bottom") {
+			measure = paneHeight(bar, body);
+		}
 	}
 	if (embed.theme) {
 		setTheme(embed.theme);
@@ -303,6 +335,38 @@ function embedPage(
 		});
 	};
 	return { layout, setTheme, listen };
+}
+
+/**
+ * Keeps `--uf-pane-height` on the page at the side pane's content height, up to
+ * {@link PANE_REPORT_LIMIT}, or none while it is collapsed, so an embed with `resize=true` reports
+ * the example's height or that, whichever is taller (ADR-0139). The content's height is its own,
+ * never the pane's, so the report never feeds it.
+ */
+function paneHeight(bar: HTMLElement, body: HTMLElement): () => void {
+	const measure = () => {
+		let height = 0;
+		const last = body.lastElementChild;
+		if (!body.hidden && last) {
+			const end =
+				last.getBoundingClientRect().bottom +
+				Number.parseFloat(getComputedStyle(last).marginBottom) +
+				body.scrollTop -
+				body.getBoundingClientRect().top;
+			height = Math.ceil(
+				bar.getBoundingClientRect().height +
+					end +
+					Number.parseFloat(getComputedStyle(body).paddingBottom),
+			);
+		}
+		document.body.style.setProperty("--uf-pane-height", `${Math.min(height, PANE_REPORT_LIMIT)}px`);
+	};
+	const observer = new ResizeObserver(measure);
+	for (const each of [bar, ...body.children]) {
+		observer.observe(each);
+	}
+	measure();
+	return measure;
 }
 
 /**
