@@ -64,7 +64,7 @@ import type { HtmlOnlyReference, Piece } from "./jsx/text.ts";
 import { listenerName, lowerListener, lowerRef } from "./listeners.ts";
 import { isStaticString, piecesOf, reportCharacters, valueOf } from "./literals.ts";
 import type { StaticString } from "./literals.ts";
-import { bindsInputType, CONTROL_MODEL, lowerControlModel } from "./models.ts";
+import { bindsInputType, CONTROL_MODEL, lowerControlModel, nonTextType } from "./models.ts";
 import { lowerRawHtml, RAW_HTML } from "./raw-html.ts";
 import type { RenderContext } from "./render.ts";
 import { spreadSource } from "./spread-source.ts";
@@ -1039,6 +1039,11 @@ function checkAgainstElement(
 	const type =
 		typeRead?.form.kind === "static" ? (typeRead.form.value?.toLowerCase() ?? "") : undefined;
 	const staticType = typeRead === undefined || typeRead.form.kind === "static";
+	// Whether `v-model` binds an <input> of this type, for UF1002's advice: a bound `type` binds
+	// where every value it may take is a text type.
+	const inputBinds = staticType
+		? bindsInputType(type || undefined)
+		: typeRead.form.kind === "bound" && nonTextType(typeRead.form.value.kinds) === undefined;
 
 	const attributes: Array<Attribute> = [];
 	const firsts = new Map<string, Span>();
@@ -1105,7 +1110,12 @@ function checkAgainstElement(
 				const multiple = reads.find((read) => read.name === "multiple");
 				const model = lowerControlModel(entry.node, entry.nameNode, entry.modifier, {
 					tag,
-					type: typeRead === undefined ? undefined : type === undefined ? null : type,
+					type:
+						typeRead === undefined
+							? undefined
+							: typeRead.form.kind === "bound"
+								? typeRead.form.value.kinds
+								: (type ?? null),
 					multiple: !multiple
 						? false
 						: multiple.form.kind === "static"
@@ -1137,7 +1147,15 @@ function checkAgainstElement(
 				if (!claim(key.name, span(entry.node), span(entry.node), true)) {
 					accepted = false;
 				}
-				const problem = elementProblem(tag, namespace, key.name, type, staticType, hasChildren);
+				const problem = elementProblem(
+					tag,
+					namespace,
+					key.name,
+					type,
+					staticType,
+					inputBinds,
+					hasChildren,
+				);
 				if (problem) {
 					report(reporter, entry.node, problem, [
 						{ span: key.key, message: "The spread's type declares the key here" },
@@ -1162,7 +1180,15 @@ function checkAgainstElement(
 		// attribute leaves no name to rename, and its edits would overlap the rename's.
 		const unique = counts.get(name) === 1;
 		const mark = reporter.diagnostics.length;
-		const elementFound = elementProblem(tag, namespace, name, type, staticType, hasChildren);
+		const elementFound = elementProblem(
+			tag,
+			namespace,
+			name,
+			type,
+			staticType,
+			inputBinds,
+			hasChildren,
+		);
 		const found =
 			elementFound ??
 			(form.kind === "static"
@@ -1453,6 +1479,7 @@ function elementProblem(
 	name: string,
 	type: string | undefined,
 	staticType: boolean,
+	inputBinds: boolean,
 	hasChildren: boolean,
 ): Problem | undefined {
 	if (namespace !== "html") {
@@ -1462,7 +1489,7 @@ function elementProblem(
 		return name === "muted"
 			? unsupported(`\`muted\` on <${tag}> is not supported yet: ${MUTED_REASON}`)
 			: // An empty `type` is the Text state, which UF3004's fix writes out.
-				formState(tag, name, tag === "input" && staticType && bindsInputType(type || undefined));
+				formState(tag, name, tag === "input" && inputBinds);
 	}
 	if (SUBMISSION_OVERRIDES.has(name) && staticType) {
 		// A button's missing or invalid `type` is the Submit Button state; an input's is Text.

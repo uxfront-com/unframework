@@ -44,6 +44,29 @@ const TEXT_TYPES: ReadonlySet<string> = new Set([
 	"color",
 ]);
 
+/**
+ * What a bound `type` may be that is no text type, in words, for UF3042's message: `undefined`
+ * when every value it may take is a text type or none (HTML's Text state), so `v-model` binds
+ * its value whichever it renders with, and the targets bind it as text without reading `type`.
+ */
+export function nonTextType(kinds: Kinds): string | undefined {
+	const others = outside(kinds, ["string", "undefined", "null"]);
+	if (others.length) {
+		return describe(kinds);
+	}
+	if (has(kinds, "unknown")) {
+		return "any value";
+	}
+	if (!has(kinds, "string")) {
+		return undefined;
+	}
+	if (!kinds.strings?.size) {
+		return "any string";
+	}
+	const types = [...kinds.strings].filter((each) => !TEXT_TYPES.has(each.toLowerCase()));
+	return types.length ? types.map((each) => JSON.stringify(each)).join(" or ") : undefined;
+}
+
 /** Whether `v-model` binds an <input> of this static type, as `controlOf` reads it (UF3042). */
 export function bindsInputType(type: string | undefined): boolean {
 	return (
@@ -60,10 +83,10 @@ export function bindsInputType(type: string | undefined): boolean {
 export interface ControlContext {
 	readonly tag: string;
 	/**
-	 * The static `type`, in lower case: `undefined` without one, and `null` for a bound one, which
-	 * leaves the control unknown.
+	 * The static `type`, in lower case, or the kinds of a bound one: `undefined` without one, and
+	 * `null` for one the analyzer cannot read.
 	 */
-	readonly type: string | null | undefined;
+	readonly type: string | Kinds | null | undefined;
 	/** Whether a static `multiple` is set: `null` for a bound one. */
 	readonly multiple: boolean | null;
 	/** Whether the element has a `value` attribute: a checkbox's in a group, a radio's. */
@@ -123,7 +146,9 @@ export function lowerControlModel(
 	modifier: "trim" | "lazy" | "number" | undefined,
 	context: ControlContext,
 ): ModelAttribute | undefined {
-	const { tag, type, multiple, render } = context;
+	const { tag, multiple, render } = context;
+	// A bound `type` binds only as text, which these messages name without it.
+	const type = typeof context.type === "string" ? context.type : undefined;
 	const checked = boundValue(item, render);
 	if (!checked) {
 		return undefined;
@@ -216,6 +241,18 @@ function controlOf(
 			name,
 			"`v-model` on an <input> with a bound `type` binds a value or a checked state, which no target can tell before it renders.",
 			"Write the `type` as it is.",
+		);
+	}
+	if (typeof type === "object") {
+		const other = nonTextType(type);
+		if (other === undefined) {
+			return "text";
+		}
+		return invalid(
+			render,
+			name,
+			`\`v-model\` on an <input> whose bound \`type\` may be ${other} binds a value or a checked state, which no target can tell before it renders.`,
+			'Type it as a union of text types, like `"text" | "password"`, or write the `type` as it is.',
 		);
 	}
 	if (type === undefined || TEXT_TYPES.has(type)) {
