@@ -49,7 +49,14 @@ values. It reports UF7012, a warning, at each tag that's empty, not a number or 
 example keeps the derived value for that tag.
 
 The preview sorts the examples by `order`, those without one last, then by title, then by id.
-`unframework visual` never reads the comment. So it changes no capture and no report.
+`unframework visual` reads only the comment's `@requires` (ADR-0137), with
+`readExampleRequirements`. So the preview's tags change no capture and no report, and the preview
+ignores `@requires`.
+
+`@requires` names the capabilities a state of the example needs, separated by whitespace, like
+`@requires interactivity`. The run passes them to the example's test as `requires`, so the setup
+file skips it on a target whose cell for one of them is unsupported. An empty tag, a name that's no
+capability, or the tag given twice is UF7012 at the tag, and the example requires nothing.
 
 `@layout` gives the example's `layout` in its frame (ADR-0114): `none`, or flex words like
 `column align-start gap`. In those words, `gap` is `1rem` on a scale from `gap-xs` to `gap-xl`. A
@@ -69,7 +76,8 @@ directory.
 2. Checks the run directory: never the root or a directory above it, never one that holds
    `.unframework/specs/` or lies in it, and never a non-empty one that no earlier run marked with
    `.unframework-visual`.
-3. Discovers the examples and checks them. UF7011 stops the run with exit 1.
+3. Discovers the examples, reads each one's `@requires` and checks them. UF7011 stops the run
+   with exit 1, and UF7012 is a warning in `diagnostics`.
 4. Writes one case per example under `.unframework/specs/` (`writeSpecs`): a `visual.test.ts` that
    calls `captureExample` from `./browser`, and a `case.json` whose `main` is the example.
 5. Builds `defineTestConfig({ root, pixels, include })`, keeps its `browser:<target>` projects,
@@ -82,7 +90,8 @@ directory.
    it (`renderReport`). It then prints a line per example, then the paths of `report.json`
    (`report:`) and `report.html` (`page:`).
 
-`./browser`'s `captureExample(id, caseId, component)` declares one test. The test mounts the
+`./browser`'s `captureExample(id, caseId, component, requires?)` declares one test, with the
+example's `requires`. The test mounts the
 example, settles it and captures it with the testing package's `captureVisual`, sent to
 `ufExampleCapture`. It fails with L10's message when the capture fails.
 
@@ -101,9 +110,10 @@ report. A missing baseline fails `missing-artefact`, naming `unframework visual 
 `report.json` is a `VisualReport`, version 1, built by `buildReport`:
 
 - `pixels`, `update`, `reference`, `targets` and `passed`.
-- `examples`, each with its `id`, its `file` relative to the root and one cell per target, in the
-  run's order. A cell has `target`, `role`, `status` (`passed` or `failed`), `outcome` (L10's,
-  `not-captured` or `test-failed`), `message`, `diffPixels` (`null` when none were compared),
+- `examples`, each with its `id`, its `file` relative to the root, its `requires` when it declares
+  any, and one cell per target, in the run's order. A cell has `target`, `role`, `status`
+  (`passed`, `failed` or `skipped`), `outcome` (L10's, `not-captured`, `test-failed` or
+  `requires-capability`), `message`, `diffPixels` (`null` when none were compared),
   every `geometry` delta and `images`. The `images` are relative to the report: `capture`, and for
   a failed comparison each of `actual`, `geometry`, `reference` and `diff` it left.
 
@@ -113,17 +123,23 @@ as the setup file judged it (L8, L13). A follower whose reference never finished
 `reference-not-run` (ADR-0091), and a cell captured twice fails too. That means a cell passes only
 when its own comparison and its test did.
 
+A cell is `skipped`, as `requires-capability`, only when its test was skipped for a capability its
+example declares. Its message is the skip's reason, `requires <capability>: <the target's reason>`.
+Any other skip fails the cell as `not-captured`, with the skip's reason. `passed` holds when every
+cell passed or was skipped, and the run exits 0 then.
+
 ## The report page
 
 `renderReport(report)` returns `report.html`: a whole page, with its styles inline and no script,
 that names each image by the path `report.json` gives it. So it opens from `file://` with no
 server and makes no request but those images. It holds:
 
-- A header with the run's status, the count of failed cells, the pixel mode, the reference and
-  the targets.
+- A header with the run's status, the count of failed and skipped cells, the pixel mode, the
+  reference and the targets.
 - For each example, a grid with one cell for each target of the run, in the run's order: its
   capture, or `actual.png` when it left no capture, its target, its role, its status and its
-  outcome. The grid holds seven cells across from 70rem and wraps below that.
+  outcome. A skipped cell shows its reason in place of an image. The grid holds seven cells
+  across from 70rem and wraps below that.
 - For each failed cell, a section with its message, a diff overlay and its geometry deltas. The
   overlay is a radio group over one frame that stacks the cell's `reference.png`, `actual.png` and
   `diff.png`. So the arrow keys switch it. It offers only the images the cell left.
@@ -300,11 +316,16 @@ configuration that won't load or a build that fails. The docs page's "Build a st
 `test/fixtures/differs`. That fixture's example draws a blue box on Vue and a red one on React.
 
 `run.test.ts` checks that the run fails and that the report and its page hold the cell's diff and
-deltas. The command's tests drive `ufExampleCapture` with a fake browser.
+deltas. On `test/fixtures/client-state`, seven targets, it checks that a checkbox that starts mixed
+is skipped on Astro when its example declares `@requires interactivity`, and still fails there
+when the example declares nothing or misspells the capability. On
+`test/fixtures/client-state-reference`, whose reference is Astro, it checks that the follower fails
+`missing-reference-capture`. The command's tests drive `ufExampleCapture` with a fake browser.
 
 The `browser` project runs `test/**/*.browser.test.ts` in Chromium. `report-page.browser.test.ts`
-renders the fixture runs under `test/fixtures/report-failed` (one failed cell on seven targets)
-and `test/fixtures/report-missing` (cells that left fewer files) to `.output/<fixture>/report.html`,
+renders the fixture runs under `test/fixtures/report-failed` (one failed cell on seven targets),
+`test/fixtures/report-missing` (cells that left fewer files) and `test/fixtures/report-skipped`
+(Astro skipped for a declared capability) to `.output/<fixture>/report.html`,
 and the page stays on disk. It checks the grid, the overlay by keyboard, the delta table, the tab
 order and axe-core, through the testing package's `toHaveNoAxeViolations`.
 

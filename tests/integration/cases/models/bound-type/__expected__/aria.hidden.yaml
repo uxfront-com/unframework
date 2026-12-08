@@ -1,0 +1,5 @@
+- form "Sign in":
+  - text: Password
+  - textbox "Password": hunter2!
+  - button "Show password"
+  - status: hunter2!

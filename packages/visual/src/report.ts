@@ -2,13 +2,17 @@
 // it names, relative to the report's directory, so a page beside it (M7's P4) can show them.
 import { relative, sep } from "node:path";
 
+import { REQUIRES_SKIP } from "@unframework.dev/testing/node";
 import type { CaptureOutcome, CaptureResult, GeometryDelta } from "@unframework.dev/testing/node";
 
 /** The version of {@link VisualReport}'s shape: bumped on every breaking change. */
 export const REPORT_VERSION = 1;
 
-/** How a cell ended. */
-export type VisualStatus = "passed" | "failed";
+/**
+ * How a cell ended: `skipped` only when its target lacks a capability the example declares with
+ * `@requires` (ADR-0137), and never otherwise.
+ */
+export type VisualStatus = "passed" | "failed" | "skipped";
 
 /**
  * Why a cell failed outside its capture: `not-captured`, when its test failed before it captured
@@ -17,6 +21,13 @@ export type VisualStatus = "passed" | "failed";
  * file judged it (a console message, L13, or an unmount that threw, L8).
  */
 export type MissingCapture = "not-captured" | "test-failed";
+
+/**
+ * Why a cell was skipped: its target's cell for a capability the example declares with `@requires`
+ * is unsupported (ADR-0137). The cell's message is the skip's reason, `requires <capability>: <the
+ * target's reason>`.
+ */
+export type SkippedCapture = "requires-capability";
 
 /** The images and files a cell left, relative to the report's directory. */
 export interface VisualImages {
@@ -36,9 +47,9 @@ export interface VisualCell {
 	/** The reference's capture is the expectation every other target is compared with. */
 	role: "reference" | "follower";
 	status: VisualStatus;
-	/** L10's outcome, or `not-captured` or `test-failed`. */
-	outcome: CaptureOutcome | MissingCapture;
-	/** Why it failed, or what it noted; empty when there is nothing to say. */
+	/** L10's outcome, `not-captured` or `test-failed`, or `requires-capability` for a skip. */
+	outcome: CaptureOutcome | MissingCapture | SkippedCapture;
+	/** Why it failed or was skipped, or what it noted; empty when there is nothing to say. */
 	message: string;
 	/** Pixels that differ from the expectation; `null` when no pixels were compared. */
 	diffPixels: number | null;
@@ -52,6 +63,8 @@ export interface VisualExample {
 	id: string;
 	/** The example's file relative to the project's root, with forward slashes. */
 	file: string;
+	/** The capabilities its `@requires` declares (ADR-0137); absent when it declares none. */
+	requires?: Array<string>;
 	cells: Array<VisualCell>;
 }
 
@@ -65,7 +78,7 @@ export interface VisualReport {
 	reference: string;
 	/** The targets of the run, in the project's order. */
 	targets: Array<string>;
-	/** Whether every cell passed. */
+	/** Whether every cell passed, or was skipped for a capability its example declares. */
 	passed: boolean;
 	examples: Array<VisualExample>;
 }
@@ -91,13 +104,15 @@ export interface ReportInput {
 	update: boolean;
 	reference: string;
 	targets: ReadonlyArray<string>;
-	examples: ReadonlyArray<{ id: string; file: string }>;
+	examples: ReadonlyArray<{ id: string; file: string; requires?: ReadonlyArray<string> }>;
 	captures: ReadonlyArray<RecordedCapture>;
 	/**
 	 * The cells whose test failed, by `<example> <target>`, with the test's errors: a cell passes
 	 * only when its capture matched and its test passed.
 	 */
 	errors?: ReadonlyMap<string, string>;
+	/** The cells whose test was skipped, by `<example> <target>`, with the skip's reason. */
+	skips?: ReadonlyMap<string, string>;
 }
 
 /** The key of a cell in {@link ReportInput.errors}. */
@@ -109,7 +124,9 @@ export function cellKey(example: string, target: string): string {
  * The report of a run: every example on every target. A cell with no capture fails, and so does
  * one whose capture failed, a follower whose reference never captured included (ADR-0091), and
  * one whose test failed after a capture that matched: the report never shows a cell as passed
- * that its test failed, or that compared nothing it should have.
+ * that its test failed, or that compared nothing it should have. A cell with no capture is
+ * skipped only when its test was skipped for a capability the example declares (ADR-0137): any
+ * other skip fails it, with the skip's reason.
  */
 export function buildReport(input: ReportInput): VisualReport {
 	const rel = (file: string) => posixRelative(input.out, file);
@@ -121,14 +138,20 @@ export function buildReport(input: ReportInput): VisualReport {
 			);
 			const result = recorded.at(-1)?.result;
 			if (!result) {
+				const error = input.errors?.get(cellKey(example.id, target));
+				const skip = input.skips?.get(cellKey(example.id, target));
+				const capability = skip === undefined ? undefined : REQUIRES_SKIP.exec(skip)?.[1];
+				const declared =
+					error === undefined &&
+					capability !== undefined &&
+					example.requires?.includes(capability) === true;
 				return {
 					target,
 					role,
-					status: "failed",
-					outcome: "not-captured",
+					status: declared ? "skipped" : "failed",
+					outcome: declared ? "requires-capability" : "not-captured",
 					message:
-						input.errors?.get(cellKey(example.id, target)) ??
-						"The example's test on this target ended before it captured anything.",
+						error ?? skip ?? "The example's test on this target ended before it captured anything.",
 					diffPixels: null,
 					geometry: [],
 					images: {},
@@ -164,7 +187,12 @@ export function buildReport(input: ReportInput): VisualReport {
 				images,
 			};
 		});
-		return { id: example.id, file: posixRelative(input.root, example.file), cells };
+		return {
+			id: example.id,
+			file: posixRelative(input.root, example.file),
+			...(example.requires ? { requires: [...example.requires] } : {}),
+			cells,
+		};
 	});
 	return {
 		version: REPORT_VERSION,
@@ -172,7 +200,7 @@ export function buildReport(input: ReportInput): VisualReport {
 		update: input.update,
 		reference: input.reference,
 		targets: [...input.targets],
-		passed: examples.every((example) => example.cells.every((cell) => cell.status === "passed")),
+		passed: examples.every((example) => example.cells.every((cell) => cell.status !== "failed")),
 		examples,
 	};
 }
@@ -182,14 +210,26 @@ export function posixRelative(from: string, file: string): string {
 	return relative(from, file).split(sep).join("/");
 }
 
-/** The report's lines for the terminal: one per example, then each failed cell's message. */
+/**
+ * The report's lines for the terminal: one per example, which names the targets it was skipped on
+ * and the capability each lacks, then each failed cell's message.
+ */
 export function formatReport(report: VisualReport): Array<string> {
 	const lines: Array<string> = [];
 	for (const example of report.examples) {
 		const failed = example.cells.filter((cell) => cell.status === "failed");
-		const status = failed.length
-			? `failed on ${failed.map((cell) => `${cell.target} (${cell.outcome})`).join(", ")}`
-			: `passed on ${example.cells.length} target${example.cells.length === 1 ? "" : "s"}`;
+		const passed = example.cells.filter((cell) => cell.status === "passed").length;
+		const skipped = example.cells.filter((cell) => cell.status === "skipped");
+		const status = [
+			failed.length
+				? `failed on ${failed.map((cell) => `${cell.target} (${cell.outcome})`).join(", ")}`
+				: `passed on ${passed} target${passed === 1 ? "" : "s"}`,
+			...(skipped.length
+				? [
+						`skipped on ${skipped.map((cell) => `${cell.target} (requires ${REQUIRES_SKIP.exec(cell.message)?.[1]})`).join(", ")}`,
+					]
+				: []),
+		].join(", ");
 		lines.push(`${failed.length ? "✗" : "✓"} ${example.id}: ${status}`);
 		for (const cell of failed) {
 			const message = cell.message.split("\n").slice(0, 8).join("\n    ");

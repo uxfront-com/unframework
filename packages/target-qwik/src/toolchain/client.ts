@@ -1,6 +1,7 @@
 // Client-rendered elements keep their handlers in `element._qDispatch`, and the global
 // qwikloader (document-level event delegation) is what calls them: without it, a click does
-// nothing and nothing is logged.
+// nothing and nothing is logged. A build keeps this import only because the toolchain marks the
+// loader as having side effects, which `@qwik.dev/core`'s `sideEffects` list leaves out (./index.ts).
 import "@qwik.dev/core/qwikloader.js";
 import { createSignal, jsx, render } from "@qwik.dev/core";
 import type { QRL } from "@qwik.dev/core";

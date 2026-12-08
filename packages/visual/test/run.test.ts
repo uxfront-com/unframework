@@ -98,6 +98,97 @@ describe("runVisual", () => {
 	);
 
 	it(
+		"skips a declared client-only state on the target that runs no client code, and nothing else",
+		{ timeout: 240_000 },
+		async () => {
+			const root = fixture("client-state");
+			let printed = "";
+			const result = await runVisual({ root, env: {}, stdout: (text) => void (printed += text) });
+
+			const examples = Object.fromEntries(
+				result.report!.examples.map((example) => [example.id, example]),
+			);
+			const followers = ["react", "svelte", "solid", "angular", "qwik"];
+			// Declared: compared on the six targets that run client code, and skipped on Astro by name.
+			const mixed = examples["examples/Mixed"]!;
+			expect(mixed.requires).toEqual(["interactivity"]);
+			const cells = Object.fromEntries(mixed.cells.map((cell) => [cell.target, cell]));
+			expect(cells.vue).toMatchObject({ role: "reference", status: "passed" });
+			for (const target of followers) {
+				expect(cells[target], target).toMatchObject({ role: "follower", status: "passed" });
+			}
+			expect(cells.astro).toMatchObject({
+				role: "follower",
+				status: "skipped",
+				outcome: "requires-capability",
+				diffPixels: null,
+				images: {},
+			});
+			expect(cells.astro!.message).toMatch(
+				/^requires interactivity: Astro components render on the server only/,
+			);
+			const out = join(root, ".unframework", "visual");
+			for (const target of ["vue", ...followers]) {
+				expect(existsSync(join(out, cells[target]!.images.capture!)), target).toBe(true);
+			}
+			expect(existsSync(join(out, "examples/Mixed/astro"))).toBe(false);
+			expect(printed).toContain(
+				"✓ examples/Mixed: passed on 6 targets, skipped on astro (requires interactivity)",
+			);
+			// Undeclared or misspelled: Astro draws the box unchecked, and fails as it does today.
+			for (const id of ["examples/MixedUndeclared", "examples/MixedMisspelled"]) {
+				const example = examples[id]!;
+				expect(example.requires, id).toBeUndefined();
+				for (const cell of example.cells) {
+					expect(cell, `${id} ${cell.target}`).toMatchObject(
+						cell.target === "astro"
+							? { status: "failed", outcome: expect.stringMatching(/^(pixel|geometry)-mismatch$/) }
+							: { status: "passed" },
+					);
+				}
+			}
+			expect(result.diagnostics).toEqual([
+				expect.objectContaining({
+					code: "UF7012",
+					file: "examples/MixedMisspelled.example.uf.tsx",
+				}),
+			]);
+			expect(result.report!.passed).toBe(false);
+			expect(result.exitCode).toBe(1);
+		},
+	);
+
+	it(
+		"fails every follower when the reference skips an example for a capability it declares",
+		{ timeout: 180_000 },
+		async () => {
+			const root = fixture("client-state-reference");
+			let printed = "";
+			const result = await runVisual({ root, env: {}, stdout: (text) => void (printed += text) });
+
+			expect(result.report!.reference).toBe("astro");
+			const [astro, react] = result.report!.examples[0]!.cells;
+			expect(astro).toMatchObject({
+				target: "astro",
+				role: "reference",
+				status: "skipped",
+				outcome: "requires-capability",
+			});
+			// The reference finished its spec file, and captured nothing to compare with.
+			expect(react).toMatchObject({
+				target: "react",
+				role: "follower",
+				status: "failed",
+				outcome: "missing-reference-capture",
+			});
+			expect(printed).toContain(
+				"✗ examples/Mixed: failed on react (missing-reference-capture), skipped on astro (requires interactivity)",
+			);
+			expect(result.exitCode).toBe(1);
+		},
+	);
+
+	it(
 		"runs an example with a metadata comment as it runs one without, and reads none of it",
 		{ timeout: 240_000 },
 		async () => {

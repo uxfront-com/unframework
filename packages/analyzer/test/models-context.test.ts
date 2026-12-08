@@ -163,6 +163,45 @@ describe("v-model on a form control", () => {
 		).toBe("select-multiple");
 	});
 
+	it("binds a bound `type` whose every value is a text type as text", () => {
+		const text = 'const t = ref("");';
+		expect(
+			model(
+				`${text}\n  const k = ref<"password" | "text">("password");`,
+				"<input type={k.value} v-model={t.value} />",
+			).control,
+		).toBe("text");
+		expect(
+			model(
+				`${text}\n  const k = ref<"email">("email");`,
+				"<input type={k.value} v-model={t.value} />",
+			).control,
+		).toBe("text");
+		expect(
+			model(
+				`${text}\n  const k = ref<"search" | "tel">("tel");`,
+				"<input type={k.value} v-model_trim={t.value} />",
+			).trim,
+		).toBe(true);
+		const prop = (type: string) => {
+			const { module, diagnostics } = run(
+				`${API}export type FieldType = "text" | "email" | "password" | "search" | "tel" | "url";\nexport function A({ type }: { ${type} }) {\n  const t = ref("");\n  return <input type={type} v-model={t.value} />;\n}\n`,
+			);
+			expect(diagnostics, type).toEqual([]);
+			return find<ModelAttribute>(only(module).render, "Model").control;
+		};
+		expect(prop("type: FieldType")).toBe("text");
+		expect(prop("type?: FieldType")).toBe("text");
+		expect(prop('type: "password" | "text" | undefined')).toBe("text");
+		// `type`'s keywords are case-insensitive, as a static `type`'s are: the casing is UF3018's
+		// alone, and no UF3042.
+		const upper = component(
+			`${text}\n  const k = ref<"TEXT" | "Password">("TEXT");`,
+			"<input type={k.value} v-model={t.value} />",
+		);
+		expect(codes(upper.diagnostics)).toEqual(["UF3018"]);
+	});
+
 	it("reads Vue JSX's modifier spellings", () => {
 		const t = 'const t = ref("");';
 		expect(model(t, "<input v-model_trim={t.value} />").trim).toBe(true);
@@ -180,6 +219,20 @@ describe("v-model on a form control", () => {
 				"<input type={k.value} v-model={t.value} />",
 				"v-model",
 			],
+			...[
+				'"text" | "checkbox"',
+				'"text" | "radio"',
+				'"text" | "number"',
+				'"password" | "file"',
+				"string",
+				"any",
+				"unknown",
+				"number",
+			].map((type): [string, string, string] => [
+				`const t = ref("");\n  const k = ref<${type}>(${type === "number" ? "0" : '"text"'});`,
+				"<input type={k.value} v-model={t.value} />",
+				"v-model",
+			]),
 			['const t = ref("");', "<input v-model={t} />", "{t}"],
 			['const t = ref("");', "<input v-model={t.value.trim()} />", "{t.value.trim()}"],
 			["const n = ref(0);", "<input v-model={n.value} />", "n.value"],
@@ -198,6 +251,17 @@ describe("v-model on a form control", () => {
 				jsx,
 			).toEqual([`UF3042 ${at}`]);
 		}
+	});
+
+	it("names the type a bound `type` may take that no text input has (UF3042)", () => {
+		const message = (type: string) =>
+			component(
+				`const t = ref("");\n  const k = ref<${type}>("text");`,
+				"<input type={k.value} v-model={t.value} />",
+			).diagnostics.find((each) => each.code === "UF3042")?.message;
+		expect(message('"text" | "checkbox"')).toContain('"checkbox"');
+		expect(message('"text" | "number" | "radio"')).toContain('"number" or "radio"');
+		expect(message("string")).toContain("any string");
 	});
 
 	it("reports a second v-model on one control (UF3007)", () => {

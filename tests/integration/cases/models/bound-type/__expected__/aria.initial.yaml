@@ -1,0 +1,5 @@
+- form "Sign in":
+  - text: Password
+  - textbox "Password"
+  - button "Show password"
+  - status
