@@ -110,10 +110,11 @@ export class ReactComposer {
 		}
 		const { render } = plan.owner;
 		const [only] = render.kind === "Element" ? [render] : render.children;
-		// The props' rest spread on a component carries the consumer's `ref` to it (ADR-0136).
+		// The props' rest spread on a component carries the consumer's `ref` to it (ADR-0136), and
+		// a `ref` the component prints there, a passed `change`'s callback, joins it (ADR-0137).
 		const onComponent = passing?.inner === true && passing.target.kind === "Component";
-		if ((passing?.refTags ?? refTags) !== undefined && only && !onComponent) {
-			this.#refRoot = spanKey(only.span);
+		if ((passing?.refTags ?? refTags) !== undefined && only) {
+			this.#refRoot = spanKey(onComponent ? passing.target.span : only.span);
 		}
 		// A `<component is>` root renders one of several elements: a `ref` typed for whichever
 		// renders is no ref of each tag's, so it reaches the root through a callback (ADR-0122).
@@ -121,6 +122,7 @@ export class ReactComposer {
 		const tags = passing?.refTags ?? refTags ?? [];
 		this.#dynamicRef =
 			only?.kind === "Dynamic" &&
+			!onComponent &&
 			this.#refRoot !== undefined &&
 			new Set(tags.map(elementInterface)).size > 1;
 		// The root takes the consumer's `ref` apart from the rest where the rest is elsewhere, or

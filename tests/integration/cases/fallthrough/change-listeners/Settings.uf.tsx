@@ -1,4 +1,4 @@
-import { ref } from "@uxfront/unframework";
+import { ref, useTemplateRef } from "@uxfront/unframework";
 
 import Check from "./Check.uf.tsx";
 import Choice from "./Choice.uf.tsx";
@@ -8,6 +8,7 @@ export default function Settings() {
   const channels = ["email", "sms"];
   const sizes = ["S", "M"];
   const log = ref<string[]>([]);
+  const agree = useTemplateRef<HTMLInputElement>();
 
   function record(line: string) {
     log.value = [...log.value, line];
@@ -42,7 +43,9 @@ export default function Settings() {
         />
       </form>
       <Check
+        ref={agree}
         label="Agree"
+        onToggled={() => record(`agree toggled, ref on ${agree.value?.localName}`)}
         onInput={(event) => input("agree", event)}
         onChange={(event) => change("agree", event)}
       />

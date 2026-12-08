@@ -97,6 +97,14 @@ describe("a child's API", () => {
 		]);
 	});
 
+	it("leaves it out for a component that exposes over a root component", () => {
+		const source = `${API}function Box() {\n  return <input type="checkbox" />;\n}\nexport function Exposed() {\n  function focus() {}\n  defineExpose({ focus });\n  return <Box />;\n}\n`;
+		const result = run(source);
+		expect(result.diagnostics).toEqual([]);
+		const of = (name: string) => result.api!.components.find((each) => each.name === name)!;
+		expect([of("Box").refFallthrough, of("Exposed").refFallthrough]).toEqual([true, undefined]);
+	});
+
 	it("says so for a rest spread on the root element itself", () => {
 		const source = `${API}export function Own({ label, ...rest }: { label: string }) {\n  defineOptions({ inheritAttrs: false });\n  return <input aria-label={label} {...rest} />;\n}\n`;
 		const result = run(source);

@@ -266,6 +266,25 @@ export default function Parent({ sizes }: { sizes: string[] }) {
 		expect(reported[0]!.message).toContain("reads a list's row");
 	});
 
+	// A component that spreads its rest on a child component and passes that child a `change` of
+	// its own joins its consumer's `ref` with that callback: the rest spread after it would
+	// replace it (ADR-0136, ADR-0137).
+	it("joins a consumer's ref with a passed change on the component a rest is spread on", async () => {
+		const files = await outputs(`import { defineEmits, defineOptions } from "@uxfront/unframework";
+function Control() {
+  return <input type="checkbox" aria-label="Agree" />;
+}
+export function Check({ label, ...rest }: { label: string }) {
+  defineOptions({ inheritAttrs: false });
+  const emit = defineEmits<{ toggled: [] }>();
+  return <label class="check"><Control onChange={() => emit("toggled")} {...rest} />{label}</label>;
+}`);
+		const check = files.get("Check")!;
+		expect(check).toMatch(/\bref,\n/);
+		expect(check).toMatch(/mergeRefs(?:_\d+)?\(controlListeners, ref\)/);
+		expect(check).toMatch(/<Control ref=\{rootRef\} \{\.\.\.restAttributes/);
+	});
+
 	// A listener that falls through is the child's React prop (ADR-0118): where that prop would not
 	// keep the DOM's semantics on the child's element, the parent reports it rather than run it at
 	// other times than the source means.
@@ -377,6 +396,31 @@ export default function Settings({ sizes }: { sizes: string[] }) {
       <Check label="Agree" onChange={() => toggle.value?.focus()} />
       <output>{log.value.join(" ")}</output>
     </form>
+  );
+}`,
+	// A component's own `change` on the component its rest is spread on, beside its consumer's
+	// `ref` and `change` (ADR-0136, ADR-0137).
+	restChange: `import { defineEmits, defineOptions, ref, useTemplateRef } from "@uxfront/unframework";
+function Control() {
+  return <input type="checkbox" aria-label="Agree" />;
+}
+function Check({ label, ...rest }: { label: string }) {
+  defineOptions({ inheritAttrs: false });
+  const emit = defineEmits<{ toggled: [] }>();
+  return <label class="check"><Control onChange={() => emit("toggled")} {...rest} />{label}</label>;
+}
+export default function App() {
+  const log = ref<string[]>([]);
+  const box = useTemplateRef<HTMLInputElement>();
+  function record(line: string) {
+    log.value = [...log.value, line];
+  }
+  return (
+    <div>
+      <Check label="A" onToggled={() => record("A own")} onChange={() => record("A consumer")} />
+      <Check ref={box} label="B" onToggled={() => record("B own")} />
+      <ol aria-label="Log">{log.value.map((line, index) => <li key={index}>{line}</li>)}</ol>
+    </div>
   );
 }`,
 	genericExpose: `import { defineExpose, ref } from "@uxfront/unframework";
