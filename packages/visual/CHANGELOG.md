@@ -1,5 +1,26 @@
 # @unframework.dev/visual
 
+## 0.7.0
+
+### Minor Changes
+
+- c956682: An example can declare the capabilities a state of it needs, with `@requires interactivity` in its doc comment (ADR-0137). `unframework visual` then skips it on a target whose cell for one of them is unsupported, like Astro for a checkbox that starts mixed, and compares it on the others. The cell's status is `skipped`, with the outcome `requires-capability` and the target's reason, in `report.json`, on the report page and on the CLI's line. Only a declared capability is excused, and a malformed `@requires` is UF7012 and excuses nothing.
+- c729446: Show each prop's real default in the preview's controls. `unframework preview` used to give every optional prop a "Default" choice. Now a control starts at the prop's default from the destructured props: selected in a choice, and the placeholder of a text or number field. A prop with no default it can read offers "Unset", and a control at its default sends nothing. A `@group <Name>` tag in a prop's doc comment files its control under that group. `ApiMember` gains an optional prop's `default` and its `group`, `ShapeMember` gains the member's doc comment as `doc`, and `PropControl` gains `default` and `group`, with `controlKit().controlFields` to lay the fields out by group.
+- c729446: Let the preview's controls panel collapse, and let an embed choose its side. A button in the panel's heading collapses it to a rail, and the shell keeps that state for the next visit. An embed's `controls` parameter now takes `right`, `left` or `bottom`, and `controls=true` puts the panel on the right where it used to sit below the example. `collapsed=true` starts an embed's panel collapsed. The dot on a changed control is now a button that resets that control alone. **Breaking:** an embed with `controls=true` now shows its controls on the right, so add `controls=bottom` to keep them below the example.
+
+### Patch Changes
+
+- Updated dependencies [c956682]
+- Updated dependencies [c729446]
+- Updated dependencies [a241d54]
+- Updated dependencies [5daf38c]
+  - @unframework.dev/diagnostics@0.7.1
+  - @unframework.dev/ir@0.7.0
+  - @unframework.dev/codegen@0.6.1
+  - @unframework.dev/compiler@0.4.5
+  - @unframework.dev/unplugin@0.4.5
+  - @unframework.dev/testing@0.3.8
+
 ## 0.6.3
 
 ### Patch Changes

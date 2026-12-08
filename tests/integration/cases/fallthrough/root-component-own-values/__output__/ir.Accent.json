@@ -309,7 +309,8 @@
                   "\"plain\"",
                   "\"loud\"",
                   "\"soft\""
-                ]
+                ],
+                "default": "\"plain\""
               }
             ],
             "events": [

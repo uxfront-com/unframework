@@ -116,8 +116,8 @@ export function panel(frame: FrameLocator | Page | Frame): Promise<Array<PanelGr
 }
 
 /**
- * The segment `choice` of the control for the prop `name` in `scope`, changed or not: "Default"
- * for its unset choice. A short choice is a row of radios, which a test checks.
+ * The segment `choice` of the control for the prop `name` in `scope`, changed or not: Unset for
+ * its unset choice. A short choice is a row of radios, which a test checks.
  */
 export function segment(
 	scope: Locator | Page | FrameLocator,
@@ -181,6 +181,46 @@ export function expectFieldInView(place: FieldPlace, at: string): void {
 		expect(part.top, at).toBeGreaterThanOrEqual(Math.max(0, place.panel.top));
 		expect(part.bottom, at).toBeLessThanOrEqual(Math.min(place.innerHeight, place.panel.bottom));
 	}
+}
+
+/**
+ * Asserts a pane too short for its first field below its bar, as in an iframe's default 150 px,
+ * keeps its bar and toggle in view, and scrolls its body on its own to that field's control
+ * (ADR-0141).
+ */
+export async function expectBarInView(
+	frame: FrameLocator | Page | Frame,
+	at: string,
+): Promise<void> {
+	const place = await frame.locator("body").evaluate(() => {
+		const root = document.querySelector("uf-embed-controls")!.shadowRoot!;
+		const box = (element: Element) => {
+			const { top, bottom } = element.getBoundingClientRect();
+			return { top, bottom };
+		};
+		const body = root.querySelector<HTMLElement>(".uf-body")!;
+		const scrolls = body.scrollHeight > body.clientHeight;
+		const field = root
+			.querySelector("[data-uf-field]")!
+			.querySelector(".uf-segments, input, select")!;
+		field.scrollIntoView({ block: "nearest" });
+		return {
+			innerHeight,
+			pane: box(document.querySelector("uf-embed-controls")!),
+			toggle: box(root.querySelector(".uf-toggle")!),
+			body: box(body),
+			field: box(field),
+			scrolls,
+		};
+	});
+	const where = `${at}: ${JSON.stringify(place)}`;
+	expect(place.scrolls, where).toBe(true);
+	expect(place.toggle.top, where).toBeGreaterThanOrEqual(place.pane.top);
+	expect(place.toggle.bottom, where).toBeLessThanOrEqual(
+		Math.min(place.innerHeight, place.pane.bottom),
+	);
+	expect(place.field.top, where).toBeGreaterThanOrEqual(place.body.top - 0.5);
+	expect(place.field.bottom, where).toBeLessThanOrEqual(place.body.bottom + 0.5);
 }
 
 /**

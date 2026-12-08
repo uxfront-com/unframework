@@ -1,5 +1,18 @@
 # @unframework.dev/target-react
 
+## 0.7.0
+
+### Minor Changes
+
+- a241d54: Pass a consumer's `change` listener through to a component whose element is a checkbox or a radio on React: the parent adds it natively through a `ref` callback, so it runs as the DOM's `change`. `ComponentApi` gets `refFallthrough`, set where a ref on the component holds the element what falls through lands on.
+
+### Patch Changes
+
+- Updated dependencies [c729446]
+- Updated dependencies [a241d54]
+  - @unframework.dev/ir@0.7.0
+  - @unframework.dev/codegen@0.6.1
+
 ## 0.6.0
 
 ### Minor Changes

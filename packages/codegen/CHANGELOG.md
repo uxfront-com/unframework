@@ -1,5 +1,16 @@
 # @unframework.dev/codegen
 
+## 0.6.1
+
+### Patch Changes
+
+- Updated dependencies [c956682]
+- Updated dependencies [c729446]
+- Updated dependencies [a241d54]
+- Updated dependencies [5daf38c]
+  - @unframework.dev/diagnostics@0.7.1
+  - @unframework.dev/ir@0.7.0
+
 ## 0.6.0
 
 ### Minor Changes

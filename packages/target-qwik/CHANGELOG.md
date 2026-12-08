@@ -1,5 +1,15 @@
 # @unframework.dev/target-qwik
 
+## 0.6.1
+
+### Patch Changes
+
+- e05f548: Keep Qwik's event loader in a built Qwik preview, so an example's handlers run. `@qwik.dev/core` leaves its loader off its `sideEffects` list, so a production build dropped the toolchain's import of it: a click changed nothing, and a form whose `onSubmit` calls `preventDefault()` submitted natively and reloaded the frame. The toolchain's Vite configuration now marks the loader as having side effects. The dev server and `unframework test` already kept it.
+- Updated dependencies [c729446]
+- Updated dependencies [a241d54]
+  - @unframework.dev/ir@0.7.0
+  - @unframework.dev/codegen@0.6.1
+
 ## 0.6.0
 
 ### Minor Changes

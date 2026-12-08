@@ -659,7 +659,8 @@
                   "\"plain\"",
                   "\"loud\"",
                   "\"soft\""
-                ]
+                ],
+                "default": "\"plain\""
               }
             ],
             "events": [
@@ -719,7 +720,8 @@
                     "\"plain\"",
                     "\"loud\"",
                     "\"soft\""
-                  ]
+                  ],
+                  "default": "\"plain\""
                 }
               ],
               "models": [
@@ -788,7 +790,8 @@
                   "\"plain\"",
                   "\"loud\"",
                   "\"soft\""
-                ]
+                ],
+                "default": "\"plain\""
               }
             ],
             "events": [
@@ -848,7 +851,8 @@
                     "\"plain\"",
                     "\"loud\"",
                     "\"soft\""
-                  ]
+                  ],
+                  "default": "\"plain\""
                 }
               ],
               "models": [

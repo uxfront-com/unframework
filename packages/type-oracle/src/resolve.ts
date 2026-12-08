@@ -7,7 +7,7 @@
 
 import type * as AST from "oxc-parser";
 
-import { PACKAGE, candidates, isRelative, packageName, packageOf } from "./modules.ts";
+import { PACKAGE, candidates, docBefore, isRelative, packageName, packageOf } from "./modules.ts";
 import type { Declaration, SourceModule } from "./modules.ts";
 import type {
 	DeclarationRef,
@@ -1253,12 +1253,14 @@ class Resolution {
 				this.#open.add(id);
 				continue;
 			}
+			const doc = docBefore(scope.module, signature.start);
 			const common = {
 				name,
 				optional: signature.optional,
 				file: scope.module.file,
 				...(scope.declaration && { declaration: scope.declaration }),
 				span: { start: signature.start, end: signature.end },
+				...(doc !== undefined && { doc }),
 			};
 			if (signature.type === "TSMethodSignature") {
 				if (signature.kind !== "method" || signature.typeParameters) {

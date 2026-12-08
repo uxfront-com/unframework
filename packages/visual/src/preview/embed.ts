@@ -4,12 +4,13 @@
 // example and the target against its own lists, then replaces itself with that target's frame page
 // in standalone mode, so it only ever sends the browser to one of the preview's own frames. A
 // missing or unknown value shows a message instead, since a static host's own 404 page for a frame
-// that isn't there can be blank. It forwards the embed's options, `controls`, `theme` and
-// `resize`, once they hold values it takes, and only those (ADR-0116).
+// that isn't there can be blank. It forwards the embed's options, `controls`, `theme`, `resize`
+// and `collapsed`, once they hold values it takes, and only those (ADR-0116, ADR-0141).
 import type { PreviewCatalogue } from "./catalogue.ts";
 import { embedOptions } from "./embed-options.ts";
 import type { EmbedParamNames } from "./embed-options.ts";
 import {
+	COLLAPSED_PARAM,
 	CONTROLS_PARAM,
 	EMBED_FILE,
 	EXAMPLE_PARAM,
@@ -45,7 +46,12 @@ export function embedPage(data: EmbedData): string {
 		file: EMBED_FILE,
 		example: EXAMPLE_PARAM,
 		target: TARGET_PARAM,
-		options: { controls: CONTROLS_PARAM, theme: THEME_PARAM, resize: RESIZE_PARAM },
+		options: {
+			controls: CONTROLS_PARAM,
+			theme: THEME_PARAM,
+			resize: RESIZE_PARAM,
+			collapsed: COLLAPSED_PARAM,
+		},
 	};
 	return `<!doctype html>
 <html lang="en">
@@ -108,14 +114,18 @@ function embedScript(
 	}
 	const url = new URL(frame.src, location.href);
 	url.searchParams.set(constants.example, example);
+	// As given: the frame reads `true` as the right, as this page did.
 	if (options.controls) {
-		url.searchParams.set(constants.options.controls, "true");
+		url.searchParams.set(constants.options.controls, params.get(constants.options.controls)!);
 	}
 	if (options.theme) {
 		url.searchParams.set(constants.options.theme, options.theme);
 	}
 	if (options.resize) {
 		url.searchParams.set(constants.options.resize, "true");
+	}
+	if (options.collapsed) {
+		url.searchParams.set(constants.options.collapsed, "true");
 	}
 	location.replace(url.href);
 }

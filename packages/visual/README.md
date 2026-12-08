@@ -185,10 +185,14 @@ UF7012 for each malformed tag in an example's doc comment, and the command print
   under `srcDir`).
 
   Its canvas shows one labeled iframe per target, all or one at a time. A docked panel holds the
-  controls: each prop's name above its field, a short choice as a row of segments, a dot and
-  " (changed)" on a field that left its first value, a count and a **Reset** on each group, and a
-  status line with **Reset all**. The shell keeps the selection in the URL's hash, follows
-  `prefers-color-scheme`, and keeps a theme the reader picks in `localStorage`.
+  controls: each prop's name above its field, a short choice as a row of segments, a dot and "
+  (changed)" on a field that left its first value, a count and a **Reset** on each group, and a
+  status line with **Reset all**.
+
+  The dot is a button that resets its field alone (ADR-0141). A button in the panel's heading
+  collapses it to a 36px rail. The shell keeps the selection in the URL's hash, follows
+  `prefers-color-scheme`, and keeps a theme the reader picks and the panel's state in
+  `localStorage`, read before the first paint.
 
 - **The protocol** (`src/preview/protocol.ts`): the shell sends `render` messages, `{ seq, entry,
   props }`, and each frame (`./frame`, `src/preview/frame.ts`) answers `ready` on load and
@@ -205,14 +209,15 @@ UF7012 for each malformed tag in an example's doc comment, and the command print
   `shell` parameter keeps the shell's path. Each frame's caption in the shell links the selected
   example's URL on its target (**Open**), and hides it for a component.
 
-- **An embed's options** (ADR-0116): `controls=true`, `theme=light|dark` and `resize=true` on
-  `embed.html`, read by `embedOptions` (`src/preview/embed-options.ts`). The embed page writes it
-  into its script and the frame imports it. So both read a URL the same way.
+- **An embed's options** (ADR-0116, ADR-0141): `controls=true|right|left|bottom`, `collapsed=true`,
+  `theme=light|dark` and `resize=true` on `embed.html`, read by `embedOptions`
+  (`src/preview/embed-options.ts`). The embed page writes it into its script and the frame imports
+  it. So both read a URL the same way.
 
-  Any other value shows a message that names the parameter. `embed.html` forwards only the options
-  it checked, and the frame checks them again.
+  Any other value shows a message that names the parameter, and so does `collapsed` without
+  `controls`. `embed.html` forwards only the options it checked, and the frame checks them again.
 
-  With `controls`, the frame draws the example's groups below it in a shadow root
+  With `controls`, the frame draws the example's groups on that side of it in a shadow root
   (`<uf-embed-controls>`, `:host { all: initial }`), from `FrameOptions.controls`. Each frame
   module carries those by entry key. The frame rerenders on each input through the same `render`.
 
@@ -221,9 +226,14 @@ UF7012 for each malformed tag in an example's doc comment, and the command print
   into its page with `toString()`, so the shell's frames and an embed take the same props. A
   failed rerender shows its message in the example's area (`[data-uf-embed-example]`) only.
 
-  With `controls` and no `resize`, the page fits the iframe: the area takes the space above the
-  panel, and the panel takes at most half the frame. With `resize`, the page takes its natural
-  height: no `height: 100%`, and no `min-height: 100%` on the container.
+  With `controls` and no `resize`, the page fits the iframe. A side panel is 288px wide, as tall as
+  the iframe, and scrolls apart from the area. Below 640px, or with `bottom`, the area takes the
+  space above the panel, and the panel takes at most half the frame.
+
+  With `resize`, the page takes its natural height: no `height: 100%`, and no `min-height: 100%` on
+  the container. A side panel counts for at most 420px there (`--uf-pane-height`), and scrolls past
+  it. The panel's button collapses it, and `collapsed=true` starts it collapsed. An embed stores
+  nothing.
 
   With `theme`, the frame sets `data-theme` and `color-scheme` on `<html>` before the first
   render. It takes `{ type: "unframework:embed", kind: "theme", theme }` with exactly those keys,
@@ -240,8 +250,15 @@ UF7012 for each malformed tag in an example's doc comment, and the command print
   union of string literals, as written or resolved from an alias (`ApiMember.literals`), with
   `| undefined` read as optional. Any other prop is listed as not controllable, with a short
   phrase for what its type is ("an object") and the type. An optional boolean or a union with at
-  most 4 choices of at most 24 characters together, "Default" counted, is a row of segments
-  (`controlKit().segmented`). A longer union is a list, and a required boolean a checkbox.
+  most 4 choices of at most 24 characters together, "Unset" counted where it shows, is a row of
+  segments (`controlKit().segmented`). A longer union is a list, and a required boolean a checkbox.
+
+  An optional control starts at the prop's default (`ApiMember.default`, ADR-0140) where it reads
+  as a value of its kind, as `PropControl.default`: selected in a choice, and the placeholder of a
+  text or number field. Without one, it offers "Unset". A control at its default sends nothing. A
+  prop's `@group` tag (`ApiMember.group`) files its control under that group, after the ungrouped
+  ones (`controlKit().controlFields`).
+
 - **An example's controls** (`src/preview/instrument.ts`, ADR-0113): the catalog gives each
   example one group per listed component it renders that has a controllable prop, in the order of
   its first instance. A prop that every instance sets is named "Set by the example".
@@ -286,8 +303,8 @@ configuration that won't load or a build that fails. The docs page's "Build a st
 
 - **The embed page** is `embedPage` written as `<out>/embed.html`, beside `index.html`, with the
   same relative frame URLs (ADR-0112). An embed with `controls=true` on Astro shows
-  `STATIC_RENDER_MESSAGE` in its example's area for a changed control, and renders again at
-  "Default", or after **Reset all** (ADR-0116).
+  `STATIC_RENDER_MESSAGE` in its example's area for a changed control, and renders again with
+  every control at its default, or after **Reset all** (ADR-0116).
 - **Astro** (a target with a `renderCommandName`) is rendered at build time by
   `renderTargetEntries`, through a server in middleware mode. Each entry renders with its initial
   props (`initialProps`: none for an example, a component's required props at their controls'
@@ -337,17 +354,25 @@ listens after `close()` or after the command's SIGINT. It also opens `embed.html
 server for each target. Each lands on that target's server, standalone.
 
 For an embed's options (ADR-0116), `preview.test.ts` opens `controls=true` on each of the seven
-targets. It compares each value's render with the shell's frame, Astro's included, and checks the
-first field shows whole in an iframe of 300 px and of 150 px. On `test/fixtures/embed` (Vue and
-Astro), it checks that `theme` recolors a component under `[data-theme="dark"]` and that a
-project's global styles leave the panel's styles as they are. On the same fixture, it checks that
-the reported height settles with nothing scrolling, before and after a control changes it.
+targets. It compares each value's render with the shell's frame, Astro's included. It checks the
+first field shows whole in an iframe of 300 px, and the panel's button and first control in one of
+150 px.
+
+On `test/fixtures/embed` (Vue and Astro), it checks that `theme` recolors a component under
+`[data-theme="dark"]` and that a project's global styles leave the panel's styles as they are. On
+the same fixture, it checks that the reported height settles with nothing scrolling, before and
+after a control changes it.
 
 `preview-catalogue.test.ts` covers the catalog, the controls and the command's arguments.
 `embed-options.test.ts` covers `embedOptions` and `controlKit`'s props rule, and
-`preview-panel.test.ts` its segment rule. `frame.browser.test.ts` runs `startFrame` standalone
-with a recording mount: the mode set before the first mount, the panel's rerenders and a failure
-in the area alone, the theme message's filter, and a value the frame doesn't take.
+`preview-panel.test.ts` its segment rule. `preview-panel.browser.test.ts` covers a field's default,
+"Unset" and what it sends.
+
+`frame.browser.test.ts` runs `startFrame` standalone with a recording mount: the mode set before the
+first mount, the panel's rerenders and a failure in the area alone, the theme message's filter, and
+a value the frame doesn't take. It also covers each side, the stacking below 640px, the height a
+side panel reports and `collapsed`. `preview-shell.browser.test.ts` covers the shell's collapsed
+panel, its stored state and a field's own reset.
 
 `preview-build.test.ts` runs `unframework preview build` on `tests/e2e/design-system` once, into a
 temporary directory. It serves the site under `/sub/` with a server that only maps URLs to files.
@@ -363,7 +388,9 @@ embed page and on a frame.
 With the options (ADR-0116), it checks that a plain embed forwards none. Then it checks that
 `controls=true` shows the catalog's groups on seven targets, renders each value as the shell's
 frame does, leaves the example's DOM and styles as they are and keeps Astro's panel on a failed
-render. It checks that the panel and its first field fill an iframe of 300 px and of 150 px.
+render. It checks that the panel and its first field fill an iframe of 300 px, and that the
+panel's button and first control show in one of 150 px. It checks that
+`controls=left&collapsed=true` reaches the frame, which starts collapsed with the panel on the left.
 
 It checks that the theme message from a second origin changes the mode in place, and that one from
 another window, of another shape or to an embed without `theme` changes nothing. It checks that

@@ -1,5 +1,14 @@
 # @unframework.dev/target-vue
 
+## 0.4.1
+
+### Patch Changes
+
+- Updated dependencies [c729446]
+- Updated dependencies [a241d54]
+  - @unframework.dev/ir@0.7.0
+  - @unframework.dev/codegen@0.6.1
+
 ## 0.4.0
 
 ### Minor Changes

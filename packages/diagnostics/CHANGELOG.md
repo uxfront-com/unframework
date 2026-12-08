@@ -1,5 +1,12 @@
 # @unframework.dev/diagnostics
 
+## 0.7.1
+
+### Patch Changes
+
+- c956682: An example can declare the capabilities a state of it needs, with `@requires interactivity` in its doc comment (ADR-0137). `unframework visual` then skips it on a target whose cell for one of them is unsupported, like Astro for a checkbox that starts mixed, and compares it on the others. The cell's status is `skipped`, with the outcome `requires-capability` and the target's reason, in `report.json`, on the report page and on the CLI's line. Only a declared capability is excused, and a malformed `@requires` is UF7012 and excuses nothing.
+- 5daf38c: Bind `v-model` on an `<input>` whose bound `type` is typed as a union of text types, like `<input type={type} v-model={value.value} />` with `type: "password" | "text"`. Every target binds the value as text, so switching the type keeps the element, its value and the focus. A bound `type` that may be a checkbox, a radio, a number or any string stays UF3042, whose message now names the type that fails. A `value` beside a bound text-like `type` gets UF1002's advice to bind it with `v-model`.
+
 ## 0.7.0
 
 ### Minor Changes

@@ -3,6 +3,7 @@
 // and the renders its fields ask for, a failed render shown in the example's area alone, the
 // theme message taken from the parent window only, and a value the frame does not take.
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { page, userEvent } from "vitest/browser";
 
 import { startFrame } from "../src/preview/frame.ts";
 import type { ExampleControlGroup } from "../src/preview/instrument.ts";
@@ -29,13 +30,41 @@ const GROUPS: Array<ExampleControlGroup> = [
 	},
 ];
 
-/** A fresh frame page at `?<query>`, as `framePage` writes it. */
+/** Many controls, more than a short frame's pane shows at once. */
+const MANY: Array<ExampleControlGroup> = [
+	{
+		component: "src/Button",
+		name: "Button",
+		controls: Array.from({ length: 14 }, (_, index) => ({
+			name: `prop${index}`,
+			optional: true,
+			kind: "select" as const,
+			options: ["primary", "secondary"],
+			initial: "primary",
+			key: `ufControl${index}`,
+		})),
+		setByExample: [],
+		uncontrolled: [],
+	},
+];
+
+/** A fresh frame page at `?<query>`, as `framePage` writes it, its `html` and `body` filling it. */
 function framePage(query: string): void {
 	history.replaceState(null, "", `${location.pathname}?${query}`);
 	const html = document.documentElement;
 	delete html.dataset.theme;
 	html.style.removeProperty("color-scheme");
-	delete document.body.dataset.ufEmbed;
+	// The frame page's own style, as the target's server writes it.
+	if (!document.querySelector("style[data-frame-page]")) {
+		const style = document.createElement("style");
+		style.dataset.framePage = "";
+		style.textContent = "html, body { margin: 0; height: 100%; }";
+		document.head.append(style);
+	}
+	for (const name of ["ufEmbed", "ufSide", "ufCollapsed"]) {
+		delete document.body.dataset[name];
+	}
+	document.body.style.removeProperty("--uf-pane-height");
 	const root = document.createElement("div");
 	root.dataset.ufPreviewRoot = "";
 	document.body.replaceChildren(root);
@@ -47,12 +76,17 @@ interface Calls {
 	rerenders: Array<unknown>;
 }
 
-function frameOptions(calls: Calls, fail?: (props: unknown) => boolean): FrameOptions {
+function frameOptions(
+	calls: Calls,
+	fail?: (props: unknown) => boolean,
+	groups = GROUPS,
+	example = "<button>Save</button>",
+): FrameOptions {
 	return {
 		target: "vue",
 		serverRender: false,
 		entries: { "example:examples/Buttons": () => Promise.resolve({ default: {} }) },
-		controls: { "example:examples/Buttons": GROUPS },
+		controls: { "example:examples/Buttons": groups },
 		mount: (_component, container, options) => {
 			calls.mounts.push({
 				theme: document.documentElement.dataset.theme,
@@ -60,7 +94,7 @@ function frameOptions(calls: Calls, fail?: (props: unknown) => boolean): FrameOp
 				panel: document.querySelector("uf-embed-controls") !== null,
 				props: options.props,
 			});
-			container.innerHTML = "<button>Save</button>";
+			container.innerHTML = example;
 			return Promise.resolve({
 				rerender: (props) => {
 					calls.rerenders.push(props);
@@ -79,13 +113,31 @@ function frameOptions(calls: Calls, fail?: (props: unknown) => boolean): FrameOp
 const shadow = () => document.querySelector("uf-embed-controls")!.shadowRoot!;
 const area = () => document.querySelector<HTMLElement>("[data-uf-embed-example]")!;
 
-afterEach(() => {
+afterEach(async () => {
 	history.replaceState(null, "", PAGE);
 	document.body.replaceChildren();
-	delete document.body.dataset.ufEmbed;
+	document.body.removeAttribute("style");
+	document.querySelector("style[data-frame-page]")?.remove();
+	for (const name of ["ufEmbed", "ufSide", "ufCollapsed"]) {
+		delete document.body.dataset[name];
+	}
 	delete document.documentElement.dataset.theme;
-	document.documentElement.style.removeProperty("color-scheme");
+	document.documentElement.removeAttribute("style");
+	localStorage.removeItem(SHELL_CONTROLS_KEY);
+	await page.viewport(1280, 800);
 });
+
+/** Where the shell keeps its pane's state, which no embed reads. */
+const SHELL_CONTROLS_KEY = "unframework-preview-controls";
+/** The width under which a side pane stacks below the example (ADR-0141). */
+const STACKING_WIDTH = 640;
+/** The most a side pane adds to the height an embed reports (ADR-0141). */
+const PANE_REPORT_LIMIT = 420;
+
+const host = () => document.querySelector<HTMLElement>("uf-embed-controls")!;
+const box = (element: Element) => element.getBoundingClientRect();
+const toggle = () => shadow().querySelector<HTMLButtonElement>(".uf-toggle")!;
+const paneBody = () => shadow().querySelector<HTMLElement>(".uf-body")!;
 
 describe("startFrame, standalone with an embed's options", () => {
 	// First: the tests share one document, and a theme listener an earlier test added stays.
@@ -143,11 +195,11 @@ describe("startFrame, standalone with an embed's options", () => {
 			"Not controllable",
 			"icon: its type is not one, Element",
 		]);
-		// `variant` is a row of segments, "Default" first and checked.
+		// `variant`, with no default, is a row of segments, Unset first and checked (ADR-0140).
 		const variant = shadow().querySelector("fieldset")!;
 		const radios = [...variant.querySelectorAll<HTMLInputElement>("input[type='radio']")];
 		expect(radios.map((radio) => radio.parentElement!.textContent)).toEqual([
-			"Default",
+			"Unset",
 			"primary",
 			"secondary",
 		]);
@@ -171,7 +223,7 @@ describe("startFrame, standalone with an embed's options", () => {
 		expect(getComputedStyle(area().querySelector("[data-uf-preview-root]")!).display).toBe("none");
 		expect(document.querySelector("uf-embed-controls")).not.toBeNull();
 
-		// "Default" sends no props, and the example comes back.
+		// Unset sends no props, and the example comes back.
 		choose("");
 		await vi.waitFor(() => expect(area().dataset.failed).toBeUndefined());
 		expect(calls.rerenders.at(-1)).toEqual({});
@@ -205,7 +257,7 @@ describe("startFrame, standalone with an embed's options", () => {
 		const calls: Calls = { mounts: [], rerenders: [] };
 		startFrame({ ...frameOptions(calls), controls: {} });
 		await vi.waitFor(() => expect(calls.mounts).toHaveLength(1));
-		expect(shadow().querySelector(".controls > p")!.textContent).toBe(
+		expect(shadow().querySelector(".uf-body > p")!.textContent).toBe(
 			"This example has no controls.",
 		);
 		// The message shows alone, with no status line.
@@ -245,7 +297,8 @@ describe("startFrame, standalone with an embed's options", () => {
 
 	it("shows why for a value it does not take, and mounts nothing", () => {
 		for (const [query, message] of [
-			["controls=yes", 'The controls parameter takes true, not "yes".'],
+			["controls=yes", 'The controls parameter takes true, right, left or bottom, not "yes".'],
+			["collapsed=true", "The collapsed parameter takes effect only with the controls parameter."],
 			["theme=blue", 'The theme parameter takes light or dark, not "blue".'],
 			["resize=1", 'The resize parameter takes true, not "1".'],
 		]) {
@@ -255,5 +308,152 @@ describe("startFrame, standalone with an embed's options", () => {
 			expect(document.body.textContent, query).toBe(message);
 			expect(calls.mounts, query).toEqual([]);
 		}
+	});
+});
+
+describe("an embed's controls on a side (ADR-0141)", () => {
+	/** Starts a frame at `query`, `width` × `height`, and waits for its first render. */
+	async function start(query: string, width: number, height: number, options?: FrameOptions) {
+		await page.viewport(width, height);
+		framePage(`example=examples/Buttons&${query}`);
+		const calls: Calls = { mounts: [], rerenders: [] };
+		startFrame(options ?? frameOptions(calls, undefined, MANY));
+		await vi.waitFor(() => expect(area().querySelector("button")).not.toBeNull());
+		return calls;
+	}
+
+	it("puts the pane right of the example, or left of it, as tall as the frame", async () => {
+		for (const [query, side] of [
+			["controls=true", "right"],
+			["controls=right", "right"],
+			["controls=left", "left"],
+		] as const) {
+			await start(query, 1000, 500);
+			const [pane, example] = [box(host()), box(area())];
+			if (side === "right") {
+				expect(pane.left, query).toBeGreaterThanOrEqual(example.right - 0.5);
+			} else {
+				expect(pane.right, query).toBeLessThanOrEqual(example.left + 0.5);
+			}
+			expect([pane.top, pane.bottom], query).toEqual([0, 500]);
+			expect([example.top, example.bottom], query).toEqual([0, 500]);
+			// The toggle sits at the pane's outer edge, and first in the bar on the left.
+			const bar = [...shadow().querySelector(".uf-bar")!.children];
+			expect(bar.indexOf(toggle()) === 0, query).toBe(side === "left");
+		}
+	});
+
+	it("scrolls the pane on its own in a short frame, and keeps the example in view", async () => {
+		await start("controls=true", STACKING_WIDTH + 200, 300);
+		expect(paneBody().scrollHeight).toBeGreaterThan(paneBody().clientHeight);
+		paneBody().scrollTop = paneBody().scrollHeight;
+		const save = box(area().querySelector("button")!);
+		expect(save.top).toBeGreaterThanOrEqual(0);
+		expect(save.bottom).toBeLessThanOrEqual(300);
+		// The bar stays at the top while the body scrolls.
+		expect(box(shadow().querySelector(".uf-bar")!).top).toBe(0);
+		expect(document.documentElement.scrollHeight).toBe(300);
+	});
+
+	it("stacks a side pane below the example in a narrow frame", async () => {
+		for (const query of ["controls=true", "controls=left"]) {
+			await start(query, STACKING_WIDTH - 1, 600);
+			expect(box(host()).top, query).toBeGreaterThanOrEqual(box(area()).bottom - 0.5);
+			expect(box(host()).height, query).toBeLessThanOrEqual(300.5);
+		}
+	});
+
+	it("keeps today's bottom pane for `controls=bottom`", async () => {
+		await start("controls=bottom", 1000, 500);
+		expect(box(host()).top).toBeGreaterThanOrEqual(box(area()).bottom - 0.5);
+		expect(box(host()).width).toBe(1000);
+	});
+
+	it("reports the example's height, or the pane's up to a limit, with `resize=true`", async () => {
+		const reported: Array<number> = [];
+		const spy = vi.spyOn(window.parent, "postMessage").mockImplementation((message) => {
+			const data = message as { kind?: string; height?: number };
+			if (data.kind === "resize") {
+				reported.push(data.height!);
+			}
+		});
+		try {
+			// Many controls: the pane stops at the limit and scrolls past it.
+			await start("controls=true&resize=true", 1000, 800);
+			await vi.waitFor(() => expect(reported.at(-1)).toBe(PANE_REPORT_LIMIT));
+			expect(paneBody().scrollHeight).toBeGreaterThan(paneBody().clientHeight);
+
+			// A tall example: its own height, and the pane as tall.
+			const tall = '<div style="height: 600px">Tall</div><button>Save</button>';
+			const calls: Calls = { mounts: [], rerenders: [] };
+			await start(
+				"controls=true&resize=true",
+				1000,
+				800,
+				frameOptions(calls, undefined, MANY, tall),
+			);
+			const example = Math.ceil(box(area()).height);
+			expect(example).toBeGreaterThan(PANE_REPORT_LIMIT);
+			await vi.waitFor(() => expect(reported.at(-1)).toBe(example));
+			expect(box(host()).height).toBe(example);
+
+			// Few controls: the pane's own height, and nothing scrolls.
+			await start("controls=true&resize=true", 1000, 800, frameOptions(calls));
+			await vi.waitFor(() => expect(reported.at(-1)).toBeLessThan(PANE_REPORT_LIMIT));
+			expect(paneBody().scrollHeight).toBeLessThanOrEqual(paneBody().clientHeight);
+			expect(reported.at(-1)).toBeGreaterThan(
+				Math.ceil(box(area().querySelector("button")!).bottom),
+			);
+
+			// Collapsed, the rail adds nothing: the example's height alone.
+			await start("controls=true&resize=true&collapsed=true", 1000, 800);
+			await vi.waitFor(() =>
+				expect(reported.at(-1)).toBe(
+					Math.ceil(box(area().querySelector("[data-uf-preview-root]")!).height),
+				),
+			);
+		} finally {
+			spy.mockRestore();
+		}
+	});
+
+	it("starts collapsed with `collapsed=true`, and its toggle expands it", async () => {
+		await start("controls=true&collapsed=true", 1000, 500);
+		expect(toggle().getAttribute("aria-expanded")).toBe("false");
+		expect(paneBody().hidden).toBe(true);
+		expect(document.body.dataset.ufCollapsed).toBe("");
+		expect(Math.round(box(host()).width)).toBe(36);
+		toggle().click();
+		expect(toggle().getAttribute("aria-expanded")).toBe("true");
+		expect(paneBody().hidden).toBe(false);
+		expect(Math.round(box(host()).width)).toBe(288);
+		// An embed keeps no state: the same URL starts collapsed again, and the shell's is never read.
+		expect(localStorage.getItem(SHELL_CONTROLS_KEY)).toBeNull();
+		await start("controls=true&collapsed=true", 1000, 500);
+		expect(toggle().getAttribute("aria-expanded")).toBe("false");
+		localStorage.setItem(SHELL_CONTROLS_KEY, "collapsed");
+		await start("controls=true", 1000, 500);
+		expect(toggle().getAttribute("aria-expanded")).toBe("true");
+	});
+
+	it("names its toggle Controls, tied to the pane's body and its count", async () => {
+		await start("controls=true", 1000, 500);
+		expect(toggle().getAttribute("aria-label")).toBe("Controls");
+		expect(toggle().getAttribute("aria-controls")).toBe(paneBody().id);
+		const status = shadow().getElementById(toggle().getAttribute("aria-describedby")!)!;
+		expect(status.getAttribute("role")).toBe("status");
+		await userEvent.click(page.elementLocator(toggle()));
+		expect(toggle().getAttribute("aria-expanded")).toBe("false");
+	});
+
+	it("opens an embed URL that worked before sides, and its controls drive the example", async () => {
+		const calls: Calls = { mounts: [], rerenders: [] };
+		await start("controls=true&theme=dark&resize=true", 1000, 800, frameOptions(calls));
+		expect(document.body.textContent).not.toMatch(/parameter takes/);
+		expect(document.documentElement.dataset.theme).toBe("dark");
+		const radio = shadow().querySelector<HTMLInputElement>("input[value='secondary']")!;
+		radio.click();
+		await vi.waitFor(() => expect(area().textContent).toBe('{"ufControl0":"secondary"}'));
+		expect(calls.rerenders).toEqual([{ ufControl0: "secondary" }]);
 	});
 });
