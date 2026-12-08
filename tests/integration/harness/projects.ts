@@ -49,6 +49,7 @@ import {
 } from "./canaries.ts";
 import "./context.ts";
 import { listCases } from "./cases.ts";
+import { COMPONENT_ID_TARGETS, ufComponentIds } from "./component-ids.ts";
 import { ENGINE_DECLARATIONS, enginePlugins } from "./engines.ts";
 import { goldenGuard } from "./guard.ts";
 import { hydrationRunners, ufHydrationRender } from "./hydrate.ts";
@@ -605,6 +606,7 @@ async function pageProject(
 	const name = `${kind}:${target}`;
 	const context = toolchainContext(target);
 	const hydrates = kind === "hydrate" && toolchain.hydrate !== undefined;
+	const checksComponentIds = COMPONENT_ID_TARGETS.has(target);
 	const fragment = await toolchain.vite(hydrates ? "hydrate" : "browser", context);
 	// The cases this target has no output for, or cannot compile yet: their specs load against a
 	// stand-in, so each test is skipped with the expected errors, or fails every browser layer
@@ -667,6 +669,8 @@ async function pageProject(
 					resolveModule(`@unframework.dev/testing/${target}`),
 					// After the mount adapter's registration, which the hydrate adapter joins.
 					...(hydrates ? [hydrateSetup(target)] : []),
+					// Last, so it reads the components the spec file's case loads (ADR-0142).
+					...(checksComponentIds ? [COMPONENT_IDS_SETUP] : []),
 				],
 				// The target's capability matrix as plain data: the browser skips a test that requires
 				// a capability the target lacks, and imports no target (ADR-0050). A test of a case the
@@ -693,6 +697,7 @@ async function pageProject(
 							...toolchain.browserCommands?.(context),
 							ufMapStack,
 							...(hydrates ? { ufHydrationRender } : {}),
+							...(checksComponentIds ? { ufComponentIds } : {}),
 						},
 						browser: setup.mode.browser ?? "chromium",
 					}),
@@ -737,6 +742,9 @@ function onEnvironments(plugins: Array<Plugin>, applies: (name: string) => boole
 			(plugin.applyToEnvironment ? plugin.applyToEnvironment(environment) : true),
 	}));
 }
+
+/** The setup file that reports a spec file's Angular component IDs (ADR-0142). */
+const COMPONENT_IDS_SETUP = fileURLToPath(new URL("./component-ids-setup.ts", import.meta.url));
 
 /**
  * The setup file that registers a target's hydrate adapter in its hydrate project, beside this

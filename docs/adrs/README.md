@@ -191,6 +191,7 @@ A record stays between about 40 and 120 lines. It cites the plan rather than res
 | [0137](./0137-an-example-declares-the-capabilities-it-requires.md)                             | An example declares the capabilities it requires                                                              | Accepted                                                                                                      | §7.2, §8.6, §9 M7       |
 | [0138](./0138-react-adds-a-passed-change-on-a-checkbox-or-radio-natively.md)                   | React adds a passed `change` on a checkbox or a radio natively                                                | Accepted                                                                                                      | §4.3, §6                |
 | [0139](./0139-l5-leaves-a-v-bind-objects-place-on-vue-to-the-emitter.md)                       | L5 leaves a `v-bind` object's place on Vue to the emitter                                                     | Accepted                                                                                                      | §6, §7.2 L5             |
+| [0142](./0142-angular-components-of-different-cases-never-share-a-component-id.md)             | Angular components of different cases never share a component ID                                              | Accepted                                                                                                      | §7.3, §7.6              |
 
 "Proposed" in the index is short for "Proposed — the plan proceeds on the recommendation".
 
