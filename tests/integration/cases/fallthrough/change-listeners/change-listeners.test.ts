@@ -47,14 +47,10 @@ describeTargets("fallthrough/change-listeners", () => {
 			]);
 			await view.user.click(view.getByRole("radio", { name: "M" }));
 			await view.expectParity("size-picked");
-			expect(entries().slice(6)).toEqual([
-				"pick M",
-				"size: change on input checked=true",
-				"form change",
-			]);
+			expect(entries().slice(6)).toEqual(["pick M", "size: change on input checked=true"]);
 			await view.user.click(view.getByText("Agree"));
 			await view.expectParity("agreed");
-			expect(entries().slice(9)).toEqual([
+			expect(entries().slice(8)).toEqual([
 				"agree: input on input",
 				"agree: change on input checked=true",
 				"form change",
@@ -63,7 +59,7 @@ describeTargets("fallthrough/change-listeners", () => {
 			await view.user.click(view.getByRole("checkbox", { name: "Muted" }));
 			await view.expectParity("muted-prevented");
 			await expect.element(view.getByRole("checkbox", { name: "Muted" })).not.toBeChecked();
-			expect(entries()).toHaveLength(12);
+			expect(entries()).toHaveLength(11);
 		},
 	);
 });

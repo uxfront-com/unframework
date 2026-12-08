@@ -22,39 +22,45 @@ export default function Settings() {
     record(`${name}: change on ${target.localName} checked=${target.checked}`);
   }
 
+  // The radios sit outside the form: Qwik runs an ancestor's listener before a consumer's that
+  // follows the component's own, which emits.
   return (
-    <form aria-label="Settings" onChange={() => record("form change")}>
-      {channels.map((channel) => (
+    <section aria-label="Settings">
+      <form aria-label="Notifications" onChange={() => record("form change")}>
+        {channels.map((channel) => (
+          <Toggle
+            key={channel}
+            label={channel}
+            onInput={(event) => input(channel, event)}
+            onChange={(event) => change(channel, event)}
+          />
+        ))}
+        <Check
+          label="Agree"
+          onInput={(event) => input("agree", event)}
+          onChange={(event) => change("agree", event)}
+        />
         <Toggle
-          key={channel}
-          label={channel}
-          onInput={(event) => input(channel, event)}
-          onChange={(event) => change(channel, event)}
+          label="Muted"
+          onClick={(event) => event.preventDefault()}
+          onChange={(event) => change("muted", event)}
         />
-      ))}
-      {sizes.map((size) => (
-        <Choice
-          key={size}
-          value={size}
-          onPick={(value) => record(`pick ${value}`)}
-          onChange={(event) => change("size", event)}
-        />
-      ))}
-      <Check
-        label="Agree"
-        onInput={(event) => input("agree", event)}
-        onChange={(event) => change("agree", event)}
-      />
-      <Toggle
-        label="Muted"
-        onClick={(event) => event.preventDefault()}
-        onChange={(event) => change("muted", event)}
-      />
+      </form>
+      <div role="radiogroup" aria-label="Size">
+        {sizes.map((size) => (
+          <Choice
+            key={size}
+            value={size}
+            onPick={(value) => record(`pick ${value}`)}
+            onChange={(event) => change("size", event)}
+          />
+        ))}
+      </div>
       <ol aria-label="Log">
         {log.value.map((entry, index) => (
           <li key={index}>{entry}</li>
         ))}
       </ol>
-    </form>
+    </section>
   );
 }
