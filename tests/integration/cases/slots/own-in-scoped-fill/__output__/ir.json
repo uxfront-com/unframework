@@ -270,6 +270,7 @@
               "listeners": []
             },
             "refTag": "p",
+            "refFallthrough": true,
             "forwards": {
               "props": [
                 {

@@ -218,7 +218,8 @@
               ],
               "listeners": []
             },
-            "refTag": "h3"
+            "refTag": "h3",
+            "refFallthrough": true
           }
         ],
         "keys": []

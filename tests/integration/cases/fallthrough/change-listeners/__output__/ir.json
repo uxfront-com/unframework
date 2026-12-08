@@ -1,0 +1,1294 @@
+{
+  "irVersion": 1,
+  "file": "fallthrough/change-listeners/Settings.uf.tsx",
+  "components": [
+    {
+      "name": "Settings",
+      "span": {
+        "start": 158,
+        "end": 1559
+      },
+      "props": [],
+      "types": [],
+      "bindings": [
+        {
+          "id": "sizes@203",
+          "name": "sizes",
+          "kind": "localConst",
+          "span": {
+            "start": 203,
+            "end": 208
+          }
+        },
+        {
+          "id": "log@231",
+          "name": "log",
+          "kind": "state",
+          "span": {
+            "start": 231,
+            "end": 234
+          }
+        },
+        {
+          "id": "record@268",
+          "name": "record",
+          "kind": "localFn",
+          "span": {
+            "start": 268,
+            "end": 274
+          }
+        },
+        {
+          "id": "input@345",
+          "name": "input",
+          "kind": "localFn",
+          "span": {
+            "start": 345,
+            "end": 350
+          }
+        },
+        {
+          "id": "change@476",
+          "name": "change",
+          "kind": "localFn",
+          "span": {
+            "start": 476,
+            "end": 482
+          }
+        },
+        {
+          "id": "size@911",
+          "name": "size",
+          "kind": "loopVar",
+          "span": {
+            "start": 911,
+            "end": 915
+          }
+        },
+        {
+          "id": "entry@1459",
+          "name": "entry",
+          "kind": "loopVar",
+          "span": {
+            "start": 1459,
+            "end": 1464
+          }
+        },
+        {
+          "id": "index@1466",
+          "name": "index",
+          "kind": "loopVar",
+          "span": {
+            "start": 1466,
+            "end": 1471
+          }
+        }
+      ],
+      "setup": [
+        {
+          "kind": "Const",
+          "binding": "sizes@203",
+          "value": {
+            "code": "[\"S\", \"M\"]",
+            "span": {
+              "start": 211,
+              "end": 221
+            },
+            "refs": []
+          },
+          "span": {
+            "start": 197,
+            "end": 222
+          }
+        },
+        {
+          "kind": "State",
+          "binding": "log@231",
+          "type": {
+            "code": "string[]",
+            "span": {
+              "start": 241,
+              "end": 249
+            }
+          },
+          "initial": {
+            "code": "[]",
+            "span": {
+              "start": 251,
+              "end": 253
+            },
+            "refs": []
+          },
+          "span": {
+            "start": 225,
+            "end": 255
+          }
+        },
+        {
+          "kind": "Function",
+          "binding": "record@268",
+          "form": "declaration",
+          "function": {
+            "parameters": [
+              {
+                "name": "line",
+                "type": {
+                  "code": "string",
+                  "span": {
+                    "start": 281,
+                    "end": 287
+                  }
+                },
+                "span": {
+                  "start": 275,
+                  "end": 287
+                }
+              }
+            ],
+            "body": {
+              "code": "{\n    log.value = [...log.value, line];\n  }",
+              "span": {
+                "start": 289,
+                "end": 332
+              },
+              "refs": [
+                {
+                  "kind": "Write",
+                  "binding": "log@231",
+                  "operator": "=",
+                  "span": {
+                    "start": 295,
+                    "end": 327
+                  },
+                  "target": {
+                    "start": 295,
+                    "end": 304
+                  },
+                  "value": {
+                    "start": 307,
+                    "end": 327
+                  }
+                },
+                {
+                  "kind": "Binding",
+                  "binding": "log@231",
+                  "span": {
+                    "start": 311,
+                    "end": 320
+                  }
+                }
+              ]
+            },
+            "span": {
+              "start": 274,
+              "end": 332
+            }
+          },
+          "span": {
+            "start": 259,
+            "end": 332
+          }
+        },
+        {
+          "kind": "Function",
+          "binding": "input@345",
+          "form": "declaration",
+          "function": {
+            "parameters": [
+              {
+                "name": "name",
+                "type": {
+                  "code": "string",
+                  "span": {
+                    "start": 357,
+                    "end": 363
+                  }
+                },
+                "span": {
+                  "start": 351,
+                  "end": 363
+                }
+              },
+              {
+                "name": "event",
+                "type": {
+                  "code": "Event",
+                  "span": {
+                    "start": 372,
+                    "end": 377
+                  }
+                },
+                "event": "Event",
+                "span": {
+                  "start": 365,
+                  "end": 377
+                }
+              }
+            ],
+            "body": {
+              "code": "{\n    record(`${name}: input on ${(event.currentTarget as Element).localName}`);\n  }",
+              "span": {
+                "start": 379,
+                "end": 463
+              },
+              "refs": [
+                {
+                  "kind": "Binding",
+                  "binding": "record@268",
+                  "span": {
+                    "start": 385,
+                    "end": 391
+                  },
+                  "call": true
+                },
+                {
+                  "kind": "Event",
+                  "member": "currentTarget",
+                  "span": {
+                    "start": 414,
+                    "end": 433
+                  }
+                }
+              ]
+            },
+            "span": {
+              "start": 350,
+              "end": 463
+            }
+          },
+          "span": {
+            "start": 336,
+            "end": 463
+          }
+        },
+        {
+          "kind": "Function",
+          "binding": "change@476",
+          "form": "declaration",
+          "function": {
+            "parameters": [
+              {
+                "name": "name",
+                "type": {
+                  "code": "string",
+                  "span": {
+                    "start": 489,
+                    "end": 495
+                  }
+                },
+                "span": {
+                  "start": 483,
+                  "end": 495
+                }
+              },
+              {
+                "name": "event",
+                "type": {
+                  "code": "Event",
+                  "span": {
+                    "start": 504,
+                    "end": 509
+                  }
+                },
+                "event": "Event",
+                "span": {
+                  "start": 497,
+                  "end": 509
+                }
+              }
+            ],
+            "body": {
+              "code": "{\n    const target = event.currentTarget as HTMLInputElement;\n    record(`${name}: change on ${target.localName} checked=${target.checked}`);\n  }",
+              "span": {
+                "start": 511,
+                "end": 656
+              },
+              "refs": [
+                {
+                  "kind": "Event",
+                  "member": "currentTarget",
+                  "span": {
+                    "start": 532,
+                    "end": 551
+                  }
+                },
+                {
+                  "kind": "Binding",
+                  "binding": "record@268",
+                  "span": {
+                    "start": 577,
+                    "end": 583
+                  },
+                  "call": true
+                }
+              ]
+            },
+            "span": {
+              "start": 482,
+              "end": 656
+            }
+          },
+          "span": {
+            "start": 467,
+            "end": 656
+          }
+        }
+      ],
+      "render": {
+        "kind": "Element",
+        "tag": "form",
+        "attributes": [
+          {
+            "kind": "Static",
+            "name": "aria-label",
+            "value": "Settings",
+            "span": {
+              "start": 679,
+              "end": 700
+            }
+          },
+          {
+            "kind": "Event",
+            "event": "change",
+            "handler": {
+              "kind": "Inline",
+              "function": {
+                "parameters": [],
+                "body": {
+                  "code": "record(\"form change\")",
+                  "span": {
+                    "start": 717,
+                    "end": 738
+                  },
+                  "refs": [
+                    {
+                      "kind": "Binding",
+                      "binding": "record@268",
+                      "span": {
+                        "start": 717,
+                        "end": 723
+                      },
+                      "call": true
+                    }
+                  ]
+                },
+                "expression": true,
+                "span": {
+                  "start": 711,
+                  "end": 738
+                }
+              },
+              "span": {
+                "start": 711,
+                "end": 738
+              }
+            },
+            "span": {
+              "start": 701,
+              "end": 739
+            }
+          }
+        ],
+        "children": [
+          {
+            "kind": "Component",
+            "component": "Toggle",
+            "attributes": [
+              {
+                "kind": "Prop",
+                "name": "label",
+                "value": {
+                  "code": "\"Notify\"",
+                  "span": {
+                    "start": 769,
+                    "end": 777
+                  },
+                  "refs": []
+                },
+                "span": {
+                  "start": 763,
+                  "end": 777
+                }
+              },
+              {
+                "kind": "Event",
+                "event": "input",
+                "handler": {
+                  "kind": "Inline",
+                  "function": {
+                    "parameters": [
+                      {
+                        "name": "event",
+                        "event": "InputEvent",
+                        "span": {
+                          "start": 796,
+                          "end": 801
+                        }
+                      }
+                    ],
+                    "body": {
+                      "code": "input(\"notify\", event)",
+                      "span": {
+                        "start": 806,
+                        "end": 828
+                      },
+                      "refs": [
+                        {
+                          "kind": "Binding",
+                          "binding": "input@345",
+                          "span": {
+                            "start": 806,
+                            "end": 811
+                          },
+                          "call": true
+                        }
+                      ]
+                    },
+                    "expression": true,
+                    "span": {
+                      "start": 795,
+                      "end": 828
+                    }
+                  },
+                  "span": {
+                    "start": 795,
+                    "end": 828
+                  }
+                },
+                "span": {
+                  "start": 786,
+                  "end": 829
+                }
+              },
+              {
+                "kind": "Event",
+                "event": "change",
+                "handler": {
+                  "kind": "Inline",
+                  "function": {
+                    "parameters": [
+                      {
+                        "name": "event",
+                        "event": "Event",
+                        "span": {
+                          "start": 849,
+                          "end": 854
+                        }
+                      }
+                    ],
+                    "body": {
+                      "code": "change(\"notify\", event)",
+                      "span": {
+                        "start": 859,
+                        "end": 882
+                      },
+                      "refs": [
+                        {
+                          "kind": "Binding",
+                          "binding": "change@476",
+                          "span": {
+                            "start": 859,
+                            "end": 865
+                          },
+                          "call": true
+                        }
+                      ]
+                    },
+                    "expression": true,
+                    "span": {
+                      "start": 848,
+                      "end": 882
+                    }
+                  },
+                  "span": {
+                    "start": 848,
+                    "end": 882
+                  }
+                },
+                "span": {
+                  "start": 838,
+                  "end": 883
+                }
+              }
+            ],
+            "fills": [],
+            "span": {
+              "start": 747,
+              "end": 892
+            }
+          },
+          {
+            "kind": "For",
+            "source": {
+              "code": "sizes",
+              "span": {
+                "start": 900,
+                "end": 905
+              },
+              "refs": [
+                {
+                  "kind": "Binding",
+                  "binding": "sizes@203",
+                  "span": {
+                    "start": 900,
+                    "end": 905
+                  }
+                }
+              ]
+            },
+            "item": "size@911",
+            "key": {
+              "code": "size",
+              "span": {
+                "start": 953,
+                "end": 957
+              },
+              "refs": [
+                {
+                  "kind": "Binding",
+                  "binding": "size@911",
+                  "span": {
+                    "start": 953,
+                    "end": 957
+                  }
+                }
+              ]
+            },
+            "body": {
+              "kind": "Component",
+              "component": "Choice",
+              "attributes": [
+                {
+                  "kind": "Prop",
+                  "name": "value",
+                  "value": {
+                    "code": "size",
+                    "span": {
+                      "start": 976,
+                      "end": 980
+                    },
+                    "refs": [
+                      {
+                        "kind": "Binding",
+                        "binding": "size@911",
+                        "span": {
+                          "start": 976,
+                          "end": 980
+                        }
+                      }
+                    ]
+                  },
+                  "span": {
+                    "start": 969,
+                    "end": 981
+                  }
+                },
+                {
+                  "kind": "Listener",
+                  "event": "pick",
+                  "handler": {
+                    "kind": "Inline",
+                    "function": {
+                      "parameters": [
+                        {
+                          "name": "value",
+                          "span": {
+                            "start": 1001,
+                            "end": 1006
+                          }
+                        }
+                      ],
+                      "body": {
+                        "code": "record(`pick ${value}`)",
+                        "span": {
+                          "start": 1011,
+                          "end": 1034
+                        },
+                        "refs": [
+                          {
+                            "kind": "Binding",
+                            "binding": "record@268",
+                            "span": {
+                              "start": 1011,
+                              "end": 1017
+                            },
+                            "call": true
+                          }
+                        ]
+                      },
+                      "expression": true,
+                      "span": {
+                        "start": 1000,
+                        "end": 1034
+                      }
+                    },
+                    "span": {
+                      "start": 1000,
+                      "end": 1034
+                    }
+                  },
+                  "span": {
+                    "start": 992,
+                    "end": 1035
+                  }
+                },
+                {
+                  "kind": "Event",
+                  "event": "change",
+                  "handler": {
+                    "kind": "Inline",
+                    "function": {
+                      "parameters": [
+                        {
+                          "name": "event",
+                          "event": "Event",
+                          "span": {
+                            "start": 1057,
+                            "end": 1062
+                          }
+                        }
+                      ],
+                      "body": {
+                        "code": "change(size, event)",
+                        "span": {
+                          "start": 1067,
+                          "end": 1086
+                        },
+                        "refs": [
+                          {
+                            "kind": "Binding",
+                            "binding": "change@476",
+                            "span": {
+                              "start": 1067,
+                              "end": 1073
+                            },
+                            "call": true
+                          },
+                          {
+                            "kind": "Binding",
+                            "binding": "size@911",
+                            "span": {
+                              "start": 1074,
+                              "end": 1078
+                            }
+                          }
+                        ]
+                      },
+                      "expression": true,
+                      "span": {
+                        "start": 1056,
+                        "end": 1086
+                      }
+                    },
+                    "span": {
+                      "start": 1056,
+                      "end": 1086
+                    }
+                  },
+                  "span": {
+                    "start": 1046,
+                    "end": 1087
+                  }
+                }
+              ],
+              "fills": [],
+              "span": {
+                "start": 930,
+                "end": 1098
+              }
+            },
+            "span": {
+              "start": 900,
+              "end": 1107
+            }
+          },
+          {
+            "kind": "Component",
+            "component": "Check",
+            "attributes": [
+              {
+                "kind": "Prop",
+                "name": "label",
+                "value": {
+                  "code": "\"Agree\"",
+                  "span": {
+                    "start": 1136,
+                    "end": 1143
+                  },
+                  "refs": []
+                },
+                "span": {
+                  "start": 1130,
+                  "end": 1143
+                }
+              },
+              {
+                "kind": "Event",
+                "event": "input",
+                "handler": {
+                  "kind": "Inline",
+                  "function": {
+                    "parameters": [
+                      {
+                        "name": "event",
+                        "event": "InputEvent",
+                        "span": {
+                          "start": 1162,
+                          "end": 1167
+                        }
+                      }
+                    ],
+                    "body": {
+                      "code": "input(\"agree\", event)",
+                      "span": {
+                        "start": 1172,
+                        "end": 1193
+                      },
+                      "refs": [
+                        {
+                          "kind": "Binding",
+                          "binding": "input@345",
+                          "span": {
+                            "start": 1172,
+                            "end": 1177
+                          },
+                          "call": true
+                        }
+                      ]
+                    },
+                    "expression": true,
+                    "span": {
+                      "start": 1161,
+                      "end": 1193
+                    }
+                  },
+                  "span": {
+                    "start": 1161,
+                    "end": 1193
+                  }
+                },
+                "span": {
+                  "start": 1152,
+                  "end": 1194
+                }
+              },
+              {
+                "kind": "Event",
+                "event": "change",
+                "handler": {
+                  "kind": "Inline",
+                  "function": {
+                    "parameters": [
+                      {
+                        "name": "event",
+                        "event": "Event",
+                        "span": {
+                          "start": 1214,
+                          "end": 1219
+                        }
+                      }
+                    ],
+                    "body": {
+                      "code": "change(\"agree\", event)",
+                      "span": {
+                        "start": 1224,
+                        "end": 1246
+                      },
+                      "refs": [
+                        {
+                          "kind": "Binding",
+                          "binding": "change@476",
+                          "span": {
+                            "start": 1224,
+                            "end": 1230
+                          },
+                          "call": true
+                        }
+                      ]
+                    },
+                    "expression": true,
+                    "span": {
+                      "start": 1213,
+                      "end": 1246
+                    }
+                  },
+                  "span": {
+                    "start": 1213,
+                    "end": 1246
+                  }
+                },
+                "span": {
+                  "start": 1203,
+                  "end": 1247
+                }
+              }
+            ],
+            "fills": [],
+            "span": {
+              "start": 1115,
+              "end": 1256
+            }
+          },
+          {
+            "kind": "Component",
+            "component": "Toggle",
+            "attributes": [
+              {
+                "kind": "Prop",
+                "name": "label",
+                "value": {
+                  "code": "\"Muted\"",
+                  "span": {
+                    "start": 1285,
+                    "end": 1292
+                  },
+                  "refs": []
+                },
+                "span": {
+                  "start": 1279,
+                  "end": 1292
+                }
+              },
+              {
+                "kind": "Event",
+                "event": "click",
+                "handler": {
+                  "kind": "Inline",
+                  "function": {
+                    "parameters": [
+                      {
+                        "name": "event",
+                        "event": "PointerEvent",
+                        "span": {
+                          "start": 1311,
+                          "end": 1316
+                        }
+                      }
+                    ],
+                    "body": {
+                      "code": "event.preventDefault()",
+                      "span": {
+                        "start": 1321,
+                        "end": 1343
+                      },
+                      "refs": [
+                        {
+                          "kind": "Event",
+                          "member": "preventDefault",
+                          "span": {
+                            "start": 1321,
+                            "end": 1341
+                          },
+                          "call": true
+                        }
+                      ]
+                    },
+                    "expression": true,
+                    "eventControls": [
+                      {
+                        "method": "preventDefault",
+                        "span": {
+                          "start": 1321,
+                          "end": 1343
+                        }
+                      }
+                    ],
+                    "span": {
+                      "start": 1310,
+                      "end": 1343
+                    }
+                  },
+                  "span": {
+                    "start": 1310,
+                    "end": 1343
+                  }
+                },
+                "span": {
+                  "start": 1301,
+                  "end": 1344
+                }
+              },
+              {
+                "kind": "Event",
+                "event": "change",
+                "handler": {
+                  "kind": "Inline",
+                  "function": {
+                    "parameters": [
+                      {
+                        "name": "event",
+                        "event": "Event",
+                        "span": {
+                          "start": 1364,
+                          "end": 1369
+                        }
+                      }
+                    ],
+                    "body": {
+                      "code": "change(\"muted\", event)",
+                      "span": {
+                        "start": 1374,
+                        "end": 1396
+                      },
+                      "refs": [
+                        {
+                          "kind": "Binding",
+                          "binding": "change@476",
+                          "span": {
+                            "start": 1374,
+                            "end": 1380
+                          },
+                          "call": true
+                        }
+                      ]
+                    },
+                    "expression": true,
+                    "span": {
+                      "start": 1363,
+                      "end": 1396
+                    }
+                  },
+                  "span": {
+                    "start": 1363,
+                    "end": 1396
+                  }
+                },
+                "span": {
+                  "start": 1353,
+                  "end": 1397
+                }
+              }
+            ],
+            "fills": [],
+            "span": {
+              "start": 1263,
+              "end": 1406
+            }
+          },
+          {
+            "kind": "Element",
+            "tag": "ol",
+            "attributes": [
+              {
+                "kind": "Static",
+                "name": "aria-label",
+                "value": "Log",
+                "span": {
+                  "start": 1417,
+                  "end": 1433
+                }
+              }
+            ],
+            "children": [
+              {
+                "kind": "For",
+                "source": {
+                  "code": "log.value",
+                  "span": {
+                    "start": 1444,
+                    "end": 1453
+                  },
+                  "refs": [
+                    {
+                      "kind": "Binding",
+                      "binding": "log@231",
+                      "span": {
+                        "start": 1444,
+                        "end": 1453
+                      }
+                    }
+                  ]
+                },
+                "item": "entry@1459",
+                "index": "index@1466",
+                "key": {
+                  "code": "index",
+                  "span": {
+                    "start": 1497,
+                    "end": 1502
+                  },
+                  "refs": [
+                    {
+                      "kind": "Binding",
+                      "binding": "index@1466",
+                      "span": {
+                        "start": 1497,
+                        "end": 1502
+                      }
+                    }
+                  ]
+                },
+                "body": {
+                  "kind": "Element",
+                  "tag": "li",
+                  "attributes": [],
+                  "children": [
+                    {
+                      "kind": "Interpolation",
+                      "value": {
+                        "code": "entry",
+                        "span": {
+                          "start": 1505,
+                          "end": 1510
+                        },
+                        "refs": [
+                          {
+                            "kind": "Binding",
+                            "binding": "entry@1459",
+                            "span": {
+                              "start": 1505,
+                              "end": 1510
+                            }
+                          }
+                        ]
+                      },
+                      "span": {
+                        "start": 1504,
+                        "end": 1511
+                      }
+                    }
+                  ],
+                  "span": {
+                    "start": 1488,
+                    "end": 1516
+                  }
+                },
+                "span": {
+                  "start": 1444,
+                  "end": 1527
+                }
+              }
+            ],
+            "span": {
+              "start": 1413,
+              "end": 1540
+            }
+          }
+        ],
+        "span": {
+          "start": 673,
+          "end": 1552
+        }
+      }
+    }
+  ],
+  "exports": [
+    {
+      "kind": "default",
+      "name": "default",
+      "local": "Settings",
+      "span": {
+        "start": 158,
+        "end": 1559
+      }
+    }
+  ],
+  "types": [],
+  "imports": [
+    {
+      "specifier": "./Check.uf.tsx",
+      "file": "Check.uf.tsx",
+      "api": {
+        "file": "Check.uf.tsx",
+        "components": [
+          {
+            "name": "Check",
+            "export": "default",
+            "props": [
+              {
+                "name": "label",
+                "optional": false,
+                "type": "string"
+              }
+            ],
+            "events": [],
+            "models": [
+              {
+                "name": "checked",
+                "optional": true,
+                "type": "boolean",
+                "default": "false"
+              }
+            ],
+            "slots": [],
+            "exposes": [],
+            "inheritAttrs": false,
+            "root": "element",
+            "rootTag": "label",
+            "fallthroughTag": "input",
+            "fallthroughOwn": {
+              "attributes": [
+                {
+                  "name": "type",
+                  "value": "checkbox"
+                },
+                {
+                  "name": "v-model"
+                }
+              ],
+              "listeners": []
+            },
+            "refTag": "input",
+            "restRef": true,
+            "refFallthrough": true
+          }
+        ],
+        "keys": []
+      },
+      "names": [
+        {
+          "kind": "Component",
+          "imported": "default",
+          "local": "Check",
+          "span": {
+            "start": 52,
+            "end": 57
+          }
+        }
+      ],
+      "span": {
+        "start": 45,
+        "end": 80
+      }
+    },
+    {
+      "specifier": "./Choice.uf.tsx",
+      "file": "Choice.uf.tsx",
+      "api": {
+        "file": "Choice.uf.tsx",
+        "components": [
+          {
+            "name": "Choice",
+            "export": "default",
+            "props": [
+              {
+                "name": "value",
+                "optional": false,
+                "type": "string"
+              }
+            ],
+            "events": [
+              {
+                "name": "pick",
+                "parameters": [
+                  {
+                    "name": "value",
+                    "type": "string"
+                  }
+                ]
+              }
+            ],
+            "models": [],
+            "slots": [],
+            "exposes": [],
+            "inheritAttrs": true,
+            "root": "element",
+            "rootTag": "input",
+            "fallthroughTag": "input",
+            "fallthroughOwn": {
+              "attributes": [
+                {
+                  "name": "type",
+                  "value": "radio"
+                },
+                {
+                  "name": "name",
+                  "value": "size"
+                },
+                {
+                  "name": "value"
+                },
+                {
+                  "name": "aria-label"
+                }
+              ],
+              "listeners": [
+                "change"
+              ]
+            },
+            "refTag": "input",
+            "refFallthrough": true
+          }
+        ],
+        "keys": []
+      },
+      "names": [
+        {
+          "kind": "Component",
+          "imported": "default",
+          "local": "Choice",
+          "span": {
+            "start": 88,
+            "end": 94
+          }
+        }
+      ],
+      "span": {
+        "start": 81,
+        "end": 118
+      }
+    },
+    {
+      "specifier": "./Toggle.uf.tsx",
+      "file": "Toggle.uf.tsx",
+      "api": {
+        "file": "Toggle.uf.tsx",
+        "components": [
+          {
+            "name": "Toggle",
+            "export": "default",
+            "props": [
+              {
+                "name": "label",
+                "optional": false,
+                "type": "string"
+              }
+            ],
+            "events": [],
+            "models": [],
+            "slots": [],
+            "exposes": [],
+            "inheritAttrs": true,
+            "root": "element",
+            "rootTag": "input",
+            "fallthroughTag": "input",
+            "fallthroughOwn": {
+              "attributes": [
+                {
+                  "name": "type",
+                  "value": "checkbox"
+                },
+                {
+                  "name": "class",
+                  "value": "toggle"
+                },
+                {
+                  "name": "aria-label"
+                }
+              ],
+              "listeners": []
+            },
+            "refTag": "input",
+            "refFallthrough": true
+          }
+        ],
+        "keys": []
+      },
+      "names": [
+        {
+          "kind": "Component",
+          "imported": "default",
+          "local": "Toggle",
+          "span": {
+            "start": 126,
+            "end": 132
+          }
+        }
+      ],
+      "span": {
+        "start": 119,
+        "end": 156
+      }
+    }
+  ]
+}

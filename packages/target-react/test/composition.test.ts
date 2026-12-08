@@ -209,7 +209,7 @@ export default function Parent() {
 }`);
 		const parent = files.get("Parent")!;
 		expect(parent).not.toContain("onChange=");
-		expect(parent).toMatch(/<Child[^>]* ref=\{inputListeners\}/);
+		expect(parent).toMatch(/<Child[^>]* ref=\{childListeners\}/);
 		expect(parent).toMatch(/listen(?:_\d+)?\(element, "change"/);
 	});
 

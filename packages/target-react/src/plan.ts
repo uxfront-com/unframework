@@ -1259,6 +1259,10 @@ function listenerModes(
 				span: node.span,
 			};
 			passedTags.set(element, tags);
+			passedComponents.set(
+				element,
+				node.component.charAt(0).toLowerCase() + node.component.slice(1),
+			);
 			const native = module !== undefined && togglesNatively(module, node, element, tags);
 			for (const attribute of passed) {
 				if (attribute.kind === "Event") {
@@ -1412,6 +1416,7 @@ function callbackBase(element: ElementNode, bindings: ReadonlyMap<BindingId, Bin
 		label("name") ??
 		(ref?.kind === "Ref" ? bindings.get(ref.binding)!.name : undefined) ??
 		label("aria-label") ??
+		passedComponents.get(element) ??
 		element.tag.replaceAll(/-([a-z])/g, (_, next: string) => next.toUpperCase())
 	);
 }
@@ -1475,6 +1480,9 @@ export const passedTags: WeakMap<ElementNode, ReadonlyArray<string>> = new WeakM
  * callback sets them, so the component prints no `ref` of its own.
  */
 export const passedRefs: WeakSet<RefAttribute> = new WeakSet();
+
+/** The component each passed element is planned for, which names its ref callback (`checkListeners`). */
+const passedComponents = new WeakMap<ElementNode, string>();
 
 /**
  * A `<component is>` over tags as the element its listeners are planned on, the same object

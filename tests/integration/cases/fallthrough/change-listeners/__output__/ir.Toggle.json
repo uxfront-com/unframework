@@ -1,0 +1,124 @@
+{
+  "irVersion": 1,
+  "file": "fallthrough/change-listeners/Toggle.uf.tsx",
+  "components": [
+    {
+      "name": "Toggle",
+      "span": {
+        "start": 89,
+        "end": 223
+      },
+      "props": [
+        {
+          "name": "label",
+          "optional": false,
+          "type": {
+            "code": "string",
+            "span": {
+              "start": 140,
+              "end": 146
+            }
+          },
+          "binding": "label@122",
+          "span": {
+            "start": 133,
+            "end": 146
+          }
+        }
+      ],
+      "propsParameter": {
+        "form": "destructured",
+        "type": {
+          "code": "{ label: string }",
+          "span": {
+            "start": 131,
+            "end": 148
+          }
+        },
+        "span": {
+          "start": 120,
+          "end": 148
+        }
+      },
+      "types": [],
+      "bindings": [
+        {
+          "id": "label@122",
+          "name": "label",
+          "kind": "prop",
+          "span": {
+            "start": 122,
+            "end": 127
+          }
+        }
+      ],
+      "setup": [],
+      "render": {
+        "kind": "Element",
+        "tag": "input",
+        "attributes": [
+          {
+            "kind": "Static",
+            "name": "type",
+            "value": "checkbox",
+            "span": {
+              "start": 168,
+              "end": 183
+            }
+          },
+          {
+            "kind": "Static",
+            "name": "class",
+            "value": "toggle",
+            "span": {
+              "start": 184,
+              "end": 198
+            }
+          },
+          {
+            "kind": "Bound",
+            "name": "aria-label",
+            "value": {
+              "code": "label",
+              "span": {
+                "start": 211,
+                "end": 216
+              },
+              "refs": [
+                {
+                  "kind": "Binding",
+                  "binding": "label@122",
+                  "span": {
+                    "start": 211,
+                    "end": 216
+                  }
+                }
+              ]
+            },
+            "span": {
+              "start": 199,
+              "end": 217
+            }
+          }
+        ],
+        "children": [],
+        "span": {
+          "start": 161,
+          "end": 220
+        }
+      }
+    }
+  ],
+  "exports": [
+    {
+      "kind": "default",
+      "name": "default",
+      "local": "Toggle",
+      "span": {
+        "start": 89,
+        "end": 223
+      }
+    }
+  ],
+  "types": []
+}

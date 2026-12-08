@@ -1,0 +1,265 @@
+{
+  "irVersion": 1,
+  "file": "fallthrough/change-listeners/Check.uf.tsx",
+  "components": [
+    {
+      "name": "Check",
+      "span": {
+        "start": 272,
+        "end": 604
+      },
+      "props": [
+        {
+          "name": "label",
+          "optional": false,
+          "type": {
+            "code": "string",
+            "span": {
+              "start": 331,
+              "end": 337
+            }
+          },
+          "binding": "label@304",
+          "span": {
+            "start": 324,
+            "end": 337
+          }
+        }
+      ],
+      "propsParameter": {
+        "form": "destructured",
+        "type": {
+          "code": "{ label: string }",
+          "span": {
+            "start": 322,
+            "end": 339
+          }
+        },
+        "span": {
+          "start": 302,
+          "end": 339
+        }
+      },
+      "types": [],
+      "inheritAttrs": false,
+      "bindings": [
+        {
+          "id": "label@304",
+          "name": "label",
+          "kind": "prop",
+          "span": {
+            "start": 304,
+            "end": 309
+          }
+        },
+        {
+          "id": "checked@393",
+          "name": "checked",
+          "kind": "model",
+          "span": {
+            "start": 393,
+            "end": 400
+          }
+        }
+      ],
+      "setup": [
+        {
+          "kind": "Model",
+          "binding": "checked@393",
+          "name": "checked",
+          "type": {
+            "code": "boolean",
+            "span": {
+              "start": 415,
+              "end": 422
+            }
+          },
+          "default": {
+            "code": "false",
+            "span": {
+              "start": 446,
+              "end": 451
+            },
+            "refs": []
+          },
+          "span": {
+            "start": 387,
+            "end": 455
+          }
+        }
+      ],
+      "render": {
+        "kind": "Element",
+        "tag": "label",
+        "attributes": [
+          {
+            "kind": "Static",
+            "name": "class",
+            "value": "check",
+            "span": {
+              "start": 478,
+              "end": 491
+            }
+          }
+        ],
+        "children": [
+          {
+            "kind": "Component",
+            "component": "CheckControl",
+            "attributes": [
+              {
+                "kind": "ModelBinding",
+                "model": "checked",
+                "value": {
+                  "code": "checked.value",
+                  "span": {
+                    "start": 530,
+                    "end": 543
+                  },
+                  "refs": [
+                    {
+                      "kind": "Binding",
+                      "binding": "checked@393",
+                      "span": {
+                        "start": 530,
+                        "end": 543
+                      }
+                    }
+                  ]
+                },
+                "span": {
+                  "start": 513,
+                  "end": 544
+                }
+              },
+              {
+                "kind": "Rest",
+                "span": {
+                  "start": 545,
+                  "end": 554
+                }
+              }
+            ],
+            "fills": [],
+            "span": {
+              "start": 499,
+              "end": 557
+            }
+          },
+          {
+            "kind": "Element",
+            "tag": "span",
+            "attributes": [],
+            "children": [
+              {
+                "kind": "Interpolation",
+                "value": {
+                  "code": "label",
+                  "span": {
+                    "start": 571,
+                    "end": 576
+                  },
+                  "refs": [
+                    {
+                      "kind": "Binding",
+                      "binding": "label@304",
+                      "span": {
+                        "start": 571,
+                        "end": 576
+                      }
+                    }
+                  ]
+                },
+                "span": {
+                  "start": 570,
+                  "end": 577
+                }
+              }
+            ],
+            "span": {
+              "start": 564,
+              "end": 584
+            }
+          }
+        ],
+        "span": {
+          "start": 471,
+          "end": 597
+        }
+      }
+    }
+  ],
+  "exports": [
+    {
+      "kind": "default",
+      "name": "default",
+      "local": "Check",
+      "span": {
+        "start": 272,
+        "end": 604
+      }
+    }
+  ],
+  "types": [],
+  "imports": [
+    {
+      "specifier": "./CheckControl.uf.tsx",
+      "file": "CheckControl.uf.tsx",
+      "api": {
+        "file": "CheckControl.uf.tsx",
+        "components": [
+          {
+            "name": "CheckControl",
+            "export": "default",
+            "props": [],
+            "events": [],
+            "models": [
+              {
+                "name": "checked",
+                "optional": true,
+                "type": "boolean",
+                "default": "false"
+              }
+            ],
+            "slots": [],
+            "exposes": [],
+            "inheritAttrs": true,
+            "root": "element",
+            "rootTag": "input",
+            "fallthroughTag": "input",
+            "fallthroughOwn": {
+              "attributes": [
+                {
+                  "name": "type",
+                  "value": "checkbox"
+                },
+                {
+                  "name": "v-model"
+                }
+              ],
+              "listeners": []
+            },
+            "refTag": "input",
+            "refFallthrough": true
+          }
+        ],
+        "keys": []
+      },
+      "names": [
+        {
+          "kind": "Component",
+          "imported": "default",
+          "local": "CheckControl",
+          "span": {
+            "start": 75,
+            "end": 87
+          }
+        }
+      ],
+      "span": {
+        "start": 68,
+        "end": 117
+      }
+    }
+  ]
+}

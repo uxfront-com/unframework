@@ -384,6 +384,7 @@
               "listeners": []
             },
             "refTag": "div",
+            "refFallthrough": true,
             "styles": {
               "scopeId": "c97301b3",
               "slotted": true
@@ -441,6 +442,7 @@
               "listeners": []
             },
             "refTag": "div",
+            "refFallthrough": true,
             "styles": {
               "scopeId": "721c504a",
               "slotted": true

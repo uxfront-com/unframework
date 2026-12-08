@@ -705,6 +705,7 @@
               ]
             },
             "refTag": "button",
+            "refFallthrough": true,
             "forwards": {
               "props": [
                 {
@@ -833,6 +834,7 @@
               ]
             },
             "refTag": "button",
+            "refFallthrough": true,
             "forwards": {
               "props": [
                 {

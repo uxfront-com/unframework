@@ -157,7 +157,8 @@
               "attributes": [],
               "listeners": []
             },
-            "refTag": "p"
+            "refTag": "p",
+            "refFallthrough": true
           }
         ],
         "keys": []
@@ -215,7 +216,8 @@
               ],
               "listeners": []
             },
-            "refTag": "div"
+            "refTag": "div",
+            "refFallthrough": true
           }
         ],
         "keys": [

@@ -1,0 +1,82 @@
+import { Fallthrough } from "./_unframework/Fallthrough";
+import type { Listeners } from "./_unframework/Listeners";
+import { ScopeAttributes } from "./_unframework/ScopeAttributes";
+import Check from "./check";
+import Choice from "./choice";
+import Toggle from "./toggle";
+import { Component, ElementRef, inject, input as input_1, signal, viewChild } from "@angular/core";
+
+@Component({
+  selector: "uf-settings",
+  imports: [Toggle, Choice, Check, ScopeAttributes, Fallthrough],
+  host: { "[attr.class]": "null", "[attr.style]": "'display: contents;'" },
+  preserveWhitespaces: false,
+  template: `
+    @let log = this.log();
+    <form
+      aria-label="Settings"
+      (change)="record('form change')"
+      [class]="this.class()"
+      [style]="this.style()"
+      [ufFallthrough]="{ attributes: this.ufAttributes(), listeners: this.ufListeners() }"
+      [ufScope]="this.host"
+      #ufElement
+    >
+      <uf-toggle
+        [label]="'Notify'"
+        [ufListeners]="{ input: ($event) => input('notify', $event), change: ($event) => change('notify', $event) }"
+      />
+      @for (size of sizes; track size) {
+        <uf-choice
+          [value]="size"
+          (pick)="onPick($event)"
+          [ufListeners]="{ change: ($event) => change(size, $event) }"
+        />
+      }
+      <uf-check
+        [label]="'Agree'"
+        [ufListeners]="{ input: ($event) => input('agree', $event), change: ($event) => change('agree', $event) }"
+      />
+      <uf-toggle
+        [label]="'Muted'"
+        [ufListeners]="{ click: ($event) => onClick($event), change: ($event) => change('muted', $event) }"
+      />
+      <ol aria-label="Log">
+        @for (entry of log; track index; let index = $index) {
+          <li>{{ entry }}</li>
+        }
+      </ol>
+    </form>
+  `,
+})
+export default class Settings {
+  readonly class = input_1<string>();
+  readonly style = input_1<Record<string, string | null | undefined>>();
+  readonly ufAttributes = input_1<Record<string, unknown>>();
+  readonly ufListeners = input_1<Listeners>();
+  readonly ufElement = viewChild<ElementRef<HTMLFormElement>>("ufElement");
+  protected readonly sizes = ["S", "M"];
+  protected readonly log = signal<string[]>([]);
+
+  protected record(line: string) {
+    this.log.set([...this.log(), line]);
+  }
+
+  protected input(name: string, event: Event) {
+    this.record(`${name}: input on ${(event.currentTarget as Element).localName}`);
+  }
+
+  protected change(name: string, event: Event) {
+    const target = event.currentTarget as HTMLInputElement;
+    this.record(`${name}: change on ${target.localName} checked=${target.checked}`);
+  }
+
+  protected onPick(value: string) {
+    this.record(`pick ${value}`);
+  }
+
+  protected onClick(event: PointerEvent) {
+    event.preventDefault();
+  }
+  protected readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
+}

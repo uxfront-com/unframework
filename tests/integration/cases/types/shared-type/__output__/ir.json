@@ -164,7 +164,8 @@
               ],
               "listeners": []
             },
-            "refTag": "span"
+            "refTag": "span",
+            "refFallthrough": true
           }
         ],
         "keys": []

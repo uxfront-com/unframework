@@ -756,7 +756,8 @@
               ],
               "listeners": []
             },
-            "refTag": "span"
+            "refTag": "span",
+            "refFallthrough": true
           }
         ],
         "keys": []
@@ -819,7 +820,8 @@
               ],
               "listeners": []
             },
-            "refTag": "em"
+            "refTag": "em",
+            "refFallthrough": true
           }
         ],
         "keys": []

@@ -112,7 +112,8 @@
               ],
               "listeners": []
             },
-            "refTag": "span"
+            "refTag": "span",
+            "refFallthrough": true
           }
         ],
         "keys": [
@@ -181,7 +182,8 @@
               ],
               "listeners": []
             },
-            "refTag": "section"
+            "refTag": "section",
+            "refFallthrough": true
           }
         ],
         "keys": []

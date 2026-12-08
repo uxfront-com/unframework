@@ -237,7 +237,8 @@
               "attributes": [],
               "listeners": []
             },
-            "refTag": "p"
+            "refTag": "p",
+            "refFallthrough": true
           }
         ],
         "keys": []

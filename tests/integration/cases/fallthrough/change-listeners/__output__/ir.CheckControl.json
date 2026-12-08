@@ -1,0 +1,109 @@
+{
+  "irVersion": 1,
+  "file": "fallthrough/change-listeners/CheckControl.uf.tsx",
+  "components": [
+    {
+      "name": "CheckControl",
+      "span": {
+        "start": 149,
+        "end": 322
+      },
+      "props": [],
+      "types": [],
+      "bindings": [
+        {
+          "id": "checked@198",
+          "name": "checked",
+          "kind": "model",
+          "span": {
+            "start": 198,
+            "end": 205
+          }
+        }
+      ],
+      "setup": [
+        {
+          "kind": "Model",
+          "binding": "checked@198",
+          "name": "checked",
+          "type": {
+            "code": "boolean",
+            "span": {
+              "start": 220,
+              "end": 227
+            }
+          },
+          "default": {
+            "code": "false",
+            "span": {
+              "start": 251,
+              "end": 256
+            },
+            "refs": []
+          },
+          "span": {
+            "start": 192,
+            "end": 260
+          }
+        }
+      ],
+      "render": {
+        "kind": "Element",
+        "tag": "input",
+        "attributes": [
+          {
+            "kind": "Static",
+            "name": "type",
+            "value": "checkbox",
+            "span": {
+              "start": 277,
+              "end": 292
+            }
+          },
+          {
+            "kind": "Model",
+            "value": {
+              "code": "checked.value",
+              "span": {
+                "start": 302,
+                "end": 315
+              },
+              "refs": [
+                {
+                  "kind": "Binding",
+                  "binding": "checked@198",
+                  "span": {
+                    "start": 302,
+                    "end": 315
+                  }
+                }
+              ]
+            },
+            "control": "checkbox",
+            "span": {
+              "start": 293,
+              "end": 316
+            }
+          }
+        ],
+        "children": [],
+        "span": {
+          "start": 270,
+          "end": 319
+        }
+      }
+    }
+  ],
+  "exports": [
+    {
+      "kind": "default",
+      "name": "default",
+      "local": "CheckControl",
+      "span": {
+        "start": 149,
+        "end": 322
+      }
+    }
+  ],
+  "types": []
+}

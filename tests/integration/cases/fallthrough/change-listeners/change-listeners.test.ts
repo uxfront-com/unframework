@@ -31,33 +31,37 @@ describeTargets("fallthrough/change-listeners", () => {
 					.elements()
 					.map((entry) => entry.textContent);
 			await view.user.click(view.getByRole("checkbox", { name: "Notify" }));
-			await expect.poll(entries).toEqual([
+			await view.expectParity("notify-checked");
+			expect(entries()).toEqual([
 				"notify: input on input",
 				"notify: change on input checked=true",
 				"form change",
 			]);
 			await view.user.click(view.getByRole("checkbox", { name: "Notify" }));
-			await expect.poll(() => entries().slice(3)).toEqual([
+			await view.expectParity("notify-unchecked");
+			expect(entries().slice(3)).toEqual([
 				"notify: input on input",
 				"notify: change on input checked=false",
 				"form change",
 			]);
 			await view.user.click(view.getByRole("radio", { name: "M" }));
-			await expect.poll(() => entries().slice(6)).toEqual([
+			await view.expectParity("size-picked");
+			expect(entries().slice(6)).toEqual([
 				"pick M",
 				"M: change on input checked=true",
 				"form change",
 			]);
 			await view.user.click(view.getByText("Agree"));
-			await expect.poll(() => entries().slice(9)).toEqual([
+			await view.expectParity("agreed");
+			expect(entries().slice(9)).toEqual([
 				"agree: input on input",
 				"agree: change on input checked=true",
 				"form change",
 			]);
-			// The log keeps its 12 entries: `used` holds the whole list.
+			// A prevented click leaves the box as it was, and the DOM fires no `change`.
 			await view.user.click(view.getByRole("checkbox", { name: "Muted" }));
+			await view.expectParity("muted-prevented");
 			await expect.element(view.getByRole("checkbox", { name: "Muted" })).not.toBeChecked();
-			await view.expectParity("used");
 			expect(entries()).toHaveLength(12);
 		},
 	);
