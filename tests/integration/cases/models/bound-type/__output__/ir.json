@@ -1,0 +1,499 @@
+{
+  "irVersion": 1,
+  "file": "models/bound-type/Login.uf.tsx",
+  "components": [
+    {
+      "name": "Login",
+      "span": {
+        "start": 82,
+        "end": 764
+      },
+      "props": [],
+      "types": [],
+      "bindings": [
+        {
+          "id": "secret@124",
+          "name": "secret",
+          "kind": "state",
+          "span": {
+            "start": 124,
+            "end": 130
+          }
+        },
+        {
+          "id": "type@150",
+          "name": "type",
+          "kind": "state",
+          "span": {
+            "start": 150,
+            "end": 154
+          }
+        },
+        {
+          "id": "keepFocus@270",
+          "name": "keepFocus",
+          "kind": "localFn",
+          "span": {
+            "start": 270,
+            "end": 279
+          }
+        },
+        {
+          "id": "toggle@345",
+          "name": "toggle",
+          "kind": "localFn",
+          "span": {
+            "start": 345,
+            "end": 351
+          }
+        }
+      ],
+      "setup": [
+        {
+          "kind": "State",
+          "binding": "secret@124",
+          "initial": {
+            "code": "\"\"",
+            "span": {
+              "start": 137,
+              "end": 139
+            },
+            "refs": []
+          },
+          "span": {
+            "start": 118,
+            "end": 141
+          }
+        },
+        {
+          "kind": "State",
+          "binding": "type@150",
+          "type": {
+            "code": "\"password\" | \"text\"",
+            "span": {
+              "start": 161,
+              "end": 180
+            }
+          },
+          "initial": {
+            "code": "\"password\"",
+            "span": {
+              "start": 182,
+              "end": 192
+            },
+            "refs": []
+          },
+          "span": {
+            "start": 144,
+            "end": 194
+          }
+        },
+        {
+          "kind": "Function",
+          "binding": "keepFocus@270",
+          "form": "declaration",
+          "function": {
+            "parameters": [
+              {
+                "name": "event",
+                "type": {
+                  "code": "MouseEvent",
+                  "span": {
+                    "start": 287,
+                    "end": 297
+                  }
+                },
+                "event": "MouseEvent",
+                "span": {
+                  "start": 280,
+                  "end": 297
+                }
+              }
+            ],
+            "body": {
+              "code": "{\n    event.preventDefault();\n  }",
+              "span": {
+                "start": 299,
+                "end": 332
+              },
+              "refs": [
+                {
+                  "kind": "Event",
+                  "member": "preventDefault",
+                  "span": {
+                    "start": 305,
+                    "end": 325
+                  },
+                  "call": true
+                }
+              ]
+            },
+            "eventControls": [
+              {
+                "method": "preventDefault",
+                "span": {
+                  "start": 305,
+                  "end": 328
+                }
+              }
+            ],
+            "span": {
+              "start": 279,
+              "end": 332
+            }
+          },
+          "span": {
+            "start": 261,
+            "end": 332
+          }
+        },
+        {
+          "kind": "Function",
+          "binding": "toggle@345",
+          "form": "declaration",
+          "function": {
+            "parameters": [],
+            "body": {
+              "code": "{\n    type.value = type.value === \"password\" ? \"text\" : \"password\";\n  }",
+              "span": {
+                "start": 354,
+                "end": 425
+              },
+              "refs": [
+                {
+                  "kind": "Write",
+                  "binding": "type@150",
+                  "operator": "=",
+                  "span": {
+                    "start": 360,
+                    "end": 420
+                  },
+                  "target": {
+                    "start": 360,
+                    "end": 370
+                  },
+                  "value": {
+                    "start": 373,
+                    "end": 420
+                  }
+                },
+                {
+                  "kind": "Binding",
+                  "binding": "type@150",
+                  "span": {
+                    "start": 373,
+                    "end": 383
+                  }
+                }
+              ]
+            },
+            "span": {
+              "start": 351,
+              "end": 425
+            }
+          },
+          "span": {
+            "start": 336,
+            "end": 425
+          }
+        }
+      ],
+      "render": {
+        "kind": "Element",
+        "tag": "form",
+        "attributes": [
+          {
+            "kind": "Static",
+            "name": "aria-label",
+            "value": "Sign in",
+            "span": {
+              "start": 448,
+              "end": 468
+            }
+          }
+        ],
+        "children": [
+          {
+            "kind": "Component",
+            "component": "Field",
+            "attributes": [
+              {
+                "kind": "Prop",
+                "name": "label",
+                "value": {
+                  "code": "\"Password\"",
+                  "span": {
+                    "start": 489,
+                    "end": 499
+                  },
+                  "refs": []
+                },
+                "span": {
+                  "start": 483,
+                  "end": 499
+                }
+              },
+              {
+                "kind": "Prop",
+                "name": "type",
+                "value": {
+                  "code": "type.value",
+                  "span": {
+                    "start": 506,
+                    "end": 516
+                  },
+                  "refs": [
+                    {
+                      "kind": "Binding",
+                      "binding": "type@150",
+                      "span": {
+                        "start": 506,
+                        "end": 516
+                      }
+                    }
+                  ]
+                },
+                "span": {
+                  "start": 500,
+                  "end": 517
+                }
+              },
+              {
+                "kind": "ModelBinding",
+                "model": "value",
+                "value": {
+                  "code": "secret.value",
+                  "span": {
+                    "start": 533,
+                    "end": 545
+                  },
+                  "refs": [
+                    {
+                      "kind": "Binding",
+                      "binding": "secret@124",
+                      "span": {
+                        "start": 533,
+                        "end": 545
+                      }
+                    }
+                  ]
+                },
+                "span": {
+                  "start": 518,
+                  "end": 546
+                }
+              }
+            ],
+            "fills": [],
+            "span": {
+              "start": 476,
+              "end": 549
+            }
+          },
+          {
+            "kind": "Element",
+            "tag": "button",
+            "attributes": [
+              {
+                "kind": "Static",
+                "name": "type",
+                "value": "button",
+                "span": {
+                  "start": 564,
+                  "end": 577
+                }
+              },
+              {
+                "kind": "Event",
+                "event": "mousedown",
+                "handler": {
+                  "kind": "Function",
+                  "binding": "keepFocus@270",
+                  "span": {
+                    "start": 591,
+                    "end": 600
+                  }
+                },
+                "span": {
+                  "start": 578,
+                  "end": 601
+                }
+              },
+              {
+                "kind": "Event",
+                "event": "click",
+                "handler": {
+                  "kind": "Function",
+                  "binding": "toggle@345",
+                  "span": {
+                    "start": 611,
+                    "end": 617
+                  }
+                },
+                "span": {
+                  "start": 602,
+                  "end": 618
+                }
+              }
+            ],
+            "children": [
+              {
+                "kind": "Interpolation",
+                "value": {
+                  "code": "type.value === \"password\" ? \"Show password\" : \"Hide password\"",
+                  "span": {
+                    "start": 629,
+                    "end": 690
+                  },
+                  "refs": [
+                    {
+                      "kind": "Binding",
+                      "binding": "type@150",
+                      "span": {
+                        "start": 629,
+                        "end": 639
+                      }
+                    }
+                  ]
+                },
+                "span": {
+                  "start": 628,
+                  "end": 691
+                }
+              }
+            ],
+            "span": {
+              "start": 556,
+              "end": 707
+            }
+          },
+          {
+            "kind": "Element",
+            "tag": "output",
+            "attributes": [],
+            "children": [
+              {
+                "kind": "Interpolation",
+                "value": {
+                  "code": "secret.value",
+                  "span": {
+                    "start": 723,
+                    "end": 735
+                  },
+                  "refs": [
+                    {
+                      "kind": "Binding",
+                      "binding": "secret@124",
+                      "span": {
+                        "start": 723,
+                        "end": 735
+                      }
+                    }
+                  ]
+                },
+                "span": {
+                  "start": 722,
+                  "end": 736
+                }
+              }
+            ],
+            "span": {
+              "start": 714,
+              "end": 745
+            }
+          }
+        ],
+        "span": {
+          "start": 442,
+          "end": 757
+        }
+      }
+    }
+  ],
+  "exports": [
+    {
+      "kind": "default",
+      "name": "default",
+      "local": "Login",
+      "span": {
+        "start": 82,
+        "end": 764
+      }
+    }
+  ],
+  "types": [],
+  "imports": [
+    {
+      "specifier": "./Field.uf.tsx",
+      "file": "Field.uf.tsx",
+      "api": {
+        "file": "Field.uf.tsx",
+        "components": [
+          {
+            "name": "Field",
+            "export": "default",
+            "props": [
+              {
+                "name": "label",
+                "optional": false,
+                "type": "string"
+              },
+              {
+                "name": "type",
+                "optional": false,
+                "type": "FieldType",
+                "references": [
+                  "FieldType"
+                ],
+                "literals": [
+                  "\"text\"",
+                  "\"email\"",
+                  "\"password\"",
+                  "\"search\"",
+                  "\"tel\"",
+                  "\"url\""
+                ]
+              }
+            ],
+            "events": [],
+            "models": [
+              {
+                "name": "value",
+                "optional": true,
+                "type": "string",
+                "default": "\"\""
+              }
+            ],
+            "slots": [],
+            "exposes": [],
+            "inheritAttrs": true,
+            "root": "element",
+            "rootTag": "label",
+            "fallthroughTag": "label",
+            "fallthroughOwn": {
+              "attributes": [],
+              "listeners": []
+            },
+            "refTag": "label"
+          }
+        ],
+        "keys": []
+      },
+      "names": [
+        {
+          "kind": "Component",
+          "imported": "default",
+          "local": "Field",
+          "span": {
+            "start": 52,
+            "end": 57
+          }
+        }
+      ],
+      "span": {
+        "start": 45,
+        "end": 80
+      }
+    }
+  ]
+}

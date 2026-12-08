@@ -26,6 +26,7 @@ describeTargets("models/bound-type", () => {
 			const form = view.getByRole("form", { name: "Sign in" }).element();
 			const field = view.getByLabelText("Password");
 			await view.user.type(field, "hunter2");
+			await view.expectParity("typed");
 			const input = field.element() as HTMLInputElement;
 			expect(document.activeElement).toBe(input);
 

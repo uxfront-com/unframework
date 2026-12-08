@@ -1,0 +1,21 @@
+---
+import type { HTMLAttributes } from "astro/types";
+
+export type FieldType = "text" | "email" | "password" | "search" | "tel" | "url";
+
+interface Props extends Omit<HTMLAttributes<"label">, "label" | "type" | "value"> {
+  label: string;
+  type: FieldType;
+  value?: string;
+  class?: string;
+  style?: Record<string, string | number | undefined>;
+}
+
+const { label, type, value = "", class: className, style, ...attrs } = Astro.props;
+---
+
+<label
+  class:list={[className]}
+  style={style}
+  {...attrs}
+>{label} <input type={type} value={value} /></label>
