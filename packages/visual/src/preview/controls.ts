@@ -8,7 +8,7 @@ import type { ApiMember } from "@unframework.dev/ir";
 /**
  * A prop the shell can set, and the value it starts with. An optional prop's `default` is the
  * component's own, where the preview can read it as a value of the control's kind, and its
- * `group` is the one its doc comment's `@group` names (ADR-0139).
+ * `group` is the one its doc comment's `@group` names (ADR-0140).
  */
 export type PropControl = { name: string; optional: boolean; group?: string } & (
 	| { kind: "boolean"; initial: boolean; default?: boolean }
@@ -66,7 +66,7 @@ const DECIMAL = /^-?(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?$/i;
  * An optional control with its default as written (`ApiMember.default`), where it reads as a
  * value of the control's kind: a boolean literal, a non-empty string literal, a decimal number or
  * an option the select lists. Any other, `""` and `undefined` included, leaves the control without
- * one, so it reads Unset (ADR-0139).
+ * one, so it reads Unset (ADR-0140).
  */
 function withDefault(control: PropControl, text: string | undefined): PropControl {
 	if (text === undefined) {

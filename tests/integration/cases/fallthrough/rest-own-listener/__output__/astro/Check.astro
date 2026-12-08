@@ -1,0 +1,24 @@
+---
+import CheckControl from "./CheckControl.astro";
+import { scopeAttributes } from "./_unframework/scopeAttributes";
+import type { HTMLAttributes } from "astro/types";
+
+interface Props extends Omit<HTMLAttributes<"input">, "label" | "checked"> {
+  label: string;
+  checked?: boolean;
+  class?: string;
+  style?: Record<string, string | number | undefined>;
+}
+
+const { label, checked = false, class: className, style, ...attrs } = Astro.props;
+
+/** What the consumer passes, but its styled parents' scope attributes, which the root keeps. */
+function withoutScope(rest: object): Record<string, unknown> {
+  return Object.fromEntries(Object.entries(rest).filter(([key]) => !key.startsWith("data-uf-")));
+}
+---
+
+<label class:list={["check", className]} style={style} {...scopeAttributes(Astro.props)}>
+  <CheckControl checked={checked} title="Check's own" {...withoutScope(attrs)} />
+  <span>{label}</span>
+</label>

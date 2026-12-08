@@ -62,7 +62,7 @@ describe("controlOf", () => {
 		).toMatchObject({ kind: "select", optional: true, options: ["a", "b"] });
 	});
 
-	it("starts an optional prop at the default it reads, and without one where it can't (ADR-0139)", () => {
+	it("starts an optional prop at the default it reads, and without one where it can't (ADR-0140)", () => {
 		const optional = (type: string, fallback: string) => ({
 			...member(type, { optional: true }),
 			default: fallback,
@@ -102,7 +102,7 @@ describe("controlOf", () => {
 		expect(controlOf({ ...member("boolean"), default: "true" })).not.toHaveProperty("default");
 	});
 
-	it("carries a prop's group (ADR-0139)", () => {
+	it("carries a prop's group (ADR-0140)", () => {
 		expect(controlOf({ ...member("boolean"), group: "State" })).toMatchObject({ group: "State" });
 		expect(controlOf(member("boolean"))).not.toHaveProperty("group");
 	});
@@ -185,7 +185,7 @@ describe("readCatalogue", () => {
 		]);
 		const byId = Object.fromEntries(catalogue.components.map((each) => [each.id, each]));
 		// `variant?: ButtonVariant`, an alias imported from `./types`: the oracle resolves it. Its
-		// default, `"primary"`, is the control's own (ADR-0139).
+		// default, `"primary"`, is the control's own (ADR-0140).
 		expect(byId["src/Button"]!.controls).toEqual([
 			{
 				name: "variant",

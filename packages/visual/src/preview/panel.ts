@@ -27,7 +27,7 @@ export const PALETTE = `  --bg: light-dark(#ffffff, #16171b);
 const COLLAPSED = `:is(.controls[data-collapsed], :root[data-controls="collapsed"] .controls)`;
 
 /**
- * The controls pane's styles, on a `.controls` element, in the shell and in an embed (ADR-0140): a
+ * The controls pane's styles, on a `.controls` element, in the shell and in an embed (ADR-0141): a
  * 36 px bar with the title, the status line and the toggle, and a body that scrolls on its own. A
  * pane is a bottom pane, or one stacked below the example, unless the media condition `wide`
  * holds: then one with `data-side="right"` or `"left"` sits on that side and collapses to a 36 px
@@ -210,7 +210,7 @@ export interface ControlKit {
 	 */
 	controlField(control: PropControl, name: string, id: string): HTMLElement;
 	/**
-	 * The fields of some controls, each from `fieldOf` (ADR-0139): those with no `group` first,
+	 * The fields of some controls, each from `fieldOf` (ADR-0140): those with no `group` first,
 	 * then each group in the order of its first control, under its name, with ids from `id`. A
 	 * group is a section that folds, with its count and Reset, where `sections` says so, as on a
 	 * component entry, and otherwise a quiet heading, inside an example's component group.
@@ -244,7 +244,7 @@ export interface ControlKit {
 	 */
 	statusLine(scope: () => HTMLElement | undefined, focus: HTMLElement): HTMLElement;
 	/**
-	 * The pane's toggle and the count it shows on the rail (ADR-0140): a button named Controls that
+	 * The pane's toggle and the count it shows on the rail (ADR-0141): a button named Controls that
 	 * collapses the pane and expands it, described by the status line's count, and calls `onToggle`
 	 * after each click.
 	 */
@@ -298,7 +298,7 @@ export function controlKit(): ControlKit {
 					? Number(field.value)
 					: field.value;
 		// An optional prop left unset, blank or at its default is left out, so its default applies
-		// (ADR-0139), however the field got there.
+		// (ADR-0140), however the field got there.
 		if (control.optional && (field.value === "" || value === control.default)) {
 			return;
 		}
@@ -534,7 +534,7 @@ export function controlKit(): ControlKit {
 				if (control.kind === "boolean") {
 					field.checked = control.initial;
 				} else if (control.optional) {
-					// Empty, so it sends nothing: the default shows as its placeholder (ADR-0139).
+					// Empty, so it sends nothing: the default shows as its placeholder (ADR-0140).
 					field.placeholder = control.default === undefined ? UNSET : String(control.default);
 					field.toggleAttribute("data-unset", control.default === undefined);
 				} else {

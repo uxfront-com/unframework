@@ -1,4 +1,4 @@
-# ADR-0139: Preview controls show a prop's default and its group
+# ADR-0140: Preview controls show a prop's default and its group
 
 - **Status:** Accepted
 - **Date:** 2026-12-08

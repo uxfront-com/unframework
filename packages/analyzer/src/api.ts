@@ -401,7 +401,7 @@ function passOn(
 /**
  * A prop a component sets on its root component itself (ADR-0130), as it passes it on: held, and
  * without the root component's default, since the component's own value applies instead, which
- * no static default describes (ADR-0139).
+ * no static default describes (ADR-0140).
  */
 function heldMember({ default: _, ...member }: ApiMember): ApiMember {
 	return { ...member, held: true };
@@ -791,7 +791,7 @@ const text = (node: { start: number; end: number }, source: string) =>
 /**
  * The props: the members of the first parameter's type, in member order, each optional one with
  * the default the destructured props give it, and each with the group its doc comment's
- * `@group` names (ADR-0139).
+ * `@group` names (ADR-0140).
  */
 function propsOf(node: ComponentFunction, context: ApiContext): Array<ApiMember> {
 	const [parameter] = node.params;
@@ -838,7 +838,7 @@ function propsOf(node: ComponentFunction, context: ApiContext): Array<ApiMember>
 }
 
 /**
- * The group a doc comment's `@group` tag names (ADR-0139): the rest of the tag's line, trimmed.
+ * The group a doc comment's `@group` tag names (ADR-0140): the rest of the tag's line, trimmed.
  * The first tag that names one counts, and the others are ignored, as an example's tags are
  * (ADR-0110).
  */

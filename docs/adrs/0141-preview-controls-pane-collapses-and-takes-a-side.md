@@ -1,8 +1,8 @@
-# ADR-0140: The preview's controls pane collapses, and an embed picks its side
+# ADR-0141: The preview's controls pane collapses, and an embed picks its side
 
 - **Status:** Accepted
 - **Date:** 2026-12-08
-- **Plan:** §8.6, §9 M7; ADR-0088, ADR-0112, ADR-0113, ADR-0116, ADR-0139; amends ADR-0088 (the
+- **Plan:** §8.6, §9 M7; ADR-0088, ADR-0112, ADR-0113, ADR-0116, ADR-0140; amends ADR-0088 (the
   shell's controls panel) and ADR-0116 (`controls=true`, the layouts and the height)
 
 ## Context
@@ -16,7 +16,7 @@ controls fit in one view. Below the example, a long list of controls takes half 
 reader scrolls the panel to reach the fields that matter.
 
 A changed control could go back only through its group's **Reset** or **Reset all** (ADR-0113,
-ADR-0139). Both put back more than the one field the reader meant.
+ADR-0140). Both put back more than the one field the reader meant.
 
 ## Decision
 

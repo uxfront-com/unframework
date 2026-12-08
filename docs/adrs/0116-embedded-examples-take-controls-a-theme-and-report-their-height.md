@@ -1,6 +1,6 @@
 # ADR-0116: Embedded examples take controls, a theme and report their height
 
-- **Status:** Accepted, amended by ADR-0140
+- **Status:** Accepted, amended by ADR-0141
 - **Date:** 2026-11-20
 - **Plan:** §8.6, §9 M7; ADR-0088, ADR-0111, ADR-0112, ADR-0113, ADR-0114; amends ADR-0088 and
   ADR-0112

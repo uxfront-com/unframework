@@ -186,7 +186,7 @@ export function expectFieldInView(place: FieldPlace, at: string): void {
 /**
  * Asserts a pane too short for its first field below its bar, as in an iframe's default 150 px,
  * keeps its bar and toggle in view, and scrolls its body on its own to that field's control
- * (ADR-0140).
+ * (ADR-0141).
  */
 export async function expectBarInView(
 	frame: FrameLocator | Page | Frame,

@@ -740,7 +740,7 @@ describe("<component is> with component candidates", () => {
 	});
 });
 
-describe("a default that passes on (ADR-0139)", () => {
+describe("a default that passes on (ADR-0140)", () => {
 	const CASE = new URL(
 		"../../../tests/integration/cases/fallthrough/root-component-own-values/",
 		import.meta.url,

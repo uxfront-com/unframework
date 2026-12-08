@@ -129,9 +129,9 @@ afterEach(async () => {
 
 /** Where the shell keeps its pane's state, which no embed reads. */
 const SHELL_CONTROLS_KEY = "unframework-preview-controls";
-/** The width under which a side pane stacks below the example (ADR-0140). */
+/** The width under which a side pane stacks below the example (ADR-0141). */
 const STACKING_WIDTH = 640;
-/** The most a side pane adds to the height an embed reports (ADR-0140). */
+/** The most a side pane adds to the height an embed reports (ADR-0141). */
 const PANE_REPORT_LIMIT = 420;
 
 const host = () => document.querySelector<HTMLElement>("uf-embed-controls")!;
@@ -195,7 +195,7 @@ describe("startFrame, standalone with an embed's options", () => {
 			"Not controllable",
 			"icon: its type is not one, Element",
 		]);
-		// `variant`, with no default, is a row of segments, Unset first and checked (ADR-0139).
+		// `variant`, with no default, is a row of segments, Unset first and checked (ADR-0140).
 		const variant = shadow().querySelector("fieldset")!;
 		const radios = [...variant.querySelectorAll<HTMLInputElement>("input[type='radio']")];
 		expect(radios.map((radio) => radio.parentElement!.textContent)).toEqual([
@@ -311,7 +311,7 @@ describe("startFrame, standalone with an embed's options", () => {
 	});
 });
 
-describe("an embed's controls on a side (ADR-0140)", () => {
+describe("an embed's controls on a side (ADR-0141)", () => {
 	/** Starts a frame at `query`, `width` × `height`, and waits for its first render. */
 	async function start(query: string, width: number, height: number, options?: FrameOptions) {
 		await page.viewport(width, height);

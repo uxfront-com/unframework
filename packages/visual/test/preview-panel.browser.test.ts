@@ -1,4 +1,4 @@
-// A control's field from a prop's API (ADR-0139): its default shown as a value or a placeholder,
+// A control's field from a prop's API (ADR-0140): its default shown as a value or a placeholder,
 // Unset only where the preview reads none, and the props it sends, through the panel's own kit.
 import type { ApiMember } from "@unframework.dev/ir";
 import { describe, expect, it } from "vitest";

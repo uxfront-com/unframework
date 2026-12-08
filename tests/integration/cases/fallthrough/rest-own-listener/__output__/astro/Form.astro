@@ -1,0 +1,29 @@
+---
+import Box from "./Box.astro";
+import Check from "./Check.astro";
+import type { HTMLAttributes } from "astro/types";
+
+interface Props extends HTMLAttributes<"section"> {
+  class?: string;
+  style?: Record<string, string | number | undefined>;
+}
+
+const { class: className, style, "aria-label": ariaLabel, ...attrs } = Astro.props;
+
+const log = [] as string[];
+---
+
+<section
+  aria-label={"aria-label" in Astro.props ? ariaLabel : "Form"}
+  class:list={[className]}
+  style={style}
+  {...attrs}
+>
+  <Check label="Agree" title="Agree to the terms" />
+  <Box label="Subscribe" title="Subscribe to the newsletter" />
+  <ol aria-label="Log">
+    {log.map((entry) => (
+      <li>{entry}</li>
+    ))}
+  </ol>
+</section>

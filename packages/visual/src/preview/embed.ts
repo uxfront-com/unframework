@@ -5,7 +5,7 @@
 // in standalone mode, so it only ever sends the browser to one of the preview's own frames. A
 // missing or unknown value shows a message instead, since a static host's own 404 page for a frame
 // that isn't there can be blank. It forwards the embed's options, `controls`, `theme`, `resize`
-// and `collapsed`, once they hold values it takes, and only those (ADR-0116, ADR-0140).
+// and `collapsed`, once they hold values it takes, and only those (ADR-0116, ADR-0141).
 import type { PreviewCatalogue } from "./catalogue.ts";
 import { embedOptions } from "./embed-options.ts";
 import type { EmbedParamNames } from "./embed-options.ts";

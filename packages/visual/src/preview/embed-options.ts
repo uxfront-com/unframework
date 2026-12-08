@@ -1,4 +1,4 @@
-// An embed's options in its URL (ADR-0116, ADR-0140): `controls`, `theme`, `resize` and
+// An embed's options in its URL (ADR-0116, ADR-0141): `controls`, `theme`, `resize` and
 // `collapsed`, read the same way by the embed page and by the standalone frame it opens.
 // Browser-safe, with no imports: the frame imports it, and the embed page writes it into its script
 // with `toString()`, so it reads nothing from outside its body.
@@ -11,7 +11,7 @@ export interface EmbedParamNames {
 	collapsed: string;
 }
 
-/** The side of the example an embed's controls sit on (ADR-0140). */
+/** The side of the example an embed's controls sit on (ADR-0141). */
 export type EmbedSide = "right" | "left" | "bottom";
 
 /** What an embed's URL asks for. Each is off when its parameter is absent. */

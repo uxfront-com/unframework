@@ -804,11 +804,11 @@
         },
         "default": {
           "type": "string",
-          "description": "Its `default`, as written: a model's static value (UF2028), or an optional prop's from the destructured props (ADR-0034, ADR-0139), which the preview shows as the prop's value until a control changes it. A component that passes the member on copies it (ADR-0130), but for a held prop, whose value the component's own expression decides. Absent without one."
+          "description": "Its `default`, as written: a model's static value (UF2028), or an optional prop's from the destructured props (ADR-0034, ADR-0140), which the preview shows as the prop's value until a control changes it. A component that passes the member on copies it (ADR-0130), but for a held prop, whose value the component's own expression decides. Absent without one."
         },
         "group": {
           "type": "string",
-          "description": "The group the preview files a prop's control under, from the `@group <Name>` tag of the member's doc comment (ADR-0139). Absent without one."
+          "description": "The group the preview files a prop's control under, from the `@group <Name>` tag of the member's doc comment (ADR-0140). Absent without one."
         },
         "held": {
           "type": "boolean",

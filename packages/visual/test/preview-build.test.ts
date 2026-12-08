@@ -596,7 +596,7 @@ describe("unframework preview build", () => {
 					await expect
 						.poll(() => page.getByRole("button", { name: "Cancel" }).getAttribute("data-variant"))
 						.toBe("secondary");
-					// `primary` is its default (ADR-0139): it sends nothing, so the example renders as written.
+					// `primary` is its default (ADR-0140): it sends nothing, so the example renders as written.
 					await expect.poll(root, { message: `default on ${target}` }).toBe(plain.html);
 				}
 			} finally {
@@ -641,7 +641,7 @@ describe("unframework preview build", () => {
 	);
 
 	it(
-		"forwards a side and `collapsed` to the frame, which starts collapsed there (ADR-0140)",
+		"forwards a side and `collapsed` to the frame, which starts collapsed there (ADR-0141)",
 		{ timeout: 300_000 },
 		async () => {
 			const page = await browser.newPage();

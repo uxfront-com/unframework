@@ -220,7 +220,7 @@ is UF1102. It's checked as the declaration its likely fix writes (`analyze.ts`).
     slot's props and a key name what their types reference (`references`). A prop typed by an
     alias of a union of literals holds them (`literals`). An optional prop holds its default from
     the destructured props, as written (`default`), and the group its doc comment's `@group` names
-    (`group`), which the preview reads (ADR-0139). A prop a component sets on its root component
+    (`group`), which the preview reads (ADR-0140). A prop a component sets on its root component
     itself passes on without its default.
 
     A slot the component may render more than once at a time is `repeated` (`repeated.ts`,
