@@ -35,6 +35,8 @@ export interface ContractCase {
 	expected: string;
 	/** For an object, where each member is declared. */
 	members?: Record<string, MemberOrigin>;
+	/** For an object, each member's \`doc\`, by name: the members without one are left out. */
+	docs?: Record<string, string>;
 	dependencies: Array<string>;
 	/** Constructs `construction` must list; it may list more. */
 	construction?: Array<string>;
@@ -691,6 +693,31 @@ const CONTRACT_CASES: ReadonlyArray<ContractCase> = [
 		dependencies: ["pkg:old-typings"],
 	},
 	{
+		name: "doc comments on an imported interface's members",
+		project: "imports",
+		file: "Documenting.uf.tsx",
+		where: "Imported(props: Documented)",
+		type: "Documented",
+		expected:
+			'{ count?: number; empty?: string; label: string; on?: boolean; select: (value: string) => void; tone?: "info" | "quiet" }',
+		docs: {
+			tone: " @group Appearance ",
+			on: "\n\t * Whether it is on.\n\t * @group State\n\t ",
+			select: " A method's doc comment. ",
+		},
+		dependencies: ["documented.ts"],
+	},
+	{
+		name: "a doc comment on a member written in place",
+		project: "imports",
+		file: "Documenting.uf.tsx",
+		where: "InPlace(props: { /** @group Appearance */ tone?: string; plain?: string })",
+		type: "{ /** @group Appearance */ tone?: string; plain?: string }",
+		expected: "{ plain?: string; tone?: string }",
+		docs: { tone: " @group Appearance " },
+		dependencies: [],
+	},
+	{
 		name: "a subpath a package does not export",
 		project: "packages",
 		file: "Badge.uf.tsx",
@@ -741,6 +768,14 @@ function observe(shape: TypeShape, project: string) {
 						]),
 					)
 				: undefined,
+		docs:
+			root.kind === "object"
+				? Object.fromEntries(
+						root.members.flatMap((member) =>
+							member.doc === undefined ? [] : [[member.name, member.doc]],
+						),
+					)
+				: undefined,
 		dependencies: shape.dependencies,
 		unresolved: shape.unresolved.map((entry) => ({
 			file: entry.file,
@@ -784,6 +819,9 @@ export function typeOracleContract(
 				expect(observed.expected).toBe(testCase.expected);
 				if (testCase.members) {
 					expect(observed.members).toEqual(testCase.members);
+				}
+				if (testCase.docs) {
+					expect(observed.docs).toEqual(testCase.docs);
 				}
 				expect(observed.dependencies).toEqual(testCase.dependencies);
 				expect(observed.unresolved).toEqual(testCase.unresolved ?? []);
