@@ -1,49 +1,49 @@
 {
   "irVersion": 1,
-  "file": "fallthrough/rest-own-listener/CheckControl.uf.tsx",
+  "file": "fallthrough/rest-own-listener/CheckInput.uf.tsx",
   "components": [
     {
-      "name": "CheckControl",
+      "name": "CheckInput",
       "span": {
         "start": 149,
-        "end": 322
+        "end": 320
       },
       "props": [],
       "types": [],
       "bindings": [
         {
-          "id": "checked@198",
+          "id": "checked@196",
           "name": "checked",
           "kind": "model",
           "span": {
-            "start": 198,
-            "end": 205
+            "start": 196,
+            "end": 203
           }
         }
       ],
       "setup": [
         {
           "kind": "Model",
-          "binding": "checked@198",
+          "binding": "checked@196",
           "name": "checked",
           "type": {
             "code": "boolean",
             "span": {
-              "start": 220,
-              "end": 227
+              "start": 218,
+              "end": 225
             }
           },
           "default": {
             "code": "false",
             "span": {
-              "start": 251,
-              "end": 256
+              "start": 249,
+              "end": 254
             },
             "refs": []
           },
           "span": {
-            "start": 192,
-            "end": 260
+            "start": 190,
+            "end": 258
           }
         }
       ],
@@ -56,8 +56,8 @@
             "name": "type",
             "value": "checkbox",
             "span": {
-              "start": 277,
-              "end": 292
+              "start": 275,
+              "end": 290
             }
           },
           {
@@ -65,31 +65,31 @@
             "value": {
               "code": "checked.value",
               "span": {
-                "start": 302,
-                "end": 315
+                "start": 300,
+                "end": 313
               },
               "refs": [
                 {
                   "kind": "Binding",
-                  "binding": "checked@198",
+                  "binding": "checked@196",
                   "span": {
-                    "start": 302,
-                    "end": 315
+                    "start": 300,
+                    "end": 313
                   }
                 }
               ]
             },
             "control": "checkbox",
             "span": {
-              "start": 293,
-              "end": 316
+              "start": 291,
+              "end": 314
             }
           }
         ],
         "children": [],
         "span": {
-          "start": 270,
-          "end": 319
+          "start": 268,
+          "end": 317
         }
       }
     }
@@ -98,10 +98,10 @@
     {
       "kind": "default",
       "name": "default",
-      "local": "CheckControl",
+      "local": "CheckInput",
       "span": {
         "start": 149,
-        "end": 322
+        "end": 320
       }
     }
   ],

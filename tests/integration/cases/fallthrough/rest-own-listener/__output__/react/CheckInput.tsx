@@ -1,23 +1,23 @@
 import { type ComponentPropsWithRef, useState } from "react";
 
-export interface CheckControlModels {
+export interface CheckInputModels {
   checked?: boolean;
   onCheckedChange?: (value: boolean) => void;
 }
 
-export type CheckControlAttributes = Omit<
+export type CheckInputAttributes = Omit<
   ComponentPropsWithRef<"input">,
   "checked" | "onCheckedChange" | "children"
 >;
 
-export default function CheckControl({
+export default function CheckInput({
   checked: checkedProp,
   onCheckedChange,
   className,
   style,
   onChange,
   ...attributes
-}: CheckControlModels & CheckControlAttributes) {
+}: CheckInputModels & CheckInputAttributes) {
   const [localChecked, setLocalChecked] = useState<{ value: boolean }>({ value: false });
   const checked = checkedProp === undefined ? localChecked.value : checkedProp;
 

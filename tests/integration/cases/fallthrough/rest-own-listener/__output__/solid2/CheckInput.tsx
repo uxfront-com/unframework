@@ -2,13 +2,13 @@ import { createState } from "./_unframework/createState";
 import type { ComponentProps, JSX } from "@solidjs/web";
 import { omit } from "solid-js";
 
-export interface CheckControlModels {
+export interface CheckInputModels {
   checked?: boolean;
   onCheckedChange?: (value: boolean) => void;
 }
 
-export default function CheckControl(
-  props: CheckControlModels &
+export default function CheckInput(
+  props: CheckInputModels &
     Omit<ComponentProps<"input">, "checked" | "class" | "style" | "onChange"> & {
       class?: string;
       style?: JSX.CSSProperties;

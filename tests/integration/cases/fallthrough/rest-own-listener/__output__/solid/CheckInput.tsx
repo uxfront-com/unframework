@@ -1,12 +1,12 @@
 import { type ComponentProps, type JSX, createSignal, splitProps } from "solid-js";
 
-export interface CheckControlModels {
+export interface CheckInputModels {
   checked?: boolean;
   onCheckedChange?: (value: boolean) => void;
 }
 
-export default function CheckControl(
-  props: CheckControlModels &
+export default function CheckInput(
+  props: CheckInputModels &
     Omit<ComponentProps<"input">, "checked" | "style" | "onChange"> & {
       style?: JSX.CSSProperties;
       onChange?: Extract<ComponentProps<"input">["onChange"], (event: never) => void>;

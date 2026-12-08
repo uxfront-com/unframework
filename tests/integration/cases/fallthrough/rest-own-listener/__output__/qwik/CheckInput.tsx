@@ -9,13 +9,13 @@ import {
   useSignal,
 } from "@qwik.dev/core";
 
-export interface CheckControlModels {
+export interface CheckInputModels {
   checked?: boolean;
   onCheckedChange$?: QRL<(checked: boolean) => void>;
 }
 
 export default component$<
-  CheckControlModels &
+  CheckInputModels &
     Omit<PropsOf<"input">, "checked" | "onCheckedChange$" | "class" | "style"> & {
       class?: ClassList;
       style?: CSSProperties;
