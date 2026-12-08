@@ -3,10 +3,17 @@
 // `file://` with no server and no network request: the styles are inline, the overlay switches
 // with native radio buttons and CSS alone, so the page carries no script, and every image is a
 // relative path the report names. An image the report doesn't name is never linked, so a cell
-// that left no `reference.png` or `diff.png` says so instead of showing a broken image.
+// that left no `reference.png` or `diff.png` says so instead of showing a broken image. A skipped
+// cell shows why in place of its image (ADR-0137).
 import type { GeometryDelta } from "@unframework.dev/testing/node";
 
-import type { VisualCell, VisualExample, VisualImages, VisualReport } from "./report.ts";
+import type {
+	VisualCell,
+	VisualExample,
+	VisualImages,
+	VisualReport,
+	VisualStatus,
+} from "./report.ts";
 
 /** The most geometry deltas a cell's table lists: the page names the total when it holds more. */
 export const MAX_DELTA_ROWS = 100;
@@ -22,11 +29,17 @@ const VIEWS = [
 export function renderReport(report: VisualReport): string {
 	const cells = report.examples.flatMap((example) => example.cells);
 	const failed = cells.filter((cell) => cell.status === "failed").length;
+	const skipped = cells.filter((cell) => cell.status === "skipped").length;
+	const passed = cells.length - failed - skipped;
 	const title = `Visual report: ${report.passed ? "passed" : "failed"}`;
+	const across = `${count(report.examples.length, "example")} on ${count(report.targets.length, "target")}`;
+	const skips = skipped ? ` and ${skipped} ${skipped === 1 ? "was" : "were"} skipped` : "";
 	const summary = cells.length
 		? report.passed
-			? `Every cell passed: ${count(report.examples.length, "example")} on ${count(report.targets.length, "target")}.`
-			: `${failed} of ${count(cells.length, "cell")} failed, across ${count(report.examples.length, "example")} on ${count(report.targets.length, "target")}.`
+			? skipped
+				? `${passed} of ${count(cells.length, "cell")} passed${skips}, across ${across}.`
+				: `Every cell passed: ${across}.`
+			: `${failed} of ${count(cells.length, "cell")} failed${skips}, across ${across}.`
 		: "This run has no examples.";
 	return [
 		"<!doctype html>",
@@ -77,9 +90,12 @@ function renderExample(example: VisualExample, index: number): string {
 function renderCell(example: VisualExample, index: number, cell: VisualCell): string {
 	const image = cell.images.capture ?? cell.images.actual;
 	const alt = `${example.id} on ${cell.target}`;
-	const frame = image
-		? `<a class="frame" href="${url(image)}"><img src="${url(image)}" alt="${escapeHtml(alt)}"></a>`
-		: `<div class="frame empty"><span>No capture</span></div>`;
+	const frame =
+		cell.status === "skipped"
+			? `<div class="frame empty reason"><span>${escapeHtml(cell.message)}</span></div>`
+			: image
+				? `<a class="frame" href="${url(image)}"><img src="${url(image)}" alt="${escapeHtml(alt)}"></a>`
+				: `<div class="frame empty"><span>No capture</span></div>`;
 	const detail =
 		cell.status === "failed"
 			? `<a class="more" href="#${failureId(index, cell)}">Details<span class="visually-hidden"> for ${escapeHtml(cell.target)}</span></a>`
@@ -197,9 +213,17 @@ function fact(term: string, detail: string): string {
 	return `<div><dt>${escapeHtml(term)}</dt><dd>${escapeHtml(detail)}</dd></div>`;
 }
 
+/** Each status's mark, which only repeats its words, and its words. */
+const STATUS_TEXT: Readonly<Record<VisualStatus, [mark: string, words: string]>> = {
+	passed: ["✓", "Passed"],
+	failed: ["✗", "Failed"],
+	skipped: ["–", "Skipped"],
+};
+
 /** The status in words, after a mark that only repeats them. */
-function statusText(status: "passed" | "failed"): string {
-	return `<span aria-hidden="true">${status === "passed" ? "✓" : "✗"}</span> ${status === "passed" ? "Passed" : "Failed"}`;
+function statusText(status: VisualStatus): string {
+	const [mark, words] = STATUS_TEXT[status];
+	return `<span aria-hidden="true">${mark}</span> ${words}`;
 }
 
 /** A delta's value: a string as it is, anything else as JSON, and an absent one as such. */
@@ -282,6 +306,7 @@ a { color: var(--focus); }
 .status { font-size: 0.875rem; font-weight: 600; white-space: nowrap; }
 .status[data-status="passed"] { color: var(--passed); }
 .status[data-status="failed"] { color: var(--failed); }
+.status[data-status="skipped"] { color: var(--muted); }
 .example { border-top: 1px solid var(--line); padding: 1.5rem 0; }
 .file { margin: 0.25rem 0 1rem; color: var(--muted); overflow-wrap: anywhere; }
 .grid { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.75rem; grid-template-columns: repeat(auto-fill, minmax(min(100%, 11rem), 1fr)); }
@@ -290,6 +315,7 @@ a { color: var(--focus); }
 .frame { display: grid; place-items: center; aspect-ratio: 4 / 3; background: var(--panel); border-radius: 4px; overflow: hidden; }
 .frame img { max-width: 100%; max-height: 100%; object-fit: contain; display: block; }
 .frame.empty { color: var(--muted); font-size: 0.875rem; }
+.frame.reason { overflow: visible; padding: 0.5rem; font-size: 0.8rem; overflow-wrap: anywhere; }
 .label { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.25rem 0.5rem; margin: 0.5rem 0 0; }
 .target { font-weight: 600; overflow-wrap: anywhere; }
 .role { font-size: 0.8rem; color: var(--muted); border: 1px solid var(--line); border-radius: 999px; padding: 0 0.4rem; }
