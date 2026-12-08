@@ -1279,6 +1279,8 @@ function listenerModes(
 			) {
 				element.attributes.push(ref);
 				passedRefs.add(ref);
+			} else if (ref) {
+				passedRefs.delete(ref);
 			}
 		},
 	});
