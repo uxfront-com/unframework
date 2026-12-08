@@ -2,7 +2,7 @@
 import type { HarnessContext } from "@unframework.dev/testing/node";
 import { describe, expect, it } from "vitest";
 
-import { registerComponentIds, ufComponentIds } from "./component-ids.ts";
+import { checksComponentIds, registerComponentIds, ufComponentIds } from "./component-ids.ts";
 import type { LoadedComponent } from "./component-ids.ts";
 
 const control: LoadedComponent = {
@@ -65,5 +65,13 @@ describe("component ids", () => {
 		expect(ufComponentIds(project("browser:angular", "run-a"), other).message).toContain(
 			"forms/other/CheckControl.uf.tsx",
 		);
+	});
+
+	it("checks Angular's page projects, but in a canary run", () => {
+		expect(checksComponentIds("angular", { canary: null })).toBe(true);
+		expect(checksComponentIds("vue", { canary: null })).toBe(false);
+		// A canary corrupts components' shapes on purpose: L8-render-nothing gives every template
+		// one empty element, so same-named components with the same props share an ID.
+		expect(checksComponentIds("angular", { canary: "L8-render-nothing" })).toBe(false);
 	});
 });

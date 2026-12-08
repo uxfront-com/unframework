@@ -6,10 +6,20 @@
 // spec file's components through `ufComponentIds`, and a collision fails the spec file that
 // brings the second one, in every run where both load in one project, whatever their pages.
 import { projectHarness } from "@unframework.dev/testing/node";
-import type { CommandProject } from "@unframework.dev/testing/node";
+import type { CommandProject, HarnessMode } from "@unframework.dev/testing/node";
 
 /** The targets whose components carry such an ID: Angular's (`ɵcmp.id`). */
-export const COMPONENT_ID_TARGETS: ReadonlySet<string> = new Set(["angular"]);
+const COMPONENT_ID_TARGETS: ReadonlySet<string> = new Set(["angular"]);
+
+/**
+ * Whether a target's page projects check their component IDs: Angular's, but in a canary run. A
+ * canary corrupts the output on purpose to prove a layer catches it, and a corruption that
+ * changes components' shapes, like `L8-render-nothing`, can give two cases' components one ID.
+ * The check would then fail the spec file before the layer it proves gets a result.
+ */
+export function checksComponentIds(target: string, mode: Pick<HarnessMode, "canary">): boolean {
+	return COMPONENT_ID_TARGETS.has(target) && mode.canary === null;
+}
 
 /** A component a case's source exports, as the page loaded it. */
 export interface LoadedComponent {

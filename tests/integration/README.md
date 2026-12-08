@@ -355,7 +355,8 @@ A page that keeps two cases' modules also keeps their Angular components, so two
 Angular gives one ID warn NG0912 there. Angular's ID hashes a component's selector and compiled
 shape, not its template. The Angular page projects' last setup file reports each spec file's
 component IDs to the `ufComponentIds` command, which fails the spec file whose component has an ID
-another case's component already has, in every run where both run (ADR-0142).
+another case's component already has, in every run where both run. A canary run leaves the check
+out, since its corruption can give two cases' components one ID on purpose (ADR-0142).
 
 A hydrate project (`hydrate:<target>`, L12, ADR-0095) runs every spec again, with each `mount` and
 `mountScenario` rendering the case's main component on the server, through the `ufHydrationRender`

@@ -28,7 +28,7 @@ so the source doesn't show it.
 
 - No two Angular components of different case sources share a component ID. A case that repeats
   another case's component, by name and shape, gives its own a distinct name.
-- The Angular page projects check it in every run. Their last setup file
+- The Angular page projects check it in every run but a canary run. Their last setup file
   (`harness/component-ids-setup.ts`) imports the spec file's case sources, and reports each
   exported class's `ɵcmp.id` to the `ufComponentIds` command (`harness/component-ids.ts`).
 - The command keeps one registry per run and project in Vitest's main process, so every page of a
@@ -36,6 +36,11 @@ so the source doesn't show it.
   file that brings it, with a message that names both components, both sources and the ID.
 - A case the target has no output for, or can't compile yet, loads a stand-in (ADR-0068), and
   reports nothing.
+- A canary run leaves the check out. A canary corrupts the output on purpose to prove its layer
+  catches it, and one that changes components' shapes gives two cases' components one ID:
+  `L8-render-nothing` renders every component as one empty element, so `Page` in
+  `async-setup/provide` and in `dynamic/default-slot` collide. The check would fail those spec
+  files before L8 records a result, and the canary would go uncaught.
 
 ## Consequences
 
@@ -50,6 +55,8 @@ so the source doesn't show it.
 - The spec's module evaluation runs before the setup file's `beforeAll`. On a page where the pair
   meets, Angular still warns NG0912 first. The next test there fails its console check (L13, or L12
   in a hydrate project) as well as the spec file the check fails.
+- A canary run doesn't check the IDs. A colliding pair there warns NG0912 as it did before, and
+  that fails the console check of a test the canary already corrupts.
 - The registry sees only the spec files a run runs. Under `--shard` or a `-t` filter that skips a
   file, two colliding cases may never meet, and nothing flakes there either.
 
