@@ -127,7 +127,8 @@ target):
     text trimmed for `.trim`, and cast as `looseToNumber` casts it where Vue casts. A capture
     listener on an ancestor, and a `<select>` or a checkbox beside a `change` capture listener,
     aren't covered.
-- attributes in `vue/attributes-order`: `ref` with `key`, listeners last.
+- attributes in `vue/attributes-order`: `ref` with `key`, listeners last, then the props' rest,
+  whose place sets which listener runs first and which value wins (ADR-0139).
 
 ## The stylesheet
 

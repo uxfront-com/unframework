@@ -1,0 +1,45 @@
+{
+  "version": 1,
+  "steps": [
+    {
+      "action": "click getByRole('checkbox', { name: 'Subscribe' })",
+      "dom": [
+        "<section aria-label=\"Form\">",
+        "  <label class=\"check\">",
+        "    <input title=\"Agree to the terms\" type=\"checkbox\" uf:checked=\"true\" uf:indeterminate=\"false\">",
+        "    <span>",
+        "      \"Agree\"",
+        "    </span>",
+        "  </label>",
+        "  <input aria-label=\"Subscribe\" class=\"box\" title=\"Subscribe to the newsletter\" type=\"checkbox\" uf:checked=\"true\" uf:focused=\"\" uf:indeterminate=\"false\">",
+        "  <ol aria-label=\"Log\">",
+        "    <li>",
+        "      \"agree: toggled\"",
+        "    </li>",
+        "    <li>",
+        "      \"agree: change on input checked=true\"",
+        "    </li>",
+        "    <li>",
+        "      \"subscribe: toggled\"",
+        "    </li>",
+        "    <li>",
+        "      \"subscribe: change on input checked=true\"",
+        "    </li>",
+        "  </ol>",
+        "</section>"
+      ],
+      "aria": [
+        "- region \"Form\":",
+        "  - checkbox \"Agree\" [checked]",
+        "  - text: Agree",
+        "  - checkbox \"Subscribe\" [checked]",
+        "  - list \"Log\":",
+        "    - listitem: \"agree: toggled\"",
+        "    - listitem: \"agree: change on input checked=true\"",
+        "    - listitem: \"subscribe: toggled\"",
+        "    - listitem: \"subscribe: change on input checked=true\""
+      ],
+      "events": {}
+    }
+  ]
+}

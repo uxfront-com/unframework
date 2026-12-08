@@ -1,0 +1,349 @@
+{
+  "irVersion": 1,
+  "file": "fallthrough/rest-own-listener/Check.uf.tsx",
+  "components": [
+    {
+      "name": "Check",
+      "span": {
+        "start": 337,
+        "end": 807
+      },
+      "props": [
+        {
+          "name": "label",
+          "optional": false,
+          "type": {
+            "code": "string",
+            "span": {
+              "start": 396,
+              "end": 402
+            }
+          },
+          "binding": "label@369",
+          "span": {
+            "start": 389,
+            "end": 402
+          }
+        }
+      ],
+      "propsParameter": {
+        "form": "destructured",
+        "type": {
+          "code": "{ label: string }",
+          "span": {
+            "start": 387,
+            "end": 404
+          }
+        },
+        "span": {
+          "start": 367,
+          "end": 404
+        }
+      },
+      "types": [],
+      "emits": {
+        "binding": "emit@458",
+        "type": {
+          "code": "{ toggled: [] }",
+          "span": {
+            "start": 477,
+            "end": 492
+          }
+        },
+        "events": [
+          {
+            "name": "toggled",
+            "parameters": [],
+            "span": {
+              "start": 479,
+              "end": 490
+            }
+          }
+        ],
+        "span": {
+          "start": 452,
+          "end": 496
+        }
+      },
+      "inheritAttrs": false,
+      "bindings": [
+        {
+          "id": "label@369",
+          "name": "label",
+          "kind": "prop",
+          "span": {
+            "start": 369,
+            "end": 374
+          }
+        },
+        {
+          "id": "emit@458",
+          "name": "emit",
+          "kind": "emit",
+          "span": {
+            "start": 458,
+            "end": 462
+          }
+        },
+        {
+          "id": "checked@505",
+          "name": "checked",
+          "kind": "model",
+          "span": {
+            "start": 505,
+            "end": 512
+          }
+        }
+      ],
+      "setup": [
+        {
+          "kind": "Model",
+          "binding": "checked@505",
+          "name": "checked",
+          "type": {
+            "code": "boolean",
+            "span": {
+              "start": 527,
+              "end": 534
+            }
+          },
+          "default": {
+            "code": "false",
+            "span": {
+              "start": 558,
+              "end": 563
+            },
+            "refs": []
+          },
+          "span": {
+            "start": 499,
+            "end": 567
+          }
+        }
+      ],
+      "render": {
+        "kind": "Element",
+        "tag": "label",
+        "attributes": [
+          {
+            "kind": "Static",
+            "name": "class",
+            "value": "check",
+            "span": {
+              "start": 590,
+              "end": 603
+            }
+          }
+        ],
+        "children": [
+          {
+            "kind": "Component",
+            "component": "CheckControl",
+            "attributes": [
+              {
+                "kind": "ModelBinding",
+                "model": "checked",
+                "value": {
+                  "code": "checked.value",
+                  "span": {
+                    "start": 650,
+                    "end": 663
+                  },
+                  "refs": [
+                    {
+                      "kind": "Binding",
+                      "binding": "checked@505",
+                      "span": {
+                        "start": 650,
+                        "end": 663
+                      }
+                    }
+                  ]
+                },
+                "span": {
+                  "start": 633,
+                  "end": 664
+                }
+              },
+              {
+                "kind": "Static",
+                "name": "title",
+                "value": "Check's own",
+                "span": {
+                  "start": 673,
+                  "end": 692
+                }
+              },
+              {
+                "kind": "Event",
+                "event": "change",
+                "handler": {
+                  "kind": "Inline",
+                  "function": {
+                    "parameters": [],
+                    "body": {
+                      "code": "emit(\"toggled\")",
+                      "span": {
+                        "start": 717,
+                        "end": 732
+                      },
+                      "refs": [
+                        {
+                          "kind": "Emit",
+                          "binding": "emit@458",
+                          "event": "toggled",
+                          "span": {
+                            "start": 717,
+                            "end": 732
+                          },
+                          "arguments": []
+                        }
+                      ]
+                    },
+                    "expression": true,
+                    "span": {
+                      "start": 711,
+                      "end": 732
+                    }
+                  },
+                  "span": {
+                    "start": 711,
+                    "end": 732
+                  }
+                },
+                "span": {
+                  "start": 701,
+                  "end": 733
+                }
+              },
+              {
+                "kind": "Rest",
+                "span": {
+                  "start": 742,
+                  "end": 751
+                }
+              }
+            ],
+            "fills": [],
+            "span": {
+              "start": 611,
+              "end": 760
+            }
+          },
+          {
+            "kind": "Element",
+            "tag": "span",
+            "attributes": [],
+            "children": [
+              {
+                "kind": "Interpolation",
+                "value": {
+                  "code": "label",
+                  "span": {
+                    "start": 774,
+                    "end": 779
+                  },
+                  "refs": [
+                    {
+                      "kind": "Binding",
+                      "binding": "label@369",
+                      "span": {
+                        "start": 774,
+                        "end": 779
+                      }
+                    }
+                  ]
+                },
+                "span": {
+                  "start": 773,
+                  "end": 780
+                }
+              }
+            ],
+            "span": {
+              "start": 767,
+              "end": 787
+            }
+          }
+        ],
+        "span": {
+          "start": 583,
+          "end": 800
+        }
+      }
+    }
+  ],
+  "exports": [
+    {
+      "kind": "default",
+      "name": "default",
+      "local": "Check",
+      "span": {
+        "start": 337,
+        "end": 807
+      }
+    }
+  ],
+  "types": [],
+  "imports": [
+    {
+      "specifier": "./CheckControl.uf.tsx",
+      "file": "CheckControl.uf.tsx",
+      "api": {
+        "file": "CheckControl.uf.tsx",
+        "components": [
+          {
+            "name": "CheckControl",
+            "export": "default",
+            "props": [],
+            "events": [],
+            "models": [
+              {
+                "name": "checked",
+                "optional": true,
+                "type": "boolean",
+                "default": "false"
+              }
+            ],
+            "slots": [],
+            "exposes": [],
+            "inheritAttrs": true,
+            "root": "element",
+            "rootTag": "input",
+            "fallthroughTag": "input",
+            "fallthroughOwn": {
+              "attributes": [
+                {
+                  "name": "type",
+                  "value": "checkbox"
+                },
+                {
+                  "name": "v-model"
+                }
+              ],
+              "listeners": []
+            },
+            "refTag": "input",
+            "refFallthrough": true
+          }
+        ],
+        "keys": []
+      },
+      "names": [
+        {
+          "kind": "Component",
+          "imported": "default",
+          "local": "CheckControl",
+          "span": {
+            "start": 88,
+            "end": 100
+          }
+        }
+      ],
+      "span": {
+        "start": 81,
+        "end": 130
+      }
+    }
+  ]
+}

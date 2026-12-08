@@ -1,0 +1,756 @@
+{
+  "irVersion": 1,
+  "file": "fallthrough/rest-own-listener/Form.uf.tsx",
+  "components": [
+    {
+      "name": "Form",
+      "span": {
+        "start": 114,
+        "end": 1189
+      },
+      "props": [],
+      "types": [],
+      "bindings": [
+        {
+          "id": "log@155",
+          "name": "log",
+          "kind": "state",
+          "span": {
+            "start": 155,
+            "end": 158
+          }
+        },
+        {
+          "id": "record@192",
+          "name": "record",
+          "kind": "localFn",
+          "span": {
+            "start": 192,
+            "end": 198
+          }
+        },
+        {
+          "id": "change@269",
+          "name": "change",
+          "kind": "localFn",
+          "span": {
+            "start": 269,
+            "end": 275
+          }
+        },
+        {
+          "id": "entry@1086",
+          "name": "entry",
+          "kind": "loopVar",
+          "span": {
+            "start": 1086,
+            "end": 1091
+          }
+        },
+        {
+          "id": "index@1093",
+          "name": "index",
+          "kind": "loopVar",
+          "span": {
+            "start": 1093,
+            "end": 1098
+          }
+        }
+      ],
+      "setup": [
+        {
+          "kind": "State",
+          "binding": "log@155",
+          "type": {
+            "code": "string[]",
+            "span": {
+              "start": 165,
+              "end": 173
+            }
+          },
+          "initial": {
+            "code": "[]",
+            "span": {
+              "start": 175,
+              "end": 177
+            },
+            "refs": []
+          },
+          "span": {
+            "start": 149,
+            "end": 179
+          }
+        },
+        {
+          "kind": "Function",
+          "binding": "record@192",
+          "form": "declaration",
+          "function": {
+            "parameters": [
+              {
+                "name": "line",
+                "type": {
+                  "code": "string",
+                  "span": {
+                    "start": 205,
+                    "end": 211
+                  }
+                },
+                "span": {
+                  "start": 199,
+                  "end": 211
+                }
+              }
+            ],
+            "body": {
+              "code": "{\n    log.value = [...log.value, line];\n  }",
+              "span": {
+                "start": 213,
+                "end": 256
+              },
+              "refs": [
+                {
+                  "kind": "Write",
+                  "binding": "log@155",
+                  "operator": "=",
+                  "span": {
+                    "start": 219,
+                    "end": 251
+                  },
+                  "target": {
+                    "start": 219,
+                    "end": 228
+                  },
+                  "value": {
+                    "start": 231,
+                    "end": 251
+                  }
+                },
+                {
+                  "kind": "Binding",
+                  "binding": "log@155",
+                  "span": {
+                    "start": 235,
+                    "end": 244
+                  }
+                }
+              ]
+            },
+            "span": {
+              "start": 198,
+              "end": 256
+            }
+          },
+          "span": {
+            "start": 183,
+            "end": 256
+          }
+        },
+        {
+          "kind": "Function",
+          "binding": "change@269",
+          "form": "declaration",
+          "function": {
+            "parameters": [
+              {
+                "name": "name",
+                "type": {
+                  "code": "string",
+                  "span": {
+                    "start": 282,
+                    "end": 288
+                  }
+                },
+                "span": {
+                  "start": 276,
+                  "end": 288
+                }
+              },
+              {
+                "name": "event",
+                "type": {
+                  "code": "Event",
+                  "span": {
+                    "start": 297,
+                    "end": 302
+                  }
+                },
+                "event": "Event",
+                "span": {
+                  "start": 290,
+                  "end": 302
+                }
+              }
+            ],
+            "body": {
+              "code": "{\n    const target = event.currentTarget as HTMLInputElement;\n    record(`${name}: change on ${target.localName} checked=${target.checked}`);\n  }",
+              "span": {
+                "start": 304,
+                "end": 449
+              },
+              "refs": [
+                {
+                  "kind": "Event",
+                  "member": "currentTarget",
+                  "span": {
+                    "start": 325,
+                    "end": 344
+                  }
+                },
+                {
+                  "kind": "Binding",
+                  "binding": "record@192",
+                  "span": {
+                    "start": 370,
+                    "end": 376
+                  },
+                  "call": true
+                }
+              ]
+            },
+            "span": {
+              "start": 275,
+              "end": 449
+            }
+          },
+          "span": {
+            "start": 260,
+            "end": 449
+          }
+        }
+      ],
+      "render": {
+        "kind": "Element",
+        "tag": "section",
+        "attributes": [
+          {
+            "kind": "Static",
+            "name": "aria-label",
+            "value": "Form",
+            "span": {
+              "start": 630,
+              "end": 647
+            }
+          }
+        ],
+        "children": [
+          {
+            "kind": "Component",
+            "component": "Check",
+            "attributes": [
+              {
+                "kind": "Prop",
+                "name": "label",
+                "value": {
+                  "code": "\"Agree\"",
+                  "span": {
+                    "start": 676,
+                    "end": 683
+                  },
+                  "refs": []
+                },
+                "span": {
+                  "start": 670,
+                  "end": 683
+                }
+              },
+              {
+                "kind": "Static",
+                "name": "title",
+                "value": "Agree to the terms",
+                "span": {
+                  "start": 692,
+                  "end": 718
+                }
+              },
+              {
+                "kind": "Listener",
+                "event": "toggled",
+                "handler": {
+                  "kind": "Inline",
+                  "function": {
+                    "parameters": [],
+                    "body": {
+                      "code": "record(\"agree: toggled\")",
+                      "span": {
+                        "start": 744,
+                        "end": 768
+                      },
+                      "refs": [
+                        {
+                          "kind": "Binding",
+                          "binding": "record@192",
+                          "span": {
+                            "start": 744,
+                            "end": 750
+                          },
+                          "call": true
+                        }
+                      ]
+                    },
+                    "expression": true,
+                    "span": {
+                      "start": 738,
+                      "end": 768
+                    }
+                  },
+                  "span": {
+                    "start": 738,
+                    "end": 768
+                  }
+                },
+                "span": {
+                  "start": 727,
+                  "end": 769
+                }
+              },
+              {
+                "kind": "Event",
+                "event": "change",
+                "handler": {
+                  "kind": "Inline",
+                  "function": {
+                    "parameters": [
+                      {
+                        "name": "event",
+                        "event": "Event",
+                        "span": {
+                          "start": 789,
+                          "end": 794
+                        }
+                      }
+                    ],
+                    "body": {
+                      "code": "change(\"agree\", event)",
+                      "span": {
+                        "start": 799,
+                        "end": 821
+                      },
+                      "refs": [
+                        {
+                          "kind": "Binding",
+                          "binding": "change@269",
+                          "span": {
+                            "start": 799,
+                            "end": 805
+                          },
+                          "call": true
+                        }
+                      ]
+                    },
+                    "expression": true,
+                    "span": {
+                      "start": 788,
+                      "end": 821
+                    }
+                  },
+                  "span": {
+                    "start": 788,
+                    "end": 821
+                  }
+                },
+                "span": {
+                  "start": 778,
+                  "end": 822
+                }
+              }
+            ],
+            "fills": [],
+            "span": {
+              "start": 655,
+              "end": 831
+            }
+          },
+          {
+            "kind": "Component",
+            "component": "Box",
+            "attributes": [
+              {
+                "kind": "Prop",
+                "name": "label",
+                "value": {
+                  "code": "\"Subscribe\"",
+                  "span": {
+                    "start": 857,
+                    "end": 868
+                  },
+                  "refs": []
+                },
+                "span": {
+                  "start": 851,
+                  "end": 868
+                }
+              },
+              {
+                "kind": "Static",
+                "name": "title",
+                "value": "Subscribe to the newsletter",
+                "span": {
+                  "start": 877,
+                  "end": 912
+                }
+              },
+              {
+                "kind": "Listener",
+                "event": "toggled",
+                "handler": {
+                  "kind": "Inline",
+                  "function": {
+                    "parameters": [],
+                    "body": {
+                      "code": "record(\"subscribe: toggled\")",
+                      "span": {
+                        "start": 938,
+                        "end": 966
+                      },
+                      "refs": [
+                        {
+                          "kind": "Binding",
+                          "binding": "record@192",
+                          "span": {
+                            "start": 938,
+                            "end": 944
+                          },
+                          "call": true
+                        }
+                      ]
+                    },
+                    "expression": true,
+                    "span": {
+                      "start": 932,
+                      "end": 966
+                    }
+                  },
+                  "span": {
+                    "start": 932,
+                    "end": 966
+                  }
+                },
+                "span": {
+                  "start": 921,
+                  "end": 967
+                }
+              },
+              {
+                "kind": "Event",
+                "event": "change",
+                "handler": {
+                  "kind": "Inline",
+                  "function": {
+                    "parameters": [
+                      {
+                        "name": "event",
+                        "event": "Event",
+                        "span": {
+                          "start": 987,
+                          "end": 992
+                        }
+                      }
+                    ],
+                    "body": {
+                      "code": "change(\"subscribe\", event)",
+                      "span": {
+                        "start": 997,
+                        "end": 1023
+                      },
+                      "refs": [
+                        {
+                          "kind": "Binding",
+                          "binding": "change@269",
+                          "span": {
+                            "start": 997,
+                            "end": 1003
+                          },
+                          "call": true
+                        }
+                      ]
+                    },
+                    "expression": true,
+                    "span": {
+                      "start": 986,
+                      "end": 1023
+                    }
+                  },
+                  "span": {
+                    "start": 986,
+                    "end": 1023
+                  }
+                },
+                "span": {
+                  "start": 976,
+                  "end": 1024
+                }
+              }
+            ],
+            "fills": [],
+            "span": {
+              "start": 838,
+              "end": 1033
+            }
+          },
+          {
+            "kind": "Element",
+            "tag": "ol",
+            "attributes": [
+              {
+                "kind": "Static",
+                "name": "aria-label",
+                "value": "Log",
+                "span": {
+                  "start": 1044,
+                  "end": 1060
+                }
+              }
+            ],
+            "children": [
+              {
+                "kind": "For",
+                "source": {
+                  "code": "log.value",
+                  "span": {
+                    "start": 1071,
+                    "end": 1080
+                  },
+                  "refs": [
+                    {
+                      "kind": "Binding",
+                      "binding": "log@155",
+                      "span": {
+                        "start": 1071,
+                        "end": 1080
+                      }
+                    }
+                  ]
+                },
+                "item": "entry@1086",
+                "index": "index@1093",
+                "key": {
+                  "code": "index",
+                  "span": {
+                    "start": 1124,
+                    "end": 1129
+                  },
+                  "refs": [
+                    {
+                      "kind": "Binding",
+                      "binding": "index@1093",
+                      "span": {
+                        "start": 1124,
+                        "end": 1129
+                      }
+                    }
+                  ]
+                },
+                "body": {
+                  "kind": "Element",
+                  "tag": "li",
+                  "attributes": [],
+                  "children": [
+                    {
+                      "kind": "Interpolation",
+                      "value": {
+                        "code": "entry",
+                        "span": {
+                          "start": 1132,
+                          "end": 1137
+                        },
+                        "refs": [
+                          {
+                            "kind": "Binding",
+                            "binding": "entry@1086",
+                            "span": {
+                              "start": 1132,
+                              "end": 1137
+                            }
+                          }
+                        ]
+                      },
+                      "span": {
+                        "start": 1131,
+                        "end": 1138
+                      }
+                    }
+                  ],
+                  "span": {
+                    "start": 1115,
+                    "end": 1143
+                  }
+                },
+                "span": {
+                  "start": 1071,
+                  "end": 1154
+                }
+              }
+            ],
+            "span": {
+              "start": 1040,
+              "end": 1167
+            }
+          }
+        ],
+        "span": {
+          "start": 621,
+          "end": 1182
+        }
+      }
+    }
+  ],
+  "exports": [
+    {
+      "kind": "default",
+      "name": "default",
+      "local": "Form",
+      "span": {
+        "start": 114,
+        "end": 1189
+      }
+    }
+  ],
+  "types": [],
+  "imports": [
+    {
+      "specifier": "./Box.uf.tsx",
+      "file": "Box.uf.tsx",
+      "api": {
+        "file": "Box.uf.tsx",
+        "components": [
+          {
+            "name": "Box",
+            "export": "default",
+            "props": [
+              {
+                "name": "label",
+                "optional": false,
+                "type": "string"
+              }
+            ],
+            "events": [
+              {
+                "name": "toggled",
+                "parameters": []
+              }
+            ],
+            "models": [],
+            "slots": [],
+            "exposes": [],
+            "inheritAttrs": false,
+            "root": "element",
+            "rootTag": "input",
+            "fallthroughTag": "input",
+            "fallthroughOwn": {
+              "attributes": [
+                {
+                  "name": "type",
+                  "value": "checkbox"
+                },
+                {
+                  "name": "class",
+                  "value": "box"
+                },
+                {
+                  "name": "aria-label"
+                },
+                {
+                  "name": "title",
+                  "value": "Box's own"
+                }
+              ],
+              "listeners": [
+                "change"
+              ]
+            },
+            "refTag": "input",
+            "refFallthrough": true
+          }
+        ],
+        "keys": []
+      },
+      "names": [
+        {
+          "kind": "Component",
+          "imported": "default",
+          "local": "Box",
+          "span": {
+            "start": 52,
+            "end": 55
+          }
+        }
+      ],
+      "span": {
+        "start": 45,
+        "end": 76
+      }
+    },
+    {
+      "specifier": "./Check.uf.tsx",
+      "file": "Check.uf.tsx",
+      "api": {
+        "file": "Check.uf.tsx",
+        "components": [
+          {
+            "name": "Check",
+            "export": "default",
+            "props": [
+              {
+                "name": "label",
+                "optional": false,
+                "type": "string"
+              }
+            ],
+            "events": [
+              {
+                "name": "toggled",
+                "parameters": []
+              }
+            ],
+            "models": [
+              {
+                "name": "checked",
+                "optional": true,
+                "type": "boolean",
+                "default": "false"
+              }
+            ],
+            "slots": [],
+            "exposes": [],
+            "inheritAttrs": false,
+            "root": "element",
+            "rootTag": "label",
+            "fallthroughTag": "input",
+            "fallthroughOwn": {
+              "attributes": [
+                {
+                  "name": "type",
+                  "value": "checkbox"
+                },
+                {
+                  "name": "v-model"
+                }
+              ],
+              "listeners": []
+            },
+            "refTag": "input",
+            "restRef": true,
+            "refFallthrough": true
+          }
+        ],
+        "keys": []
+      },
+      "names": [
+        {
+          "kind": "Component",
+          "imported": "default",
+          "local": "Check",
+          "span": {
+            "start": 84,
+            "end": 89
+          }
+        }
+      ],
+      "span": {
+        "start": 77,
+        "end": 112
+      }
+    }
+  ]
+}

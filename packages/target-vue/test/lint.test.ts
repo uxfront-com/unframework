@@ -92,6 +92,11 @@ describe("vue lint (L5)", { timeout: 60_000 }, () => {
 			rule: "vue/attributes-order",
 		},
 		{
+			what: "a listener before another attribute, with a `v-bind` object beside them",
+			contents: `<script setup lang="ts">\nfunction save() {}\nconst rest = { name: "a" };\n</script>\n\n<template>\n  <input @change="save" v-bind="rest" type="checkbox" />\n</template>\n`,
+			rule: "vue/attributes-order",
+		},
+		{
 			what: "a template ref after another attribute",
 			contents: `<script setup lang="ts">\nimport { useTemplateRef } from "vue";\n\nconst field = useTemplateRef<HTMLInputElement>("field");\n\nfunction focus() {\n  field.value?.focus();\n}\n</script>\n\n<template>\n  <input name="a" ref="field" @focus="focus" />\n</template>\n`,
 			rule: "vue/attributes-order",
@@ -175,6 +180,17 @@ describe("vue lint (L5)", { timeout: 60_000 }, () => {
 				? `<script setup lang="js">\nconst label = "x";\n</script>\n\n<template>\n  ${template}\n</template>\n`
 				: component(template, script);
 		expect(await lintCodes(contents)).toEqual([rule]);
+	});
+
+	// A `v-bind` object's place sets which listener runs first and which value wins, so the props'
+	// rest follows the element's own listeners (ADR-0139).
+	it("accepts the props' rest after a listener, on an element and on a component", async () => {
+		const script = `import Check from "./Check.vue";\n\nconst emit = defineEmits<{ toggled: [] }>();\nconst checked = defineModel<boolean>("checked");\n\nfunction restAttrs(attrs: Record<string, unknown>): Record<string, unknown> {\n  return attrs;\n}\n`;
+		const template = [
+			`<input type="checkbox" @change="emit('toggled')" v-bind="restAttrs($attrs)" />`,
+			`<Check v-model:checked="checked" @change="() => emit('toggled')" v-bind="restAttrs($attrs)" />`,
+		].join("\n  ");
+		expect(await lintCodes(component(template, script))).toEqual([]);
 	});
 
 	it("is not silenced by a comment in the template", async () => {
