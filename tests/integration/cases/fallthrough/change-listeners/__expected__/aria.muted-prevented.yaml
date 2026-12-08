@@ -2,9 +2,9 @@
   - form "Notifications":
     - checkbox "email"
     - checkbox "sms"
-    - checkbox "Agree" [checked]
-    - text: Agree
     - checkbox "Muted"
+  - checkbox "Agree" [checked]
+  - text: Agree
   - radiogroup "Size":
     - radio "S"
     - radio "M" [checked]
@@ -19,4 +19,3 @@
     - listitem: "size: change on input checked=true"
     - listitem: "agree: input on input"
     - listitem: "agree: change on input checked=true"
-    - listitem: form change

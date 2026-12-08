@@ -58,12 +58,12 @@
     "start": {
       "line": 29,
       "column": 40,
-      "offset": 924
+      "offset": 962
     },
     "end": {
       "line": 29,
       "column": 78,
-      "offset": 962
+      "offset": 1000
     },
     "target": "astro"
   }

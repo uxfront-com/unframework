@@ -40,17 +40,17 @@
         oninput={(event) => input(channel, event)}
         onchange={(event) => change(channel, event)}
       />
-    {/each}<Check
-      label="Agree"
-      oninput={(event) => input("agree", event)}
-      onchange={(event) => change("agree", event)}
-    /><Toggle
+    {/each}<Toggle
       label="Muted"
       onclick={(event) => event.preventDefault()}
       onchange={(event) => change("muted", event)}
     />
   </form
-  ><div role="radiogroup" aria-label="Size">
+  ><Check
+    label="Agree"
+    oninput={(event) => input("agree", event)}
+    onchange={(event) => change("agree", event)}
+  /><div role="radiogroup" aria-label="Size">
     {#each sizes as size (size)}
       <Choice
         value={size}

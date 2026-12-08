@@ -28,15 +28,15 @@ import { Component, ElementRef, inject, input as input_1, signal, viewChild } fr
             [ufListeners]="{ input: ($event) => input(channel, $event), change: ($event) => change(channel, $event) }"
           />
         }
-        <uf-check
-          [label]="'Agree'"
-          [ufListeners]="{ input: ($event) => input('agree', $event), change: ($event) => change('agree', $event) }"
-        />
         <uf-toggle
           [label]="'Muted'"
           [ufListeners]="{ click: ($event) => onClick($event), change: ($event) => change('muted', $event) }"
         />
       </form>
+      <uf-check
+        [label]="'Agree'"
+        [ufListeners]="{ input: ($event) => input('agree', $event), change: ($event) => change('agree', $event) }"
+      />
       <div role="radiogroup" aria-label="Size">
         @for (size of sizes; track size) {
           <uf-choice

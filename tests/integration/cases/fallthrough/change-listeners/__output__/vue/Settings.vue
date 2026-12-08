@@ -32,17 +32,17 @@ function change(name: string, event: Event) {
         @input="(event) => input(channel, event)"
         @change="(event) => change(channel, event)"
       />
-      <Check
-        label="Agree"
-        @input="(event) => input('agree', event)"
-        @change="(event) => change('agree', event)"
-      />
       <Toggle
         label="Muted"
         @click="(event) => event.preventDefault()"
         @change="(event) => change('muted', event)"
       />
     </form>
+    <Check
+      label="Agree"
+      @input="(event) => input('agree', event)"
+      @change="(event) => change('agree', event)"
+    />
     <div role="radiogroup" aria-label="Size">
       <Choice
         v-for="size in sizes"

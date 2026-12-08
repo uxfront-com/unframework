@@ -32,12 +32,12 @@ export default function Settings({ className, style, ...attributes }: SettingsAt
     () => (element: Element | null) => listen(element, "change", () => record("form change")),
   );
 
-  const [checkListeners] = useState(
-    () => (element: Element | null) => listen(element, "change", (event) => change("agree", event)),
-  );
-
   const [toggleListeners] = useState(
     () => (element: Element | null) => listen(element, "change", (event) => change("muted", event)),
+  );
+
+  const [checkListeners] = useState(
+    () => (element: Element | null) => listen(element, "change", (event) => change("agree", event)),
   );
 
   const [choiceListeners] = useState(
@@ -55,9 +55,9 @@ export default function Settings({ className, style, ...attributes }: SettingsAt
             ref={(element) => listen(element, "change", (event) => change(channel, event))}
           />
         ))}
-        <Check label="Agree" onInput={(event) => input("agree", event)} ref={checkListeners} />
         <Toggle label="Muted" onClick={(event) => event.preventDefault()} ref={toggleListeners} />
       </form>
+      <Check label="Agree" onInput={(event) => input("agree", event)} ref={checkListeners} />
       <div role="radiogroup" aria-label="Size">
         {sizes.map((size) => (
           <Choice

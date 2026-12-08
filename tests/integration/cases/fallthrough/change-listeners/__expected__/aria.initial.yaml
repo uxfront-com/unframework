@@ -2,9 +2,9 @@
   - form "Notifications":
     - checkbox "email"
     - checkbox "sms"
-    - checkbox "Agree"
-    - text: Agree
     - checkbox "Muted"
+  - checkbox "Agree"
+  - text: Agree
   - radiogroup "Size":
     - radio "S"
     - radio "M"

@@ -42,17 +42,17 @@ export default function Settings(
             />
           )}
         </KeyedFor>
-        <Check
-          label="Agree"
-          onInput={(event) => input("agree", event)}
-          onChange={(event) => change("agree", event)}
-        />
         <Toggle
           label="Muted"
           onClick={(event) => event.preventDefault()}
           onChange={(event) => change("muted", event)}
         />
       </form>
+      <Check
+        label="Agree"
+        onInput={(event) => input("agree", event)}
+        onChange={(event) => change("agree", event)}
+      />
       <div role="radiogroup" aria-label="Size">
         <KeyedFor each={sizes} by={(size) => size}>
           {(size) => (

@@ -26,9 +26,9 @@ const log = [] as string[];
     {channels.map((channel) => (
       <Toggle label={channel} />
     ))}
-    <Check label="Agree" />
     <Toggle label="Muted" />
   </form>
+  <Check label="Agree" />
   <div role="radiogroup" aria-label="Size">
     {sizes.map((size) => (
       <Choice value={size} />

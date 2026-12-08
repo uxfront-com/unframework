@@ -49,17 +49,6 @@ export default component$<
             }}
           />
         ))}
-        <Check
-          label="Agree"
-          onInput$={(event, element) => input("agree", event, element)}
-          onChange$={(_, element) => {
-            const target = element as HTMLInputElement;
-            {
-              const line: string = `${"agree"}: change on ${target.localName} checked=${target.checked}`;
-              log.value = [...log.value, line];
-            }
-          }}
-        />
         <Toggle
           label="Muted"
           onClick$={sync$((event: PointerEvent) => {
@@ -74,6 +63,11 @@ export default component$<
           }}
         />
       </form>
+      <Check
+        label="Agree"
+        onInput$={(event, element) => input("agree", event, element)}
+        onChange$={(event, element) => change("agree", event, element)}
+      />
       <div role="radiogroup" aria-label="Size">
         {sizes.map((size) => (
           <Choice
