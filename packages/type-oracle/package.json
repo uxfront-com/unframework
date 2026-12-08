@@ -1,6 +1,6 @@
 {
 	"name": "@unframework.dev/type-oracle",
-	"version": "0.2.1",
+	"version": "0.3.0",
 	"description": "The TypeOracle interface and the syntactic resolver.",
 	"keywords": [
 		"oxc",

@@ -1,5 +1,28 @@
 # @unframework.dev/compiler
 
+## 0.4.5
+
+### Patch Changes
+
+- Updated dependencies [c956682]
+- Updated dependencies [c729446]
+- Updated dependencies [e05f548]
+- Updated dependencies [a241d54]
+- Updated dependencies [5daf38c]
+  - @unframework.dev/diagnostics@0.7.1
+  - @unframework.dev/ir@0.7.0
+  - @unframework.dev/type-oracle@0.3.0
+  - @unframework.dev/analyzer@0.7.0
+  - @unframework.dev/target-qwik@0.6.1
+  - @unframework.dev/target-react@0.7.0
+  - @unframework.dev/codegen@0.6.1
+  - @unframework.dev/target-angular@0.6.1
+  - @unframework.dev/target-astro@0.6.1
+  - @unframework.dev/target-solid@0.6.1
+  - @unframework.dev/target-solid2@0.5.1
+  - @unframework.dev/target-svelte@0.6.1
+  - @unframework.dev/target-vue@0.4.1
+
 ## 0.4.4
 
 ### Patch Changes

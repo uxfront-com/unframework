@@ -1,5 +1,12 @@
 # @unframework.dev/ir
 
+## 0.7.0
+
+### Minor Changes
+
+- c729446: Show each prop's real default in the preview's controls. `unframework preview` used to give every optional prop a "Default" choice. Now a control starts at the prop's default from the destructured props: selected in a choice, and the placeholder of a text or number field. A prop with no default it can read offers "Unset", and a control at its default sends nothing. A `@group <Name>` tag in a prop's doc comment files its control under that group. `ApiMember` gains an optional prop's `default` and its `group`, `ShapeMember` gains the member's doc comment as `doc`, and `PropControl` gains `default` and `group`, with `controlKit().controlFields` to lay the fields out by group.
+- a241d54: Pass a consumer's `change` listener through to a component whose element is a checkbox or a radio on React: the parent adds it natively through a `ref` callback, so it runs as the DOM's `change`. `ComponentApi` gets `refFallthrough`, set where a ref on the component holds the element what falls through lands on.
+
 ## 0.6.0
 
 ### Minor Changes

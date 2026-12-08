@@ -1,6 +1,6 @@
 {
 	"name": "@unframework.dev/type-oracle-tsgo",
-	"version": "0.2.1",
+	"version": "0.3.0",
 	"description": "The TypeOracle adapter on tsgo's checker.",
 	"keywords": [
 		"tsgo",
