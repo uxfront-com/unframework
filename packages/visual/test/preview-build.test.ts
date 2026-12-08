@@ -934,6 +934,57 @@ describe("buildPreview of an example's controls", () => {
 	);
 });
 
+describe("buildPreview of an example's handlers", () => {
+	// A production build tree-shakes what a dev server and the tests keep, like Qwik's loader,
+	// which a bare import brings in: without it, no handler of a built Qwik frame runs.
+	it(
+		"runs them on every target with a client runtime, and a prevented submit stays put",
+		{ timeout: 600_000 },
+		async () => {
+			const root = fileURLToPath(new URL("fixtures/example-handlers", import.meta.url));
+			const out = join(realpathSync(mkdtempSync(join(tmpdir(), "uf-preview-site-"))), "site");
+			const built = await buildPreview({ root, out });
+			const targets = built.targets.map(String);
+			expect(targets).toEqual(["react", "vue", "svelte", "solid", "solid2", "angular", "qwik"]);
+			const site = await fileServer(out);
+			const browser = await chromium.launch();
+			try {
+				const page = await browser.newPage();
+				const embed = (example: string, target: string) =>
+					page.goto(`${site.url}${EMBED_FILE}?example=examples/${example}&target=${target}`);
+				const output = () => page.locator("[data-uf-preview-root] output").textContent();
+				for (const target of targets) {
+					await embed("CheckboxText", target);
+					await expect.poll(output, { timeout: 60_000, message: target }).toBe("Unchecked");
+					await page.getByRole("checkbox").click();
+					await expect.poll(output, { message: target }).toBe("Checked");
+
+					await embed("SubmitForm", target);
+					await expect.poll(output, { timeout: 60_000, message: target }).toBe("Not submitted");
+					// A native submit would load the frame again, without this marker and with the
+					// form's query.
+					await page.evaluate(() => {
+						(window as { ufStayed?: boolean }).ufStayed = true;
+					});
+					const url = page.url();
+					await page.getByRole("button", { name: "Send" }).click();
+					await expect.poll(output, { message: target }).toBe("Submitted");
+					expect(
+						await page.evaluate(() => (window as { ufStayed?: boolean }).ufStayed),
+						target,
+					).toBe(true);
+					expect(page.url(), target).toBe(url);
+				}
+			} finally {
+				await browser.close();
+				await new Promise((done) => {
+					site.server.close(done);
+				});
+			}
+		},
+	);
+});
+
 describe("buildPreview", () => {
 	it("refuses an out it must not empty before it reads the project", async () => {
 		const root = project({ "keep/file.txt": "x" });
