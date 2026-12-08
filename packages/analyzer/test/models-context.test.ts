@@ -193,6 +193,13 @@ describe("v-model on a form control", () => {
 		expect(prop("type: FieldType")).toBe("text");
 		expect(prop("type?: FieldType")).toBe("text");
 		expect(prop('type: "password" | "text" | undefined')).toBe("text");
+		// `type`'s keywords are case-insensitive, as a static `type`'s are: the casing is UF3018's
+		// alone, and no UF3042.
+		const upper = component(
+			`${text}\n  const k = ref<"TEXT" | "Password">("TEXT");`,
+			"<input type={k.value} v-model={t.value} />",
+		);
+		expect(codes(upper.diagnostics)).toEqual(["UF3018"]);
 	});
 
 	it("reads Vue JSX's modifier spellings", () => {
