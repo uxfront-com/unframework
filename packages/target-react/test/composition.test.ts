@@ -193,35 +193,108 @@ export function Pill({ on }: { on: boolean }) {
 		expect(files.get("Pill")).toContain("function cx_1(");
 	});
 
-	// A listener that falls through is the child's React prop (ADR-0118): where that prop would not
-	// keep the DOM's semantics on the child's element, the parent reports it rather than run it at
-	// other times than the source means.
+	// React runs a checkbox's or a radio's `onChange` from the click, before `input` and on a
+	// prevented click: the parent adds a passed `change` natively, through the child's ref, which
+	// holds the element (ADR-0137). The child's output doesn't change.
 	it.each([
-		["change", "<input aria-label={label} />", "onChange"],
-		["focusin", "<div>{label}</div>", "onFocusin"],
-	])("reports a %s listener that falls through as UF1002", (event, root, listener) => {
-		const { module } = analyze(
-			parseModule(
-				"Fixture.uf.tsx",
-				`function Child({ label }: { label: string }) {
+		["a checkbox root", '<input type="checkbox" aria-label={label} />', ""],
+		["a radio root", '<input type="radio" name="size" aria-label={label} />', ""],
+		["a type the parent passes", "<input aria-label={label} />", 'type="checkbox"'],
+	])("adds a change listener passed to %s natively", async (_, root, passed) => {
+		const files = await outputs(`function Child({ label }: { label: string }) {
   return ${root};
 }
 export default function Parent() {
-  return <Child label="x" ${listener}={() => undefined} />;
-}`,
-			),
-		);
-		const reported: Array<{ code: string; message: string }> = [];
-		const parent = module!.components.find((component) => component.name === "Parent")!;
-		const files = target.emit(parent, {
-			module: module!,
-			options: undefined,
-			report: (diagnostic) => void reported.push(diagnostic),
-		});
-		expect(files).toEqual([]);
-		expect(reported.map(({ code }) => code)).toEqual(["UF1002"]);
-		expect(reported[0]!.message).toContain(`\`${event}\` listener`);
+  return <div><Child label="x" ${passed} onChange={(event: Event) => console.log(event.type)} /></div>;
+}`);
+		const parent = files.get("Parent")!;
+		expect(parent).not.toContain("onChange=");
+		expect(parent).toMatch(/<Child[^>]* ref=\{inputListeners\}/);
+		expect(parent).toMatch(/listen(?:_\d+)?\(element, "change"/);
 	});
+
+	it("adds one passed to a rest spread on a checkbox component natively, with the parent's ref", async () => {
+		const files =
+			await outputs(`import { defineModel, defineOptions, defineSlots, useTemplateRef } from "@uxfront/unframework";
+import type { Element } from "@uxfront/unframework";
+function Control() {
+  const checked = defineModel<boolean>("checked", { default: false });
+  return <input type="checkbox" v-model={checked.value} />;
+}
+function Check({ label, ...rest }: { label: string }) {
+  defineOptions({ inheritAttrs: false });
+  return <label class="check"><Control {...rest} />{label}</label>;
+}
+export default function Parent() {
+  const box = useTemplateRef<HTMLInputElement>();
+  return <div><Check ref={box} label="x" onChange={() => box.value?.blur()} /></div>;
+}`);
+		const parent = files.get("Parent")!;
+		expect(parent).not.toContain("onChange=");
+		expect(parent).toContain("box.current = element;");
+		expect(parent.match(/ ref=/g)).toHaveLength(1);
+	});
+
+	// A listener that falls through is the child's React prop (ADR-0118): where that prop would not
+	// keep the DOM's semantics on the child's element, the parent reports it rather than run it at
+	// other times than the source means.
+	// A text field's, a bound or dynamic type's, and one a ref on the child does not hold: an
+	// exposing child's, or a rest's on an inner element (ADR-0137).
+	it.each([
+		["change", "<input aria-label={label} />", "onChange"],
+		["change", '<input type="text" aria-label={label} />', "onChange"],
+		["change", "<input type={kind} aria-label={label} />", "onChange"],
+		["change", '<input type="checkbox" aria-label={label} />', "onChange", "type={kind}"],
+		[
+			"change",
+			'<input ref={field} type="checkbox" aria-label={label} />',
+			"onChange",
+			"",
+			"const field = useTemplateRef<HTMLInputElement>();\n  function focus() {\n    field.value?.focus();\n  }\n  defineExpose({ focus });",
+		],
+		[
+			"change",
+			'<div><input type="checkbox" aria-label={label} {...rest} /></div>',
+			"onChange",
+			"",
+			"defineOptions({ inheritAttrs: false });",
+			", ...rest",
+		],
+		[
+			"change",
+			'<component is={kind === "text" ? "input" : "select"} aria-label={label} />',
+			"onChange",
+		],
+		["focusin", "<div>{label}</div>", "onFocusin"],
+	])(
+		"reports a %s listener that falls through as UF1002",
+		(event, root, listener, passed = "", setup = "", rest = "") => {
+			const { module, diagnostics } = analyze(
+				parseModule(
+					"Fixture.uf.tsx",
+					`import { defineExpose, defineOptions, useTemplateRef } from "@uxfront/unframework";
+function Child({ label, kind${rest} }: { label: string; kind: "text" | "checkbox" }) {
+  ${setup}
+  return ${root};
+}
+export default function Parent({ kind }: { kind: "text" | "checkbox" }) {
+  return <div><Child label="x" kind={kind} ${passed} ${listener}={() => undefined} /></div>;
+}`,
+				),
+			);
+			expect(diagnostics.filter(({ severity }) => severity === "error")).toEqual([]);
+			const reported: Array<{ code: string; message: string }> = [];
+			const parent = module!.components.find((component) => component.name === "Parent")!;
+			const files = target.emit(parent, {
+				module: module!,
+				options: undefined,
+				report: (diagnostic) => void reported.push(diagnostic),
+			});
+			expect(files).toEqual([]);
+			expect(reported.map(({ code }) => code)).toEqual(["UF1002"]);
+			expect(reported[0]!.message).toContain(`\`${event}\` listener`);
+		},
+	);
 });
 
 /**
@@ -239,6 +312,42 @@ export default function List<T>({ label, items }: ListProps<T>) {
   return <ul aria-label={label}>{(items.length ? items : empty).map((item, index) => <li key={index}>{describe(item)}</li>)}</ul>;
 }`,
 	// A handle that a type parameter types (ADR-0054, ADR-0068).
+	// A `change` passed to a checkbox or a radio, added natively through the child's ref
+	// (ADR-0137): beside the parent's own ref, in a list, through a rest on a component, and on a
+	// root component, where it joins the consumer's ref.
+	passedChange: `import { defineModel, defineOptions, ref, useTemplateRef } from "@uxfront/unframework";
+function Toggle({ label }: { label: string }) {
+  return <input type="checkbox" aria-label={label} />;
+}
+function Choice({ value }: { value: string }) {
+  return <input type="radio" name="size" value={value} aria-label={value} />;
+}
+function Control() {
+  const checked = defineModel<boolean>("checked", { default: false });
+  return <input type="checkbox" v-model={checked.value} />;
+}
+function Check({ label, ...rest }: { label: string }) {
+  defineOptions({ inheritAttrs: false });
+  return <label class="check"><Control {...rest} />{label}</label>;
+}
+export function Root() {
+  return <Toggle label="Root" onChange={(event: Event) => console.log(event.type)} />;
+}
+export default function Settings({ sizes }: { sizes: string[] }) {
+  const toggle = useTemplateRef<HTMLInputElement>();
+  const log = ref<string[]>([]);
+  function pick(size: string) {
+    log.value = [...log.value, size];
+  }
+  return (
+    <form>
+      <Toggle ref={toggle} label="Notify" onChange={(event: Event) => (log.value = [...log.value, String((event.target as HTMLInputElement).checked)])} />
+      {sizes.map((size) => <Choice key={size} value={size} onChange={() => pick(size)} />)}
+      <Check label="Agree" onChange={() => toggle.value?.focus()} />
+      <output>{log.value.join(" ")}</output>
+    </form>
+  );
+}`,
 	genericExpose: `import { defineExpose, ref } from "@uxfront/unframework";
 export default function Picker<T>({ items }: { items: T[] }) {
   const picked = ref<string>("");

@@ -543,6 +543,14 @@ export interface ComponentApi {
 	 */
 	restRef?: true;
 	/**
+	 * Set where a `ref` on the component holds the element a consumer's undeclared attributes and
+	 * listeners land on (ADR-0137): its root element, which takes them, or the one of the component
+	 * its props' rest is spread on (ADR-0136), through a chain of root components that keep
+	 * `inheritAttrs` and expose nothing. A parent adds a listener to that element through the ref.
+	 * Absent otherwise, as where the rest is spread on another element than the root.
+	 */
+	refFallthrough?: true;
+	/**
 	 * The tags of the element a `ref` on the component holds, where it exposes nothing and its
 	 * root is `dynamic` (ADR-0122): the element that renders, typed as the union of the tags' DOM
 	 * interfaces. A root component that renders such a root, through a chain of root components

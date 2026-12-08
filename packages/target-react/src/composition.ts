@@ -637,6 +637,48 @@ export function componentFallthroughTag(module: UfModule, node: ComponentNode): 
 	return componentFallthroughTags(module, node)?.[0];
 }
 
+/**
+ * The fallthrough element's own `type`, where a `ref` on the child holds that element (ADR-0137):
+ * `{ type }` with its static value, or none where it is bound or absent. Undefined where a ref
+ * holds another element or none: the root element that takes what falls through, or the one of
+ * the component the props' rest is spread on (ADR-0136), through a chain of root components that
+ * keep `inheritAttrs` and expose nothing, as an imported child's `refFallthrough` says.
+ */
+export function refFallthroughType(
+	module: UfModule,
+	node: ComponentNode,
+	seen: Set<string> = new Set(),
+): { type?: string } | undefined {
+	const api = childApi(module, node.component);
+	if (api) {
+		if (!api.refFallthrough) {
+			return undefined;
+		}
+		const value = api.fallthroughOwn?.attributes.find(({ name }) => name === "type")?.value;
+		return typeof value === "string" ? { type: value } : {};
+	}
+	const own = module.components.find((each) => each.name === node.component);
+	if (!own || own.exposes || seen.has(own.name)) {
+		return undefined;
+	}
+	seen.add(own.name);
+	const rest = own.inheritAttrs === false ? restNode(own) : undefined;
+	const held = own.inheritAttrs === false ? rest : fallthroughRoot(own);
+	if (held?.kind === "Component") {
+		return refFallthroughType(module, held, seen);
+	}
+	if (held !== own.render || held?.kind !== "Element") {
+		return undefined;
+	}
+	// The last attribute that may set it wins, a spread's key included.
+	const type = held.attributes.findLast((attribute) =>
+		attribute.kind === "Spread"
+			? attribute.keys.some(({ name }) => name === "type")
+			: (attribute.kind === "Static" || attribute.kind === "Bound") && attribute.name === "type",
+	);
+	return type?.kind === "Static" && typeof type.value === "string" ? { type: type.value } : {};
+}
+
 /** The API the resolver gives for an imported child, by its local name. */
 export function childApi(module: UfModule, local: string): ComponentApi | undefined {
 	for (const entry of module.imports ?? []) {

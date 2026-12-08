@@ -255,16 +255,18 @@ export const react: Target = defineTarget({
 		const plan = planComponent(component, module, undefined, context.helper !== undefined);
 		const { composition } = plan;
 		// A listener that falls through is the child's prop (ADR-0118): where React's synthetic event
-		// differs from the DOM's on the element it lands on, only a native listener the child adds
-		// keeps the DOM's semantics, and nothing passes the child one yet.
+		// differs from the DOM's on the element it lands on, only a native listener keeps the DOM's
+		// semantics. The parent adds one through the child's `ref` for a `change` on a checkbox or a
+		// radio that the ref holds (ADR-0137), and for nothing else yet.
 		const passed = passedListeners(component);
-		for (const [listener, { element }] of plan.listeners) {
+		for (const [listener, { element, mode }] of plan.listeners) {
 			// On a `<component is>` root, every tag that may render must keep them (ADR-0122).
-			const tag = passed.has(listener)
-				? (passedTags.get(element) ?? [element.tag]).find(
-						(each) => !synthetic(listener, { ...element, tag: each }),
-					)
-				: undefined;
+			const tag =
+				passed.has(listener) && mode === "synthetic"
+					? (passedTags.get(element) ?? [element.tag]).find(
+							(each) => !synthetic(listener, { ...element, tag: each }),
+						)
+					: undefined;
 			if (tag !== undefined) {
 				context.report({
 					code: "UF1002",
