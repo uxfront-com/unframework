@@ -1,5 +1,5 @@
 // fallthrough/change-listeners: a consumer's `onChange` on a component whose fallthrough element
-// is a checkbox or a radio is the DOM's `change` on that element (ADR-0118, ADR-0137). It runs
+// is a checkbox or a radio is the DOM's `change` on that element (ADR-0118, ADR-0138). It runs
 // after `input`, once per toggle, after the component's own listener, before a `change` listener
 // on a form around it, and never on a click whose default is prevented, where the DOM fires no
 // `change`. React's `onChange` would run at the click, before `input`, and on a prevented click

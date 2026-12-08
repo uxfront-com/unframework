@@ -143,7 +143,7 @@ export function componentApi(candidate: ApiCandidate, context: ApiContext): Comp
 	if (!api.exposes.length && root.tags !== undefined && !restComponent) {
 		api.refTags = root.tags;
 	}
-	// The ref and what falls through land on one element where that element is the root (ADR-0137).
+	// The ref and what falls through land on one element where that element is the root (ADR-0138).
 	if (api.refTag !== undefined && fallthrough?.opening === rootOpening) {
 		api.refFallthrough = true;
 	}

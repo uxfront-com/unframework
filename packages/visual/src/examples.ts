@@ -2,12 +2,14 @@
 // props, so every target renders it the same way with nothing to pass. Discovery skips installed
 // packages, build output and the run's own directory, and UF7011 refuses an example with props.
 // The preview alone reads an example's doc comment for its category, title, description and order
-// (ADR-0110), and for its layout in the frame (ADR-0114): discovery derives them from the path, and
-// `visual` never reads the comment.
+// (ADR-0110), and for its layout in the frame (ADR-0114): discovery derives them from the path.
+// `visual` reads only its `@requires`, the capabilities a state of the example needs (ADR-0137).
 import { globSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import { basename, dirname, join, relative, resolve, sep } from "node:path";
 
+import { CAPABILITY_NAMES } from "@unframework.dev/codegen";
+import type { CapabilityName } from "@unframework.dev/codegen";
 import { compile, createFileResolver } from "@unframework.dev/compiler";
 import type { Diagnostic } from "@unframework.dev/compiler";
 import { createDiagnostic } from "@unframework.dev/diagnostics";
@@ -49,6 +51,11 @@ export interface Example {
 	 * How the preview lays it out in its frame, `@layout` (ADR-0114): unset, the preview centres it.
 	 */
 	layout?: PreviewLayout;
+	/**
+	 * The capabilities a state it starts in needs, `@requires` (ADR-0137): `visual` skips it, by
+	 * name, on a target whose cell for one of them is unsupported. Unset, it runs on every target.
+	 */
+	requires?: Array<CapabilityName>;
 }
 
 /** What {@link discoverExamples} reads. */
@@ -218,6 +225,70 @@ export async function readExampleMetadata(
 		const result = exampleMetadata(example, source, filename);
 		read.push(result.example);
 		diagnostics.push(...result.diagnostics);
+	}
+	return { examples: read, diagnostics };
+}
+
+/** What {@link readExampleRequirements} gives. */
+export interface ExampleRequirementsResult {
+	/** The examples, in the order given, each with the capabilities its `@requires` names. */
+	examples: Array<Example>;
+	/** UF7012 at each malformed `@requires`, in the order of the examples. */
+	diagnostics: Array<Diagnostic>;
+}
+
+/**
+ * Reads the `@requires` tag of the doc comment on each example's default export (ADR-0137): one or
+ * more capability names, separated by whitespace. The run passes them to the example's test as
+ * `requires`, so a target whose cell for one of them is unsupported skips it by name. A tag that is
+ * empty, names an unknown capability or is given twice is UF7012 (a warning) at the tag, and the
+ * example requires nothing, so nothing is excused. The other tags are the preview's, and change
+ * nothing here. An example whose file can't be read or parsed requires nothing: the compile reports
+ * why.
+ */
+export async function readExampleRequirements(
+	root: string,
+	examples: ReadonlyArray<Example>,
+): Promise<ExampleRequirementsResult> {
+	const read: Array<Example> = [];
+	const diagnostics: Array<Diagnostic> = [];
+	for (const example of examples) {
+		const source = await readFile(example.file, "utf8").catch(() => undefined);
+		const filename = relative(root, example.file).split(sep).join("/");
+		const comment = source === undefined ? undefined : docComment(source, filename);
+		const given = comment?.tags.filter((tag) => tag.name === "requires") ?? [];
+		if (!given.length) {
+			read.push(example);
+			continue;
+		}
+		const warn = (tag: DocTag, message: string) =>
+			diagnostics.push(
+				createDiagnostic("UF7012", {
+					file: filename,
+					span: tag.span,
+					message: `${message}, so the run requires nothing and compares it on every target.`,
+					help: "Write the capabilities its state needs once, after the tag, as the targets table names them: @requires interactivity.",
+				}),
+			);
+		if (given.length > 1) {
+			for (const repeat of given.slice(1)) {
+				warn(repeat, `The example ${example.name} gives @requires ${given.length} times`);
+			}
+			read.push(example);
+			continue;
+		}
+		const tag = given[0]!;
+		const words = tag.value.split(/\s+/).filter(Boolean);
+		const unknown = words.find((word) => !CAPABILITY_NAMES.includes(word as CapabilityName));
+		if (!words.length) {
+			warn(tag, `The example ${example.name}'s @requires is empty`);
+		} else if (unknown !== undefined) {
+			warn(tag, `The example ${example.name}'s @requires names ${unknown}, which is no capability`);
+		} else {
+			read.push({ ...example, requires: [...new Set(words as Array<CapabilityName>)] });
+			continue;
+		}
+		read.push(example);
 	}
 	return { examples: read, diagnostics };
 }

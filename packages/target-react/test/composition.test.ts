@@ -195,7 +195,7 @@ export function Pill({ on }: { on: boolean }) {
 
 	// React runs a checkbox's or a radio's `onChange` from the click, before `input` and on a
 	// prevented click: the parent adds a passed `change` natively, through the child's ref, which
-	// holds the element (ADR-0137). The child's output doesn't change.
+	// holds the element (ADR-0138). The child's output doesn't change.
 	it.each([
 		["a checkbox root", '<input type="checkbox" aria-label={label} />', ""],
 		["a radio root", '<input type="radio" name="size" aria-label={label} />', ""],
@@ -236,7 +236,7 @@ export default function Parent() {
 	});
 
 	// A callback written in place is new each render, so a render the child's own `change` causes
-	// would remove it mid-event: the parent reports it (ADR-0137).
+	// would remove it mid-event: the parent reports it (ADR-0138).
 	it("reports a change listener that reads a row, passed beside the child's own, as UF1002", () => {
 		const { module } = analyze(
 			parseModule(
@@ -268,7 +268,7 @@ export default function Parent({ sizes }: { sizes: string[] }) {
 
 	// A component that spreads its rest on a child component and passes that child a `change` of
 	// its own joins its consumer's `ref` with that callback: the rest spread after it would
-	// replace it (ADR-0136, ADR-0137).
+	// replace it (ADR-0136, ADR-0138).
 	it("joins a consumer's ref with a passed change on the component a rest is spread on", async () => {
 		const files = await outputs(`import { defineEmits, defineOptions } from "@uxfront/unframework";
 function Control() {
@@ -289,7 +289,7 @@ export function Check({ label, ...rest }: { label: string }) {
 	// keep the DOM's semantics on the child's element, the parent reports it rather than run it at
 	// other times than the source means.
 	// A text field's, a bound or dynamic type's, and one a ref on the child does not hold: an
-	// exposing child's, or a rest's on an inner element (ADR-0137).
+	// exposing child's, or a rest's on an inner element (ADR-0138).
 	it.each([
 		["change", "<input aria-label={label} />", "onChange"],
 		["change", '<input type="text" aria-label={label} />', "onChange"],
@@ -363,7 +363,7 @@ export default function List<T>({ label, items }: ListProps<T>) {
 }`,
 	// A handle that a type parameter types (ADR-0054, ADR-0068).
 	// A `change` passed to a checkbox or a radio, added natively through the child's ref
-	// (ADR-0137): beside the parent's own ref, in a list, through a rest on a component, and on a
+	// (ADR-0138): beside the parent's own ref, in a list, through a rest on a component, and on a
 	// root component, where it joins the consumer's ref.
 	passedChange: `import { defineModel, defineOptions, ref, useTemplateRef } from "@uxfront/unframework";
 function Toggle({ label }: { label: string }) {
@@ -399,7 +399,7 @@ export default function Settings({ sizes }: { sizes: string[] }) {
   );
 }`,
 	// A component's own `change` on the component its rest is spread on, beside its consumer's
-	// `ref` and `change` (ADR-0136, ADR-0137).
+	// `ref` and `change` (ADR-0136, ADR-0138).
 	restChange: `import { defineEmits, defineOptions, ref, useTemplateRef } from "@uxfront/unframework";
 function Control() {
   return <input type="checkbox" aria-label="Agree" />;

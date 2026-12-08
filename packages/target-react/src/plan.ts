@@ -1237,7 +1237,7 @@ function listenerModes(
 	// it as its prop: it is planned on an element of that tag, which holds what else falls through
 	// there, and `emit` reports one React's prop would not keep the DOM's semantics for (UF1002).
 	// A `change` on a checkbox or a radio, whose prop React runs from the click, is added natively
-	// through the child's `ref` where that holds the element, with the parent's own `ref` (ADR-0137).
+	// through the child's `ref` where that holds the element, with the parent's own `ref` (ADR-0138).
 	walk(component.render, {
 		enter(node) {
 			if (node.kind !== "Component") {
@@ -1292,7 +1292,7 @@ const TOGGLE_TYPES = new Set(["checkbox", "radio"]);
 
 /**
  * What a parent passes a child lands on, where that is a checkbox or a radio that a `ref` on the
- * child holds (ADR-0137): whether it has a `change` listener of its own. The `type` the parent
+ * child holds (ADR-0138): whether it has a `change` listener of its own. The `type` the parent
  * passes wins, as the rest spreads last (ADR-0118), and otherwise the element's own, each static.
  */
 function toggleOf(
@@ -1481,14 +1481,14 @@ const tagElements = new WeakMap<DynamicNode, ElementNode>();
 export const passedTags: WeakMap<ElementNode, ReadonlyArray<string>> = new WeakMap();
 
 /**
- * The `ref`s on components that the ref callback of a passed `change` holds (ADR-0137): the
+ * The `ref`s on components that the ref callback of a passed `change` holds (ADR-0138): the
  * callback sets them, so the component prints no `ref` of its own.
  */
 export const passedRefs: WeakSet<RefAttribute> = new WeakSet();
 
 /**
  * The child each passed element is planned for: its name, which names its ref callback
- * (`checkListeners`), and whether the element has a `change` listener of its own (ADR-0137).
+ * (`checkListeners`), and whether the element has a `change` listener of its own (ADR-0138).
  */
 export const passedChildren: WeakMap<ElementNode, { name: string; ownChange: boolean }> =
 	new WeakMap();

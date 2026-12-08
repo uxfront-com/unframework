@@ -82,7 +82,7 @@ describe("a child's API", () => {
 		expect([of("Exposing").fallthroughTag, of("Exposing").refTag]).toEqual(["input", undefined]);
 	});
 
-	it("says where a ref holds the element what falls through lands on (ADR-0137)", () => {
+	it("says where a ref holds the element what falls through lands on (ADR-0138)", () => {
 		const { api } = parent("<div />");
 		const held = (name: string) =>
 			api!.components.find((each) => each.name === name)!.refFallthrough;

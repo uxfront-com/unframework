@@ -639,7 +639,7 @@ export function componentFallthroughTag(module: UfModule, node: ComponentNode): 
 
 /**
  * The fallthrough element's own `type` and whether it has a `change` listener of its own, where a
- * `ref` on the child holds that element (ADR-0137): `type` is its static value, and none where it
+ * `ref` on the child holds that element (ADR-0138): `type` is its static value, and none where it
  * is bound or absent. Undefined where a ref holds another element or none: the root element that
  * takes what falls through, or the one of the component the props' rest is spread on (ADR-0136),
  * through a chain of root components that keep `inheritAttrs` and expose nothing, as an imported

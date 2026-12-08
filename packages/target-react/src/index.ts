@@ -257,7 +257,7 @@ export const react: Target = defineTarget({
 		// A listener that falls through is the child's prop (ADR-0118): where React's synthetic event
 		// differs from the DOM's on the element it lands on, only a native listener keeps the DOM's
 		// semantics. The parent adds one through the child's `ref` for a `change` on a checkbox or a
-		// radio that the ref holds (ADR-0137), and for nothing else yet.
+		// radio that the ref holds (ADR-0138), and for nothing else yet.
 		const passed = passedListeners(component);
 		for (const [listener, { element, mode }] of plan.listeners) {
 			// On a `<component is>` root, every tag that may render must keep them (ADR-0122).

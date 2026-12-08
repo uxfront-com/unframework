@@ -40,7 +40,7 @@ on whichever tag renders and typed as every tag's props with the listeners of
 which takes React's event type of that prop, and one whose React prop would not keep the DOM's
 semantics on that element is UF1002, but for a `change` on a checkbox or a radio that a ref on the
 component holds: the parent adds it natively through a `ref` callback it passes the component
-(ADR-0137). A root that spreads no rest (a conditional, a `<component is>`,
+(ADR-0138). A root that spreads no rest (a conditional, a `<component is>`,
 or the root beside a `...rest` element) picks the scope attributes out of the props
 (`child-root-scope`, emulated by `scopeAttributes`), and the rest's element spreads
 `restAttributes`; expose is `useImperativeHandle` on a `ref` prop, and a ref on a component that

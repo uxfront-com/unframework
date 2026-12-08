@@ -111,7 +111,7 @@ export class ReactComposer {
 		const { render } = plan.owner;
 		const [only] = render.kind === "Element" ? [render] : render.children;
 		// The props' rest spread on a component carries the consumer's `ref` to it (ADR-0136), and
-		// a `ref` the component prints there, a passed `change`'s callback, joins it (ADR-0137).
+		// a `ref` the component prints there, a passed `change`'s callback, joins it (ADR-0138).
 		const onComponent = passing?.inner === true && passing.target.kind === "Component";
 		if ((passing?.refTags ?? refTags) !== undefined && only) {
 			this.#refRoot = spanKey(onComponent ? passing.target.span : only.span);

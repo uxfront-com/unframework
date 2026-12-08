@@ -1,0 +1,99 @@
+{
+	"version": 1,
+	"pixels": "live",
+	"update": false,
+	"reference": "vue",
+	"targets": ["vue", "react", "svelte", "solid", "angular", "qwik", "astro"],
+	"passed": true,
+	"examples": [
+		{
+			"id": "examples/Mixed",
+			"file": "examples/Mixed.example.uf.tsx",
+			"requires": ["interactivity"],
+			"cells": [
+				{
+					"target": "vue",
+					"role": "reference",
+					"status": "passed",
+					"outcome": "published-reference",
+					"message": "The reference's capture is this run's expectation (live).",
+					"diffPixels": null,
+					"geometry": [],
+					"images": {
+						"capture": "examples/Mixed/vue.png"
+					}
+				},
+				{
+					"target": "react",
+					"role": "follower",
+					"status": "passed",
+					"outcome": "matched",
+					"message": "",
+					"diffPixels": 0,
+					"geometry": [],
+					"images": {
+						"capture": "examples/Mixed/react.png"
+					}
+				},
+				{
+					"target": "svelte",
+					"role": "follower",
+					"status": "passed",
+					"outcome": "matched",
+					"message": "",
+					"diffPixels": 0,
+					"geometry": [],
+					"images": {
+						"capture": "examples/Mixed/svelte.png"
+					}
+				},
+				{
+					"target": "solid",
+					"role": "follower",
+					"status": "passed",
+					"outcome": "matched",
+					"message": "",
+					"diffPixels": 0,
+					"geometry": [],
+					"images": {
+						"capture": "examples/Mixed/solid.png"
+					}
+				},
+				{
+					"target": "angular",
+					"role": "follower",
+					"status": "passed",
+					"outcome": "matched",
+					"message": "",
+					"diffPixels": 0,
+					"geometry": [],
+					"images": {
+						"capture": "examples/Mixed/angular.png"
+					}
+				},
+				{
+					"target": "qwik",
+					"role": "follower",
+					"status": "passed",
+					"outcome": "matched",
+					"message": "",
+					"diffPixels": 0,
+					"geometry": [],
+					"images": {
+						"capture": "examples/Mixed/qwik.png"
+					}
+				},
+				{
+					"target": "astro",
+					"role": "follower",
+					"status": "skipped",
+					"outcome": "requires-capability",
+					"message": "requires interactivity: Astro components render on the server only, and each render is a new instance: event handlers, template refs, watchers and lifecycle hooks never run, and state keeps its initial value.",
+					"diffPixels": null,
+					"geometry": [],
+					"images": {}
+				}
+			]
+		}
+	]
+}

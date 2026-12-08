@@ -1,6 +1,6 @@
 # ADR-0110: Examples carry metadata in a doc comment
 
-- **Status:** Accepted
+- **Status:** Accepted, amended by ADR-0114 and ADR-0137
 - **Date:** 2026-11-17
 - **Plan:** §8.6, §9 M7, P2, P3, P8; ADR-0087, ADR-0088; amends ADR-0087
 

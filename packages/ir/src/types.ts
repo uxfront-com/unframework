@@ -544,7 +544,7 @@ export interface ComponentApi {
 	restRef?: true;
 	/**
 	 * Set where a `ref` on the component holds the element a consumer's undeclared attributes and
-	 * listeners land on (ADR-0137): its root element, which takes them, or the one of the component
+	 * listeners land on (ADR-0138): its root element, which takes them, or the one of the component
 	 * its props' rest is spread on (ADR-0136), through a chain of root components that keep
 	 * `inheritAttrs` and expose nothing. A parent adds a listener to that element through the ref.
 	 * Absent otherwise, as where the rest is spread on another element than the root.

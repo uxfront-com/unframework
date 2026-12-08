@@ -179,7 +179,7 @@ export function reactDialect(
 						return dialect.staticAttribute!(attribute, element, context);
 					case "Bound":
 						return dialect.boundAttribute!(attribute, element, context);
-					// A native `change`'s ref callback is the component's `ref` (ADR-0137): where the
+					// A native `change`'s ref callback is the component's `ref` (ADR-0138): where the
 					// component is the root, it joins the consumer's.
 					case "Event":
 						return rooted(listeners.event(attribute, element, context), componentElement);
@@ -205,7 +205,7 @@ export function reactDialect(
 
 		// A component's `ref` holds what it exposes, or its root element (ADR-0054, ADR-0118): the
 		// ref object itself.
-		// One that a passed `change`'s ref callback sets prints none of its own (ADR-0137).
+		// One that a passed `change`'s ref callback sets prints none of its own (ADR-0138).
 		refAttribute: (attribute, element, context) =>
 			rooted(
 				passedRefs.has(attribute)
