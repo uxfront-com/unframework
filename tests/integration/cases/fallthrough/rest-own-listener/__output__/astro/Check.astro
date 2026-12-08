@@ -1,5 +1,5 @@
 ---
-import CheckControl from "./CheckControl.astro";
+import CheckInput from "./CheckInput.astro";
 import { scopeAttributes } from "./_unframework/scopeAttributes";
 import type { HTMLAttributes } from "astro/types";
 
@@ -19,6 +19,6 @@ function withoutScope(rest: object): Record<string, unknown> {
 ---
 
 <label class:list={["check", className]} style={style} {...scopeAttributes(Astro.props)}>
-  <CheckControl checked={checked} title="Check's own" {...withoutScope(attrs)} />
+  <CheckInput checked={checked} title="Check's own" {...withoutScope(attrs)} />
   <span>{label}</span>
 </label>

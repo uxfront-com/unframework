@@ -1,4 +1,4 @@
-import CheckControl from "./CheckControl";
+import CheckInput from "./CheckInput";
 import { scopeAttributes } from "./_unframework/scopeAttributes";
 import { type ComponentProps, createSignal, splitProps } from "solid-js";
 
@@ -15,10 +15,10 @@ export default function Check(
   props: { label: string } & CheckEvents &
     CheckModels &
     Omit<
-      ComponentProps<typeof CheckControl>,
+      ComponentProps<typeof CheckInput>,
       "label" | "onToggled" | "checked" | "onCheckedChange" | "onChange"
     > & {
-      onChange?: Extract<ComponentProps<typeof CheckControl>["onChange"], (event: never) => void>;
+      onChange?: Extract<ComponentProps<typeof CheckInput>["onChange"], (event: never) => void>;
     },
 ) {
   const [, rest] = splitProps(props, [
@@ -45,7 +45,7 @@ export default function Check(
       style={props.style}
       {...scopeAttributes(props)}
     >
-      <CheckControl
+      <CheckInput
         checked={checked()}
         onCheckedChange={setChecked}
         title="Check's own"

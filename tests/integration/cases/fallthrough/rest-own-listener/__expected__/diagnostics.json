@@ -24,12 +24,12 @@
     "start": {
       "line": 15,
       "column": 9,
-      "offset": 633
+      "offset": 627
     },
     "end": {
       "line": 15,
       "column": 40,
-      "offset": 664
+      "offset": 658
     },
     "target": "astro"
   },
@@ -37,16 +37,16 @@
     "code": "UF4001",
     "severity": "info",
     "message": "The astro target does not support interactivity: Astro components render on the server only, and each render is a new instance: event handlers, template refs, watchers and lifecycle hooks never run, and state keeps its initial value.",
-    "file": "fallthrough/rest-own-listener/CheckControl.uf.tsx",
+    "file": "fallthrough/rest-own-listener/CheckInput.uf.tsx",
     "start": {
       "line": 6,
       "column": 33,
-      "offset": 293
+      "offset": 291
     },
     "end": {
       "line": 6,
       "column": 56,
-      "offset": 316
+      "offset": 314
     },
     "target": "astro"
   },

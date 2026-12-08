@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import CheckControl from "./CheckControl.vue";
+import CheckInput from "./CheckInput.vue";
 import { type IntrinsicElementAttributes, computed, useTemplateRef } from "vue";
 
 const { label } = defineProps<
@@ -31,17 +31,17 @@ function restAttrs(attrs: Record<string, unknown>): Record<string, unknown> {
   );
 }
 
-const checkControlComponent = useTemplateRef<{ $el: HTMLElementTagNameMap["input"] }>(
-  "checkControlComponent",
+const checkInputComponent = useTemplateRef<{ $el: HTMLElementTagNameMap["input"] }>(
+  "checkInputComponent",
 );
 
-defineExpose({ ufElement: computed(() => checkControlComponent.value?.$el ?? null) });
+defineExpose({ ufElement: computed(() => checkInputComponent.value?.$el ?? null) });
 </script>
 
 <template>
   <label class="check" v-bind="rootAttrs($attrs)">
-    <CheckControl
-      ref="checkControlComponent"
+    <CheckInput
+      ref="checkInputComponent"
       v-model:checked="checked"
       title="Check's own"
       @change="() => emit('toggled')"

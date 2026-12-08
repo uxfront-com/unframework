@@ -1,7 +1,7 @@
 <svelte:options runes={true} preserveWhitespace={false} />
 
 <script lang="ts">
-  import CheckControl from "./CheckControl.svelte";
+  import CheckInput from "./CheckInput.svelte";
   import { scopeAttributes } from "./_unframework/scopeAttributes";
   import type { ClassValue, HTMLInputAttributes } from "svelte/elements";
 
@@ -37,7 +37,7 @@
 </script>
 
 <label class={["check", className]} {style} {...scopeAttributes(rest)}>
-  <CheckControl
+  <CheckInput
     bind:checked
     title="Check's own"
     onchange={(event) => {

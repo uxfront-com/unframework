@@ -1,6 +1,6 @@
 import type { Listeners } from "./_unframework/Listeners";
 import { ScopeAttributes } from "./_unframework/ScopeAttributes";
-import CheckControl from "./check-control";
+import CheckInput from "./check-input";
 import {
   Component,
   ElementRef,
@@ -14,13 +14,13 @@ import {
 
 @Component({
   selector: "uf-check",
-  imports: [CheckControl, ScopeAttributes],
+  imports: [CheckInput, ScopeAttributes],
   host: { "[attr.class]": "null", "[attr.style]": "'display: contents;'" },
   preserveWhitespaces: false,
   template: `
     @let label = this.label();
     <label class="check" [class]="this.class()" [style]="this.style()" [ufScope]="this.host">
-      <uf-check-control
+      <uf-check-input
         [(checked)]="this.checked"
         #ufElement
         [ufAttributes]="{ title: &quot;Check's own&quot;, ...this.ufAttributes() }"
@@ -38,7 +38,7 @@ export default class Check {
   readonly ufListeners = input<Listeners>();
   readonly checked = model<boolean>(false);
   readonly toggled = output<void>();
-  private readonly restComponent = viewChild("ufElement", { read: CheckControl });
+  private readonly restComponent = viewChild("ufElement", { read: CheckInput });
   readonly ufElement = computed(() => this.restComponent()?.ufElement());
 
   protected onChange(event: Event) {

@@ -1,4 +1,4 @@
-import CheckControl from "./CheckControl";
+import CheckInput from "./CheckInput";
 import { cx } from "./_unframework/cx";
 import { listen } from "./_unframework/listen";
 import { mergeRefs } from "./_unframework/mergeRefs";
@@ -15,7 +15,7 @@ export interface CheckModels {
 }
 
 export type CheckAttributes = Omit<
-  ComponentPropsWithRef<typeof CheckControl>,
+  ComponentPropsWithRef<typeof CheckInput>,
   "label" | "onToggled" | "checked" | "onCheckedChange" | "children"
 >;
 
@@ -37,18 +37,15 @@ export default function Check({
   const [localChecked, setLocalChecked] = useState<{ value: boolean }>({ value: false });
   const checked = checkedProp === undefined ? localChecked.value : checkedProp;
 
-  const [checkControlListeners] = useState(
+  const [checkInputListeners] = useState(
     () => (element: Element | null) => listen(element, "change", () => onToggledRef.current?.()),
   );
 
-  const rootRef = useMemo(
-    () => mergeRefs(checkControlListeners, ref),
-    [checkControlListeners, ref],
-  );
+  const rootRef = useMemo(() => mergeRefs(checkInputListeners, ref), [checkInputListeners, ref]);
 
   return (
     <label className={cx("check", className)} style={style} {...scopeAttributes(attributes)}>
-      <CheckControl
+      <CheckInput
         checked={checked}
         onCheckedChange={(value_1) => {
           setLocalChecked({ value: value_1 });

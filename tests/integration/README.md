@@ -351,6 +351,13 @@ mouse, the keys, the focus, the clock and the colour scheme. A console message l
 file's last test, once its `afterAll` hooks have run, is judged with the next file's first test and
 names the case it came after.
 
+A page that keeps two cases' modules also keeps their Angular components, so two components that
+Angular gives one ID warn NG0912 there. Angular's ID hashes a component's selector and compiled
+shape, not its template. The Angular page projects' last setup file reports each spec file's
+component IDs to the `ufComponentIds` command, which fails the spec file whose component has an ID
+another case's component already has, in every run where both run. A canary run leaves the check
+out, since its corruption can give two cases' components one ID on purpose (ADR-0142).
+
 A hydrate project (`hydrate:<target>`, L12, ADR-0095) runs every spec again, with each `mount` and
 `mountScenario` rendering the case's main component on the server, through the `ufHydrationRender`
 browser command, in the SSR environment of the project's own browser server, then hydrating that

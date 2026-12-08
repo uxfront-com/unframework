@@ -1,4 +1,4 @@
-import CheckControl from "./CheckControl";
+import CheckInput from "./CheckInput";
 import { scopeAttributes } from "./_unframework/scopeAttributes";
 import {
   $,
@@ -24,7 +24,7 @@ export default component$<
   { label: string } & CheckEvents &
     CheckModels &
     Omit<
-      PropsOf<typeof CheckControl>,
+      PropsOf<typeof CheckInput>,
       "label" | "onToggled$" | "checked" | "onCheckedChange$" | "class" | "style"
     > & { class?: ClassList; style?: CSSProperties }
 >(
@@ -50,7 +50,7 @@ export default component$<
 
     return (
       <label class={["check", className]} {...scopeAttributes(attributes)} style={style}>
-        <CheckControl
+        <CheckInput
           checked={checked.value}
           onCheckedChange$={setChecked}
           title="Check's own"
@@ -65,8 +65,8 @@ export default component$<
 
 /** What the consumer passes, but the scope attributes its root keeps. */
 function restAttributes(
-  attributes: Partial<PropsOf<typeof CheckControl>>,
-): Partial<PropsOf<typeof CheckControl>> {
+  attributes: Partial<PropsOf<typeof CheckInput>>,
+): Partial<PropsOf<typeof CheckInput>> {
   return Object.fromEntries(
     Object.entries(attributes).filter(([key]) => !key.startsWith("data-uf-")),
   );

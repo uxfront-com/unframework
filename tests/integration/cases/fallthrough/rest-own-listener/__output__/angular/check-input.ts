@@ -4,7 +4,7 @@ import { ScopeAttributes } from "./_unframework/ScopeAttributes";
 import { Component, ElementRef, inject, input, model, viewChild } from "@angular/core";
 
 @Component({
-  selector: "uf-check-control",
+  selector: "uf-check-input",
   imports: [ScopeAttributes, Fallthrough],
   host: { "[attr.class]": "null", "[attr.style]": "'display: contents;'" },
   preserveWhitespaces: false,
@@ -22,7 +22,7 @@ import { Component, ElementRef, inject, input, model, viewChild } from "@angular
     />
   `,
 })
-export default class CheckControl {
+export default class CheckInput {
   readonly class = input<string>();
   readonly style = input<Record<string, string | null | undefined>>();
   readonly ufAttributes = input<Record<string, unknown>>();

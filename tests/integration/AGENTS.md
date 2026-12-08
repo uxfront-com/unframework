@@ -87,6 +87,9 @@ through `createSyntacticOracle`, so it works for a case with several sources too
    the screenshots and the geometry.
 6. Review every new file.
 
+A component that repeats another case's component, with its name and shape, fails the Angular page
+projects' component ID check (ADR-0142). Give it a distinct name.
+
 ## Probes
 
 Try each input a change could mishandle in a throwaway case or scratch file that you delete after,

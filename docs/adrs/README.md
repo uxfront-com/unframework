@@ -193,6 +193,7 @@ A record stays between about 40 and 120 lines. It cites the plan rather than res
 | [0139](./0139-l5-leaves-a-v-bind-objects-place-on-vue-to-the-emitter.md)                       | L5 leaves a `v-bind` object's place on Vue to the emitter                                                     | Accepted                                                                                                      | §6, §7.2 L5             |
 | [0140](./0140-preview-controls-show-a-props-default-and-its-group.md)                          | Preview controls show a prop's default and its group                                                          | Accepted                                                                                                      | §8.6, §9 M7             |
 | [0141](./0141-preview-controls-pane-collapses-and-takes-a-side.md)                             | The preview's controls pane collapses, and an embed picks its side                                            | Accepted                                                                                                      | §8.6, §9 M7             |
+| [0142](./0142-angular-components-of-different-cases-never-share-a-component-id.md)             | Angular components of different cases never share a component ID                                              | Accepted                                                                                                      | §7.3, §7.6              |
 
 "Proposed" in the index is short for "Proposed — the plan proceeds on the recommendation".
 
