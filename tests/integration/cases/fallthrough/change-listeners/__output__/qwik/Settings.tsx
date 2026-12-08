@@ -11,6 +11,7 @@ import {
   useSignal,
 } from "@qwik.dev/core";
 
+const channels = ["email", "sms"];
 const sizes = ["S", "M"];
 
 export default component$<
@@ -34,17 +35,20 @@ export default component$<
       style={style}
       {...attributes}
     >
-      <Toggle
-        label="Notify"
-        onInput$={(event, element) => input("notify", event, element)}
-        onChange$={(_, element) => {
-          const target = element as HTMLInputElement;
-          {
-            const line: string = `${"notify"}: change on ${target.localName} checked=${target.checked}`;
-            log.value = [...log.value, line];
-          }
-        }}
-      />
+      {channels.map((channel) => (
+        <Toggle
+          key={channel}
+          label={channel}
+          onInput$={(event, element) => input(channel, event, element)}
+          onChange$={(_, element) => {
+            const target = element as HTMLInputElement;
+            {
+              const line: string = `${channel}: change on ${target.localName} checked=${target.checked}`;
+              log.value = [...log.value, line];
+            }
+          }}
+        />
+      ))}
       {sizes.map((size) => (
         <Choice
           key={size}
@@ -53,7 +57,7 @@ export default component$<
           onChange$={(_, element) => {
             const target = element as HTMLInputElement;
             {
-              const line: string = `${size}: change on ${target.localName} checked=${target.checked}`;
+              const line: string = `${"size"}: change on ${target.localName} checked=${target.checked}`;
               log.value = [...log.value, line];
             }
           }}

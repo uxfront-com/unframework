@@ -1,5 +1,6 @@
 <form aria-label="Settings">
-  <input aria-label="Notify" class="toggle" type="checkbox" uf:checked="false" uf:indeterminate="false">
+  <input aria-label="email" class="toggle" type="checkbox" uf:checked="false" uf:indeterminate="false">
+  <input aria-label="sms" class="toggle" type="checkbox" uf:checked="false" uf:indeterminate="false">
   <input aria-label="S" name="size" type="radio" uf:checked="false" value="S">
   <input aria-label="M" name="size" type="radio" uf:checked="true" value="M">
   <label class="check">
@@ -11,19 +12,19 @@
   <input aria-label="Muted" class="toggle" type="checkbox" uf:checked="false" uf:indeterminate="false">
   <ol aria-label="Log">
     <li>
-      "notify: input on input"
+      "email: input on input"
     </li>
     <li>
-      "notify: change on input checked=true"
+      "email: change on input checked=true"
     </li>
     <li>
       "form change"
     </li>
     <li>
-      "notify: input on input"
+      "email: input on input"
     </li>
     <li>
-      "notify: change on input checked=false"
+      "email: change on input checked=false"
     </li>
     <li>
       "form change"
@@ -32,7 +33,7 @@
       "pick M"
     </li>
     <li>
-      "M: change on input checked=true"
+      "size: change on input checked=true"
     </li>
     <li>
       "form change"

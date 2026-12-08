@@ -6,127 +6,161 @@
       "name": "Settings",
       "span": {
         "start": 158,
-        "end": 1559
+        "end": 1676
       },
       "props": [],
       "types": [],
       "bindings": [
         {
-          "id": "sizes@203",
-          "name": "sizes",
+          "id": "channels@203",
+          "name": "channels",
           "kind": "localConst",
           "span": {
             "start": 203,
-            "end": 208
+            "end": 211
           }
         },
         {
-          "id": "log@231",
+          "id": "sizes@240",
+          "name": "sizes",
+          "kind": "localConst",
+          "span": {
+            "start": 240,
+            "end": 245
+          }
+        },
+        {
+          "id": "log@268",
           "name": "log",
           "kind": "state",
           "span": {
-            "start": 231,
-            "end": 234
+            "start": 268,
+            "end": 271
           }
         },
         {
-          "id": "record@268",
+          "id": "record@305",
           "name": "record",
           "kind": "localFn",
           "span": {
-            "start": 268,
-            "end": 274
+            "start": 305,
+            "end": 311
           }
         },
         {
-          "id": "input@345",
+          "id": "input@382",
           "name": "input",
           "kind": "localFn",
           "span": {
-            "start": 345,
-            "end": 350
+            "start": 382,
+            "end": 387
           }
         },
         {
-          "id": "change@476",
+          "id": "change@513",
           "name": "change",
           "kind": "localFn",
           "span": {
-            "start": 476,
-            "end": 482
+            "start": 513,
+            "end": 519
           }
         },
         {
-          "id": "size@911",
+          "id": "channel@799",
+          "name": "channel",
+          "kind": "loopVar",
+          "span": {
+            "start": 799,
+            "end": 806
+          }
+        },
+        {
+          "id": "size@1026",
           "name": "size",
           "kind": "loopVar",
           "span": {
-            "start": 911,
-            "end": 915
+            "start": 1026,
+            "end": 1030
           }
         },
         {
-          "id": "entry@1459",
+          "id": "entry@1576",
           "name": "entry",
           "kind": "loopVar",
           "span": {
-            "start": 1459,
-            "end": 1464
+            "start": 1576,
+            "end": 1581
           }
         },
         {
-          "id": "index@1466",
+          "id": "index@1583",
           "name": "index",
           "kind": "loopVar",
           "span": {
-            "start": 1466,
-            "end": 1471
+            "start": 1583,
+            "end": 1588
           }
         }
       ],
       "setup": [
         {
           "kind": "Const",
-          "binding": "sizes@203",
+          "binding": "channels@203",
           "value": {
-            "code": "[\"S\", \"M\"]",
+            "code": "[\"email\", \"sms\"]",
             "span": {
-              "start": 211,
-              "end": 221
+              "start": 214,
+              "end": 230
             },
             "refs": []
           },
           "span": {
             "start": 197,
-            "end": 222
+            "end": 231
+          }
+        },
+        {
+          "kind": "Const",
+          "binding": "sizes@240",
+          "value": {
+            "code": "[\"S\", \"M\"]",
+            "span": {
+              "start": 248,
+              "end": 258
+            },
+            "refs": []
+          },
+          "span": {
+            "start": 234,
+            "end": 259
           }
         },
         {
           "kind": "State",
-          "binding": "log@231",
+          "binding": "log@268",
           "type": {
             "code": "string[]",
             "span": {
-              "start": 241,
-              "end": 249
+              "start": 278,
+              "end": 286
             }
           },
           "initial": {
             "code": "[]",
             "span": {
-              "start": 251,
-              "end": 253
+              "start": 288,
+              "end": 290
             },
             "refs": []
           },
           "span": {
-            "start": 225,
-            "end": 255
+            "start": 262,
+            "end": 292
           }
         },
         {
           "kind": "Function",
-          "binding": "record@268",
+          "binding": "record@305",
           "form": "declaration",
           "function": {
             "parameters": [
@@ -135,63 +169,63 @@
                 "type": {
                   "code": "string",
                   "span": {
-                    "start": 281,
-                    "end": 287
+                    "start": 318,
+                    "end": 324
                   }
                 },
                 "span": {
-                  "start": 275,
-                  "end": 287
+                  "start": 312,
+                  "end": 324
                 }
               }
             ],
             "body": {
               "code": "{\n    log.value = [...log.value, line];\n  }",
               "span": {
-                "start": 289,
-                "end": 332
+                "start": 326,
+                "end": 369
               },
               "refs": [
                 {
                   "kind": "Write",
-                  "binding": "log@231",
+                  "binding": "log@268",
                   "operator": "=",
                   "span": {
-                    "start": 295,
-                    "end": 327
+                    "start": 332,
+                    "end": 364
                   },
                   "target": {
-                    "start": 295,
-                    "end": 304
+                    "start": 332,
+                    "end": 341
                   },
                   "value": {
-                    "start": 307,
-                    "end": 327
+                    "start": 344,
+                    "end": 364
                   }
                 },
                 {
                   "kind": "Binding",
-                  "binding": "log@231",
+                  "binding": "log@268",
                   "span": {
-                    "start": 311,
-                    "end": 320
+                    "start": 348,
+                    "end": 357
                   }
                 }
               ]
             },
             "span": {
-              "start": 274,
-              "end": 332
+              "start": 311,
+              "end": 369
             }
           },
           "span": {
-            "start": 259,
-            "end": 332
+            "start": 296,
+            "end": 369
           }
         },
         {
           "kind": "Function",
-          "binding": "input@345",
+          "binding": "input@382",
           "form": "declaration",
           "function": {
             "parameters": [
@@ -200,13 +234,13 @@
                 "type": {
                   "code": "string",
                   "span": {
-                    "start": 357,
-                    "end": 363
+                    "start": 394,
+                    "end": 400
                   }
                 },
                 "span": {
-                  "start": 351,
-                  "end": 363
+                  "start": 388,
+                  "end": 400
                 }
               },
               {
@@ -214,30 +248,30 @@
                 "type": {
                   "code": "Event",
                   "span": {
-                    "start": 372,
-                    "end": 377
+                    "start": 409,
+                    "end": 414
                   }
                 },
                 "event": "Event",
                 "span": {
-                  "start": 365,
-                  "end": 377
+                  "start": 402,
+                  "end": 414
                 }
               }
             ],
             "body": {
               "code": "{\n    record(`${name}: input on ${(event.currentTarget as Element).localName}`);\n  }",
               "span": {
-                "start": 379,
-                "end": 463
+                "start": 416,
+                "end": 500
               },
               "refs": [
                 {
                   "kind": "Binding",
-                  "binding": "record@268",
+                  "binding": "record@305",
                   "span": {
-                    "start": 385,
-                    "end": 391
+                    "start": 422,
+                    "end": 428
                   },
                   "call": true
                 },
@@ -245,25 +279,25 @@
                   "kind": "Event",
                   "member": "currentTarget",
                   "span": {
-                    "start": 414,
-                    "end": 433
+                    "start": 451,
+                    "end": 470
                   }
                 }
               ]
             },
             "span": {
-              "start": 350,
-              "end": 463
+              "start": 387,
+              "end": 500
             }
           },
           "span": {
-            "start": 336,
-            "end": 463
+            "start": 373,
+            "end": 500
           }
         },
         {
           "kind": "Function",
-          "binding": "change@476",
+          "binding": "change@513",
           "form": "declaration",
           "function": {
             "parameters": [
@@ -272,13 +306,13 @@
                 "type": {
                   "code": "string",
                   "span": {
-                    "start": 489,
-                    "end": 495
+                    "start": 526,
+                    "end": 532
                   }
                 },
                 "span": {
-                  "start": 483,
-                  "end": 495
+                  "start": 520,
+                  "end": 532
                 }
               },
               {
@@ -286,51 +320,51 @@
                 "type": {
                   "code": "Event",
                   "span": {
-                    "start": 504,
-                    "end": 509
+                    "start": 541,
+                    "end": 546
                   }
                 },
                 "event": "Event",
                 "span": {
-                  "start": 497,
-                  "end": 509
+                  "start": 534,
+                  "end": 546
                 }
               }
             ],
             "body": {
               "code": "{\n    const target = event.currentTarget as HTMLInputElement;\n    record(`${name}: change on ${target.localName} checked=${target.checked}`);\n  }",
               "span": {
-                "start": 511,
-                "end": 656
+                "start": 548,
+                "end": 693
               },
               "refs": [
                 {
                   "kind": "Event",
                   "member": "currentTarget",
                   "span": {
-                    "start": 532,
-                    "end": 551
+                    "start": 569,
+                    "end": 588
                   }
                 },
                 {
                   "kind": "Binding",
-                  "binding": "record@268",
+                  "binding": "record@305",
                   "span": {
-                    "start": 577,
-                    "end": 583
+                    "start": 614,
+                    "end": 620
                   },
                   "call": true
                 }
               ]
             },
             "span": {
-              "start": 482,
-              "end": 656
+              "start": 519,
+              "end": 693
             }
           },
           "span": {
-            "start": 467,
-            "end": 656
+            "start": 504,
+            "end": 693
           }
         }
       ],
@@ -343,8 +377,8 @@
             "name": "aria-label",
             "value": "Settings",
             "span": {
-              "start": 679,
-              "end": 700
+              "start": 716,
+              "end": 737
             }
           },
           {
@@ -357,16 +391,16 @@
                 "body": {
                   "code": "record(\"form change\")",
                   "span": {
-                    "start": 717,
-                    "end": 738
+                    "start": 754,
+                    "end": 775
                   },
                   "refs": [
                     {
                       "kind": "Binding",
-                      "binding": "record@268",
+                      "binding": "record@305",
                       "span": {
-                        "start": 717,
-                        "end": 723
+                        "start": 754,
+                        "end": 760
                       },
                       "call": true
                     }
@@ -374,147 +408,214 @@
                 },
                 "expression": true,
                 "span": {
-                  "start": 711,
-                  "end": 738
+                  "start": 748,
+                  "end": 775
                 }
               },
               "span": {
-                "start": 711,
-                "end": 738
+                "start": 748,
+                "end": 775
               }
             },
             "span": {
-              "start": 701,
-              "end": 739
+              "start": 738,
+              "end": 776
             }
           }
         ],
         "children": [
           {
-            "kind": "Component",
-            "component": "Toggle",
-            "attributes": [
-              {
-                "kind": "Prop",
-                "name": "label",
-                "value": {
-                  "code": "\"Notify\"",
-                  "span": {
-                    "start": 769,
-                    "end": 777
-                  },
-                  "refs": []
-                },
-                "span": {
-                  "start": 763,
-                  "end": 777
-                }
+            "kind": "For",
+            "source": {
+              "code": "channels",
+              "span": {
+                "start": 785,
+                "end": 793
               },
-              {
-                "kind": "Event",
-                "event": "input",
-                "handler": {
-                  "kind": "Inline",
-                  "function": {
-                    "parameters": [
+              "refs": [
+                {
+                  "kind": "Binding",
+                  "binding": "channels@203",
+                  "span": {
+                    "start": 785,
+                    "end": 793
+                  }
+                }
+              ]
+            },
+            "item": "channel@799",
+            "key": {
+              "code": "channel",
+              "span": {
+                "start": 844,
+                "end": 851
+              },
+              "refs": [
+                {
+                  "kind": "Binding",
+                  "binding": "channel@799",
+                  "span": {
+                    "start": 844,
+                    "end": 851
+                  }
+                }
+              ]
+            },
+            "body": {
+              "kind": "Component",
+              "component": "Toggle",
+              "attributes": [
+                {
+                  "kind": "Prop",
+                  "name": "label",
+                  "value": {
+                    "code": "channel",
+                    "span": {
+                      "start": 870,
+                      "end": 877
+                    },
+                    "refs": [
                       {
-                        "name": "event",
-                        "event": "InputEvent",
+                        "kind": "Binding",
+                        "binding": "channel@799",
                         "span": {
-                          "start": 796,
-                          "end": 801
+                          "start": 870,
+                          "end": 877
                         }
                       }
-                    ],
-                    "body": {
-                      "code": "input(\"notify\", event)",
-                      "span": {
-                        "start": 806,
-                        "end": 828
-                      },
-                      "refs": [
+                    ]
+                  },
+                  "span": {
+                    "start": 863,
+                    "end": 878
+                  }
+                },
+                {
+                  "kind": "Event",
+                  "event": "input",
+                  "handler": {
+                    "kind": "Inline",
+                    "function": {
+                      "parameters": [
                         {
-                          "kind": "Binding",
-                          "binding": "input@345",
+                          "name": "event",
+                          "event": "InputEvent",
                           "span": {
-                            "start": 806,
-                            "end": 811
-                          },
-                          "call": true
+                            "start": 899,
+                            "end": 904
+                          }
                         }
-                      ]
+                      ],
+                      "body": {
+                        "code": "input(channel, event)",
+                        "span": {
+                          "start": 909,
+                          "end": 930
+                        },
+                        "refs": [
+                          {
+                            "kind": "Binding",
+                            "binding": "input@382",
+                            "span": {
+                              "start": 909,
+                              "end": 914
+                            },
+                            "call": true
+                          },
+                          {
+                            "kind": "Binding",
+                            "binding": "channel@799",
+                            "span": {
+                              "start": 915,
+                              "end": 922
+                            }
+                          }
+                        ]
+                      },
+                      "expression": true,
+                      "span": {
+                        "start": 898,
+                        "end": 930
+                      }
                     },
-                    "expression": true,
                     "span": {
-                      "start": 795,
-                      "end": 828
+                      "start": 898,
+                      "end": 930
                     }
                   },
                   "span": {
-                    "start": 795,
-                    "end": 828
+                    "start": 889,
+                    "end": 931
                   }
                 },
-                "span": {
-                  "start": 786,
-                  "end": 829
-                }
-              },
-              {
-                "kind": "Event",
-                "event": "change",
-                "handler": {
-                  "kind": "Inline",
-                  "function": {
-                    "parameters": [
-                      {
-                        "name": "event",
-                        "event": "Event",
-                        "span": {
-                          "start": 849,
-                          "end": 854
-                        }
-                      }
-                    ],
-                    "body": {
-                      "code": "change(\"notify\", event)",
-                      "span": {
-                        "start": 859,
-                        "end": 882
-                      },
-                      "refs": [
+                {
+                  "kind": "Event",
+                  "event": "change",
+                  "handler": {
+                    "kind": "Inline",
+                    "function": {
+                      "parameters": [
                         {
-                          "kind": "Binding",
-                          "binding": "change@476",
+                          "name": "event",
+                          "event": "Event",
                           "span": {
-                            "start": 859,
-                            "end": 865
-                          },
-                          "call": true
+                            "start": 953,
+                            "end": 958
+                          }
                         }
-                      ]
+                      ],
+                      "body": {
+                        "code": "change(channel, event)",
+                        "span": {
+                          "start": 963,
+                          "end": 985
+                        },
+                        "refs": [
+                          {
+                            "kind": "Binding",
+                            "binding": "change@513",
+                            "span": {
+                              "start": 963,
+                              "end": 969
+                            },
+                            "call": true
+                          },
+                          {
+                            "kind": "Binding",
+                            "binding": "channel@799",
+                            "span": {
+                              "start": 970,
+                              "end": 977
+                            }
+                          }
+                        ]
+                      },
+                      "expression": true,
+                      "span": {
+                        "start": 952,
+                        "end": 985
+                      }
                     },
-                    "expression": true,
                     "span": {
-                      "start": 848,
-                      "end": 882
+                      "start": 952,
+                      "end": 985
                     }
                   },
                   "span": {
-                    "start": 848,
-                    "end": 882
+                    "start": 942,
+                    "end": 986
                   }
-                },
-                "span": {
-                  "start": 838,
-                  "end": 883
                 }
+              ],
+              "fills": [],
+              "span": {
+                "start": 821,
+                "end": 997
               }
-            ],
-            "fills": [],
+            },
             "span": {
-              "start": 747,
-              "end": 892
+              "start": 785,
+              "end": 1006
             }
           },
           {
@@ -522,34 +623,34 @@
             "source": {
               "code": "sizes",
               "span": {
-                "start": 900,
-                "end": 905
+                "start": 1015,
+                "end": 1020
               },
               "refs": [
                 {
                   "kind": "Binding",
-                  "binding": "sizes@203",
+                  "binding": "sizes@240",
                   "span": {
-                    "start": 900,
-                    "end": 905
+                    "start": 1015,
+                    "end": 1020
                   }
                 }
               ]
             },
-            "item": "size@911",
+            "item": "size@1026",
             "key": {
               "code": "size",
               "span": {
-                "start": 953,
-                "end": 957
+                "start": 1068,
+                "end": 1072
               },
               "refs": [
                 {
                   "kind": "Binding",
-                  "binding": "size@911",
+                  "binding": "size@1026",
                   "span": {
-                    "start": 953,
-                    "end": 957
+                    "start": 1068,
+                    "end": 1072
                   }
                 }
               ]
@@ -564,23 +665,23 @@
                   "value": {
                     "code": "size",
                     "span": {
-                      "start": 976,
-                      "end": 980
+                      "start": 1091,
+                      "end": 1095
                     },
                     "refs": [
                       {
                         "kind": "Binding",
-                        "binding": "size@911",
+                        "binding": "size@1026",
                         "span": {
-                          "start": 976,
-                          "end": 980
+                          "start": 1091,
+                          "end": 1095
                         }
                       }
                     ]
                   },
                   "span": {
-                    "start": 969,
-                    "end": 981
+                    "start": 1084,
+                    "end": 1096
                   }
                 },
                 {
@@ -593,24 +694,24 @@
                         {
                           "name": "value",
                           "span": {
-                            "start": 1001,
-                            "end": 1006
+                            "start": 1116,
+                            "end": 1121
                           }
                         }
                       ],
                       "body": {
                         "code": "record(`pick ${value}`)",
                         "span": {
-                          "start": 1011,
-                          "end": 1034
+                          "start": 1126,
+                          "end": 1149
                         },
                         "refs": [
                           {
                             "kind": "Binding",
-                            "binding": "record@268",
+                            "binding": "record@305",
                             "span": {
-                              "start": 1011,
-                              "end": 1017
+                              "start": 1126,
+                              "end": 1132
                             },
                             "call": true
                           }
@@ -618,18 +719,18 @@
                       },
                       "expression": true,
                       "span": {
-                        "start": 1000,
-                        "end": 1034
+                        "start": 1115,
+                        "end": 1149
                       }
                     },
                     "span": {
-                      "start": 1000,
-                      "end": 1034
+                      "start": 1115,
+                      "end": 1149
                     }
                   },
                   "span": {
-                    "start": 992,
-                    "end": 1035
+                    "start": 1107,
+                    "end": 1150
                   }
                 },
                 {
@@ -643,63 +744,55 @@
                           "name": "event",
                           "event": "Event",
                           "span": {
-                            "start": 1057,
-                            "end": 1062
+                            "start": 1172,
+                            "end": 1177
                           }
                         }
                       ],
                       "body": {
-                        "code": "change(size, event)",
+                        "code": "change(\"size\", event)",
                         "span": {
-                          "start": 1067,
-                          "end": 1086
+                          "start": 1182,
+                          "end": 1203
                         },
                         "refs": [
                           {
                             "kind": "Binding",
-                            "binding": "change@476",
+                            "binding": "change@513",
                             "span": {
-                              "start": 1067,
-                              "end": 1073
+                              "start": 1182,
+                              "end": 1188
                             },
                             "call": true
-                          },
-                          {
-                            "kind": "Binding",
-                            "binding": "size@911",
-                            "span": {
-                              "start": 1074,
-                              "end": 1078
-                            }
                           }
                         ]
                       },
                       "expression": true,
                       "span": {
-                        "start": 1056,
-                        "end": 1086
+                        "start": 1171,
+                        "end": 1203
                       }
                     },
                     "span": {
-                      "start": 1056,
-                      "end": 1086
+                      "start": 1171,
+                      "end": 1203
                     }
                   },
                   "span": {
-                    "start": 1046,
-                    "end": 1087
+                    "start": 1161,
+                    "end": 1204
                   }
                 }
               ],
               "fills": [],
               "span": {
-                "start": 930,
-                "end": 1098
+                "start": 1045,
+                "end": 1215
               }
             },
             "span": {
-              "start": 900,
-              "end": 1107
+              "start": 1015,
+              "end": 1224
             }
           },
           {
@@ -712,14 +805,14 @@
                 "value": {
                   "code": "\"Agree\"",
                   "span": {
-                    "start": 1136,
-                    "end": 1143
+                    "start": 1253,
+                    "end": 1260
                   },
                   "refs": []
                 },
                 "span": {
-                  "start": 1130,
-                  "end": 1143
+                  "start": 1247,
+                  "end": 1260
                 }
               },
               {
@@ -733,24 +826,24 @@
                         "name": "event",
                         "event": "InputEvent",
                         "span": {
-                          "start": 1162,
-                          "end": 1167
+                          "start": 1279,
+                          "end": 1284
                         }
                       }
                     ],
                     "body": {
                       "code": "input(\"agree\", event)",
                       "span": {
-                        "start": 1172,
-                        "end": 1193
+                        "start": 1289,
+                        "end": 1310
                       },
                       "refs": [
                         {
                           "kind": "Binding",
-                          "binding": "input@345",
+                          "binding": "input@382",
                           "span": {
-                            "start": 1172,
-                            "end": 1177
+                            "start": 1289,
+                            "end": 1294
                           },
                           "call": true
                         }
@@ -758,18 +851,18 @@
                     },
                     "expression": true,
                     "span": {
-                      "start": 1161,
-                      "end": 1193
+                      "start": 1278,
+                      "end": 1310
                     }
                   },
                   "span": {
-                    "start": 1161,
-                    "end": 1193
+                    "start": 1278,
+                    "end": 1310
                   }
                 },
                 "span": {
-                  "start": 1152,
-                  "end": 1194
+                  "start": 1269,
+                  "end": 1311
                 }
               },
               {
@@ -783,24 +876,24 @@
                         "name": "event",
                         "event": "Event",
                         "span": {
-                          "start": 1214,
-                          "end": 1219
+                          "start": 1331,
+                          "end": 1336
                         }
                       }
                     ],
                     "body": {
                       "code": "change(\"agree\", event)",
                       "span": {
-                        "start": 1224,
-                        "end": 1246
+                        "start": 1341,
+                        "end": 1363
                       },
                       "refs": [
                         {
                           "kind": "Binding",
-                          "binding": "change@476",
+                          "binding": "change@513",
                           "span": {
-                            "start": 1224,
-                            "end": 1230
+                            "start": 1341,
+                            "end": 1347
                           },
                           "call": true
                         }
@@ -808,25 +901,25 @@
                     },
                     "expression": true,
                     "span": {
-                      "start": 1213,
-                      "end": 1246
+                      "start": 1330,
+                      "end": 1363
                     }
                   },
                   "span": {
-                    "start": 1213,
-                    "end": 1246
+                    "start": 1330,
+                    "end": 1363
                   }
                 },
                 "span": {
-                  "start": 1203,
-                  "end": 1247
+                  "start": 1320,
+                  "end": 1364
                 }
               }
             ],
             "fills": [],
             "span": {
-              "start": 1115,
-              "end": 1256
+              "start": 1232,
+              "end": 1373
             }
           },
           {
@@ -839,14 +932,14 @@
                 "value": {
                   "code": "\"Muted\"",
                   "span": {
-                    "start": 1285,
-                    "end": 1292
+                    "start": 1402,
+                    "end": 1409
                   },
                   "refs": []
                 },
                 "span": {
-                  "start": 1279,
-                  "end": 1292
+                  "start": 1396,
+                  "end": 1409
                 }
               },
               {
@@ -860,24 +953,24 @@
                         "name": "event",
                         "event": "PointerEvent",
                         "span": {
-                          "start": 1311,
-                          "end": 1316
+                          "start": 1428,
+                          "end": 1433
                         }
                       }
                     ],
                     "body": {
                       "code": "event.preventDefault()",
                       "span": {
-                        "start": 1321,
-                        "end": 1343
+                        "start": 1438,
+                        "end": 1460
                       },
                       "refs": [
                         {
                           "kind": "Event",
                           "member": "preventDefault",
                           "span": {
-                            "start": 1321,
-                            "end": 1341
+                            "start": 1438,
+                            "end": 1458
                           },
                           "call": true
                         }
@@ -888,24 +981,24 @@
                       {
                         "method": "preventDefault",
                         "span": {
-                          "start": 1321,
-                          "end": 1343
+                          "start": 1438,
+                          "end": 1460
                         }
                       }
                     ],
                     "span": {
-                      "start": 1310,
-                      "end": 1343
+                      "start": 1427,
+                      "end": 1460
                     }
                   },
                   "span": {
-                    "start": 1310,
-                    "end": 1343
+                    "start": 1427,
+                    "end": 1460
                   }
                 },
                 "span": {
-                  "start": 1301,
-                  "end": 1344
+                  "start": 1418,
+                  "end": 1461
                 }
               },
               {
@@ -919,24 +1012,24 @@
                         "name": "event",
                         "event": "Event",
                         "span": {
-                          "start": 1364,
-                          "end": 1369
+                          "start": 1481,
+                          "end": 1486
                         }
                       }
                     ],
                     "body": {
                       "code": "change(\"muted\", event)",
                       "span": {
-                        "start": 1374,
-                        "end": 1396
+                        "start": 1491,
+                        "end": 1513
                       },
                       "refs": [
                         {
                           "kind": "Binding",
-                          "binding": "change@476",
+                          "binding": "change@513",
                           "span": {
-                            "start": 1374,
-                            "end": 1380
+                            "start": 1491,
+                            "end": 1497
                           },
                           "call": true
                         }
@@ -944,25 +1037,25 @@
                     },
                     "expression": true,
                     "span": {
-                      "start": 1363,
-                      "end": 1396
+                      "start": 1480,
+                      "end": 1513
                     }
                   },
                   "span": {
-                    "start": 1363,
-                    "end": 1396
+                    "start": 1480,
+                    "end": 1513
                   }
                 },
                 "span": {
-                  "start": 1353,
-                  "end": 1397
+                  "start": 1470,
+                  "end": 1514
                 }
               }
             ],
             "fills": [],
             "span": {
-              "start": 1263,
-              "end": 1406
+              "start": 1380,
+              "end": 1523
             }
           },
           {
@@ -974,8 +1067,8 @@
                 "name": "aria-label",
                 "value": "Log",
                 "span": {
-                  "start": 1417,
-                  "end": 1433
+                  "start": 1534,
+                  "end": 1550
                 }
               }
             ],
@@ -985,35 +1078,35 @@
                 "source": {
                   "code": "log.value",
                   "span": {
-                    "start": 1444,
-                    "end": 1453
+                    "start": 1561,
+                    "end": 1570
                   },
                   "refs": [
                     {
                       "kind": "Binding",
-                      "binding": "log@231",
+                      "binding": "log@268",
                       "span": {
-                        "start": 1444,
-                        "end": 1453
+                        "start": 1561,
+                        "end": 1570
                       }
                     }
                   ]
                 },
-                "item": "entry@1459",
-                "index": "index@1466",
+                "item": "entry@1576",
+                "index": "index@1583",
                 "key": {
                   "code": "index",
                   "span": {
-                    "start": 1497,
-                    "end": 1502
+                    "start": 1614,
+                    "end": 1619
                   },
                   "refs": [
                     {
                       "kind": "Binding",
-                      "binding": "index@1466",
+                      "binding": "index@1583",
                       "span": {
-                        "start": 1497,
-                        "end": 1502
+                        "start": 1614,
+                        "end": 1619
                       }
                     }
                   ]
@@ -1028,46 +1121,46 @@
                       "value": {
                         "code": "entry",
                         "span": {
-                          "start": 1505,
-                          "end": 1510
+                          "start": 1622,
+                          "end": 1627
                         },
                         "refs": [
                           {
                             "kind": "Binding",
-                            "binding": "entry@1459",
+                            "binding": "entry@1576",
                             "span": {
-                              "start": 1505,
-                              "end": 1510
+                              "start": 1622,
+                              "end": 1627
                             }
                           }
                         ]
                       },
                       "span": {
-                        "start": 1504,
-                        "end": 1511
+                        "start": 1621,
+                        "end": 1628
                       }
                     }
                   ],
                   "span": {
-                    "start": 1488,
-                    "end": 1516
+                    "start": 1605,
+                    "end": 1633
                   }
                 },
                 "span": {
-                  "start": 1444,
-                  "end": 1527
+                  "start": 1561,
+                  "end": 1644
                 }
               }
             ],
             "span": {
-              "start": 1413,
-              "end": 1540
+              "start": 1530,
+              "end": 1657
             }
           }
         ],
         "span": {
-          "start": 673,
-          "end": 1552
+          "start": 710,
+          "end": 1669
         }
       }
     }
@@ -1079,7 +1172,7 @@
       "local": "Settings",
       "span": {
         "start": 158,
-        "end": 1559
+        "end": 1676
       }
     }
   ],

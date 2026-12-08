@@ -11,6 +11,7 @@ interface Props extends HTMLAttributes<"form"> {
 
 const { class: className, style, "aria-label": ariaLabel, ...attrs } = Astro.props;
 
+const channels = ["email", "sms"];
 const sizes = ["S", "M"];
 const log = [] as string[];
 ---
@@ -21,7 +22,9 @@ const log = [] as string[];
   style={style}
   {...attrs}
 >
-  <Toggle label="Notify" />
+  {channels.map((channel) => (
+    <Toggle label={channel} />
+  ))}
   {sizes.map((size) => (
     <Choice value={size} />
   ))}

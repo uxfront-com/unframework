@@ -1,5 +1,6 @@
 - form "Settings":
-  - checkbox "Notify"
+  - checkbox "email"
+  - checkbox "sms"
   - radio "S"
   - radio "M"
   - checkbox "Agree"

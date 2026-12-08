@@ -1,0 +1,15 @@
+- form "Settings":
+  - checkbox "email"
+  - checkbox "sms"
+  - radio "S"
+  - radio "M"
+  - checkbox "Agree"
+  - text: Agree
+  - checkbox "Muted"
+  - list "Log":
+    - listitem: "email: input on input"
+    - listitem: "email: change on input checked=true"
+    - listitem: form change
+    - listitem: "email: input on input"
+    - listitem: "email: change on input checked=false"
+    - listitem: form change

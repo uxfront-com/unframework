@@ -7,6 +7,8 @@ import { type ComponentPropsWithRef, type SyntheticEvent, useMemo, useRef, useSt
 
 export type SettingsAttributes = Omit<ComponentPropsWithRef<"form">, "children">;
 
+const channels = ["email", "sms"];
+
 const sizes = ["S", "M"];
 
 export default function Settings({ className, style, ref, ...attributes }: SettingsAttributes) {
@@ -31,16 +33,15 @@ export default function Settings({ className, style, ref, ...attributes }: Setti
     () => (element: Element | null) => listen(element, "change", () => record("form change")),
   );
 
-  const [toggleListeners] = useState(
-    () => (element: Element | null) =>
-      listen(element, "change", (event) => change("notify", event)),
+  const [choiceListeners] = useState(
+    () => (element: Element | null) => listen(element, "change", (event) => change("size", event)),
   );
 
   const [checkListeners] = useState(
     () => (element: Element | null) => listen(element, "change", (event) => change("agree", event)),
   );
 
-  const [toggleListeners_1] = useState(
+  const [toggleListeners] = useState(
     () => (element: Element | null) => listen(element, "change", (event) => change("muted", event)),
   );
 
@@ -48,17 +49,24 @@ export default function Settings({ className, style, ref, ...attributes }: Setti
 
   return (
     <form aria-label="Settings" ref={rootRef} className={className} style={style} {...attributes}>
-      <Toggle label="Notify" onInput={(event) => input("notify", event)} ref={toggleListeners} />
+      {channels.map((channel) => (
+        <Toggle
+          key={channel}
+          label={channel}
+          onInput={(event) => input(channel, event)}
+          ref={(element) => listen(element, "change", (event) => change(channel, event))}
+        />
+      ))}
       {sizes.map((size) => (
         <Choice
           key={size}
           value={size}
           onPick={(value) => record(`pick ${value}`)}
-          ref={(element) => listen(element, "change", (event) => change(size, event))}
+          ref={choiceListeners}
         />
       ))}
       <Check label="Agree" onInput={(event) => input("agree", event)} ref={checkListeners} />
-      <Toggle label="Muted" onClick={(event) => event.preventDefault()} ref={toggleListeners_1} />
+      <Toggle label="Muted" onClick={(event) => event.preventDefault()} ref={toggleListeners} />
       <ol aria-label="Log">
         {log.map((entry, index) => (
           <li key={index}>{entry}</li>

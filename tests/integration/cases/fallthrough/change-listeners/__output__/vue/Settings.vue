@@ -4,6 +4,7 @@ import Choice from "./Choice.vue";
 import Toggle from "./Toggle.vue";
 import { shallowRef } from "vue";
 
+const channels = ["email", "sms"];
 const sizes = ["S", "M"];
 const log = shallowRef<string[]>([]);
 
@@ -24,16 +25,18 @@ function change(name: string, event: Event) {
 <template>
   <form aria-label="Settings" @change="record('form change')">
     <Toggle
-      label="Notify"
-      @input="(event) => input('notify', event)"
-      @change="(event) => change('notify', event)"
+      v-for="channel in channels"
+      :key="channel"
+      :label="channel"
+      @input="(event) => input(channel, event)"
+      @change="(event) => change(channel, event)"
     />
     <Choice
       v-for="size in sizes"
       :key="size"
       :value="size"
       @pick="(value) => record(`pick ${value}`)"
-      @change="(event) => change(size, event)"
+      @change="(event) => change('size', event)"
     />
     <Check
       label="Agree"

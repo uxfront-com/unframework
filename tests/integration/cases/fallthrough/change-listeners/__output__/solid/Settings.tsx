@@ -4,6 +4,8 @@ import Toggle from "./Toggle";
 import { KeyedFor } from "./_unframework/KeyedFor";
 import { type ComponentProps, type JSX, createSignal, splitProps } from "solid-js";
 
+const channels = ["email", "sms"];
+
 const sizes = ["S", "M"];
 
 export default function Settings(
@@ -38,17 +40,21 @@ export default function Settings(
       }}
       {...others}
     >
-      <Toggle
-        label="Notify"
-        onInput={(event) => input("notify", event)}
-        onChange={(event) => change("notify", event)}
-      />
+      <KeyedFor each={channels} by={(channel) => channel}>
+        {(channel) => (
+          <Toggle
+            label={channel.value}
+            onInput={(event) => input(channel.value, event)}
+            onChange={(event) => change(channel.value, event)}
+          />
+        )}
+      </KeyedFor>
       <KeyedFor each={sizes} by={(size) => size}>
         {(size) => (
           <Choice
             value={size.value}
             onPick={(value) => record(`pick ${value}`)}
-            onChange={(event) => change(size.value, event)}
+            onChange={(event) => change("size", event)}
           />
         )}
       </KeyedFor>

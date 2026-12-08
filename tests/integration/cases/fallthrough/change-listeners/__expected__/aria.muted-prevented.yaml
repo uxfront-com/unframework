@@ -1,19 +1,20 @@
 - form "Settings":
-  - checkbox "Notify"
+  - checkbox "email"
+  - checkbox "sms"
   - radio "S"
   - radio "M" [checked]
   - checkbox "Agree" [checked]
   - text: Agree
   - checkbox "Muted"
   - list "Log":
-    - listitem: "notify: input on input"
-    - listitem: "notify: change on input checked=true"
+    - listitem: "email: input on input"
+    - listitem: "email: change on input checked=true"
     - listitem: form change
-    - listitem: "notify: input on input"
-    - listitem: "notify: change on input checked=false"
+    - listitem: "email: input on input"
+    - listitem: "email: change on input checked=false"
     - listitem: form change
     - listitem: pick M
-    - listitem: "M: change on input checked=true"
+    - listitem: "size: change on input checked=true"
     - listitem: form change
     - listitem: "agree: input on input"
     - listitem: "agree: change on input checked=true"

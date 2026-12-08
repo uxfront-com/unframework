@@ -22,15 +22,17 @@ import { Component, ElementRef, inject, input as input_1, signal, viewChild } fr
       [ufScope]="this.host"
       #ufElement
     >
-      <uf-toggle
-        [label]="'Notify'"
-        [ufListeners]="{ input: ($event) => input('notify', $event), change: ($event) => change('notify', $event) }"
-      />
+      @for (channel of channels; track channel) {
+        <uf-toggle
+          [label]="channel"
+          [ufListeners]="{ input: ($event) => input(channel, $event), change: ($event) => change(channel, $event) }"
+        />
+      }
       @for (size of sizes; track size) {
         <uf-choice
           [value]="size"
           (pick)="onPick($event)"
-          [ufListeners]="{ change: ($event) => change(size, $event) }"
+          [ufListeners]="{ change: ($event) => change('size', $event) }"
         />
       }
       <uf-check
@@ -55,6 +57,7 @@ export default class Settings {
   readonly ufAttributes = input_1<Record<string, unknown>>();
   readonly ufListeners = input_1<Listeners>();
   readonly ufElement = viewChild<ElementRef<HTMLFormElement>>("ufElement");
+  protected readonly channels = ["email", "sms"];
   protected readonly sizes = ["S", "M"];
   protected readonly log = signal<string[]>([]);
 

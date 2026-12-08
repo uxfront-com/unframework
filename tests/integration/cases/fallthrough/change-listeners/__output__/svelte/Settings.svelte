@@ -14,6 +14,7 @@
 
   let { class: className, style, ref = $bindable(null), onchange, ...attributes }: Props = $props();
 
+  const channels = ["email", "sms"];
   const sizes = ["S", "M"];
   let log = $state.raw<string[]>([]);
 
@@ -42,15 +43,17 @@
   bind:this={ref}
   {...attributes}
 >
-  <Toggle
-    label="Notify"
-    oninput={(event) => input("notify", event)}
-    onchange={(event) => change("notify", event)}
-  />{#each sizes as size (size)}
+  {#each channels as channel (channel)}
+    <Toggle
+      label={channel}
+      oninput={(event) => input(channel, event)}
+      onchange={(event) => change(channel, event)}
+    />
+  {/each}{#each sizes as size (size)}
     <Choice
       value={size}
       onpick={(value) => record(`pick ${value}`)}
-      onchange={(event) => change(size, event)}
+      onchange={(event) => change("size", event)}
     />
   {/each}<Check
     label="Agree"
