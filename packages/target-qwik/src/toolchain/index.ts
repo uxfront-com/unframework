@@ -39,6 +39,7 @@ export const toolchain: Toolchain = {
 				}),
 				// After the plugin, whose `qTest` it replaces.
 				reportErrors(),
+				keepLoader(),
 			],
 			// In development the plugin turns Qwik's inspector on (Vitest's test mode keeps it off),
 			// and the renderers then write `data-qwik-inspector="<absolute path>:<line>:<column>"` on
@@ -63,6 +64,27 @@ export const toolchain: Toolchain = {
 };
 
 export default toolchain;
+
+/** The file `@qwik.dev/core/qwikloader.js` resolves to, wherever the package is installed. */
+const QWIKLOADER = /[\\/]@qwik\.dev[\\/]core[\\/]dist[\\/]qwikloader\.js$/;
+
+/**
+ * `@qwik.dev/core`'s `sideEffects` list leaves out its loader, so a build drops the mount
+ * adapter's bare `import "@qwik.dev/core/qwikloader.js"` (./client.ts), and no handler of a built
+ * page runs. The dev server and the tests bundle nothing, so they keep it. Marking the module
+ * from `resolveId` doesn't survive the Qwik plugin, which resolves the loader itself at build
+ * start; `transform` does.
+ */
+function keepLoader(): Plugin {
+	return {
+		name: "uf-qwik-keep-loader",
+		enforce: "pre",
+		transform: {
+			filter: { id: QWIKLOADER },
+			handler: (code) => ({ code, map: null, moduleSideEffects: true }),
+		},
+	};
+}
 
 /**
  * Qwik's Vite plugin defines `globalThis.qTest` as `NODE_ENV === "test"`, which is true under
