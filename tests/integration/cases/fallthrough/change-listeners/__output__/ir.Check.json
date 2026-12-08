@@ -5,8 +5,8 @@
     {
       "name": "Check",
       "span": {
-        "start": 272,
-        "end": 604
+        "start": 401,
+        "end": 813
       },
       "props": [
         {
@@ -15,14 +15,14 @@
           "type": {
             "code": "string",
             "span": {
-              "start": 331,
-              "end": 337
+              "start": 460,
+              "end": 466
             }
           },
-          "binding": "label@304",
+          "binding": "label@433",
           "span": {
-            "start": 324,
-            "end": 337
+            "start": 453,
+            "end": 466
           }
         }
       ],
@@ -31,60 +31,93 @@
         "type": {
           "code": "{ label: string }",
           "span": {
-            "start": 322,
-            "end": 339
+            "start": 451,
+            "end": 468
           }
         },
         "span": {
-          "start": 302,
-          "end": 339
+          "start": 431,
+          "end": 468
         }
       },
       "types": [],
+      "emits": {
+        "binding": "emit@593",
+        "type": {
+          "code": "{ toggled: [] }",
+          "span": {
+            "start": 612,
+            "end": 627
+          }
+        },
+        "events": [
+          {
+            "name": "toggled",
+            "parameters": [],
+            "span": {
+              "start": 614,
+              "end": 625
+            }
+          }
+        ],
+        "span": {
+          "start": 587,
+          "end": 631
+        }
+      },
       "inheritAttrs": false,
       "bindings": [
         {
-          "id": "label@304",
+          "id": "label@433",
           "name": "label",
           "kind": "prop",
           "span": {
-            "start": 304,
-            "end": 309
+            "start": 433,
+            "end": 438
           }
         },
         {
-          "id": "checked@393",
+          "id": "checked@522",
           "name": "checked",
           "kind": "model",
           "span": {
-            "start": 393,
-            "end": 400
+            "start": 522,
+            "end": 529
+          }
+        },
+        {
+          "id": "emit@593",
+          "name": "emit",
+          "kind": "emit",
+          "span": {
+            "start": 593,
+            "end": 597
           }
         }
       ],
       "setup": [
         {
           "kind": "Model",
-          "binding": "checked@393",
+          "binding": "checked@522",
           "name": "checked",
           "type": {
             "code": "boolean",
             "span": {
-              "start": 415,
-              "end": 422
+              "start": 544,
+              "end": 551
             }
           },
           "default": {
             "code": "false",
             "span": {
-              "start": 446,
-              "end": 451
+              "start": 575,
+              "end": 580
             },
             "refs": []
           },
           "span": {
-            "start": 387,
-            "end": 455
+            "start": 516,
+            "end": 584
           }
         }
       ],
@@ -97,8 +130,8 @@
             "name": "class",
             "value": "check",
             "span": {
-              "start": 478,
-              "end": 491
+              "start": 654,
+              "end": 667
             }
           }
         ],
@@ -113,37 +146,79 @@
                 "value": {
                   "code": "checked.value",
                   "span": {
-                    "start": 530,
-                    "end": 543
+                    "start": 706,
+                    "end": 719
                   },
                   "refs": [
                     {
                       "kind": "Binding",
-                      "binding": "checked@393",
+                      "binding": "checked@522",
                       "span": {
-                        "start": 530,
-                        "end": 543
+                        "start": 706,
+                        "end": 719
                       }
                     }
                   ]
                 },
                 "span": {
-                  "start": 513,
-                  "end": 544
+                  "start": 689,
+                  "end": 720
+                }
+              },
+              {
+                "kind": "Event",
+                "event": "change",
+                "handler": {
+                  "kind": "Inline",
+                  "function": {
+                    "parameters": [],
+                    "body": {
+                      "code": "emit(\"toggled\")",
+                      "span": {
+                        "start": 737,
+                        "end": 752
+                      },
+                      "refs": [
+                        {
+                          "kind": "Emit",
+                          "binding": "emit@593",
+                          "event": "toggled",
+                          "span": {
+                            "start": 737,
+                            "end": 752
+                          },
+                          "arguments": []
+                        }
+                      ]
+                    },
+                    "expression": true,
+                    "span": {
+                      "start": 731,
+                      "end": 752
+                    }
+                  },
+                  "span": {
+                    "start": 731,
+                    "end": 752
+                  }
+                },
+                "span": {
+                  "start": 721,
+                  "end": 753
                 }
               },
               {
                 "kind": "Rest",
                 "span": {
-                  "start": 545,
-                  "end": 554
+                  "start": 754,
+                  "end": 763
                 }
               }
             ],
             "fills": [],
             "span": {
-              "start": 499,
-              "end": 557
+              "start": 675,
+              "end": 766
             }
           },
           {
@@ -156,35 +231,35 @@
                 "value": {
                   "code": "label",
                   "span": {
-                    "start": 571,
-                    "end": 576
+                    "start": 780,
+                    "end": 785
                   },
                   "refs": [
                     {
                       "kind": "Binding",
-                      "binding": "label@304",
+                      "binding": "label@433",
                       "span": {
-                        "start": 571,
-                        "end": 576
+                        "start": 780,
+                        "end": 785
                       }
                     }
                   ]
                 },
                 "span": {
-                  "start": 570,
-                  "end": 577
+                  "start": 779,
+                  "end": 786
                 }
               }
             ],
             "span": {
-              "start": 564,
-              "end": 584
+              "start": 773,
+              "end": 793
             }
           }
         ],
         "span": {
-          "start": 471,
-          "end": 597
+          "start": 647,
+          "end": 806
         }
       }
     }
@@ -195,8 +270,8 @@
       "name": "default",
       "local": "Check",
       "span": {
-        "start": 272,
-        "end": 604
+        "start": 401,
+        "end": 813
       }
     }
   ],
@@ -251,14 +326,14 @@
           "imported": "default",
           "local": "CheckControl",
           "span": {
-            "start": 75,
-            "end": 87
+            "start": 88,
+            "end": 100
           }
         }
       ],
       "span": {
-        "start": 68,
-        "end": 117
+        "start": 81,
+        "end": 130
       }
     }
   ]

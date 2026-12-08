@@ -2,11 +2,14 @@
 import Check from "./Check.vue";
 import Choice from "./Choice.vue";
 import Toggle from "./Toggle.vue";
-import { shallowRef } from "vue";
+import { computed, shallowRef, useTemplateRef } from "vue";
 
 const channels = ["email", "sms"];
 const sizes = ["S", "M"];
 const log = shallowRef<string[]>([]);
+
+const agreeComponent = useTemplateRef<{ ufElement: HTMLInputElement | null }>("agreeComponent");
+const agree = computed(() => agreeComponent.value?.ufElement ?? null);
 
 function record(line: string) {
   log.value = [...log.value, line];
@@ -39,7 +42,9 @@ function change(name: string, event: Event) {
       />
     </form>
     <Check
+      ref="agreeComponent"
       label="Agree"
+      @toggled="() => record(`agree toggled, ref on ${agree?.localName}`)"
       @input="(event) => input('agree', event)"
       @change="(event) => change('agree', event)"
     />

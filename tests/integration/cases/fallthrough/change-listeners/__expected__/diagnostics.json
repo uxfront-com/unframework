@@ -5,14 +5,14 @@
     "message": "The astro target does not support interactivity: Astro components render on the server only, and each render is a new instance: event handlers, template refs, watchers and lifecycle hooks never run, and state keeps its initial value.",
     "file": "fallthrough/change-listeners/Check.uf.tsx",
     "start": {
-      "line": 12,
+      "line": 14,
       "column": 21,
-      "offset": 513
+      "offset": 689
     },
     "end": {
-      "line": 12,
+      "line": 14,
       "column": 52,
-      "offset": 544
+      "offset": 720
     },
     "target": "astro"
   },
@@ -56,14 +56,14 @@
     "message": "The astro target does not support interactivity: Astro components render on the server only, and each render is a new instance: event handlers, template refs, watchers and lifecycle hooks never run, and state keeps its initial value.",
     "file": "fallthrough/change-listeners/Settings.uf.tsx",
     "start": {
-      "line": 29,
+      "line": 30,
       "column": 40,
-      "offset": 962
+      "offset": 1030
     },
     "end": {
-      "line": 29,
+      "line": 30,
       "column": 78,
-      "offset": 1000
+      "offset": 1068
     },
     "target": "astro"
   }

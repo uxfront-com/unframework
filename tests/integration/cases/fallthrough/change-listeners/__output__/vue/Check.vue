@@ -5,10 +5,11 @@ import { type IntrinsicElementAttributes, computed, useTemplateRef } from "vue";
 const { label } = defineProps<
   { label: string } & /* @vue-ignore */ (Omit<
     IntrinsicElementAttributes["input"],
-    "label" | "checked" | "onUpdate:checked" | "autocomplete"
+    "label" | "onToggled" | "checked" | "onUpdate:checked" | "autocomplete"
   > &
     Partial<Record<"autocomplete", string>>)
 >();
+const emit = defineEmits<{ toggled: [] }>();
 defineOptions({ inheritAttrs: false });
 const checked = defineModel<boolean>("checked", { default: false });
 
@@ -42,6 +43,7 @@ defineExpose({ ufElement: computed(() => checkControlComponent.value?.$el ?? nul
     <CheckControl
       ref="checkControlComponent"
       v-model:checked="checked"
+      @change="() => emit('toggled')"
       v-bind="restAttrs($attrs)"
     />
     <span>{{ label }}</span>

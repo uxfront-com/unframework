@@ -11,39 +11,56 @@ import {
   useSignal,
 } from "@qwik.dev/core";
 
+export interface CheckEvents {
+  onToggled$?: QRL<() => void>;
+}
+
 export interface CheckModels {
   checked?: boolean;
   onCheckedChange$?: QRL<(checked: boolean) => void>;
 }
 
 export default component$<
-  { label: string } & CheckModels &
+  { label: string } & CheckEvents &
+    CheckModels &
     Omit<
       PropsOf<typeof CheckControl>,
-      "label" | "checked" | "onCheckedChange$" | "class" | "style"
+      "label" | "onToggled$" | "checked" | "onCheckedChange$" | "class" | "style"
     > & { class?: ClassList; style?: CSSProperties }
->(({ label, checked: checkedProp, onCheckedChange$, class: className, style, ...attributes }) => {
-  const checkedLocal = useSignal<boolean>(false);
-  const checked = useComputed$(() =>
-    checkedProp === undefined ? checkedLocal.value : checkedProp,
-  );
+>(
+  ({
+    label,
+    onToggled$,
+    checked: checkedProp,
+    onCheckedChange$,
+    class: className,
+    style,
+    onChange$,
+    ...attributes
+  }) => {
+    const checkedLocal = useSignal<boolean>(false);
+    const checked = useComputed$(() =>
+      checkedProp === undefined ? checkedLocal.value : checkedProp,
+    );
 
-  const setChecked = $(async (next: boolean) => {
-    if (checkedProp === undefined) checkedLocal.value = next;
-    await onCheckedChange$?.(next);
-  });
+    const setChecked = $(async (next: boolean) => {
+      if (checkedProp === undefined) checkedLocal.value = next;
+      await onCheckedChange$?.(next);
+    });
 
-  return (
-    <label class={["check", className]} {...scopeAttributes(attributes)} style={style}>
-      <CheckControl
-        checked={checked.value}
-        onCheckedChange$={setChecked}
-        {...restAttributes(attributes)}
-      />
-      <span>{label}</span>
-    </label>
-  );
-});
+    return (
+      <label class={["check", className]} {...scopeAttributes(attributes)} style={style}>
+        <CheckControl
+          checked={checked.value}
+          onCheckedChange$={setChecked}
+          onChange$={[$(() => onToggled$?.()), onChange$]}
+          {...restAttributes(attributes)}
+        />
+        <span>{label}</span>
+      </label>
+    );
+  },
+);
 
 /** What the consumer passes, but the scope attributes its root keeps. */
 function restAttributes(

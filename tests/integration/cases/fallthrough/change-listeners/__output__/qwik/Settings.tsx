@@ -18,6 +18,7 @@ export default component$<
   Omit<PropsOf<"section">, "class" | "style"> & { class?: ClassList; style?: CSSProperties }
 >(({ class: className, style, ...attributes }) => {
   const log = useSignal<string[]>([]);
+  const agree = useSignal<HTMLInputElement>();
 
   const record = $((line: string) => {
     log.value = [...log.value, line];
@@ -64,7 +65,9 @@ export default component$<
         />
       </form>
       <Check
+        ref={agree}
         label="Agree"
+        onToggled$={() => record(`agree toggled, ref on ${agree.value?.localName}`)}
         onInput$={(event, element) => input("agree", event, element)}
         onChange$={(event, element) => change("agree", event, element)}
       />

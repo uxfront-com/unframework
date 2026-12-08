@@ -1,7 +1,13 @@
 import CheckControl from "./CheckControl";
 import { cx } from "./_unframework/cx";
+import { listen } from "./_unframework/listen";
+import { mergeRefs } from "./_unframework/mergeRefs";
 import { scopeAttributes } from "./_unframework/scopeAttributes";
-import { type ComponentPropsWithRef, useState } from "react";
+import { type ComponentPropsWithRef, useLayoutEffect, useMemo, useRef, useState } from "react";
+
+export interface CheckEvents {
+  onToggled?: () => void;
+}
 
 export interface CheckModels {
   checked?: boolean;
@@ -10,19 +16,35 @@ export interface CheckModels {
 
 export type CheckAttributes = Omit<
   ComponentPropsWithRef<typeof CheckControl>,
-  "label" | "checked" | "onCheckedChange" | "children"
+  "label" | "onToggled" | "checked" | "onCheckedChange" | "children"
 >;
 
 export default function Check({
   label,
+  onToggled,
   checked: checkedProp,
   onCheckedChange,
   className,
   style,
+  ref,
   ...attributes
-}: { label: string } & CheckModels & CheckAttributes) {
+}: { label: string } & CheckEvents & CheckModels & CheckAttributes) {
+  const onToggledRef = useRef(onToggled);
+  useLayoutEffect(() => {
+    onToggledRef.current = onToggled;
+  });
+
   const [localChecked, setLocalChecked] = useState<{ value: boolean }>({ value: false });
   const checked = checkedProp === undefined ? localChecked.value : checkedProp;
+
+  const [checkControlListeners] = useState(
+    () => (element: Element | null) => listen(element, "change", () => onToggledRef.current?.()),
+  );
+
+  const rootRef = useMemo(
+    () => mergeRefs(checkControlListeners, ref),
+    [checkControlListeners, ref],
+  );
 
   return (
     <label className={cx("check", className)} style={style} {...scopeAttributes(attributes)}>
@@ -32,6 +54,7 @@ export default function Check({
           setLocalChecked({ value: value_1 });
           onCheckedChange?.(value_1);
         }}
+        ref={rootRef}
         {...restAttributes(attributes)}
       />
       <span>{label}</span>

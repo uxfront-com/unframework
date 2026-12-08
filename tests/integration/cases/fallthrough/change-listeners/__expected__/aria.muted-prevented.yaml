@@ -18,4 +18,5 @@
     - listitem: pick M
     - listitem: "size: change on input checked=true"
     - listitem: "agree: input on input"
+    - listitem: agree toggled, ref on input
     - listitem: "agree: change on input checked=true"

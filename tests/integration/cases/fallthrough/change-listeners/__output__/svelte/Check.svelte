@@ -7,9 +7,10 @@
 
   type Props = Omit<
     HTMLInputAttributes,
-    "label" | "checked" | "children" | "class" | "style" | "ref"
+    "label" | "ontoggled" | "checked" | "children" | "class" | "style" | "ref"
   > & {
     label: string;
+    ontoggled?: () => void;
     checked?: boolean;
     class?: ClassValue;
     style?: string;
@@ -18,10 +19,12 @@
 
   let {
     label,
+    ontoggled,
     checked = $bindable(false),
     class: className,
     style,
     ref = $bindable(null),
+    onchange,
     ...rest
   }: Props = $props();
 
@@ -34,5 +37,13 @@
 </script>
 
 <label class={["check", className]} {style} {...scopeAttributes(rest)}>
-  <CheckControl bind:checked bind:ref {...restAttributes(rest)} /><span>{label}</span>
+  <CheckControl
+    bind:checked
+    onchange={(event) => {
+      ontoggled?.();
+      onchange?.(event);
+    }}
+    bind:ref
+    {...restAttributes(rest)}
+  /><span>{label}</span>
 </label>
