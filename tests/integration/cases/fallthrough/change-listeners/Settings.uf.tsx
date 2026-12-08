@@ -22,8 +22,8 @@ export default function Settings() {
     record(`${name}: change on ${target.localName} checked=${target.checked}`);
   }
 
-  // The radios sit outside the form: Qwik runs an ancestor's listener before a consumer's that
-  // follows the component's own, which emits.
+  // Only the toggles sit in the form: where the component listens to `change` itself, as `Check`'s
+  // model and `Choice` do, Qwik runs the form's listener before the consumer's.
   return (
     <section aria-label="Settings">
       <form aria-label="Notifications" onChange={() => record("form change")}>
@@ -35,17 +35,17 @@ export default function Settings() {
             onChange={(event) => change(channel, event)}
           />
         ))}
-        <Check
-          label="Agree"
-          onInput={(event) => input("agree", event)}
-          onChange={(event) => change("agree", event)}
-        />
         <Toggle
           label="Muted"
           onClick={(event) => event.preventDefault()}
           onChange={(event) => change("muted", event)}
         />
       </form>
+      <Check
+        label="Agree"
+        onInput={(event) => input("agree", event)}
+        onChange={(event) => change("agree", event)}
+      />
       <div role="radiogroup" aria-label="Size">
         {sizes.map((size) => (
           <Choice

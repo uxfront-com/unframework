@@ -15,8 +15,8 @@ const channels = ["email", "sms"];
 const sizes = ["S", "M"];
 
 export default component$<
-  Omit<PropsOf<"form">, "class" | "style"> & { class?: ClassList; style?: CSSProperties }
->(({ class: className, style, onChange$, ...attributes }) => {
+  Omit<PropsOf<"section">, "class" | "style"> & { class?: ClassList; style?: CSSProperties }
+>(({ class: className, style, ...attributes }) => {
   const log = useSignal<string[]>([]);
 
   const record = $((line: string) => {
@@ -27,71 +27,68 @@ export default component$<
     await record(`${name}: input on ${(element as Element).localName}`);
   });
 
+  const change = $(async (name: string, event: Event, element: Element) => {
+    const target = element as HTMLInputElement;
+    await record(`${name}: change on ${target.localName} checked=${target.checked}`);
+  });
+
   return (
-    <form
-      aria-label="Settings"
-      onChange$={[$(() => record("form change")), onChange$]}
-      class={className}
-      style={style}
-      {...attributes}
-    >
-      {channels.map((channel) => (
+    <section aria-label="Settings" class={className} style={style} {...attributes}>
+      <form aria-label="Notifications" onChange$={() => record("form change")}>
+        {channels.map((channel) => (
+          <Toggle
+            key={channel}
+            label={channel}
+            onInput$={(event, element) => input(channel, event, element)}
+            onChange$={(_, element) => {
+              const target = element as HTMLInputElement;
+              {
+                const line: string = `${channel}: change on ${target.localName} checked=${target.checked}`;
+                log.value = [...log.value, line];
+              }
+            }}
+          />
+        ))}
+        <Check
+          label="Agree"
+          onInput$={(event, element) => input("agree", event, element)}
+          onChange$={(_, element) => {
+            const target = element as HTMLInputElement;
+            {
+              const line: string = `${"agree"}: change on ${target.localName} checked=${target.checked}`;
+              log.value = [...log.value, line];
+            }
+          }}
+        />
         <Toggle
-          key={channel}
-          label={channel}
-          onInput$={(event, element) => input(channel, event, element)}
+          label="Muted"
+          onClick$={sync$((event: PointerEvent) => {
+            event.preventDefault();
+          })}
           onChange$={(_, element) => {
             const target = element as HTMLInputElement;
             {
-              const line: string = `${channel}: change on ${target.localName} checked=${target.checked}`;
+              const line: string = `${"muted"}: change on ${target.localName} checked=${target.checked}`;
               log.value = [...log.value, line];
             }
           }}
         />
-      ))}
-      {sizes.map((size) => (
-        <Choice
-          key={size}
-          value={size}
-          onPick$={(value) => record(`pick ${value}`)}
-          onChange$={(_, element) => {
-            const target = element as HTMLInputElement;
-            {
-              const line: string = `${"size"}: change on ${target.localName} checked=${target.checked}`;
-              log.value = [...log.value, line];
-            }
-          }}
-        />
-      ))}
-      <Check
-        label="Agree"
-        onInput$={(event, element) => input("agree", event, element)}
-        onChange$={(_, element) => {
-          const target = element as HTMLInputElement;
-          {
-            const line: string = `${"agree"}: change on ${target.localName} checked=${target.checked}`;
-            log.value = [...log.value, line];
-          }
-        }}
-      />
-      <Toggle
-        label="Muted"
-        onClick$={sync$((event: PointerEvent) => {
-          event.preventDefault();
-        })}
-        onChange$={(_, element) => {
-          const target = element as HTMLInputElement;
-          {
-            const line: string = `${"muted"}: change on ${target.localName} checked=${target.checked}`;
-            log.value = [...log.value, line];
-          }
-        }}
-      />
+      </form>
+      <div role="radiogroup" aria-label="Size">
+        {sizes.map((size) => (
+          <Choice
+            key={size}
+            value={size}
+            onPick$={(value) => record(`pick ${value}`)}
+            onChange$={(event, element) => change("size", event, element)}
+          />
+        ))}
+      </div>
       <ol aria-label="Log">
         {log.value.map((entry, index) => (
           <li key={index}>{entry}</li>
         ))}
       </ol>
-    </form>
+    </section>
   );
 });

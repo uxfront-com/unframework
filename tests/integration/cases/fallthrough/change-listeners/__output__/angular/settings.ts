@@ -8,47 +8,50 @@ import { Component, ElementRef, inject, input as input_1, signal, viewChild } fr
 
 @Component({
   selector: "uf-settings",
-  imports: [Toggle, Choice, Check, ScopeAttributes, Fallthrough],
+  imports: [Toggle, Check, Choice, ScopeAttributes, Fallthrough],
   host: { "[attr.class]": "null", "[attr.style]": "'display: contents;'" },
   preserveWhitespaces: false,
   template: `
     @let log = this.log();
-    <form
+    <section
       aria-label="Settings"
-      (change)="record('form change')"
       [class]="this.class()"
       [style]="this.style()"
       [ufFallthrough]="{ attributes: this.ufAttributes(), listeners: this.ufListeners() }"
       [ufScope]="this.host"
       #ufElement
     >
-      @for (channel of channels; track channel) {
+      <form aria-label="Notifications" (change)="record('form change')">
+        @for (channel of channels; track channel) {
+          <uf-toggle
+            [label]="channel"
+            [ufListeners]="{ input: ($event) => input(channel, $event), change: ($event) => change(channel, $event) }"
+          />
+        }
+        <uf-check
+          [label]="'Agree'"
+          [ufListeners]="{ input: ($event) => input('agree', $event), change: ($event) => change('agree', $event) }"
+        />
         <uf-toggle
-          [label]="channel"
-          [ufListeners]="{ input: ($event) => input(channel, $event), change: ($event) => change(channel, $event) }"
+          [label]="'Muted'"
+          [ufListeners]="{ click: ($event) => onClick($event), change: ($event) => change('muted', $event) }"
         />
-      }
-      @for (size of sizes; track size) {
-        <uf-choice
-          [value]="size"
-          (pick)="onPick($event)"
-          [ufListeners]="{ change: ($event) => change('size', $event) }"
-        />
-      }
-      <uf-check
-        [label]="'Agree'"
-        [ufListeners]="{ input: ($event) => input('agree', $event), change: ($event) => change('agree', $event) }"
-      />
-      <uf-toggle
-        [label]="'Muted'"
-        [ufListeners]="{ click: ($event) => onClick($event), change: ($event) => change('muted', $event) }"
-      />
+      </form>
+      <div role="radiogroup" aria-label="Size">
+        @for (size of sizes; track size) {
+          <uf-choice
+            [value]="size"
+            (pick)="onPick($event)"
+            [ufListeners]="{ change: ($event) => change('size', $event) }"
+          />
+        }
+      </div>
       <ol aria-label="Log">
         @for (entry of log; track index; let index = $index) {
           <li>{{ entry }}</li>
         }
       </ol>
-    </form>
+    </section>
   `,
 })
 export default class Settings {
@@ -56,7 +59,7 @@ export default class Settings {
   readonly style = input_1<Record<string, string | null | undefined>>();
   readonly ufAttributes = input_1<Record<string, unknown>>();
   readonly ufListeners = input_1<Listeners>();
-  readonly ufElement = viewChild<ElementRef<HTMLFormElement>>("ufElement");
+  readonly ufElement = viewChild<ElementRef<HTMLElement>>("ufElement");
   protected readonly channels = ["email", "sms"];
   protected readonly sizes = ["S", "M"];
   protected readonly log = signal<string[]>([]);
@@ -74,12 +77,12 @@ export default class Settings {
     this.record(`${name}: change on ${target.localName} checked=${target.checked}`);
   }
 
-  protected onPick(value: string) {
-    this.record(`pick ${value}`);
-  }
-
   protected onClick(event: PointerEvent) {
     event.preventDefault();
+  }
+
+  protected onPick(value: string) {
+    this.record(`pick ${value}`);
   }
   protected readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
 }

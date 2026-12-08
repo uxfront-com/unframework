@@ -4,15 +4,15 @@
   import Check from "./Check.svelte";
   import Choice from "./Choice.svelte";
   import Toggle from "./Toggle.svelte";
-  import type { ClassValue, HTMLFormAttributes } from "svelte/elements";
+  import type { ClassValue, SvelteHTMLElements } from "svelte/elements";
 
-  type Props = Omit<HTMLFormAttributes, "children" | "class" | "style" | "ref"> & {
+  type Props = Omit<SvelteHTMLElements["section"], "children" | "class" | "style" | "ref"> & {
     class?: ClassValue;
     style?: string;
-    ref?: HTMLElementTagNameMap["form"] | null;
+    ref?: HTMLElementTagNameMap["section"] | null;
   };
 
-  let { class: className, style, ref = $bindable(null), onchange, ...attributes }: Props = $props();
+  let { class: className, style, ref = $bindable(null), ...attributes }: Props = $props();
 
   const channels = ["email", "sms"];
   const sizes = ["S", "M"];
@@ -32,40 +32,36 @@
   }
 </script>
 
-<form
-  aria-label="Settings"
-  onchange={(event) => {
-    record("form change");
-    onchange?.(event);
-  }}
-  class={className}
-  {style}
-  bind:this={ref}
-  {...attributes}
->
-  {#each channels as channel (channel)}
-    <Toggle
-      label={channel}
-      oninput={(event) => input(channel, event)}
-      onchange={(event) => change(channel, event)}
+<section aria-label="Settings" class={className} {style} bind:this={ref} {...attributes}>
+  <form aria-label="Notifications" onchange={() => record("form change")}>
+    {#each channels as channel (channel)}
+      <Toggle
+        label={channel}
+        oninput={(event) => input(channel, event)}
+        onchange={(event) => change(channel, event)}
+      />
+    {/each}<Check
+      label="Agree"
+      oninput={(event) => input("agree", event)}
+      onchange={(event) => change("agree", event)}
+    /><Toggle
+      label="Muted"
+      onclick={(event) => event.preventDefault()}
+      onchange={(event) => change("muted", event)}
     />
-  {/each}{#each sizes as size (size)}
-    <Choice
-      value={size}
-      onpick={(value) => record(`pick ${value}`)}
-      onchange={(event) => change("size", event)}
-    />
-  {/each}<Check
-    label="Agree"
-    oninput={(event) => input("agree", event)}
-    onchange={(event) => change("agree", event)}
-  /><Toggle
-    label="Muted"
-    onclick={(event) => event.preventDefault()}
-    onchange={(event) => change("muted", event)}
-  /><ol aria-label="Log">
+  </form
+  ><div role="radiogroup" aria-label="Size">
+    {#each sizes as size (size)}
+      <Choice
+        value={size}
+        onpick={(value) => record(`pick ${value}`)}
+        onchange={(event) => change("size", event)}
+      />
+    {/each}
+  </div
+  ><ol aria-label="Log">
     {#each log as entry, index (index)}
       <li>{entry}</li>
     {/each}
   </ol>
-</form>
+</section>

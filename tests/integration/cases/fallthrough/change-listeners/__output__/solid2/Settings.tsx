@@ -4,21 +4,17 @@ import Toggle from "./Toggle";
 import { KeyedFor } from "./_unframework/KeyedFor";
 import { createState } from "./_unframework/createState";
 import type { ComponentProps, JSX } from "@solidjs/web";
-import { omit } from "solid-js";
 
 const channels = ["email", "sms"];
 
 const sizes = ["S", "M"];
 
 export default function Settings(
-  props: Omit<ComponentProps<"form">, "class" | "style" | "onChange"> & {
+  props: Omit<ComponentProps<"section">, "class" | "style"> & {
     class?: string;
     style?: JSX.CSSProperties;
-    onChange?: Extract<ComponentProps<"form">["onChange"], (event: never) => void>;
   },
 ) {
-  const others = omit(props, "onChange");
-
   const [log, setLog] = createState<string[]>([]);
 
   function record(line: string) {
@@ -35,47 +31,44 @@ export default function Settings(
   }
 
   return (
-    <form
-      aria-label="Settings"
-      onChange={(event) => {
-        record("form change");
-        props.onChange?.(event);
-      }}
-      {...others}
-    >
-      <KeyedFor each={channels} by={(channel) => channel}>
-        {(channel) => (
-          <Toggle
-            label={channel.value}
-            onInput={(event) => input(channel.value, event)}
-            onChange={(event) => change(channel.value, event)}
-          />
-        )}
-      </KeyedFor>
-      <KeyedFor each={sizes} by={(size) => size}>
-        {(size) => (
-          <Choice
-            value={size.value}
-            onPick={(value) => record(`pick ${value}`)}
-            onChange={(event) => change("size", event)}
-          />
-        )}
-      </KeyedFor>
-      <Check
-        label="Agree"
-        onInput={(event) => input("agree", event)}
-        onChange={(event) => change("agree", event)}
-      />
-      <Toggle
-        label="Muted"
-        onClick={(event) => event.preventDefault()}
-        onChange={(event) => change("muted", event)}
-      />
+    <section aria-label="Settings" {...props}>
+      <form aria-label="Notifications" onChange={() => record("form change")}>
+        <KeyedFor each={channels} by={(channel) => channel}>
+          {(channel) => (
+            <Toggle
+              label={channel.value}
+              onInput={(event) => input(channel.value, event)}
+              onChange={(event) => change(channel.value, event)}
+            />
+          )}
+        </KeyedFor>
+        <Check
+          label="Agree"
+          onInput={(event) => input("agree", event)}
+          onChange={(event) => change("agree", event)}
+        />
+        <Toggle
+          label="Muted"
+          onClick={(event) => event.preventDefault()}
+          onChange={(event) => change("muted", event)}
+        />
+      </form>
+      <div role="radiogroup" aria-label="Size">
+        <KeyedFor each={sizes} by={(size) => size}>
+          {(size) => (
+            <Choice
+              value={size.value}
+              onPick={(value) => record(`pick ${value}`)}
+              onChange={(event) => change("size", event)}
+            />
+          )}
+        </KeyedFor>
+      </div>
       <ol aria-label="Log">
         <KeyedFor each={log()} by={(entry, index) => index}>
           {(entry) => <li>{entry.value}</li>}
         </KeyedFor>
       </ol>
-    </form>
+    </section>
   );
 }

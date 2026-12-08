@@ -23,33 +23,37 @@ function change(name: string, event: Event) {
 </script>
 
 <template>
-  <form aria-label="Settings" @change="record('form change')">
-    <Toggle
-      v-for="channel in channels"
-      :key="channel"
-      :label="channel"
-      @input="(event) => input(channel, event)"
-      @change="(event) => change(channel, event)"
-    />
-    <Choice
-      v-for="size in sizes"
-      :key="size"
-      :value="size"
-      @pick="(value) => record(`pick ${value}`)"
-      @change="(event) => change('size', event)"
-    />
-    <Check
-      label="Agree"
-      @input="(event) => input('agree', event)"
-      @change="(event) => change('agree', event)"
-    />
-    <Toggle
-      label="Muted"
-      @click="(event) => event.preventDefault()"
-      @change="(event) => change('muted', event)"
-    />
+  <section aria-label="Settings">
+    <form aria-label="Notifications" @change="record('form change')">
+      <Toggle
+        v-for="channel in channels"
+        :key="channel"
+        :label="channel"
+        @input="(event) => input(channel, event)"
+        @change="(event) => change(channel, event)"
+      />
+      <Check
+        label="Agree"
+        @input="(event) => input('agree', event)"
+        @change="(event) => change('agree', event)"
+      />
+      <Toggle
+        label="Muted"
+        @click="(event) => event.preventDefault()"
+        @change="(event) => change('muted', event)"
+      />
+    </form>
+    <div role="radiogroup" aria-label="Size">
+      <Choice
+        v-for="size in sizes"
+        :key="size"
+        :value="size"
+        @pick="(value) => record(`pick ${value}`)"
+        @change="(event) => change('size', event)"
+      />
+    </div>
     <ol aria-label="Log">
       <li v-for="(entry, index) in log" :key="index">{{ entry }}</li>
     </ol>
-  </form>
+  </section>
 </template>

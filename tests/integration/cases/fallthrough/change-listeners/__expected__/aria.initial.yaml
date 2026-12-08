@@ -1,9 +1,11 @@
-- form "Settings":
-  - checkbox "email"
-  - checkbox "sms"
-  - radio "S"
-  - radio "M"
-  - checkbox "Agree"
-  - text: Agree
-  - checkbox "Muted"
+- region "Settings":
+  - form "Notifications":
+    - checkbox "email"
+    - checkbox "sms"
+    - checkbox "Agree"
+    - text: Agree
+    - checkbox "Muted"
+  - radiogroup "Size":
+    - radio "S"
+    - radio "M"
   - list "Log"

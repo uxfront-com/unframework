@@ -53,13 +53,12 @@ describeTargets("fallthrough/change-listeners", () => {
 			expect(entries().slice(8)).toEqual([
 				"agree: input on input",
 				"agree: change on input checked=true",
-				"form change",
 			]);
 			// A prevented click leaves the box as it was, and the DOM fires no `change`.
 			await view.user.click(view.getByRole("checkbox", { name: "Muted" }));
 			await view.expectParity("muted-prevented");
 			await expect.element(view.getByRole("checkbox", { name: "Muted" })).not.toBeChecked();
-			expect(entries()).toHaveLength(11);
+			expect(entries()).toHaveLength(10);
 		},
 	);
 });

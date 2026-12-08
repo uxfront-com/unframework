@@ -4,7 +4,7 @@ import Choice from "./Choice.astro";
 import Toggle from "./Toggle.astro";
 import type { HTMLAttributes } from "astro/types";
 
-interface Props extends HTMLAttributes<"form"> {
+interface Props extends HTMLAttributes<"section"> {
   class?: string;
   style?: Record<string, string | number | undefined>;
 }
@@ -16,23 +16,27 @@ const sizes = ["S", "M"];
 const log = [] as string[];
 ---
 
-<form
+<section
   aria-label={"aria-label" in Astro.props ? ariaLabel : "Settings"}
   class:list={[className]}
   style={style}
   {...attrs}
 >
-  {channels.map((channel) => (
-    <Toggle label={channel} />
-  ))}
-  {sizes.map((size) => (
-    <Choice value={size} />
-  ))}
-  <Check label="Agree" />
-  <Toggle label="Muted" />
+  <form aria-label="Notifications">
+    {channels.map((channel) => (
+      <Toggle label={channel} />
+    ))}
+    <Check label="Agree" />
+    <Toggle label="Muted" />
+  </form>
+  <div role="radiogroup" aria-label="Size">
+    {sizes.map((size) => (
+      <Choice value={size} />
+    ))}
+  </div>
   <ol aria-label="Log">
     {log.map((entry) => (
       <li>{entry}</li>
     ))}
   </ol>
-</form>
+</section>

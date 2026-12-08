@@ -1,15 +1,19 @@
-<form aria-label="Settings">
-  <input aria-label="email" class="toggle" type="checkbox" uf:checked="false" uf:focused="" uf:indeterminate="false">
-  <input aria-label="sms" class="toggle" type="checkbox" uf:checked="false" uf:indeterminate="false">
-  <input aria-label="S" name="size" type="radio" uf:checked="false" value="S">
-  <input aria-label="M" name="size" type="radio" uf:checked="false" value="M">
-  <label class="check">
-    <input type="checkbox" uf:checked="false" uf:indeterminate="false">
-    <span>
-      "Agree"
-    </span>
-  </label>
-  <input aria-label="Muted" class="toggle" type="checkbox" uf:checked="false" uf:indeterminate="false">
+<section aria-label="Settings">
+  <form aria-label="Notifications">
+    <input aria-label="email" class="toggle" type="checkbox" uf:checked="false" uf:focused="" uf:indeterminate="false">
+    <input aria-label="sms" class="toggle" type="checkbox" uf:checked="false" uf:indeterminate="false">
+    <label class="check">
+      <input type="checkbox" uf:checked="false" uf:indeterminate="false">
+      <span>
+        "Agree"
+      </span>
+    </label>
+    <input aria-label="Muted" class="toggle" type="checkbox" uf:checked="false" uf:indeterminate="false">
+  </form>
+  <div aria-label="Size" role="radiogroup">
+    <input aria-label="S" name="size" type="radio" uf:checked="false" value="S">
+    <input aria-label="M" name="size" type="radio" uf:checked="false" value="M">
+  </div>
   <ol aria-label="Log">
     <li>
       "email: input on input"
@@ -30,4 +34,4 @@
       "form change"
     </li>
   </ol>
-</form>
+</section>

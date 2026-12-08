@@ -2,16 +2,15 @@ import Check from "./Check";
 import Choice from "./Choice";
 import Toggle from "./Toggle";
 import { listen } from "./_unframework/listen";
-import { mergeRefs } from "./_unframework/mergeRefs";
-import { type ComponentPropsWithRef, type SyntheticEvent, useMemo, useRef, useState } from "react";
+import { type ComponentPropsWithRef, type SyntheticEvent, useRef, useState } from "react";
 
-export type SettingsAttributes = Omit<ComponentPropsWithRef<"form">, "children">;
+export type SettingsAttributes = Omit<ComponentPropsWithRef<"section">, "children">;
 
 const channels = ["email", "sms"];
 
 const sizes = ["S", "M"];
 
-export default function Settings({ className, style, ref, ...attributes }: SettingsAttributes) {
+export default function Settings({ className, style, ...attributes }: SettingsAttributes) {
   const [log, setLog] = useState<string[]>([]);
   const logRef = useRef(log);
 
@@ -29,12 +28,8 @@ export default function Settings({ className, style, ref, ...attributes }: Setti
     record(`${name}: change on ${target.localName} checked=${target.checked}`);
   }
 
-  const [settingsListeners] = useState(
+  const [notificationsListeners] = useState(
     () => (element: Element | null) => listen(element, "change", () => record("form change")),
-  );
-
-  const [choiceListeners] = useState(
-    () => (element: Element | null) => listen(element, "change", (event) => change("size", event)),
   );
 
   const [checkListeners] = useState(
@@ -45,33 +40,39 @@ export default function Settings({ className, style, ref, ...attributes }: Setti
     () => (element: Element | null) => listen(element, "change", (event) => change("muted", event)),
   );
 
-  const rootRef = useMemo(() => mergeRefs(settingsListeners, ref), [settingsListeners, ref]);
+  const [choiceListeners] = useState(
+    () => (element: Element | null) => listen(element, "change", (event) => change("size", event)),
+  );
 
   return (
-    <form aria-label="Settings" ref={rootRef} className={className} style={style} {...attributes}>
-      {channels.map((channel) => (
-        <Toggle
-          key={channel}
-          label={channel}
-          onInput={(event) => input(channel, event)}
-          ref={(element) => listen(element, "change", (event) => change(channel, event))}
-        />
-      ))}
-      {sizes.map((size) => (
-        <Choice
-          key={size}
-          value={size}
-          onPick={(value) => record(`pick ${value}`)}
-          ref={choiceListeners}
-        />
-      ))}
-      <Check label="Agree" onInput={(event) => input("agree", event)} ref={checkListeners} />
-      <Toggle label="Muted" onClick={(event) => event.preventDefault()} ref={toggleListeners} />
+    <section aria-label="Settings" className={className} style={style} {...attributes}>
+      <form aria-label="Notifications" ref={notificationsListeners}>
+        {channels.map((channel) => (
+          <Toggle
+            key={channel}
+            label={channel}
+            onInput={(event) => input(channel, event)}
+            ref={(element) => listen(element, "change", (event) => change(channel, event))}
+          />
+        ))}
+        <Check label="Agree" onInput={(event) => input("agree", event)} ref={checkListeners} />
+        <Toggle label="Muted" onClick={(event) => event.preventDefault()} ref={toggleListeners} />
+      </form>
+      <div role="radiogroup" aria-label="Size">
+        {sizes.map((size) => (
+          <Choice
+            key={size}
+            value={size}
+            onPick={(value) => record(`pick ${value}`)}
+            ref={choiceListeners}
+          />
+        ))}
+      </div>
       <ol aria-label="Log">
         {log.map((entry, index) => (
           <li key={index}>{entry}</li>
         ))}
       </ol>
-    </form>
+    </section>
   );
 }

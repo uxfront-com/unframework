@@ -6,7 +6,7 @@
       "name": "Settings",
       "span": {
         "start": 158,
-        "end": 1676
+        "end": 1992
       },
       "props": [],
       "types": [],
@@ -66,39 +66,39 @@
           }
         },
         {
-          "id": "channel@799",
+          "id": "channel@987",
           "name": "channel",
           "kind": "loopVar",
           "span": {
-            "start": 799,
-            "end": 806
+            "start": 987,
+            "end": 994
           }
         },
         {
-          "id": "size@1026",
+          "id": "size@1610",
           "name": "size",
           "kind": "loopVar",
           "span": {
-            "start": 1026,
-            "end": 1030
+            "start": 1610,
+            "end": 1614
           }
         },
         {
-          "id": "entry@1576",
+          "id": "entry@1889",
           "name": "entry",
           "kind": "loopVar",
           "span": {
-            "start": 1576,
-            "end": 1581
+            "start": 1889,
+            "end": 1894
           }
         },
         {
-          "id": "index@1583",
+          "id": "index@1896",
           "name": "index",
           "kind": "loopVar",
           "span": {
-            "start": 1583,
-            "end": 1588
+            "start": 1896,
+            "end": 1901
           }
         }
       ],
@@ -370,499 +370,30 @@
       ],
       "render": {
         "kind": "Element",
-        "tag": "form",
+        "tag": "section",
         "attributes": [
           {
             "kind": "Static",
             "name": "aria-label",
             "value": "Settings",
             "span": {
-              "start": 716,
-              "end": 737
-            }
-          },
-          {
-            "kind": "Event",
-            "event": "change",
-            "handler": {
-              "kind": "Inline",
-              "function": {
-                "parameters": [],
-                "body": {
-                  "code": "record(\"form change\")",
-                  "span": {
-                    "start": 754,
-                    "end": 775
-                  },
-                  "refs": [
-                    {
-                      "kind": "Binding",
-                      "binding": "record@305",
-                      "span": {
-                        "start": 754,
-                        "end": 760
-                      },
-                      "call": true
-                    }
-                  ]
-                },
-                "expression": true,
-                "span": {
-                  "start": 748,
-                  "end": 775
-                }
-              },
-              "span": {
-                "start": 748,
-                "end": 775
-              }
-            },
-            "span": {
-              "start": 738,
-              "end": 776
+              "start": 862,
+              "end": 883
             }
           }
         ],
         "children": [
           {
-            "kind": "For",
-            "source": {
-              "code": "channels",
-              "span": {
-                "start": 785,
-                "end": 793
-              },
-              "refs": [
-                {
-                  "kind": "Binding",
-                  "binding": "channels@203",
-                  "span": {
-                    "start": 785,
-                    "end": 793
-                  }
-                }
-              ]
-            },
-            "item": "channel@799",
-            "key": {
-              "code": "channel",
-              "span": {
-                "start": 844,
-                "end": 851
-              },
-              "refs": [
-                {
-                  "kind": "Binding",
-                  "binding": "channel@799",
-                  "span": {
-                    "start": 844,
-                    "end": 851
-                  }
-                }
-              ]
-            },
-            "body": {
-              "kind": "Component",
-              "component": "Toggle",
-              "attributes": [
-                {
-                  "kind": "Prop",
-                  "name": "label",
-                  "value": {
-                    "code": "channel",
-                    "span": {
-                      "start": 870,
-                      "end": 877
-                    },
-                    "refs": [
-                      {
-                        "kind": "Binding",
-                        "binding": "channel@799",
-                        "span": {
-                          "start": 870,
-                          "end": 877
-                        }
-                      }
-                    ]
-                  },
-                  "span": {
-                    "start": 863,
-                    "end": 878
-                  }
-                },
-                {
-                  "kind": "Event",
-                  "event": "input",
-                  "handler": {
-                    "kind": "Inline",
-                    "function": {
-                      "parameters": [
-                        {
-                          "name": "event",
-                          "event": "InputEvent",
-                          "span": {
-                            "start": 899,
-                            "end": 904
-                          }
-                        }
-                      ],
-                      "body": {
-                        "code": "input(channel, event)",
-                        "span": {
-                          "start": 909,
-                          "end": 930
-                        },
-                        "refs": [
-                          {
-                            "kind": "Binding",
-                            "binding": "input@382",
-                            "span": {
-                              "start": 909,
-                              "end": 914
-                            },
-                            "call": true
-                          },
-                          {
-                            "kind": "Binding",
-                            "binding": "channel@799",
-                            "span": {
-                              "start": 915,
-                              "end": 922
-                            }
-                          }
-                        ]
-                      },
-                      "expression": true,
-                      "span": {
-                        "start": 898,
-                        "end": 930
-                      }
-                    },
-                    "span": {
-                      "start": 898,
-                      "end": 930
-                    }
-                  },
-                  "span": {
-                    "start": 889,
-                    "end": 931
-                  }
-                },
-                {
-                  "kind": "Event",
-                  "event": "change",
-                  "handler": {
-                    "kind": "Inline",
-                    "function": {
-                      "parameters": [
-                        {
-                          "name": "event",
-                          "event": "Event",
-                          "span": {
-                            "start": 953,
-                            "end": 958
-                          }
-                        }
-                      ],
-                      "body": {
-                        "code": "change(channel, event)",
-                        "span": {
-                          "start": 963,
-                          "end": 985
-                        },
-                        "refs": [
-                          {
-                            "kind": "Binding",
-                            "binding": "change@513",
-                            "span": {
-                              "start": 963,
-                              "end": 969
-                            },
-                            "call": true
-                          },
-                          {
-                            "kind": "Binding",
-                            "binding": "channel@799",
-                            "span": {
-                              "start": 970,
-                              "end": 977
-                            }
-                          }
-                        ]
-                      },
-                      "expression": true,
-                      "span": {
-                        "start": 952,
-                        "end": 985
-                      }
-                    },
-                    "span": {
-                      "start": 952,
-                      "end": 985
-                    }
-                  },
-                  "span": {
-                    "start": 942,
-                    "end": 986
-                  }
-                }
-              ],
-              "fills": [],
-              "span": {
-                "start": 821,
-                "end": 997
-              }
-            },
-            "span": {
-              "start": 785,
-              "end": 1006
-            }
-          },
-          {
-            "kind": "For",
-            "source": {
-              "code": "sizes",
-              "span": {
-                "start": 1015,
-                "end": 1020
-              },
-              "refs": [
-                {
-                  "kind": "Binding",
-                  "binding": "sizes@240",
-                  "span": {
-                    "start": 1015,
-                    "end": 1020
-                  }
-                }
-              ]
-            },
-            "item": "size@1026",
-            "key": {
-              "code": "size",
-              "span": {
-                "start": 1068,
-                "end": 1072
-              },
-              "refs": [
-                {
-                  "kind": "Binding",
-                  "binding": "size@1026",
-                  "span": {
-                    "start": 1068,
-                    "end": 1072
-                  }
-                }
-              ]
-            },
-            "body": {
-              "kind": "Component",
-              "component": "Choice",
-              "attributes": [
-                {
-                  "kind": "Prop",
-                  "name": "value",
-                  "value": {
-                    "code": "size",
-                    "span": {
-                      "start": 1091,
-                      "end": 1095
-                    },
-                    "refs": [
-                      {
-                        "kind": "Binding",
-                        "binding": "size@1026",
-                        "span": {
-                          "start": 1091,
-                          "end": 1095
-                        }
-                      }
-                    ]
-                  },
-                  "span": {
-                    "start": 1084,
-                    "end": 1096
-                  }
-                },
-                {
-                  "kind": "Listener",
-                  "event": "pick",
-                  "handler": {
-                    "kind": "Inline",
-                    "function": {
-                      "parameters": [
-                        {
-                          "name": "value",
-                          "span": {
-                            "start": 1116,
-                            "end": 1121
-                          }
-                        }
-                      ],
-                      "body": {
-                        "code": "record(`pick ${value}`)",
-                        "span": {
-                          "start": 1126,
-                          "end": 1149
-                        },
-                        "refs": [
-                          {
-                            "kind": "Binding",
-                            "binding": "record@305",
-                            "span": {
-                              "start": 1126,
-                              "end": 1132
-                            },
-                            "call": true
-                          }
-                        ]
-                      },
-                      "expression": true,
-                      "span": {
-                        "start": 1115,
-                        "end": 1149
-                      }
-                    },
-                    "span": {
-                      "start": 1115,
-                      "end": 1149
-                    }
-                  },
-                  "span": {
-                    "start": 1107,
-                    "end": 1150
-                  }
-                },
-                {
-                  "kind": "Event",
-                  "event": "change",
-                  "handler": {
-                    "kind": "Inline",
-                    "function": {
-                      "parameters": [
-                        {
-                          "name": "event",
-                          "event": "Event",
-                          "span": {
-                            "start": 1172,
-                            "end": 1177
-                          }
-                        }
-                      ],
-                      "body": {
-                        "code": "change(\"size\", event)",
-                        "span": {
-                          "start": 1182,
-                          "end": 1203
-                        },
-                        "refs": [
-                          {
-                            "kind": "Binding",
-                            "binding": "change@513",
-                            "span": {
-                              "start": 1182,
-                              "end": 1188
-                            },
-                            "call": true
-                          }
-                        ]
-                      },
-                      "expression": true,
-                      "span": {
-                        "start": 1171,
-                        "end": 1203
-                      }
-                    },
-                    "span": {
-                      "start": 1171,
-                      "end": 1203
-                    }
-                  },
-                  "span": {
-                    "start": 1161,
-                    "end": 1204
-                  }
-                }
-              ],
-              "fills": [],
-              "span": {
-                "start": 1045,
-                "end": 1215
-              }
-            },
-            "span": {
-              "start": 1015,
-              "end": 1224
-            }
-          },
-          {
-            "kind": "Component",
-            "component": "Check",
+            "kind": "Element",
+            "tag": "form",
             "attributes": [
               {
-                "kind": "Prop",
-                "name": "label",
-                "value": {
-                  "code": "\"Agree\"",
-                  "span": {
-                    "start": 1253,
-                    "end": 1260
-                  },
-                  "refs": []
-                },
+                "kind": "Static",
+                "name": "aria-label",
+                "value": "Notifications",
                 "span": {
-                  "start": 1247,
-                  "end": 1260
-                }
-              },
-              {
-                "kind": "Event",
-                "event": "input",
-                "handler": {
-                  "kind": "Inline",
-                  "function": {
-                    "parameters": [
-                      {
-                        "name": "event",
-                        "event": "InputEvent",
-                        "span": {
-                          "start": 1279,
-                          "end": 1284
-                        }
-                      }
-                    ],
-                    "body": {
-                      "code": "input(\"agree\", event)",
-                      "span": {
-                        "start": 1289,
-                        "end": 1310
-                      },
-                      "refs": [
-                        {
-                          "kind": "Binding",
-                          "binding": "input@382",
-                          "span": {
-                            "start": 1289,
-                            "end": 1294
-                          },
-                          "call": true
-                        }
-                      ]
-                    },
-                    "expression": true,
-                    "span": {
-                      "start": 1278,
-                      "end": 1310
-                    }
-                  },
-                  "span": {
-                    "start": 1278,
-                    "end": 1310
-                  }
-                },
-                "span": {
-                  "start": 1269,
-                  "end": 1311
+                  "start": 897,
+                  "end": 923
                 }
               },
               {
@@ -871,29 +402,20 @@
                 "handler": {
                   "kind": "Inline",
                   "function": {
-                    "parameters": [
-                      {
-                        "name": "event",
-                        "event": "Event",
-                        "span": {
-                          "start": 1331,
-                          "end": 1336
-                        }
-                      }
-                    ],
+                    "parameters": [],
                     "body": {
-                      "code": "change(\"agree\", event)",
+                      "code": "record(\"form change\")",
                       "span": {
-                        "start": 1341,
-                        "end": 1363
+                        "start": 940,
+                        "end": 961
                       },
                       "refs": [
                         {
                           "kind": "Binding",
-                          "binding": "change@513",
+                          "binding": "record@305",
                           "span": {
-                            "start": 1341,
-                            "end": 1347
+                            "start": 940,
+                            "end": 946
                           },
                           "call": true
                         }
@@ -901,161 +423,690 @@
                     },
                     "expression": true,
                     "span": {
-                      "start": 1330,
-                      "end": 1363
+                      "start": 934,
+                      "end": 961
                     }
                   },
                   "span": {
-                    "start": 1330,
-                    "end": 1363
+                    "start": 934,
+                    "end": 961
                   }
                 },
                 "span": {
-                  "start": 1320,
-                  "end": 1364
+                  "start": 924,
+                  "end": 962
                 }
               }
             ],
-            "fills": [],
-            "span": {
-              "start": 1232,
-              "end": 1373
-            }
-          },
-          {
-            "kind": "Component",
-            "component": "Toggle",
-            "attributes": [
+            "children": [
               {
-                "kind": "Prop",
-                "name": "label",
-                "value": {
-                  "code": "\"Muted\"",
+                "kind": "For",
+                "source": {
+                  "code": "channels",
                   "span": {
-                    "start": 1402,
-                    "end": 1409
+                    "start": 973,
+                    "end": 981
                   },
-                  "refs": []
+                  "refs": [
+                    {
+                      "kind": "Binding",
+                      "binding": "channels@203",
+                      "span": {
+                        "start": 973,
+                        "end": 981
+                      }
+                    }
+                  ]
+                },
+                "item": "channel@987",
+                "key": {
+                  "code": "channel",
+                  "span": {
+                    "start": 1036,
+                    "end": 1043
+                  },
+                  "refs": [
+                    {
+                      "kind": "Binding",
+                      "binding": "channel@987",
+                      "span": {
+                        "start": 1036,
+                        "end": 1043
+                      }
+                    }
+                  ]
+                },
+                "body": {
+                  "kind": "Component",
+                  "component": "Toggle",
+                  "attributes": [
+                    {
+                      "kind": "Prop",
+                      "name": "label",
+                      "value": {
+                        "code": "channel",
+                        "span": {
+                          "start": 1064,
+                          "end": 1071
+                        },
+                        "refs": [
+                          {
+                            "kind": "Binding",
+                            "binding": "channel@987",
+                            "span": {
+                              "start": 1064,
+                              "end": 1071
+                            }
+                          }
+                        ]
+                      },
+                      "span": {
+                        "start": 1057,
+                        "end": 1072
+                      }
+                    },
+                    {
+                      "kind": "Event",
+                      "event": "input",
+                      "handler": {
+                        "kind": "Inline",
+                        "function": {
+                          "parameters": [
+                            {
+                              "name": "event",
+                              "event": "InputEvent",
+                              "span": {
+                                "start": 1095,
+                                "end": 1100
+                              }
+                            }
+                          ],
+                          "body": {
+                            "code": "input(channel, event)",
+                            "span": {
+                              "start": 1105,
+                              "end": 1126
+                            },
+                            "refs": [
+                              {
+                                "kind": "Binding",
+                                "binding": "input@382",
+                                "span": {
+                                  "start": 1105,
+                                  "end": 1110
+                                },
+                                "call": true
+                              },
+                              {
+                                "kind": "Binding",
+                                "binding": "channel@987",
+                                "span": {
+                                  "start": 1111,
+                                  "end": 1118
+                                }
+                              }
+                            ]
+                          },
+                          "expression": true,
+                          "span": {
+                            "start": 1094,
+                            "end": 1126
+                          }
+                        },
+                        "span": {
+                          "start": 1094,
+                          "end": 1126
+                        }
+                      },
+                      "span": {
+                        "start": 1085,
+                        "end": 1127
+                      }
+                    },
+                    {
+                      "kind": "Event",
+                      "event": "change",
+                      "handler": {
+                        "kind": "Inline",
+                        "function": {
+                          "parameters": [
+                            {
+                              "name": "event",
+                              "event": "Event",
+                              "span": {
+                                "start": 1151,
+                                "end": 1156
+                              }
+                            }
+                          ],
+                          "body": {
+                            "code": "change(channel, event)",
+                            "span": {
+                              "start": 1161,
+                              "end": 1183
+                            },
+                            "refs": [
+                              {
+                                "kind": "Binding",
+                                "binding": "change@513",
+                                "span": {
+                                  "start": 1161,
+                                  "end": 1167
+                                },
+                                "call": true
+                              },
+                              {
+                                "kind": "Binding",
+                                "binding": "channel@987",
+                                "span": {
+                                  "start": 1168,
+                                  "end": 1175
+                                }
+                              }
+                            ]
+                          },
+                          "expression": true,
+                          "span": {
+                            "start": 1150,
+                            "end": 1183
+                          }
+                        },
+                        "span": {
+                          "start": 1150,
+                          "end": 1183
+                        }
+                      },
+                      "span": {
+                        "start": 1140,
+                        "end": 1184
+                      }
+                    }
+                  ],
+                  "fills": [],
+                  "span": {
+                    "start": 1011,
+                    "end": 1197
+                  }
                 },
                 "span": {
-                  "start": 1396,
-                  "end": 1409
+                  "start": 973,
+                  "end": 1208
                 }
               },
               {
-                "kind": "Event",
-                "event": "click",
-                "handler": {
-                  "kind": "Inline",
-                  "function": {
-                    "parameters": [
-                      {
-                        "name": "event",
-                        "event": "PointerEvent",
-                        "span": {
-                          "start": 1428,
-                          "end": 1433
-                        }
-                      }
-                    ],
-                    "body": {
-                      "code": "event.preventDefault()",
+                "kind": "Component",
+                "component": "Check",
+                "attributes": [
+                  {
+                    "kind": "Prop",
+                    "name": "label",
+                    "value": {
+                      "code": "\"Agree\"",
                       "span": {
-                        "start": 1438,
-                        "end": 1460
+                        "start": 1241,
+                        "end": 1248
                       },
-                      "refs": [
-                        {
-                          "kind": "Event",
-                          "member": "preventDefault",
+                      "refs": []
+                    },
+                    "span": {
+                      "start": 1235,
+                      "end": 1248
+                    }
+                  },
+                  {
+                    "kind": "Event",
+                    "event": "input",
+                    "handler": {
+                      "kind": "Inline",
+                      "function": {
+                        "parameters": [
+                          {
+                            "name": "event",
+                            "event": "InputEvent",
+                            "span": {
+                              "start": 1269,
+                              "end": 1274
+                            }
+                          }
+                        ],
+                        "body": {
+                          "code": "input(\"agree\", event)",
+                          "span": {
+                            "start": 1279,
+                            "end": 1300
+                          },
+                          "refs": [
+                            {
+                              "kind": "Binding",
+                              "binding": "input@382",
+                              "span": {
+                                "start": 1279,
+                                "end": 1284
+                              },
+                              "call": true
+                            }
+                          ]
+                        },
+                        "expression": true,
+                        "span": {
+                          "start": 1268,
+                          "end": 1300
+                        }
+                      },
+                      "span": {
+                        "start": 1268,
+                        "end": 1300
+                      }
+                    },
+                    "span": {
+                      "start": 1259,
+                      "end": 1301
+                    }
+                  },
+                  {
+                    "kind": "Event",
+                    "event": "change",
+                    "handler": {
+                      "kind": "Inline",
+                      "function": {
+                        "parameters": [
+                          {
+                            "name": "event",
+                            "event": "Event",
+                            "span": {
+                              "start": 1323,
+                              "end": 1328
+                            }
+                          }
+                        ],
+                        "body": {
+                          "code": "change(\"agree\", event)",
+                          "span": {
+                            "start": 1333,
+                            "end": 1355
+                          },
+                          "refs": [
+                            {
+                              "kind": "Binding",
+                              "binding": "change@513",
+                              "span": {
+                                "start": 1333,
+                                "end": 1339
+                              },
+                              "call": true
+                            }
+                          ]
+                        },
+                        "expression": true,
+                        "span": {
+                          "start": 1322,
+                          "end": 1355
+                        }
+                      },
+                      "span": {
+                        "start": 1322,
+                        "end": 1355
+                      }
+                    },
+                    "span": {
+                      "start": 1312,
+                      "end": 1356
+                    }
+                  }
+                ],
+                "fills": [],
+                "span": {
+                  "start": 1218,
+                  "end": 1367
+                }
+              },
+              {
+                "kind": "Component",
+                "component": "Toggle",
+                "attributes": [
+                  {
+                    "kind": "Prop",
+                    "name": "label",
+                    "value": {
+                      "code": "\"Muted\"",
+                      "span": {
+                        "start": 1400,
+                        "end": 1407
+                      },
+                      "refs": []
+                    },
+                    "span": {
+                      "start": 1394,
+                      "end": 1407
+                    }
+                  },
+                  {
+                    "kind": "Event",
+                    "event": "click",
+                    "handler": {
+                      "kind": "Inline",
+                      "function": {
+                        "parameters": [
+                          {
+                            "name": "event",
+                            "event": "PointerEvent",
+                            "span": {
+                              "start": 1428,
+                              "end": 1433
+                            }
+                          }
+                        ],
+                        "body": {
+                          "code": "event.preventDefault()",
                           "span": {
                             "start": 1438,
-                            "end": 1458
+                            "end": 1460
                           },
-                          "call": true
-                        }
-                      ]
-                    },
-                    "expression": true,
-                    "eventControls": [
-                      {
-                        "method": "preventDefault",
+                          "refs": [
+                            {
+                              "kind": "Event",
+                              "member": "preventDefault",
+                              "span": {
+                                "start": 1438,
+                                "end": 1458
+                              },
+                              "call": true
+                            }
+                          ]
+                        },
+                        "expression": true,
+                        "eventControls": [
+                          {
+                            "method": "preventDefault",
+                            "span": {
+                              "start": 1438,
+                              "end": 1460
+                            }
+                          }
+                        ],
                         "span": {
-                          "start": 1438,
+                          "start": 1427,
                           "end": 1460
                         }
-                      }
-                    ],
-                    "span": {
-                      "start": 1427,
-                      "end": 1460
-                    }
-                  },
-                  "span": {
-                    "start": 1427,
-                    "end": 1460
-                  }
-                },
-                "span": {
-                  "start": 1418,
-                  "end": 1461
-                }
-              },
-              {
-                "kind": "Event",
-                "event": "change",
-                "handler": {
-                  "kind": "Inline",
-                  "function": {
-                    "parameters": [
-                      {
-                        "name": "event",
-                        "event": "Event",
-                        "span": {
-                          "start": 1481,
-                          "end": 1486
-                        }
-                      }
-                    ],
-                    "body": {
-                      "code": "change(\"muted\", event)",
-                      "span": {
-                        "start": 1491,
-                        "end": 1513
                       },
-                      "refs": [
-                        {
-                          "kind": "Binding",
-                          "binding": "change@513",
-                          "span": {
-                            "start": 1491,
-                            "end": 1497
-                          },
-                          "call": true
-                        }
-                      ]
+                      "span": {
+                        "start": 1427,
+                        "end": 1460
+                      }
                     },
-                    "expression": true,
                     "span": {
-                      "start": 1480,
-                      "end": 1513
+                      "start": 1418,
+                      "end": 1461
                     }
                   },
-                  "span": {
-                    "start": 1480,
-                    "end": 1513
+                  {
+                    "kind": "Event",
+                    "event": "change",
+                    "handler": {
+                      "kind": "Inline",
+                      "function": {
+                        "parameters": [
+                          {
+                            "name": "event",
+                            "event": "Event",
+                            "span": {
+                              "start": 1483,
+                              "end": 1488
+                            }
+                          }
+                        ],
+                        "body": {
+                          "code": "change(\"muted\", event)",
+                          "span": {
+                            "start": 1493,
+                            "end": 1515
+                          },
+                          "refs": [
+                            {
+                              "kind": "Binding",
+                              "binding": "change@513",
+                              "span": {
+                                "start": 1493,
+                                "end": 1499
+                              },
+                              "call": true
+                            }
+                          ]
+                        },
+                        "expression": true,
+                        "span": {
+                          "start": 1482,
+                          "end": 1515
+                        }
+                      },
+                      "span": {
+                        "start": 1482,
+                        "end": 1515
+                      }
+                    },
+                    "span": {
+                      "start": 1472,
+                      "end": 1516
+                    }
                   }
-                },
+                ],
+                "fills": [],
                 "span": {
-                  "start": 1470,
-                  "end": 1514
+                  "start": 1376,
+                  "end": 1527
                 }
               }
             ],
-            "fills": [],
             "span": {
-              "start": 1380,
-              "end": 1523
+              "start": 891,
+              "end": 1541
+            }
+          },
+          {
+            "kind": "Element",
+            "tag": "div",
+            "attributes": [
+              {
+                "kind": "Static",
+                "name": "role",
+                "value": "radiogroup",
+                "span": {
+                  "start": 1553,
+                  "end": 1570
+                }
+              },
+              {
+                "kind": "Static",
+                "name": "aria-label",
+                "value": "Size",
+                "span": {
+                  "start": 1571,
+                  "end": 1588
+                }
+              }
+            ],
+            "children": [
+              {
+                "kind": "For",
+                "source": {
+                  "code": "sizes",
+                  "span": {
+                    "start": 1599,
+                    "end": 1604
+                  },
+                  "refs": [
+                    {
+                      "kind": "Binding",
+                      "binding": "sizes@240",
+                      "span": {
+                        "start": 1599,
+                        "end": 1604
+                      }
+                    }
+                  ]
+                },
+                "item": "size@1610",
+                "key": {
+                  "code": "size",
+                  "span": {
+                    "start": 1656,
+                    "end": 1660
+                  },
+                  "refs": [
+                    {
+                      "kind": "Binding",
+                      "binding": "size@1610",
+                      "span": {
+                        "start": 1656,
+                        "end": 1660
+                      }
+                    }
+                  ]
+                },
+                "body": {
+                  "kind": "Component",
+                  "component": "Choice",
+                  "attributes": [
+                    {
+                      "kind": "Prop",
+                      "name": "value",
+                      "value": {
+                        "code": "size",
+                        "span": {
+                          "start": 1681,
+                          "end": 1685
+                        },
+                        "refs": [
+                          {
+                            "kind": "Binding",
+                            "binding": "size@1610",
+                            "span": {
+                              "start": 1681,
+                              "end": 1685
+                            }
+                          }
+                        ]
+                      },
+                      "span": {
+                        "start": 1674,
+                        "end": 1686
+                      }
+                    },
+                    {
+                      "kind": "Listener",
+                      "event": "pick",
+                      "handler": {
+                        "kind": "Inline",
+                        "function": {
+                          "parameters": [
+                            {
+                              "name": "value",
+                              "span": {
+                                "start": 1708,
+                                "end": 1713
+                              }
+                            }
+                          ],
+                          "body": {
+                            "code": "record(`pick ${value}`)",
+                            "span": {
+                              "start": 1718,
+                              "end": 1741
+                            },
+                            "refs": [
+                              {
+                                "kind": "Binding",
+                                "binding": "record@305",
+                                "span": {
+                                  "start": 1718,
+                                  "end": 1724
+                                },
+                                "call": true
+                              }
+                            ]
+                          },
+                          "expression": true,
+                          "span": {
+                            "start": 1707,
+                            "end": 1741
+                          }
+                        },
+                        "span": {
+                          "start": 1707,
+                          "end": 1741
+                        }
+                      },
+                      "span": {
+                        "start": 1699,
+                        "end": 1742
+                      }
+                    },
+                    {
+                      "kind": "Event",
+                      "event": "change",
+                      "handler": {
+                        "kind": "Inline",
+                        "function": {
+                          "parameters": [
+                            {
+                              "name": "event",
+                              "event": "Event",
+                              "span": {
+                                "start": 1766,
+                                "end": 1771
+                              }
+                            }
+                          ],
+                          "body": {
+                            "code": "change(\"size\", event)",
+                            "span": {
+                              "start": 1776,
+                              "end": 1797
+                            },
+                            "refs": [
+                              {
+                                "kind": "Binding",
+                                "binding": "change@513",
+                                "span": {
+                                  "start": 1776,
+                                  "end": 1782
+                                },
+                                "call": true
+                              }
+                            ]
+                          },
+                          "expression": true,
+                          "span": {
+                            "start": 1765,
+                            "end": 1797
+                          }
+                        },
+                        "span": {
+                          "start": 1765,
+                          "end": 1797
+                        }
+                      },
+                      "span": {
+                        "start": 1755,
+                        "end": 1798
+                      }
+                    }
+                  ],
+                  "fills": [],
+                  "span": {
+                    "start": 1631,
+                    "end": 1811
+                  }
+                },
+                "span": {
+                  "start": 1599,
+                  "end": 1822
+                }
+              }
+            ],
+            "span": {
+              "start": 1548,
+              "end": 1836
             }
           },
           {
@@ -1067,8 +1118,8 @@
                 "name": "aria-label",
                 "value": "Log",
                 "span": {
-                  "start": 1534,
-                  "end": 1550
+                  "start": 1847,
+                  "end": 1863
                 }
               }
             ],
@@ -1078,35 +1129,35 @@
                 "source": {
                   "code": "log.value",
                   "span": {
-                    "start": 1561,
-                    "end": 1570
+                    "start": 1874,
+                    "end": 1883
                   },
                   "refs": [
                     {
                       "kind": "Binding",
                       "binding": "log@268",
                       "span": {
-                        "start": 1561,
-                        "end": 1570
+                        "start": 1874,
+                        "end": 1883
                       }
                     }
                   ]
                 },
-                "item": "entry@1576",
-                "index": "index@1583",
+                "item": "entry@1889",
+                "index": "index@1896",
                 "key": {
                   "code": "index",
                   "span": {
-                    "start": 1614,
-                    "end": 1619
+                    "start": 1927,
+                    "end": 1932
                   },
                   "refs": [
                     {
                       "kind": "Binding",
-                      "binding": "index@1583",
+                      "binding": "index@1896",
                       "span": {
-                        "start": 1614,
-                        "end": 1619
+                        "start": 1927,
+                        "end": 1932
                       }
                     }
                   ]
@@ -1121,46 +1172,46 @@
                       "value": {
                         "code": "entry",
                         "span": {
-                          "start": 1622,
-                          "end": 1627
+                          "start": 1935,
+                          "end": 1940
                         },
                         "refs": [
                           {
                             "kind": "Binding",
-                            "binding": "entry@1576",
+                            "binding": "entry@1889",
                             "span": {
-                              "start": 1622,
-                              "end": 1627
+                              "start": 1935,
+                              "end": 1940
                             }
                           }
                         ]
                       },
                       "span": {
-                        "start": 1621,
-                        "end": 1628
+                        "start": 1934,
+                        "end": 1941
                       }
                     }
                   ],
                   "span": {
-                    "start": 1605,
-                    "end": 1633
+                    "start": 1918,
+                    "end": 1946
                   }
                 },
                 "span": {
-                  "start": 1561,
-                  "end": 1644
+                  "start": 1874,
+                  "end": 1957
                 }
               }
             ],
             "span": {
-              "start": 1530,
-              "end": 1657
+              "start": 1843,
+              "end": 1970
             }
           }
         ],
         "span": {
-          "start": 710,
-          "end": 1669
+          "start": 853,
+          "end": 1985
         }
       }
     }
@@ -1172,7 +1223,7 @@
       "local": "Settings",
       "span": {
         "start": 158,
-        "end": 1676
+        "end": 1992
       }
     }
   ],
