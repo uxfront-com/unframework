@@ -3,9 +3,9 @@
     - checkbox "email"
     - checkbox "sms"
     - checkbox "Muted"
-  - checkbox "Agree"
-  - text: Agree
-  - radiogroup "Size":
-    - radio "S"
-    - radio "M"
+    - checkbox "Agree"
+    - text: Agree
+    - radiogroup "Size":
+      - radio "S"
+      - radio "M"
   - list "Log"

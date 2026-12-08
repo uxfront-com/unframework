@@ -1,5 +1,5 @@
+import { runListeners } from "./_unframework/runListeners";
 import {
-  $,
   type CSSProperties,
   type ClassList,
   type PropsOf,
@@ -26,10 +26,6 @@ export default component$<
     { strategy: "document-ready" },
   );
 
-  const fill = $(() => {
-    if (input.value && !input.value.value && mounted.value) input.value.value = "Ada";
-  });
-
   return (
     <input
       ref={(element) => {
@@ -38,7 +34,10 @@ export default component$<
       }}
       name="name"
       aria-label={label}
-      onFocus$={[fill, onFocus$]}
+      onFocus$={(event, element) => {
+        if (input.value && !input.value.value && mounted.value) input.value.value = "Ada";
+        runListeners(onFocus$, event, element);
+      }}
       class={className}
       style={style}
       {...attributes}

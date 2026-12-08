@@ -34,7 +34,7 @@ import type {
 import { declaredProps, fillExpressions, planComposition } from "./composition.ts";
 import type { CompositionPlan } from "./composition.ts";
 import { qwikEventProp, qwikListenerProp } from "./events.ts";
-import { fallthroughTarget } from "./fallthrough.ts";
+import { fallthroughTarget, sameSpan } from "./fallthrough.ts";
 import { typedByParameters } from "./generics.ts";
 import { elementParameter, handlerOnlyFunctions, splitHandler, usedFunctions } from "./handlers.ts";
 import type { SplitHandler } from "./handlers.ts";
@@ -106,7 +106,8 @@ export interface ListenerGroup {
 	 * one returns after its synchronous part (./listeners.ts): where it holds several listeners, or
 	 * another listener of the component may run after it in the same dispatch (an ancestor's in the
 	 * bubble phase; a descendant's or any bubble listener on the path after a capture listener; any
-	 * after the window's). Qwik's loader runs each element's loaded handler as it walks the path,
+	 * after the window's; the consumer's, which the element that spreads the props' rest runs after
+	 * its own in one handler). Qwik's loader runs each element's loaded handler as it walks the path,
 	 * so the handler's synchronous code is done when the next element's starts; a handler the
 	 * loader queues (one after a `sync$` on its element) waits for the promise of every handler
 	 * started before it, which is then only the synchronous part's.
@@ -972,8 +973,16 @@ function planListeners(component: UfComponent, module: UfModule): ListenerPlan {
 		visit(root, []);
 	}
 	const groups = new Map<EventAttribute, ListenerGroup>();
+	// On the element that spreads the props' rest, the consumer's listener of an event the
+	// component does not declare runs in the element's handler, after its own (./listeners.ts).
+	const consumerDeclared = target && declaredProps(component);
 	for (const entry of entries) {
 		const { element, event, listeners } = entry.group;
+		const consumer =
+			entry.group.scope === "element" &&
+			target !== undefined &&
+			sameSpan(element.span, target.span) &&
+			!consumerDeclared!.has(qwikListenerProp(event));
 		const others = entries.filter((other) => other !== entry && other.group.event === event);
 		const after = others.some((other) => {
 			const ancestor = entry.path.includes(other.group.element);
@@ -989,7 +998,10 @@ function planListeners(component: UfComponent, module: UfModule): ListenerPlan {
 					return unreachable(entry.phase);
 			}
 		});
-		const group: ListenerGroup = { ...entry.group, synchronous: listeners.length > 1 || after };
+		const group: ListenerGroup = {
+			...entry.group,
+			synchronous: listeners.length > 1 || after || consumer,
+		};
 		for (const listener of listeners) {
 			groups.set(listener, group);
 		}

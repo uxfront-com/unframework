@@ -3,11 +3,11 @@
     - checkbox "email" [checked]
     - checkbox "sms"
     - checkbox "Muted"
-  - checkbox "Agree"
-  - text: Agree
-  - radiogroup "Size":
-    - radio "S"
-    - radio "M"
+    - checkbox "Agree"
+    - text: Agree
+    - radiogroup "Size":
+      - radio "S"
+      - radio "M"
   - list "Log":
     - listitem: "email: input on input"
     - listitem: "email: change on input checked=true"

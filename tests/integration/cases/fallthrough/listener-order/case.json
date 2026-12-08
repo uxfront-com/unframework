@@ -1,0 +1,4 @@
+{
+	"description": "One element's listeners of an event, its v-model's and a consumer's from the props' rest included, run in order before an ancestor's listener of the event, as the DOM runs them; a consumer's preventDefault() still holds behind the component's own listener.",
+	"main": "Order.uf.tsx"
+}

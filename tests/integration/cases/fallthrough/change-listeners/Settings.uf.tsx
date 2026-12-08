@@ -22,8 +22,6 @@ export default function Settings() {
     record(`${name}: change on ${target.localName} checked=${target.checked}`);
   }
 
-  // Only the toggles sit in the form: where the component listens to `change` itself, as `Check`'s
-  // model and `Choice` do, Qwik runs the form's listener before the consumer's.
   return (
     <section aria-label="Settings">
       <form aria-label="Notifications" onChange={() => record("form change")}>
@@ -40,22 +38,22 @@ export default function Settings() {
           onClick={(event) => event.preventDefault()}
           onChange={(event) => change("muted", event)}
         />
+        <Check
+          label="Agree"
+          onInput={(event) => input("agree", event)}
+          onChange={(event) => change("agree", event)}
+        />
+        <div role="radiogroup" aria-label="Size">
+          {sizes.map((size) => (
+            <Choice
+              key={size}
+              value={size}
+              onPick={(value) => record(`pick ${value}`)}
+              onChange={(event) => change("size", event)}
+            />
+          ))}
+        </div>
       </form>
-      <Check
-        label="Agree"
-        onInput={(event) => input("agree", event)}
-        onChange={(event) => change("agree", event)}
-      />
-      <div role="radiogroup" aria-label="Size">
-        {sizes.map((size) => (
-          <Choice
-            key={size}
-            value={size}
-            onPick={(value) => record(`pick ${value}`)}
-            onChange={(event) => change("size", event)}
-          />
-        ))}
-      </div>
       <ol aria-label="Log">
         {log.value.map((entry, index) => (
           <li key={index}>{entry}</li>

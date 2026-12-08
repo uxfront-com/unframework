@@ -1,0 +1,11 @@
+- region "Order":
+  - form "Choices":
+    - checkbox "A" [checked]
+    - checkbox "B" [checked]
+    - checkbox "C"
+  - list "Log":
+    - listitem: a own true
+    - listitem: form change
+    - listitem: b one
+    - listitem: b once
+    - listitem: form change

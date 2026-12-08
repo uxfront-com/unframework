@@ -56,18 +56,18 @@ export default function Settings({ className, style, ...attributes }: SettingsAt
           />
         ))}
         <Toggle label="Muted" onClick={(event) => event.preventDefault()} ref={toggleListeners} />
+        <Check label="Agree" onInput={(event) => input("agree", event)} ref={checkListeners} />
+        <div role="radiogroup" aria-label="Size">
+          {sizes.map((size) => (
+            <Choice
+              key={size}
+              value={size}
+              onPick={(value) => record(`pick ${value}`)}
+              ref={choiceListeners}
+            />
+          ))}
+        </div>
       </form>
-      <Check label="Agree" onInput={(event) => input("agree", event)} ref={checkListeners} />
-      <div role="radiogroup" aria-label="Size">
-        {sizes.map((size) => (
-          <Choice
-            key={size}
-            value={size}
-            onPick={(value) => record(`pick ${value}`)}
-            ref={choiceListeners}
-          />
-        ))}
-      </div>
       <ol aria-label="Log">
         {log.map((entry, index) => (
           <li key={index}>{entry}</li>

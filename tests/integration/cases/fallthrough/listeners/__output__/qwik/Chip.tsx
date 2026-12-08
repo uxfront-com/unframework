@@ -1,5 +1,5 @@
+import { runListeners } from "./_unframework/runListeners";
 import {
-  $,
   type CSSProperties,
   type ClassList,
   type PropsOf,
@@ -22,7 +22,10 @@ export default component$<
     <button
       type="button"
       class={["chip", className]}
-      onClick$={[$(() => onPick$?.(label)), onClick$]}
+      onClick$={(event, element) => {
+        onPick$?.(label);
+        runListeners(onClick$, event, element);
+      }}
       style={style}
       {...attributes}
     >

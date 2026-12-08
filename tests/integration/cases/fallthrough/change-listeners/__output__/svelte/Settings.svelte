@@ -44,21 +44,20 @@
       label="Muted"
       onclick={(event) => event.preventDefault()}
       onchange={(event) => change("muted", event)}
-    />
+    /><Check
+      label="Agree"
+      oninput={(event) => input("agree", event)}
+      onchange={(event) => change("agree", event)}
+    /><div role="radiogroup" aria-label="Size">
+      {#each sizes as size (size)}
+        <Choice
+          value={size}
+          onpick={(value) => record(`pick ${value}`)}
+          onchange={(event) => change("size", event)}
+        />
+      {/each}
+    </div>
   </form
-  ><Check
-    label="Agree"
-    oninput={(event) => input("agree", event)}
-    onchange={(event) => change("agree", event)}
-  /><div role="radiogroup" aria-label="Size">
-    {#each sizes as size (size)}
-      <Choice
-        value={size}
-        onpick={(value) => record(`pick ${value}`)}
-        onchange={(event) => change("size", event)}
-      />
-    {/each}
-  </div
   ><ol aria-label="Log">
     {#each log as entry, index (index)}
       <li>{entry}</li>

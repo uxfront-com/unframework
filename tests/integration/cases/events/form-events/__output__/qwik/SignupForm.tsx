@@ -1,3 +1,4 @@
+import { runListeners } from "./_unframework/runListeners";
 import {
   $,
   type CSSProperties,
@@ -34,7 +35,10 @@ export default component$<
       class={["signup-form", className]}
       aria-label="Sign up"
       preventdefault:submit
-      onSubmit$={[submit, onSubmit$]}
+      onSubmit$={(event, element) => {
+        onSignup$?.(fullName.value, email.value, plan.value, newsletter.value);
+        runListeners(onSubmit$, event, element);
+      }}
       style={style}
       {...attributes}
     >

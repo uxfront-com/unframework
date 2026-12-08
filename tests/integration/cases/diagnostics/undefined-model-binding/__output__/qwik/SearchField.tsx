@@ -1,3 +1,4 @@
+import { runListeners } from "./_unframework/runListeners";
 import {
   $,
   type CSSProperties,
@@ -36,7 +37,10 @@ export const SearchField = component$<
       type="search"
       aria-label="Search"
       value={currentQuery}
-      onInput$={[$((_, element) => setQuery(element.value)), onInput$]}
+      onInput$={(event, element) => {
+        setQuery(element.value);
+        runListeners(onInput$, event, element);
+      }}
       class={className}
       style={style}
       {...attributes}

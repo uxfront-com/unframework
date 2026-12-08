@@ -1,0 +1,52 @@
+{
+  "version": 1,
+  "steps": [
+    {
+      "action": "click getByRole('checkbox', { name: 'C' })",
+      "dom": [
+        "<section aria-label=\"Order\">",
+        "  <form aria-label=\"Choices\">",
+        "    <input aria-label=\"A\" type=\"checkbox\" uf:checked=\"true\" uf:indeterminate=\"false\">",
+        "    <input aria-label=\"B\" type=\"checkbox\" uf:checked=\"true\" uf:indeterminate=\"false\">",
+        "    <input aria-label=\"C\" type=\"checkbox\" uf:checked=\"false\" uf:focused=\"\" uf:indeterminate=\"false\">",
+        "  </form>",
+        "  <ol aria-label=\"Log\">",
+        "    <li>",
+        "      \"a own true\"",
+        "    </li>",
+        "    <li>",
+        "      \"form change\"",
+        "    </li>",
+        "    <li>",
+        "      \"b one\"",
+        "    </li>",
+        "    <li>",
+        "      \"b once\"",
+        "    </li>",
+        "    <li>",
+        "      \"form change\"",
+        "    </li>",
+        "    <li>",
+        "      \"c own\"",
+        "    </li>",
+        "  </ol>",
+        "</section>"
+      ],
+      "aria": [
+        "- region \"Order\":",
+        "  - form \"Choices\":",
+        "    - checkbox \"A\" [checked]",
+        "    - checkbox \"B\" [checked]",
+        "    - checkbox \"C\"",
+        "  - list \"Log\":",
+        "    - listitem: a own true",
+        "    - listitem: form change",
+        "    - listitem: b one",
+        "    - listitem: b once",
+        "    - listitem: form change",
+        "    - listitem: c own"
+      ],
+      "events": {}
+    }
+  ]
+}

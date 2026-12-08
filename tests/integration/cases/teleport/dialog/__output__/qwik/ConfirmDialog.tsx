@@ -1,3 +1,4 @@
+import { runListeners } from "./_unframework/runListeners";
 import {
   $,
   type CSSProperties,
@@ -48,7 +49,10 @@ export default component$<
       aria-labelledby={titleId}
       tabIndex={-1}
       class={["dialog", className]}
-      onKeyDown$={[onKeydown, onKeyDown$]}
+      onKeyDown$={(event, element) => {
+        if (event.key === "Escape") onClose$?.();
+        runListeners(onKeyDown$, event, element);
+      }}
       style={style}
       {...attributes}
     >

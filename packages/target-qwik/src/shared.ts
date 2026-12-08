@@ -15,6 +15,7 @@ import type { EmitContext } from "@unframework.dev/codegen";
 import {
 	modelTextHelper,
 	nextTickHelper,
+	runListenersHelper,
 	scopeAttributesHelper,
 	styleObjectHelper,
 } from "./helpers.ts";
@@ -57,6 +58,18 @@ export const SHARED_MODULES: Readonly<Record<string, SharedModule>> = {
 		file: "styleObject.ts",
 		exports: ["styleObject"],
 		code: () => exported(styleObjectHelper("styleObject"), "styleObject"),
+	},
+	runListeners: {
+		file: "runListeners.ts",
+		exports: ["runListeners"],
+		code: (imports) =>
+			exported(
+				runListenersHelper(
+					"runListeners",
+					imports.add("@qwik.dev/core", "QRLEventHandlerMulti", { type: true }),
+				),
+				"runListeners",
+			),
 	},
 	nextTick: {
 		file: "nextTick.ts",

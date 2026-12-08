@@ -47,23 +47,23 @@ export default function Settings(
           onClick={(event) => event.preventDefault()}
           onChange={(event) => change("muted", event)}
         />
+        <Check
+          label="Agree"
+          onInput={(event) => input("agree", event)}
+          onChange={(event) => change("agree", event)}
+        />
+        <div role="radiogroup" aria-label="Size">
+          <KeyedFor each={sizes} by={(size) => size}>
+            {(size) => (
+              <Choice
+                value={size.value}
+                onPick={(value) => record(`pick ${value}`)}
+                onChange={(event) => change("size", event)}
+              />
+            )}
+          </KeyedFor>
+        </div>
       </form>
-      <Check
-        label="Agree"
-        onInput={(event) => input("agree", event)}
-        onChange={(event) => change("agree", event)}
-      />
-      <div role="radiogroup" aria-label="Size">
-        <KeyedFor each={sizes} by={(size) => size}>
-          {(size) => (
-            <Choice
-              value={size.value}
-              onPick={(value) => record(`pick ${value}`)}
-              onChange={(event) => change("size", event)}
-            />
-          )}
-        </KeyedFor>
-      </div>
       <ol aria-label="Log">
         <KeyedFor each={log()} by={(entry, index) => index}>
           {(entry) => <li>{entry.value}</li>}

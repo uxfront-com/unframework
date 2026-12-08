@@ -116,6 +116,7 @@ import type { GeneratedInterface } from "./generics.ts";
 import {
 	modelTextHelper,
 	nextTickHelper,
+	runListenersHelper,
 	scopeAttributesHelper,
 	styleObjectHelper,
 } from "./helpers.ts";
@@ -231,9 +232,13 @@ export const qwik: Target = defineTarget({
 		},
 		// Qwik's own props' rest (ADR-0118, ./fallthrough.ts): what a consumer passes and a component
 		// does not declare is `...attributes`, which its root, or the element that spreads the
-		// source's `{...rest}`, spreads last, its listener of an event the element listens to beside
-		// the element's own, `onClick$={[$(…), onClick$]}`.
-		fallthrough: { support: "native" },
+		// source's `{...rest}`, spreads last, its listener of an event the element listens to run
+		// by the element's own handler, after its own (ADR-0143).
+		fallthrough: {
+			support: "emulated",
+			helper: "runListeners",
+			note: "Qwik's own props' rest carries what a consumer passes and a component does not declare, spread last on the root. A consumer's listener of an event the element listens to itself runs in the element's one `$` handler, after its own, through a shared helper, `runListeners`, which calls each QRL the consumer passed without awaiting it: in an array of `$` handlers, Qwik's loader would run an ancestor's listener of the event first (ADR-0118, ADR-0143).",
+		},
 		"contextual-root": { support: "native" },
 		expose: {
 			support: "emulated",
@@ -1590,6 +1595,18 @@ function helpers(
 			shared.set("styleObject", names.once("styleObject"));
 		} else {
 			found.push(styleObjectHelper(names.once("styleObject")));
+		}
+	}
+	if (names.has("runListeners")) {
+		if (shared) {
+			shared.set("runListeners", names.once("runListeners"));
+		} else {
+			found.push(
+				runListenersHelper(
+					names.once("runListeners"),
+					names.core("QRLEventHandlerMulti", { type: true }),
+				),
+			);
 		}
 	}
 	if (names.has("nextTick")) {

@@ -1,0 +1,771 @@
+{
+  "irVersion": 1,
+  "file": "fallthrough/listener-order/Order.uf.tsx",
+  "components": [
+    {
+      "name": "Order",
+      "span": {
+        "start": 78,
+        "end": 1015
+      },
+      "props": [],
+      "types": [],
+      "bindings": [
+        {
+          "id": "agreed@120",
+          "name": "agreed",
+          "kind": "state",
+          "span": {
+            "start": 120,
+            "end": 126
+          }
+        },
+        {
+          "id": "log@149",
+          "name": "log",
+          "kind": "state",
+          "span": {
+            "start": 149,
+            "end": 152
+          }
+        },
+        {
+          "id": "record@186",
+          "name": "record",
+          "kind": "localFn",
+          "span": {
+            "start": 186,
+            "end": 192
+          }
+        },
+        {
+          "id": "entry@912",
+          "name": "entry",
+          "kind": "loopVar",
+          "span": {
+            "start": 912,
+            "end": 917
+          }
+        },
+        {
+          "id": "index@919",
+          "name": "index",
+          "kind": "loopVar",
+          "span": {
+            "start": 919,
+            "end": 924
+          }
+        }
+      ],
+      "setup": [
+        {
+          "kind": "State",
+          "binding": "agreed@120",
+          "initial": {
+            "code": "false",
+            "span": {
+              "start": 133,
+              "end": 138
+            },
+            "refs": []
+          },
+          "span": {
+            "start": 114,
+            "end": 140
+          }
+        },
+        {
+          "kind": "State",
+          "binding": "log@149",
+          "type": {
+            "code": "string[]",
+            "span": {
+              "start": 159,
+              "end": 167
+            }
+          },
+          "initial": {
+            "code": "[]",
+            "span": {
+              "start": 169,
+              "end": 171
+            },
+            "refs": []
+          },
+          "span": {
+            "start": 143,
+            "end": 173
+          }
+        },
+        {
+          "kind": "Function",
+          "binding": "record@186",
+          "form": "declaration",
+          "function": {
+            "parameters": [
+              {
+                "name": "line",
+                "type": {
+                  "code": "string",
+                  "span": {
+                    "start": 199,
+                    "end": 205
+                  }
+                },
+                "span": {
+                  "start": 193,
+                  "end": 205
+                }
+              }
+            ],
+            "body": {
+              "code": "{\n    log.value = [...log.value, line];\n  }",
+              "span": {
+                "start": 207,
+                "end": 250
+              },
+              "refs": [
+                {
+                  "kind": "Write",
+                  "binding": "log@149",
+                  "operator": "=",
+                  "span": {
+                    "start": 213,
+                    "end": 245
+                  },
+                  "target": {
+                    "start": 213,
+                    "end": 222
+                  },
+                  "value": {
+                    "start": 225,
+                    "end": 245
+                  }
+                },
+                {
+                  "kind": "Binding",
+                  "binding": "log@149",
+                  "span": {
+                    "start": 229,
+                    "end": 238
+                  }
+                }
+              ]
+            },
+            "span": {
+              "start": 192,
+              "end": 250
+            }
+          },
+          "span": {
+            "start": 177,
+            "end": 250
+          }
+        }
+      ],
+      "render": {
+        "kind": "Element",
+        "tag": "section",
+        "attributes": [
+          {
+            "kind": "Static",
+            "name": "aria-label",
+            "value": "Order",
+            "span": {
+              "start": 276,
+              "end": 294
+            }
+          }
+        ],
+        "children": [
+          {
+            "kind": "Element",
+            "tag": "form",
+            "attributes": [
+              {
+                "kind": "Static",
+                "name": "aria-label",
+                "value": "Choices",
+                "span": {
+                  "start": 308,
+                  "end": 328
+                }
+              },
+              {
+                "kind": "Event",
+                "event": "change",
+                "handler": {
+                  "kind": "Inline",
+                  "function": {
+                    "parameters": [],
+                    "body": {
+                      "code": "record(\"form change\")",
+                      "span": {
+                        "start": 345,
+                        "end": 366
+                      },
+                      "refs": [
+                        {
+                          "kind": "Binding",
+                          "binding": "record@186",
+                          "span": {
+                            "start": 345,
+                            "end": 351
+                          },
+                          "call": true
+                        }
+                      ]
+                    },
+                    "expression": true,
+                    "span": {
+                      "start": 339,
+                      "end": 366
+                    }
+                  },
+                  "span": {
+                    "start": 339,
+                    "end": 366
+                  }
+                },
+                "span": {
+                  "start": 329,
+                  "end": 367
+                }
+              }
+            ],
+            "children": [
+              {
+                "kind": "Element",
+                "tag": "input",
+                "attributes": [
+                  {
+                    "kind": "Static",
+                    "name": "type",
+                    "value": "checkbox",
+                    "span": {
+                      "start": 394,
+                      "end": 409
+                    }
+                  },
+                  {
+                    "kind": "Static",
+                    "name": "aria-label",
+                    "value": "A",
+                    "span": {
+                      "start": 420,
+                      "end": 434
+                    }
+                  },
+                  {
+                    "kind": "Model",
+                    "value": {
+                      "code": "agreed.value",
+                      "span": {
+                        "start": 454,
+                        "end": 466
+                      },
+                      "refs": [
+                        {
+                          "kind": "Binding",
+                          "binding": "agreed@120",
+                          "span": {
+                            "start": 454,
+                            "end": 466
+                          }
+                        }
+                      ]
+                    },
+                    "control": "checkbox",
+                    "span": {
+                      "start": 445,
+                      "end": 467
+                    }
+                  },
+                  {
+                    "kind": "Event",
+                    "event": "change",
+                    "handler": {
+                      "kind": "Inline",
+                      "function": {
+                        "parameters": [],
+                        "body": {
+                          "code": "record(`a own ${agreed.value}`)",
+                          "span": {
+                            "start": 494,
+                            "end": 525
+                          },
+                          "refs": [
+                            {
+                              "kind": "Binding",
+                              "binding": "record@186",
+                              "span": {
+                                "start": 494,
+                                "end": 500
+                              },
+                              "call": true
+                            },
+                            {
+                              "kind": "Binding",
+                              "binding": "agreed@120",
+                              "span": {
+                                "start": 510,
+                                "end": 522
+                              }
+                            }
+                          ]
+                        },
+                        "expression": true,
+                        "span": {
+                          "start": 488,
+                          "end": 525
+                        }
+                      },
+                      "span": {
+                        "start": 488,
+                        "end": 525
+                      }
+                    },
+                    "span": {
+                      "start": 478,
+                      "end": 526
+                    }
+                  }
+                ],
+                "children": [],
+                "span": {
+                  "start": 377,
+                  "end": 537
+                }
+              },
+              {
+                "kind": "Element",
+                "tag": "input",
+                "attributes": [
+                  {
+                    "kind": "Static",
+                    "name": "type",
+                    "value": "checkbox",
+                    "span": {
+                      "start": 563,
+                      "end": 578
+                    }
+                  },
+                  {
+                    "kind": "Static",
+                    "name": "aria-label",
+                    "value": "B",
+                    "span": {
+                      "start": 589,
+                      "end": 603
+                    }
+                  },
+                  {
+                    "kind": "Event",
+                    "event": "change",
+                    "handler": {
+                      "kind": "Inline",
+                      "function": {
+                        "parameters": [],
+                        "body": {
+                          "code": "record(\"b one\")",
+                          "span": {
+                            "start": 630,
+                            "end": 645
+                          },
+                          "refs": [
+                            {
+                              "kind": "Binding",
+                              "binding": "record@186",
+                              "span": {
+                                "start": 630,
+                                "end": 636
+                              },
+                              "call": true
+                            }
+                          ]
+                        },
+                        "expression": true,
+                        "span": {
+                          "start": 624,
+                          "end": 645
+                        }
+                      },
+                      "span": {
+                        "start": 624,
+                        "end": 645
+                      }
+                    },
+                    "span": {
+                      "start": 614,
+                      "end": 646
+                    }
+                  },
+                  {
+                    "kind": "Event",
+                    "event": "change",
+                    "once": true,
+                    "handler": {
+                      "kind": "Inline",
+                      "function": {
+                        "parameters": [],
+                        "body": {
+                          "code": "record(\"b once\")",
+                          "span": {
+                            "start": 677,
+                            "end": 693
+                          },
+                          "refs": [
+                            {
+                              "kind": "Binding",
+                              "binding": "record@186",
+                              "span": {
+                                "start": 677,
+                                "end": 683
+                              },
+                              "call": true
+                            }
+                          ]
+                        },
+                        "expression": true,
+                        "span": {
+                          "start": 671,
+                          "end": 693
+                        }
+                      },
+                      "span": {
+                        "start": 671,
+                        "end": 693
+                      }
+                    },
+                    "span": {
+                      "start": 657,
+                      "end": 694
+                    }
+                  }
+                ],
+                "children": [],
+                "span": {
+                  "start": 546,
+                  "end": 705
+                }
+              },
+              {
+                "kind": "Component",
+                "component": "Box",
+                "attributes": [
+                  {
+                    "kind": "Prop",
+                    "name": "label",
+                    "value": {
+                      "code": "\"C\"",
+                      "span": {
+                        "start": 735,
+                        "end": 738
+                      },
+                      "refs": []
+                    },
+                    "span": {
+                      "start": 729,
+                      "end": 738
+                    }
+                  },
+                  {
+                    "kind": "Listener",
+                    "event": "press",
+                    "handler": {
+                      "kind": "Inline",
+                      "function": {
+                        "parameters": [],
+                        "body": {
+                          "code": "record(\"c own\")",
+                          "span": {
+                            "start": 764,
+                            "end": 779
+                          },
+                          "refs": [
+                            {
+                              "kind": "Binding",
+                              "binding": "record@186",
+                              "span": {
+                                "start": 764,
+                                "end": 770
+                              },
+                              "call": true
+                            }
+                          ]
+                        },
+                        "expression": true,
+                        "span": {
+                          "start": 758,
+                          "end": 779
+                        }
+                      },
+                      "span": {
+                        "start": 758,
+                        "end": 779
+                      }
+                    },
+                    "span": {
+                      "start": 749,
+                      "end": 780
+                    }
+                  },
+                  {
+                    "kind": "Event",
+                    "event": "click",
+                    "handler": {
+                      "kind": "Inline",
+                      "function": {
+                        "parameters": [
+                          {
+                            "name": "event",
+                            "event": "PointerEvent",
+                            "span": {
+                              "start": 801,
+                              "end": 806
+                            }
+                          }
+                        ],
+                        "body": {
+                          "code": "event.preventDefault()",
+                          "span": {
+                            "start": 811,
+                            "end": 833
+                          },
+                          "refs": [
+                            {
+                              "kind": "Event",
+                              "member": "preventDefault",
+                              "span": {
+                                "start": 811,
+                                "end": 831
+                              },
+                              "call": true
+                            }
+                          ]
+                        },
+                        "expression": true,
+                        "eventControls": [
+                          {
+                            "method": "preventDefault",
+                            "span": {
+                              "start": 811,
+                              "end": 833
+                            }
+                          }
+                        ],
+                        "span": {
+                          "start": 800,
+                          "end": 833
+                        }
+                      },
+                      "span": {
+                        "start": 800,
+                        "end": 833
+                      }
+                    },
+                    "span": {
+                      "start": 791,
+                      "end": 834
+                    }
+                  }
+                ],
+                "fills": [],
+                "span": {
+                  "start": 714,
+                  "end": 845
+                }
+              }
+            ],
+            "span": {
+              "start": 302,
+              "end": 859
+            }
+          },
+          {
+            "kind": "Element",
+            "tag": "ol",
+            "attributes": [
+              {
+                "kind": "Static",
+                "name": "aria-label",
+                "value": "Log",
+                "span": {
+                  "start": 870,
+                  "end": 886
+                }
+              }
+            ],
+            "children": [
+              {
+                "kind": "For",
+                "source": {
+                  "code": "log.value",
+                  "span": {
+                    "start": 897,
+                    "end": 906
+                  },
+                  "refs": [
+                    {
+                      "kind": "Binding",
+                      "binding": "log@149",
+                      "span": {
+                        "start": 897,
+                        "end": 906
+                      }
+                    }
+                  ]
+                },
+                "item": "entry@912",
+                "index": "index@919",
+                "key": {
+                  "code": "index",
+                  "span": {
+                    "start": 950,
+                    "end": 955
+                  },
+                  "refs": [
+                    {
+                      "kind": "Binding",
+                      "binding": "index@919",
+                      "span": {
+                        "start": 950,
+                        "end": 955
+                      }
+                    }
+                  ]
+                },
+                "body": {
+                  "kind": "Element",
+                  "tag": "li",
+                  "attributes": [],
+                  "children": [
+                    {
+                      "kind": "Interpolation",
+                      "value": {
+                        "code": "entry",
+                        "span": {
+                          "start": 958,
+                          "end": 963
+                        },
+                        "refs": [
+                          {
+                            "kind": "Binding",
+                            "binding": "entry@912",
+                            "span": {
+                              "start": 958,
+                              "end": 963
+                            }
+                          }
+                        ]
+                      },
+                      "span": {
+                        "start": 957,
+                        "end": 964
+                      }
+                    }
+                  ],
+                  "span": {
+                    "start": 941,
+                    "end": 969
+                  }
+                },
+                "span": {
+                  "start": 897,
+                  "end": 980
+                }
+              }
+            ],
+            "span": {
+              "start": 866,
+              "end": 993
+            }
+          }
+        ],
+        "span": {
+          "start": 267,
+          "end": 1008
+        }
+      }
+    }
+  ],
+  "exports": [
+    {
+      "kind": "default",
+      "name": "default",
+      "local": "Order",
+      "span": {
+        "start": 78,
+        "end": 1015
+      }
+    }
+  ],
+  "types": [],
+  "imports": [
+    {
+      "specifier": "./Box.uf.tsx",
+      "file": "Box.uf.tsx",
+      "api": {
+        "file": "Box.uf.tsx",
+        "components": [
+          {
+            "name": "Box",
+            "export": "default",
+            "props": [
+              {
+                "name": "label",
+                "optional": false,
+                "type": "string"
+              }
+            ],
+            "events": [
+              {
+                "name": "press",
+                "parameters": []
+              }
+            ],
+            "models": [],
+            "slots": [],
+            "exposes": [],
+            "inheritAttrs": true,
+            "root": "element",
+            "rootTag": "input",
+            "fallthroughTag": "input",
+            "fallthroughOwn": {
+              "attributes": [
+                {
+                  "name": "type",
+                  "value": "checkbox"
+                },
+                {
+                  "name": "aria-label"
+                }
+              ],
+              "listeners": [
+                "click"
+              ]
+            },
+            "refTag": "input",
+            "refFallthrough": true
+          }
+        ],
+        "keys": []
+      },
+      "names": [
+        {
+          "kind": "Component",
+          "imported": "default",
+          "local": "Box",
+          "span": {
+            "start": 52,
+            "end": 55
+          }
+        }
+      ],
+      "span": {
+        "start": 45,
+        "end": 76
+      }
+    }
+  ]
+}

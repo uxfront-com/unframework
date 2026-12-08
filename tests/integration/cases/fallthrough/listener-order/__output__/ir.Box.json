@@ -1,0 +1,190 @@
+{
+  "irVersion": 1,
+  "file": "fallthrough/listener-order/Box.uf.tsx",
+  "components": [
+    {
+      "name": "Box",
+      "span": {
+        "start": 143,
+        "end": 334
+      },
+      "props": [
+        {
+          "name": "label",
+          "optional": false,
+          "type": {
+            "code": "string",
+            "span": {
+              "start": 191,
+              "end": 197
+            }
+          },
+          "binding": "label@173",
+          "span": {
+            "start": 184,
+            "end": 197
+          }
+        }
+      ],
+      "propsParameter": {
+        "form": "destructured",
+        "type": {
+          "code": "{ label: string }",
+          "span": {
+            "start": 182,
+            "end": 199
+          }
+        },
+        "span": {
+          "start": 171,
+          "end": 199
+        }
+      },
+      "types": [],
+      "emits": {
+        "binding": "emit@211",
+        "type": {
+          "code": "{ press: [] }",
+          "span": {
+            "start": 230,
+            "end": 243
+          }
+        },
+        "events": [
+          {
+            "name": "press",
+            "parameters": [],
+            "span": {
+              "start": 232,
+              "end": 241
+            }
+          }
+        ],
+        "span": {
+          "start": 205,
+          "end": 247
+        }
+      },
+      "bindings": [
+        {
+          "id": "label@173",
+          "name": "label",
+          "kind": "prop",
+          "span": {
+            "start": 173,
+            "end": 178
+          }
+        },
+        {
+          "id": "emit@211",
+          "name": "emit",
+          "kind": "emit",
+          "span": {
+            "start": 211,
+            "end": 215
+          }
+        }
+      ],
+      "setup": [],
+      "render": {
+        "kind": "Element",
+        "tag": "input",
+        "attributes": [
+          {
+            "kind": "Static",
+            "name": "type",
+            "value": "checkbox",
+            "span": {
+              "start": 264,
+              "end": 279
+            }
+          },
+          {
+            "kind": "Bound",
+            "name": "aria-label",
+            "value": {
+              "code": "label",
+              "span": {
+                "start": 292,
+                "end": 297
+              },
+              "refs": [
+                {
+                  "kind": "Binding",
+                  "binding": "label@173",
+                  "span": {
+                    "start": 292,
+                    "end": 297
+                  }
+                }
+              ]
+            },
+            "span": {
+              "start": 280,
+              "end": 298
+            }
+          },
+          {
+            "kind": "Event",
+            "event": "click",
+            "handler": {
+              "kind": "Inline",
+              "function": {
+                "parameters": [],
+                "body": {
+                  "code": "emit(\"press\")",
+                  "span": {
+                    "start": 314,
+                    "end": 327
+                  },
+                  "refs": [
+                    {
+                      "kind": "Emit",
+                      "binding": "emit@211",
+                      "event": "press",
+                      "span": {
+                        "start": 314,
+                        "end": 327
+                      },
+                      "arguments": []
+                    }
+                  ]
+                },
+                "expression": true,
+                "span": {
+                  "start": 308,
+                  "end": 327
+                }
+              },
+              "span": {
+                "start": 308,
+                "end": 327
+              }
+            },
+            "span": {
+              "start": 299,
+              "end": 328
+            }
+          }
+        ],
+        "children": [],
+        "span": {
+          "start": 257,
+          "end": 331
+        }
+      }
+    }
+  ],
+  "exports": [
+    {
+      "kind": "default",
+      "name": "default",
+      "local": "Box",
+      "span": {
+        "start": 143,
+        "end": 334
+      }
+    }
+  ],
+  "types": []
+}

@@ -37,21 +37,21 @@ function change(name: string, event: Event) {
         @click="(event) => event.preventDefault()"
         @change="(event) => change('muted', event)"
       />
-    </form>
-    <Check
-      label="Agree"
-      @input="(event) => input('agree', event)"
-      @change="(event) => change('agree', event)"
-    />
-    <div role="radiogroup" aria-label="Size">
-      <Choice
-        v-for="size in sizes"
-        :key="size"
-        :value="size"
-        @pick="(value) => record(`pick ${value}`)"
-        @change="(event) => change('size', event)"
+      <Check
+        label="Agree"
+        @input="(event) => input('agree', event)"
+        @change="(event) => change('agree', event)"
       />
-    </div>
+      <div role="radiogroup" aria-label="Size">
+        <Choice
+          v-for="size in sizes"
+          :key="size"
+          :value="size"
+          @pick="(value) => record(`pick ${value}`)"
+          @change="(event) => change('size', event)"
+        />
+      </div>
+    </form>
     <ol aria-label="Log">
       <li v-for="(entry, index) in log" :key="index">{{ entry }}</li>
     </ol>

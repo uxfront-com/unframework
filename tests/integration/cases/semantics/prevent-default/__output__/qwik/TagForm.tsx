@@ -1,3 +1,4 @@
+import { runListeners } from "./_unframework/runListeners";
 import {
   $,
   type CSSProperties,
@@ -48,7 +49,18 @@ export default component$<
       class={["tag-form", className]}
       aria-label="Tags"
       preventdefault:submit
-      onSubmit$={[addTag, onSubmit$]}
+      onSubmit$={(event, element) => {
+        {
+          if (draft.value !== "" && !tags.value.includes(draft.value)) {
+            tags.value = [...tags.value, draft.value];
+            onTagsChange$?.(tags.value);
+          }
+          draft.value = "";
+          const input = field.value;
+          if (input) input.value = "";
+        }
+        runListeners(onSubmit$, event, element);
+      }}
       style={style}
       {...attributes}
     >

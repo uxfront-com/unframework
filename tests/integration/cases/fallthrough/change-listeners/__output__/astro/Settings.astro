@@ -27,13 +27,13 @@ const log = [] as string[];
       <Toggle label={channel} />
     ))}
     <Toggle label="Muted" />
+    <Check label="Agree" />
+    <div role="radiogroup" aria-label="Size">
+      {sizes.map((size) => (
+        <Choice value={size} />
+      ))}
+    </div>
   </form>
-  <Check label="Agree" />
-  <div role="radiogroup" aria-label="Size">
-    {sizes.map((size) => (
-      <Choice value={size} />
-    ))}
-  </div>
   <ol aria-label="Log">
     {log.map((entry) => (
       <li>{entry}</li>

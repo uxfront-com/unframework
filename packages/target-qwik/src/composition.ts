@@ -51,6 +51,7 @@ import type {
 import { qwikEventProp } from "./events.ts";
 import { Passed, classAndStyleRoot, importedApi } from "./fallthrough.ts";
 import { genericModelType } from "./generics.ts";
+import { chainHandler } from "./listeners.ts";
 import { unreachable } from "./plan.ts";
 import type { OutputNames, SetupPlan } from "./plan.ts";
 import { clientStatements, handlerStatements, printFunction } from "./setup.ts";
@@ -705,7 +706,8 @@ export function modelAttribute(
 ): Array<JsxAttribute> {
 	const read = expressionCode(attribute.value, context);
 	const current = locals.current(read, modelBindingName(attribute.value, plan));
-	const { event, handler } = modelListener(attribute, element, context, plan);
+	const model = modelListener(attribute, element, context, plan);
+	const { event, handler } = model;
 	// An element that listens to the event itself runs the model's handler first in its own prop
 	// (./listeners.ts), as Vue's directive listens before the element's listeners: two props of
 	// one name fail type-checking (TS17001).
@@ -713,8 +715,10 @@ export function modelAttribute(
 		(other) => other.kind === "Event" && other.event === event,
 	);
 	// On the element that spreads the props' rest, the consumer's listener of the event runs after
-	// the model's handler (./fallthrough.ts).
+	// the model's write, in its handler (./fallthrough.ts, ./listeners.ts).
 	const passed = listens ? undefined : plan.composition.passed?.listener(element, event);
+	const chained =
+		passed === undefined ? undefined : chainHandler(plan, { model, passed }, [], "", "Event", true);
 	const qrl = (code: string) => `${plan.names.core("$")}(${code})`;
 	const listener = listens
 		? []
@@ -723,8 +727,10 @@ export function modelAttribute(
 					qwikEventProp(event),
 					js.jsxExpressionContainer(
 						context.placeholders.expression(
-							passed !== undefined
-								? `[${qrl(handler)}, ${passed}]`
+							chained
+								? explicit
+									? qrl(chained.code(false))
+									: chained.code(false)
 								: explicit
 									? qrl(handler)
 									: handler,
@@ -778,16 +784,20 @@ export function modelListener(
 	element: ElementNode,
 	context: JsxContext,
 	plan: SetupPlan,
-): { event: string; handler: string } {
+): { event: string; handler: string; write: string } {
 	const write = (value: string) => modelWrite(attribute.value, value, plan);
 	// A model or state of a generic component's type parameter takes the control's value as its
 	// type (src/generics.ts).
 	const reference = attribute.value.refs.find((each) => each.kind === "Binding");
 	const generic = reference && genericModelType(plan.component, reference.binding);
 	const typed = (value: string) => (generic ? `${value} as ${generic}` : value);
-	const listener = (event: string, value: string, parameters = "_, element") => ({
+	// The name every handler of the element gives Qwik's element argument (./listeners.ts), so a
+	// handler that runs the write beside other listeners reads it.
+	const control = plan.names.once("element");
+	const listener = (event: string, value: string, parameters = `_, ${control}`) => ({
 		event,
 		handler: `(${parameters}) => ${write(value)}`,
+		write: write(value),
 	});
 	switch (attribute.control) {
 		case "text":
@@ -796,22 +806,22 @@ export function modelListener(
 			const event = attribute.lazy ? "change" : "input";
 			const options = modelTextOptions(attribute);
 			return options
-				? listener(event, typed(`${plan.names.once("modelText")}.read(element, ${options})`))
-				: listener(event, typed("element.value"));
+				? listener(event, typed(`${plan.names.once("modelText")}.read(${control}, ${options})`))
+				: listener(event, typed(`${control}.value`));
 		}
 		case "checkbox":
-			return listener("change", "element.checked");
+			return listener("change", `${control}.checked`);
 		case "checkbox-group": {
 			const read = expressionCode(attribute.value, context);
 			const value = controlValue(element, context);
-			return listener("change", `${plan.names.once("toggle")}(${read}, ${value}, element.checked)`);
+			return listener("change", `${plan.names.once("toggle")}(${read}, ${value}, ${control}.checked)`);
 		}
 		case "radio":
 			return listener("change", controlValue(element, context), "");
 		case "select":
-			return listener("change", typed("element.value"));
+			return listener("change", typed(`${control}.value`));
 		case "select-multiple":
-			return listener("change", typed(`${plan.names.once("selectedValues")}(element)`));
+			return listener("change", typed(`${plan.names.once("selectedValues")}(${control})`));
 		default:
 			return unreachable(attribute.control);
 	}

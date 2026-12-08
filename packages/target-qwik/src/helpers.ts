@@ -44,6 +44,33 @@ function ${name}(style: object | string | null | undefined): Record<string, stri
 }`;
 }
 
+/**
+ * `fallthrough`: the consumer's listeners of an event the element listens to itself, which its
+ * one `$` handler runs after its own (./listeners.ts). The consumer passes a QRL, or a list of
+ * them, `[sync$(…), $(…)]`; each runs in order, and none waits for the one before.
+ */
+export function runListenersHelper(name: string, multi: string): string {
+	return [
+		"/**",
+		" * Runs the listeners a consumer passed for an event, in order, after the element's own: none",
+		" * waits for the one before, as the DOM runs an element's listeners, so an ancestor's listener",
+		" * of the event runs after them all.",
+		" */",
+		`function ${name}<E extends Event, El>(`,
+		// The element's own type, not the props': a root of several tags takes each one's listeners.
+		`  listeners: NoInfer<${multi}<E, El>>,`,
+		"  event: E,",
+		"  element: El,",
+		"): void {",
+		"  if (Array.isArray(listeners)) {",
+		`    for (const listener of listeners) ${name}(listener, event, element);`,
+		"  } else {",
+		"    void listeners?.(event, element);",
+		"  }",
+		"}",
+	].join("\n");
+}
+
 /** `nextTick`: Qwik has none, so a promise resolves once it has rendered (ADR-0033). */
 export function nextTickHelper(name: string): string {
 	return [
