@@ -235,6 +235,37 @@ export default function Parent() {
 		expect(parent.match(/ ref=/g)).toHaveLength(1);
 	});
 
+	// A callback written in place is new each render, so a render the child's own `change` causes
+	// would remove it mid-event: the parent reports it (ADR-0137).
+	it("reports a change listener that reads a row, passed beside the child's own, as UF1002", () => {
+		const { module } = analyze(
+			parseModule(
+				"Fixture.uf.tsx",
+				`import { defineEmits } from "@uxfront/unframework";
+function Choice({ value }: { value: string }) {
+  const emit = defineEmits<{ pick: [value: string] }>();
+  return <input type="radio" name="size" aria-label={value} onChange={() => emit("pick", value)} />;
+}
+export default function Parent({ sizes }: { sizes: string[] }) {
+  function log(size: string) {
+    console.log(size);
+  }
+  return <div>{sizes.map((size) => <Choice key={size} value={size} onChange={() => log(size)} />)}</div>;
+}`,
+			),
+		);
+		const reported: Array<{ code: string; message: string }> = [];
+		const parent = module!.components.find((component) => component.name === "Parent")!;
+		const files = target.emit(parent, {
+			module: module!,
+			options: undefined,
+			report: (diagnostic) => void reported.push(diagnostic),
+		});
+		expect(files).toEqual([]);
+		expect(reported.map(({ code }) => code)).toEqual(["UF1002"]);
+		expect(reported[0]!.message).toContain("reads a list's row");
+	});
+
 	// A listener that falls through is the child's React prop (ADR-0118): where that prop would not
 	// keep the DOM's semantics on the child's element, the parent reports it rather than run it at
 	// other times than the source means.

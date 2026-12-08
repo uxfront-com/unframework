@@ -54,7 +54,7 @@ import type {
 	UseItem,
 } from "@unframework.dev/ir";
 
-import { componentFallthroughTags, planComposition, refFallthroughType } from "./composition.ts";
+import { componentFallthroughTags, planComposition, refFallthroughOwn } from "./composition.ts";
 import type { CompositionPlan } from "./composition.ts";
 import { directiveRefBase, directivesInPostOrder } from "./directive.ts";
 import { elementInterface } from "./elements.ts";
@@ -1259,11 +1259,12 @@ function listenerModes(
 				span: node.span,
 			};
 			passedTags.set(element, tags);
-			passedComponents.set(
-				element,
-				node.component.charAt(0).toLowerCase() + node.component.slice(1),
-			);
-			const native = module !== undefined && togglesNatively(module, node, element, tags);
+			const toggle = module && toggleOf(module, node, element, tags);
+			const native = toggle !== undefined;
+			passedChildren.set(element, {
+				name: node.component.charAt(0).toLowerCase() + node.component.slice(1),
+				ownChange: toggle?.change === true,
+			});
 			for (const attribute of passed) {
 				if (attribute.kind === "Event") {
 					const mode = native && attribute.event === "change" ? "native" : "synthetic";
@@ -1288,22 +1289,22 @@ function listenerModes(
 const TOGGLE_TYPES = new Set(["checkbox", "radio"]);
 
 /**
- * Whether what a parent passes a child lands on a checkbox or a radio that a `ref` on the child
- * holds (ADR-0137): the `type` the parent passes wins, as the rest spreads last (ADR-0118), and
- * otherwise the element's own, each static.
+ * What a parent passes a child lands on, where that is a checkbox or a radio that a `ref` on the
+ * child holds (ADR-0137): whether it has a `change` listener of its own. The `type` the parent
+ * passes wins, as the rest spreads last (ADR-0118), and otherwise the element's own, each static.
  */
-function togglesNatively(
+function toggleOf(
 	module: UfModule,
 	node: ComponentNode,
 	element: ElementNode,
 	tags: ReadonlyArray<string>,
-): boolean {
+): { change: boolean } | undefined {
 	if (tags.length !== 1 || tags[0] !== "input") {
-		return false;
+		return undefined;
 	}
-	const held = refFallthroughType(module, node);
+	const held = refFallthroughOwn(module, node);
 	if (!held) {
-		return false;
+		return undefined;
 	}
 	const passed = element.attributes.find(
 		(attribute) =>
@@ -1314,7 +1315,9 @@ function togglesNatively(
 			? passed.value
 			: undefined
 		: held.type;
-	return type !== undefined && TOGGLE_TYPES.has(type.toLowerCase());
+	return type !== undefined && TOGGLE_TYPES.has(type.toLowerCase())
+		? { change: held.change }
+		: undefined;
 }
 
 /**
@@ -1416,7 +1419,7 @@ function callbackBase(element: ElementNode, bindings: ReadonlyMap<BindingId, Bin
 		label("name") ??
 		(ref?.kind === "Ref" ? bindings.get(ref.binding)!.name : undefined) ??
 		label("aria-label") ??
-		passedComponents.get(element) ??
+		passedChildren.get(element)?.name ??
 		element.tag.replaceAll(/-([a-z])/g, (_, next: string) => next.toUpperCase())
 	);
 }
@@ -1481,8 +1484,12 @@ export const passedTags: WeakMap<ElementNode, ReadonlyArray<string>> = new WeakM
  */
 export const passedRefs: WeakSet<RefAttribute> = new WeakSet();
 
-/** The component each passed element is planned for, which names its ref callback (`checkListeners`). */
-const passedComponents = new WeakMap<ElementNode, string>();
+/**
+ * The child each passed element is planned for: its name, which names its ref callback
+ * (`checkListeners`), and whether the element has a `change` listener of its own (ADR-0137).
+ */
+export const passedChildren: WeakMap<ElementNode, { name: string; ownChange: boolean }> =
+	new WeakMap();
 
 /**
  * A `<component is>` over tags as the element its listeners are planned on, the same object

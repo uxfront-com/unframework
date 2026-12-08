@@ -1,0 +1,8 @@
+- form "Settings":
+  - checkbox "Notify"
+  - radio "S"
+  - radio "M"
+  - checkbox "Agree"
+  - text: Agree
+  - checkbox "Muted"
+  - list "Log"

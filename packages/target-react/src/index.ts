@@ -84,7 +84,7 @@ import {
 import type { NextTickHooks } from "./helpers.ts";
 import { listenerHelpers, ReactListeners } from "./listeners.ts";
 import { moduleReads } from "./modules.ts";
-import { passedTags, planComponent } from "./plan.ts";
+import { passedChildren, passedTags, planComponent } from "./plan.ts";
 import type { ReactPlan } from "./plan.ts";
 import { reactCode } from "./rules.ts";
 import { printSetup, resolveUses, withEventTypes } from "./setup.ts";
@@ -272,6 +272,22 @@ export const react: Target = defineTarget({
 					code: "UF1002",
 					severity: "error",
 					message: `The react target does not pass a \`${listener.event}\` listener through to a component yet: React's prop for it would not keep the DOM's semantics on its <${tag}>. Listen to the event on an element instead.`,
+					span: listener.span,
+				});
+				return [];
+			}
+			// A callback written in place is a new one each render: a render the element's own
+			// `change` listener causes would replace it mid-event, and the DOM runs neither then.
+			if (
+				passed.has(listener) &&
+				mode === "native" &&
+				!plan.nativeElements.get(element)!.callback &&
+				passedChildren.get(element)?.ownChange
+			) {
+				context.report({
+					code: "UF1002",
+					severity: "error",
+					message: `The react target does not pass a \`change\` listener that reads a list's row or a narrowed value through to a component whose <input> has its own yet: a render that one causes would remove it before it runs. Read the row in a listener on an element instead.`,
 					span: listener.span,
 				});
 				return [];

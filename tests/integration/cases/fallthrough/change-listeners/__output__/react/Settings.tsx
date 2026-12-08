@@ -31,16 +31,16 @@ export default function Settings({ className, style, ref, ...attributes }: Setti
     () => (element: Element | null) => listen(element, "change", () => record("form change")),
   );
 
-  const [inputListeners] = useState(
+  const [toggleListeners] = useState(
     () => (element: Element | null) =>
       listen(element, "change", (event) => change("notify", event)),
   );
 
-  const [inputListeners_1] = useState(
+  const [checkListeners] = useState(
     () => (element: Element | null) => listen(element, "change", (event) => change("agree", event)),
   );
 
-  const [inputListeners_2] = useState(
+  const [toggleListeners_1] = useState(
     () => (element: Element | null) => listen(element, "change", (event) => change("muted", event)),
   );
 
@@ -48,7 +48,7 @@ export default function Settings({ className, style, ref, ...attributes }: Setti
 
   return (
     <form aria-label="Settings" ref={rootRef} className={className} style={style} {...attributes}>
-      <Toggle label="Notify" onInput={(event) => input("notify", event)} ref={inputListeners} />
+      <Toggle label="Notify" onInput={(event) => input("notify", event)} ref={toggleListeners} />
       {sizes.map((size) => (
         <Choice
           key={size}
@@ -57,8 +57,8 @@ export default function Settings({ className, style, ref, ...attributes }: Setti
           ref={(element) => listen(element, "change", (event) => change(size, event))}
         />
       ))}
-      <Check label="Agree" onInput={(event) => input("agree", event)} ref={inputListeners_1} />
-      <Toggle label="Muted" onClick={(event) => event.preventDefault()} ref={inputListeners_2} />
+      <Check label="Agree" onInput={(event) => input("agree", event)} ref={checkListeners} />
+      <Toggle label="Muted" onClick={(event) => event.preventDefault()} ref={toggleListeners_1} />
       <ol aria-label="Log">
         {log.map((entry, index) => (
           <li key={index}>{entry}</li>

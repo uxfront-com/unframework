@@ -1,0 +1,17 @@
+- form "Settings":
+  - checkbox "Notify"
+  - radio "S"
+  - radio "M" [checked]
+  - checkbox "Agree"
+  - text: Agree
+  - checkbox "Muted"
+  - list "Log":
+    - listitem: "notify: input on input"
+    - listitem: "notify: change on input checked=true"
+    - listitem: form change
+    - listitem: "notify: input on input"
+    - listitem: "notify: change on input checked=false"
+    - listitem: form change
+    - listitem: pick M
+    - listitem: "M: change on input checked=true"
+    - listitem: form change

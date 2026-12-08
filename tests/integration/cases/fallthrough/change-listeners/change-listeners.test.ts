@@ -4,8 +4,9 @@
 // on a form around it, and never on a click whose default is prevented, where the DOM fires no
 // `change`. React's `onChange` would run at the click, before `input`, and on a prevented click
 // too: the React target adds it natively, through the component's `ref`. The checkboxes are a
-// root element (`Toggle`) and, through a rest spread on a control component, the bound one of
-// `Check`; the radios are a list of `Choice`s.
+// list of root elements (`Toggle`), whose listeners read the row, and, through a rest spread on a
+// control component, the bound one of `Check`; the radios are a list of `Choice`s, each with a
+// `change` listener of its own.
 import { describeTargets, it, mount } from "@unframework.dev/testing";
 import { expect } from "vitest";
 
@@ -15,7 +16,7 @@ describeTargets("fallthrough/change-listeners", () => {
 	it("renders the controls and an empty log", async () => {
 		const view = await mount(Settings);
 		await view.expectParity("initial");
-		await expect.element(view.getByRole("checkbox", { name: "Notify" })).not.toBeChecked();
+		await expect.element(view.getByRole("checkbox", { name: "email" })).not.toBeChecked();
 		await expect.element(view.getByRole("checkbox", { name: "Agree" })).not.toBeChecked();
 	});
 
@@ -30,25 +31,25 @@ describeTargets("fallthrough/change-listeners", () => {
 					.getByRole("listitem")
 					.elements()
 					.map((entry) => entry.textContent);
-			await view.user.click(view.getByRole("checkbox", { name: "Notify" }));
-			await view.expectParity("notify-checked");
+			await view.user.click(view.getByRole("checkbox", { name: "email" }));
+			await view.expectParity("email-checked");
 			expect(entries()).toEqual([
-				"notify: input on input",
-				"notify: change on input checked=true",
+				"email: input on input",
+				"email: change on input checked=true",
 				"form change",
 			]);
-			await view.user.click(view.getByRole("checkbox", { name: "Notify" }));
-			await view.expectParity("notify-unchecked");
+			await view.user.click(view.getByRole("checkbox", { name: "email" }));
+			await view.expectParity("email-unchecked");
 			expect(entries().slice(3)).toEqual([
-				"notify: input on input",
-				"notify: change on input checked=false",
+				"email: input on input",
+				"email: change on input checked=false",
 				"form change",
 			]);
 			await view.user.click(view.getByRole("radio", { name: "M" }));
 			await view.expectParity("size-picked");
 			expect(entries().slice(6)).toEqual([
 				"pick M",
-				"M: change on input checked=true",
+				"size: change on input checked=true",
 				"form change",
 			]);
 			await view.user.click(view.getByText("Agree"));

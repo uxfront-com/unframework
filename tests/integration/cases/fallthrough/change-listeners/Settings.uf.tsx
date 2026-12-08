@@ -5,6 +5,7 @@ import Choice from "./Choice.uf.tsx";
 import Toggle from "./Toggle.uf.tsx";
 
 export default function Settings() {
+  const channels = ["email", "sms"];
   const sizes = ["S", "M"];
   const log = ref<string[]>([]);
 
@@ -23,17 +24,20 @@ export default function Settings() {
 
   return (
     <form aria-label="Settings" onChange={() => record("form change")}>
-      <Toggle
-        label="Notify"
-        onInput={(event) => input("notify", event)}
-        onChange={(event) => change("notify", event)}
-      />
+      {channels.map((channel) => (
+        <Toggle
+          key={channel}
+          label={channel}
+          onInput={(event) => input(channel, event)}
+          onChange={(event) => change(channel, event)}
+        />
+      ))}
       {sizes.map((size) => (
         <Choice
           key={size}
           value={size}
           onPick={(value) => record(`pick ${value}`)}
-          onChange={(event) => change(size, event)}
+          onChange={(event) => change("size", event)}
         />
       ))}
       <Check

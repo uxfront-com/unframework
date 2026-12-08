@@ -638,24 +638,26 @@ export function componentFallthroughTag(module: UfModule, node: ComponentNode): 
 }
 
 /**
- * The fallthrough element's own `type`, where a `ref` on the child holds that element (ADR-0137):
- * `{ type }` with its static value, or none where it is bound or absent. Undefined where a ref
- * holds another element or none: the root element that takes what falls through, or the one of
- * the component the props' rest is spread on (ADR-0136), through a chain of root components that
- * keep `inheritAttrs` and expose nothing, as an imported child's `refFallthrough` says.
+ * The fallthrough element's own `type` and whether it has a `change` listener of its own, where a
+ * `ref` on the child holds that element (ADR-0137): `type` is its static value, and none where it
+ * is bound or absent. Undefined where a ref holds another element or none: the root element that
+ * takes what falls through, or the one of the component the props' rest is spread on (ADR-0136),
+ * through a chain of root components that keep `inheritAttrs` and expose nothing, as an imported
+ * child's `refFallthrough` says.
  */
-export function refFallthroughType(
+export function refFallthroughOwn(
 	module: UfModule,
 	node: ComponentNode,
 	seen: Set<string> = new Set(),
-): { type?: string } | undefined {
+): { type?: string; change: boolean } | undefined {
 	const api = childApi(module, node.component);
 	if (api) {
 		if (!api.refFallthrough) {
 			return undefined;
 		}
 		const value = api.fallthroughOwn?.attributes.find(({ name }) => name === "type")?.value;
-		return typeof value === "string" ? { type: value } : {};
+		const change = api.fallthroughOwn?.listeners.includes("change") ?? false;
+		return typeof value === "string" ? { type: value, change } : { change };
 	}
 	const own = module.components.find((each) => each.name === node.component);
 	if (!own || own.exposes || seen.has(own.name)) {
@@ -665,7 +667,7 @@ export function refFallthroughType(
 	const rest = own.inheritAttrs === false ? restNode(own) : undefined;
 	const held = own.inheritAttrs === false ? rest : fallthroughRoot(own);
 	if (held?.kind === "Component") {
-		return refFallthroughType(module, held, seen);
+		return refFallthroughOwn(module, held, seen);
 	}
 	if (held !== own.render || held?.kind !== "Element") {
 		return undefined;
@@ -676,7 +678,12 @@ export function refFallthroughType(
 			? attribute.keys.some(({ name }) => name === "type")
 			: (attribute.kind === "Static" || attribute.kind === "Bound") && attribute.name === "type",
 	);
-	return type?.kind === "Static" && typeof type.value === "string" ? { type: type.value } : {};
+	const change = held.attributes.some(
+		(attribute) => attribute.kind === "Event" && attribute.event === "change",
+	);
+	return type?.kind === "Static" && typeof type.value === "string"
+		? { type: type.value, change }
+		: { change };
 }
 
 /** The API the resolver gives for an imported child, by its local name. */
