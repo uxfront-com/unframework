@@ -507,6 +507,8 @@ function createConverter(
 		}
 		depend(file);
 		const owner = ownerOf(node);
+		const start = node.getStart(source);
+		const doc = docBefore(source.text, node.pos, start);
 		return {
 			name: property.name,
 			optional,
@@ -514,7 +516,7 @@ function createConverter(
 			type,
 			file,
 			...(owner && { declaration: owner }),
-			span: { start: node.getStart(source), end: node.end },
+			span: { start, end: node.end },
 			...(typeNode && {
 				typeText: {
 					code: source.text.slice(typeNode.getStart(source), typeNode.end),
@@ -527,6 +529,7 @@ function createConverter(
 						...(written && isMethodSignatureDeclaration(written) ? written.parameters : []),
 						...(typeNode ? [typeNode] : []),
 					]),
+			...(doc !== undefined && { doc }),
 		};
 	};
 
@@ -699,4 +702,35 @@ function references(nodes: ReadonlyArray<Node>): Array<string> {
 		visit(node);
 	}
 	return names;
+}
+
+/**
+ * The text of the doc comment that ends a node's leading trivia, `text` from `from` to `start`,
+ * with only whitespace after it, read after its opening `/**`: `undefined` without one, as the
+ * syntactic adapter reads it.
+ */
+function docBefore(text: string, from: number, start: number): string | undefined {
+	let doc: string | undefined;
+	let at = from;
+	while (at < start) {
+		if (text.startsWith("//", at)) {
+			const line = text.indexOf("\n", at);
+			at = line === -1 ? start : line;
+			doc = undefined;
+		} else if (text.startsWith("/*", at)) {
+			const close = text.indexOf("*/", at + 2);
+			if (close === -1) {
+				return undefined;
+			}
+			doc = text.startsWith("/**", at) && close > at + 2 ? text.slice(at + 3, close) : undefined;
+			at = close + 2;
+		} else {
+			// Whitespace keeps the comment before it; anything else, like a separator, does not.
+			if (text[at]!.trim()) {
+				doc = undefined;
+			}
+			at += 1;
+		}
+	}
+	return doc;
 }

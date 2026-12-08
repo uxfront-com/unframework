@@ -252,8 +252,10 @@ describe("an example's controls", () => {
 		expect(tones.every((tone) => document.querySelectorAll(`[id="${tone.id}"]`).length === 1)).toBe(
 			true,
 		);
-		// Every one starts at "Default", and a boolean takes three segments.
-		expect(fieldValues()).toEqual(["", "", "", ""]);
+		// Every one starts at its default (ADR-0138): each `tone` at `info`, selected, and `size`
+		// empty, with its `2` as the placeholder. `on` has none, so it starts Unset, and a boolean
+		// without a default takes three segments.
+		expect(fieldValues()).toEqual(["info", "", "info", ""]);
 		const on = flag.getByRole("group", { name: "on" });
 		expect(on.element().tagName).toBe("FIELDSET");
 		expect(
@@ -261,12 +263,21 @@ describe("an example's controls", () => {
 				.getByRole("radio")
 				.elements()
 				.map((radio) => radio.parentElement!.textContent),
-		).toEqual(["Default", "true", "false"]);
-		await expect.element(on.getByRole("radio", { name: "Default" })).toBeChecked();
-		// Size takes "Default" as its placeholder, and the type is each field's description.
+		).toEqual(["Unset", "true", "false"]);
+		await expect.element(on.getByRole("radio", { name: "Unset" })).toBeChecked();
+		expect(
+			segments("Flag", "tone")
+				.getByRole("radio")
+				.elements()
+				.map((radio) => radio.parentElement!.textContent),
+		).toEqual(["info", "warn", "error"]);
+		await expect
+			.element(segments("Flag", "tone").getByRole("radio", { name: "info" }))
+			.toBeChecked();
+		// The type is each field's description.
 		await expect
 			.element(flag.getByLabelText("size", { exact: true }))
-			.toHaveAttribute("placeholder", "Default");
+			.toHaveAttribute("placeholder", "2");
 		await expect
 			.element(flag.getByLabelText("size", { exact: true }))
 			.toHaveAccessibleDescription("number");
@@ -276,7 +287,7 @@ describe("an example's controls", () => {
 			.toHaveAccessibleDescription("info | warn | error");
 		expect(document.querySelector("[data-uf-no-controls]")!.checkVisibility()).toBe(false);
 
-		// Each value goes under its own key. Once one is set, every key goes, "Default" as
+		// Each value goes under its own key. Once one is set, every key goes, one at its default as
 		// `undefined`, for Qwik, which follows only the props a component first rendered with.
 		const unset = { ufControl0: undefined, ufControl1: undefined, ufControl3: undefined };
 		await choose("Flag", "tone", "error");
@@ -292,7 +303,7 @@ describe("an example's controls", () => {
 				ufControl2: "error",
 				ufControl3: 3,
 			});
-		await choose("Flag", "tone", "Default");
+		await choose("Flag", "tone", "info");
 		await expect
 			.poll(() => renders.at(-1)?.props)
 			.toStrictEqual({
@@ -301,9 +312,20 @@ describe("an example's controls", () => {
 				ufControl2: undefined,
 				ufControl3: 3,
 			});
-		// Every one back at "Default": no props, so the example renders as written.
-		await choose("Badge", "tone", "Default");
-		await choose("Flag", "on", "Default");
+		// Typing the default sends nothing either.
+		await userEvent.fill(flag.getByLabelText(named("size")), "2");
+		await expect
+			.poll(() => renders.at(-1)?.props)
+			.toStrictEqual({
+				ufControl0: "warn",
+				ufControl1: true,
+				ufControl2: undefined,
+				ufControl3: undefined,
+			});
+		expect(statusText()).toBe("2 changed");
+		// Every one back at its default: no props, so the example renders as written.
+		await choose("Badge", "tone", "info");
+		await choose("Flag", "on", "Unset");
 		await userEvent.fill(flag.getByLabelText(named("size")), "");
 		await expect.poll(() => renders.at(-1)?.props).toStrictEqual({});
 	});
@@ -332,7 +354,7 @@ describe("an example's controls", () => {
 		await open("example-controls", undefined, `#${flags}`);
 		await expect.element(group("Flag")).toBeVisible();
 		expect(location.hash).toBe(`#${flags}`);
-		expect(fieldValues()).toEqual(["", "", "", ""]);
+		expect(fieldValues()).toEqual(["info", "", "info", ""]);
 		expect(statusText()).toBe("Nothing changed");
 		await expect.poll(() => renders.at(-1)).toStrictEqual({ entry: flags, props: {} });
 
@@ -345,7 +367,7 @@ describe("an example's controls", () => {
 		(item("Flags").element() as HTMLElement).click();
 		await expect.element(group("Flag")).toBeVisible();
 		expect(location.hash).toBe(`#${flags}`);
-		expect(fieldValues()).toEqual(["", "", "", ""]);
+		expect(fieldValues()).toEqual(["info", "", "info", ""]);
 		expect(statusText()).toBe("Nothing changed");
 		await expect.poll(() => renders.at(-1)).toStrictEqual({ entry: flags, props: {} });
 	});
@@ -420,7 +442,7 @@ describe("an example's controls", () => {
 				ufControl2: undefined,
 				ufControl3: undefined,
 			});
-		expect(fieldValues()).toEqual(["warn", "", "", ""]);
+		expect(fieldValues()).toEqual(["warn", "", "info", ""]);
 		expect(count(flag).checkVisibility()).toBe(false);
 		expect(reset("Flag").query()).toBeNull();
 		await expect.element(count(badge)).toHaveTextContent("1 changed");
@@ -431,7 +453,7 @@ describe("an example's controls", () => {
 		expect(statusText()).toBe("2 changed");
 		await userEvent.click(resetAll);
 		await expect.poll(() => renders.at(-1)?.props).toStrictEqual({});
-		expect(fieldValues()).toEqual(["", "", "", ""]);
+		expect(fieldValues()).toEqual(["info", "", "info", ""]);
 		expect(statusText()).toBe("Nothing changed");
 		expect(page.getByRole("button", { name: /^Reset/ }).query()).toBeNull();
 		expect(focused()).not.toBe(document.body);
@@ -459,11 +481,9 @@ describe("an example's controls", () => {
 		// From the group's heading, Tab reaches the checked segment, and Tab again leaves the row.
 		(group("Flag").element().querySelector("summary") as HTMLElement).focus();
 		await userEvent.keyboard("{Tab}");
-		expect(focused()).toBe(on.getByRole("radio", { name: "Default" }).element());
+		expect(focused()).toBe(on.getByRole("radio", { name: "Unset" }).element());
 		await userEvent.keyboard("{Tab}");
-		expect(focused()).toBe(
-			segments("Flag", "tone").getByRole("radio", { name: "Default" }).element(),
-		);
+		expect(focused()).toBe(segments("Flag", "tone").getByRole("radio", { name: "info" }).element());
 		await userEvent.keyboard("{Shift>}{Tab}{/Shift}");
 		await userEvent.keyboard("{ArrowRight}");
 		await expect.element(on.getByRole("radio", { name: "true" })).toBeChecked();
@@ -514,7 +534,7 @@ describe("an example's controls", () => {
 			for (const each of document.querySelectorAll<HTMLDetailsElement>(".uf-reference")) {
 				each.open = true;
 			}
-			segments("Flag", "on").getByRole("radio", { name: "Default" }).element().focus();
+			segments("Flag", "on").getByRole("radio", { name: "Unset" }).element().focus();
 			await expect.element(region().getByRole("button", { name: "Reset all" })).toBeVisible();
 			await expect.element(document.body).toHaveNoAxeViolations();
 		});
@@ -556,22 +576,21 @@ describe("a component's controls", () => {
 		expect(focused()).toBe(document.getElementById("uf-controls-label"));
 	});
 
-	it("keeps a list for a long union, with Default first", async () => {
+	it("keeps a list for a long union, with Unset first where it has no default", async () => {
 		await open("panel-controls");
 		const position = meter().getByLabelText("labelPosition", { exact: true });
 		const select = position.element() as HTMLSelectElement;
 		expect(select.tagName).toBe("SELECT");
 		expect([...select.options].map((option) => option.text)).toEqual([
-			"Default",
+			"Unset",
 			"start",
 			"end",
 			"above",
 			"below",
 		]);
+		expect(select.value).toBe("");
 		await expect.element(position).toHaveAccessibleDescription("4 values");
-		await expect
-			.element(meter().getByLabelText("caption"))
-			.toHaveAttribute("placeholder", "Default");
+		await expect.element(meter().getByLabelText("caption")).toHaveAttribute("placeholder", "Unset");
 	});
 
 	it("breaks a long name only at its camelCase humps, above its field", async () => {
@@ -786,6 +805,142 @@ describe("the theme", () => {
 			// A component, so the controls region holds its form.
 			(item("src/Button").element() as HTMLElement).click();
 			await expect.element(page.getByRole("group", { name: "variant" })).toBeVisible();
+			await expect.element(document.body).toHaveNoAxeViolations();
+		});
+	}
+});
+
+describe("defaults and author groups (ADR-0138)", () => {
+	const form = () => page.getByRole("form", { name: "Controls" });
+	/** The names a section's or the form's own fields and sections hold, in order. */
+	const layout = (root: Element) =>
+		[...root.children].map((child) =>
+			child.hasAttribute("data-uf-section")
+				? [child.querySelector("h3")!.textContent, ...fieldNames(child)]
+				: propName(child.querySelector(".uf-name")!),
+		);
+	const choices = (root: ReturnType<typeof form>, name: string) =>
+		root
+			.getByRole("group", { name: named(name) })
+			.getByRole("radio")
+			.elements()
+			.map((radio) => [radio.parentElement!.textContent, (radio as HTMLInputElement).checked]);
+
+	it("files a component's controls under its groups, the ungrouped first", async () => {
+		await open("panel-groups", undefined, "#component:src/Chip");
+		await expect.element(form()).toBeVisible();
+		// `tone` and `count` name Appearance, and `on` and `mood` State, in a props type of another
+		// file: each group in the order of its first member.
+		expect(layout(form().element())).toEqual([
+			"label",
+			"note",
+			"empty",
+			["Appearance", "tone", "count"],
+			["State", "on", "mood"],
+		]);
+		await expect.element(form().getByRole("group", { name: "Appearance" })).toBeVisible();
+		await expect
+			.element(form().getByRole("group", { name: "State" }).getByRole("group", { name: "on" }))
+			.toBeVisible();
+		// Each control shows its default, and Unset only where it has none.
+		expect(choices(form(), "on")).toEqual([
+			["true", true],
+			["false", false],
+		]);
+		expect(choices(form(), "tone")).toEqual([
+			["loud", false],
+			["quiet", true],
+		]);
+		expect(choices(form(), "mood")).toEqual([
+			["Unset", true],
+			["happy", false],
+			["sad", false],
+		]);
+		const field = (name: string) => form().getByLabelText(named(name));
+		for (const [name, placeholder] of [
+			["note", "Hello"],
+			["empty", "Unset"],
+			["count", "-1"],
+		] as const) {
+			await expect.element(field(name)).toHaveValue(name === "count" ? null : "");
+			await expect.element(field(name)).toHaveAttribute("placeholder", placeholder);
+		}
+		await expect.poll(() => renders.at(-1)?.props).toStrictEqual({ label: "" });
+		expect(statusText()).toBe("Nothing changed");
+
+		// The default typed in, or chosen again, changes nothing and sends nothing.
+		await userEvent.fill(field("note"), "Hello");
+		await userEvent.fill(field("count"), "-1");
+		await form().getByRole("radio", { name: "false" }).click();
+		await form().getByRole("radio", { name: "true" }).click();
+		await expect.poll(() => renders.at(-1)?.props).toStrictEqual({ label: "" });
+		expect(statusText()).toBe("Nothing changed");
+		// Another value is a change, and Reset all brings the defaults back.
+		await form().getByRole("radio", { name: "loud" }).click();
+		await form().getByRole("radio", { name: "false" }).click();
+		await userEvent.fill(field("note"), "Bye");
+		await expect
+			.poll(() => renders.at(-1)?.props)
+			.toStrictEqual({ label: "", note: "Bye", tone: "loud", on: false });
+		expect(statusText()).toBe("3 changed");
+		await userEvent.click(region().getByRole("button", { name: "Reset all" }));
+		await expect.poll(() => renders.at(-1)?.props).toStrictEqual({ label: "" });
+		expect(statusText()).toBe("Nothing changed");
+		expect(choices(form(), "tone")).toEqual([
+			["loud", false],
+			["quiet", true],
+		]);
+		await expect.element(field("note")).toHaveValue("");
+	});
+
+	it("files an example's controls under the groups inside each component's group", async () => {
+		await open("panel-groups");
+		const chip = page.getByRole("group", { name: "Chip", exact: true });
+		await expect.element(chip).toBeVisible();
+		const fields = chip.element().querySelector("form")!;
+		// `label` is set by the example.
+		expect(layout(fields)).toEqual([
+			"note",
+			"empty",
+			["Appearance", "tone", "count"],
+			["State", "on", "mood"],
+		]);
+		await expect.poll(() => renders.at(-1)?.props).toStrictEqual({});
+		await chip.getByRole("radio", { name: "happy" }).click();
+		await expect
+			.poll(() => renders.at(-1)?.props)
+			.toStrictEqual({
+				ufControl0: undefined,
+				ufControl1: undefined,
+				ufControl2: undefined,
+				ufControl3: undefined,
+				ufControl4: undefined,
+				ufControl5: "happy",
+			});
+		await chip.getByRole("radio", { name: "Unset" }).click();
+		await expect.poll(() => renders.at(-1)?.props).toStrictEqual({});
+	});
+
+	it("adds nothing to a panel whose props name no group", async () => {
+		for (const fixture of ["example-controls", "panel-controls"] as const) {
+			await open(fixture);
+			const forms = [...document.querySelectorAll("[data-uf-controls], [data-uf-group] form")];
+			const fields = forms.flatMap((each) => [...each.children]);
+			// Each form holds its fields alone, as before groups: no section, no heading.
+			expect(fields.length, fixture).toBeGreaterThan(0);
+			expect(
+				fields.every((child) => child.hasAttribute("data-uf-field")),
+				fixture,
+			).toBe(true);
+			expect(document.querySelector("[data-uf-section]"), fixture).toBeNull();
+		}
+	});
+
+	for (const scheme of ["light", "dark"] as const) {
+		it(`has no axe violations in ${scheme} with groups`, async () => {
+			await commands.ufShellColorScheme(scheme);
+			await open("panel-groups", undefined, "#component:src/Chip");
+			await expect.element(form()).toBeVisible();
 			await expect.element(document.body).toHaveNoAxeViolations();
 		});
 	}

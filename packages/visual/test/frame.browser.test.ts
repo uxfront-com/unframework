@@ -143,11 +143,11 @@ describe("startFrame, standalone with an embed's options", () => {
 			"Not controllable",
 			"icon: its type is not one, Element",
 		]);
-		// `variant` is a row of segments, "Default" first and checked.
+		// `variant`, with no default, is a row of segments, Unset first and checked (ADR-0138).
 		const variant = shadow().querySelector("fieldset")!;
 		const radios = [...variant.querySelectorAll<HTMLInputElement>("input[type='radio']")];
 		expect(radios.map((radio) => radio.parentElement!.textContent)).toEqual([
-			"Default",
+			"Unset",
 			"primary",
 			"secondary",
 		]);
@@ -171,7 +171,7 @@ describe("startFrame, standalone with an embed's options", () => {
 		expect(getComputedStyle(area().querySelector("[data-uf-preview-root]")!).display).toBe("none");
 		expect(document.querySelector("uf-embed-controls")).not.toBeNull();
 
-		// "Default" sends no props, and the example comes back.
+		// Unset sends no props, and the example comes back.
 		choose("");
 		await vi.waitFor(() => expect(area().dataset.failed).toBeUndefined());
 		expect(calls.rerenders.at(-1)).toEqual({});

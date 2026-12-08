@@ -221,6 +221,47 @@ describe("props types read through the type oracle", () => {
 		expect(module?.components ?? []).toEqual([]);
 	});
 
+	it("records each optional prop's default, and the group of an imported member's @group", async () => {
+		const files = {
+			"props.ts": [
+				"export interface Props {",
+				"  /** @group Appearance */",
+				'  tone?: "info" | "quiet";',
+				"  /**",
+				"   * Whether it is on.",
+				"   * @group  State  ",
+				"   * @group Other",
+				"   */",
+				"  on?: boolean;",
+				"  /** @group */",
+				"  count?: number;",
+				"  label: string;",
+				"}",
+			].join("\n"),
+			"A.uf.tsx": [
+				'import type { Props } from "./props.ts";',
+				'export default function A({ tone = "info", on = true, count = -1, label }: Props) {',
+				"  return <p title={on ? tone : label}>{count}</p>;",
+				"}",
+			].join("\n"),
+		};
+		const { api, diagnostics } = await analyzeWith(files);
+		expect(diagnostics).toEqual([]);
+		expect(api!.components[0]!.props).toEqual([
+			{
+				name: "tone",
+				optional: true,
+				type: '"info" | "quiet"',
+				default: '"info"',
+				group: "Appearance",
+			},
+			{ name: "on", optional: true, type: "boolean", default: "true", group: "State" },
+			// An empty tag names no group.
+			{ name: "count", optional: true, type: "number", default: "-1" },
+			{ name: "label", optional: false, type: "string" },
+		]);
+	});
+
 	it("reports an imported props type when it is given no shapes (UF6001)", () => {
 		const source =
 			'import type { P } from "./types.ts";\nexport function A(props: P) { return <p />; }';

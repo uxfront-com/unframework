@@ -285,7 +285,7 @@ function embedPage(
 				delete area.dataset.failed;
 			} catch (error) {
 				// Only the example's area says why: the panel stays, so another value can render again,
-				// as "Default" does on a static Astro frame (ADR-0111).
+				// as every control at its default does on a static Astro frame (ADR-0111).
 				let failure = area.querySelector<HTMLElement>("[data-uf-embed-failure]");
 				if (!failure) {
 					failure = document.createElement("p");

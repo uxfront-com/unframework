@@ -1,11 +1,16 @@
 // What falls through to a component's root (ADR-0118): undeclared attributes and native listeners,
 // checked against the child's fallthrough element; a ref on a child that exposes nothing, typed as
 // its root element; and the props' rest, with `inheritAttrs: false`, spread whole on one element.
-import type { ComponentNode } from "@unframework.dev/ir";
+import { readFile } from "node:fs/promises";
+
+import type { ComponentNode, ModuleApi } from "@unframework.dev/ir";
 import { parseModule } from "@unframework.dev/parser";
+import { createSyntacticOracle } from "@unframework.dev/type-oracle";
+import type { TypeShape } from "@unframework.dev/type-oracle";
 import { describe, expect, it } from "vitest";
 
 import { fillRootComponents } from "../src/api.ts";
+import { analyze, shapeQueries } from "../src/index.ts";
 import { applyAndRecheck, codes, problems, run } from "./helpers.ts";
 
 const API =
@@ -492,6 +497,7 @@ export function Page() {
 					type: "Tone",
 					references: ["Tone"],
 					literals: ['"plain"', '"loud"'],
+					default: '"plain"',
 				},
 			],
 			models: [{ name: "value", optional: true, type: "string", default: '"idle"' }],
@@ -699,5 +705,72 @@ describe("<component is> with component candidates", () => {
 			"const on = ref(false);",
 		);
 		expect(problems(source, diagnostics)).toEqual(["UF1002 id", "UF1002 onClick"]);
+	});
+});
+
+describe("a default that passes on (ADR-0138)", () => {
+	const CASE = new URL(
+		"../../../tests/integration/cases/fallthrough/root-component-own-values/",
+		import.meta.url,
+	).pathname;
+	/** The API of a module of the case, or `source` as `file` there, with its imports' APIs. */
+	const apiOf = async (
+		file: string,
+		imports: Record<string, ModuleApi>,
+		source?: string,
+	): Promise<ModuleApi> => {
+		const written = source ?? (await readFile(`${CASE}${file}`, "utf8"));
+		const oracle = createSyntacticOracle({
+			root: CASE,
+			readFile: (path) =>
+				path === `${CASE}${file}`
+					? Promise.resolve(written)
+					: readFile(path, "utf8").catch(() => undefined),
+		});
+		const parsed = parseModule(file, written);
+		const shapes = new Map<string, TypeShape>();
+		for (const query of shapeQueries(parsed)) {
+			shapes.set(`${query.span.start}:${query.span.end}`, await oracle.resolveShape(query));
+		}
+		const result = analyze(parsed, {
+			shapes: (span) => shapes.get(`${span.start}:${span.end}`),
+			imports: new Map(
+				Object.entries(imports).map(([name, api]) => [`./${name}`, { ...api, file: name }]),
+			),
+		});
+		expect(result.diagnostics.filter((each) => each.severity === "error")).toEqual([]);
+		return result.api!;
+	};
+	const tone = (api: ModuleApi) => {
+		const [component] = api.components;
+		return [
+			component!.props.find((each) => each.name === "tone"),
+			component!.forwards?.props.find((each) => each.name === "tone"),
+		];
+	};
+
+	it("drops the default of a held prop, and keeps it where the prop only passes through", async () => {
+		const base = await apiOf("Base.uf.tsx", {});
+		expect(tone(base)[0]).toMatchObject({ default: '"plain"' });
+		// Accent sets `tone` on Base itself, and Wrap's root, Accent, holds it: neither renders
+		// Base's default when a consumer leaves it out.
+		const accent = await apiOf("Accent.uf.tsx", { "Base.uf.tsx": base });
+		const wrap = await apiOf("Wrap.uf.tsx", { "Accent.uf.tsx": accent });
+		for (const api of [accent, wrap]) {
+			for (const member of tone(api)) {
+				expect(member).toMatchObject({ name: "tone", held: true });
+				expect(member).not.toHaveProperty("default");
+			}
+		}
+		// A pure pass-through, whose root holds nothing, keeps it.
+		const plain = await apiOf(
+			"Plain.uf.tsx",
+			{ "Base.uf.tsx": base },
+			'import Base from "./Base.uf.tsx";\n\nexport default function Plain({ text }: { text: string }) {\n  return <Base text={text} />;\n}\n',
+		);
+		for (const member of tone(plain)) {
+			expect(member).toMatchObject({ name: "tone", default: '"plain"' });
+			expect(member).not.toHaveProperty("held");
+		}
 	});
 });

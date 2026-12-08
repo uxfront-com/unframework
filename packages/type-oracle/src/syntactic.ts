@@ -1,7 +1,7 @@
 import { readFileSync, realpathSync } from "node:fs";
 import { dirname, relative } from "node:path";
 
-import type { Program } from "oxc-parser";
+import type { Comment, Program } from "oxc-parser";
 import { ResolverFactory } from "oxc-resolver";
 
 import { PACKAGE, indexModule, isRelative, packageName, parseSource } from "./modules.ts";
@@ -228,10 +228,10 @@ export type LocalShapes = (span: Span) => TypeShape | undefined;
  * Gives `undefined` for a span with no type.
  */
 export function localShapes(
-	parsed: { program: Program; source: string },
+	parsed: { program: Program; source: string; comments?: ReadonlyArray<Comment> },
 	filename: string,
 ): LocalShapes {
-	const module = indexModule(filename, parsed.source, parsed.program);
+	const module = indexModule(filename, parsed.source, parsed.program, parsed.comments ?? []);
 	const modules = { get: (file: string) => (file === filename ? module : undefined) };
 	const shapes = new Map<string, TypeShape | undefined>();
 	return (span) => {

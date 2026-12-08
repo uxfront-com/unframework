@@ -11,6 +11,7 @@ export const SHELL_FIXTURES = [
 	"example-controls",
 	"example-twins",
 	"panel-controls",
+	"panel-groups",
 ] as const;
 export type ShellFixture = (typeof SHELL_FIXTURES)[number];
 

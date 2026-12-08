@@ -18,7 +18,8 @@ The TypeOracle interface and the syntactic resolver (plan §5.5).
 
   Each member records whether it's optional or readonly, its file, and the named declaration it
   belongs to and whether that's exported. It also records its own span, its type's text and span
-  as written, and the type names that text references. Each shape also lists its `construction`, its
+  as written, the type names that text references, and the doc comment written just before it
+  (`doc`), which the API reads a prop's `@group` from. Each shape also lists its `construction`, its
   `dependencies` (files relative to the root, packages as `pkg:<name>`, never an absolute path)
   and its `unresolved` spans, each with its reason.
 
