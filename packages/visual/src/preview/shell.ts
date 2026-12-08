@@ -10,7 +10,7 @@ import type { AddressInfo } from "node:net";
 
 import type { PreviewCatalogue } from "./catalogue.ts";
 import type { ExampleControlGroup } from "./instrument.ts";
-import { CONTROL_STYLES, controlKit, PALETTE } from "./panel.ts";
+import { controlKit, controlStyles, PALETTE } from "./panel.ts";
 import type { ControlKit } from "./panel.ts";
 import { EMBED_FILE, EXAMPLE_PARAM, PREVIEW_MESSAGE, TARGET_PARAM } from "./protocol.ts";
 import { PREVIEW_HOST } from "./servers.ts";
@@ -81,6 +81,12 @@ export function scriptJson(value: unknown): string {
 /** Where the shell keeps the reader's theme, when they chose one over their system's. */
 const THEME_KEY = "unframework-preview-theme";
 
+/** Where the shell keeps its controls pane collapsed, once the reader collapsed it (ADR-0141). */
+const CONTROLS_KEY = "unframework-preview-controls";
+
+/** Where the shell's three columns stack, and its controls pane moves below the canvas. */
+const NARROW = "(max-width: 56rem)";
+
 /**
  * The shell's styles: a sidebar, the canvas and the controls panel, in dense type with quiet
  * borders and one accent. Light and dark follow `prefers-color-scheme` through `light-dark()`,
@@ -98,6 +104,7 @@ body {
   margin: 0; height: 100vh; display: grid; background: var(--bg); color: var(--fg);
   grid-template-columns: 15rem minmax(0, 1fr) 19rem;
 }
+:root[data-controls="collapsed"] body { grid-template-columns: 15rem minmax(0, 1fr) 36px; }
 button, input, select { font: inherit; color: inherit; }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 .visually-hidden {
@@ -184,7 +191,7 @@ iframe { display: block; width: 100%; height: 14rem; border: 0; resize: vertical
 .frames[data-view="one"] iframe { flex: 1; height: auto; resize: none; }
 
 /* Controls panel */
-${CONTROL_STYLES}
+${controlStyles(`not ${NARROW}`)}
 /* Shortcuts */
 dialog {
   border: 1px solid var(--line-strong); border-radius: 8px; padding: 16px 18px; min-width: 20rem;
@@ -200,14 +207,14 @@ dialog button { padding: 3px 10px; border: 1px solid var(--line-strong); border-
 
 @media (prefers-reduced-motion: no-preference) {
   .chevron { transition: rotate 120ms ease-out; }
+  body { transition: grid-template-columns 160ms ease-out; }
 }
-/* A narrow window stacks the three: the sidebar, the canvas, then the controls. */
-@media (max-width: 56rem) {
-  body { height: auto; min-height: 100vh; grid-template-columns: minmax(0, 1fr); }
+/* A narrow window stacks the three: the sidebar, the canvas, then the controls, as a bottom pane. */
+@media ${NARROW} {
+  body, :root[data-controls="collapsed"] body { height: auto; min-height: 100vh; grid-template-columns: minmax(0, 1fr); }
   nav { max-height: 45vh; border-inline-end: 0; border-bottom: 1px solid var(--line); }
   .frames { overflow: visible; grid-template-columns: minmax(0, 1fr); }
   .frames[data-view="one"] iframe { height: 24rem; flex: none; }
-  .controls { border-inline-start: 0; border-top: 1px solid var(--line); }
 }
 `;
 
@@ -219,6 +226,7 @@ export function shellPage(data: ShellData): string {
 	const constants = {
 		message: PREVIEW_MESSAGE,
 		themeKey: THEME_KEY,
+		controlsKey: CONTROLS_KEY,
 		embed: { file: EMBED_FILE, example: EXAMPLE_PARAM, target: TARGET_PARAM },
 	};
 	const chevron = `<svg class="chevron" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 4.5 6 7.5 9 4.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
@@ -228,7 +236,7 @@ export function shellPage(data: ShellData): string {
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>unframework preview</title>
-    <script>try{const t=localStorage.getItem(${scriptJson(THEME_KEY)});if(t==="light"||t==="dark")document.documentElement.dataset.theme=t}catch{}</script>
+    <script>try{const r=document.documentElement,t=localStorage.getItem(${scriptJson(THEME_KEY)});if(t==="light"||t==="dark")r.dataset.theme=t;if(localStorage.getItem(${scriptJson(CONTROLS_KEY)})==="collapsed")r.dataset.controls="collapsed"}catch{}</script>
     <style>${SHELL_STYLES}</style>
   </head>
   <body>
@@ -269,12 +277,14 @@ export function shellPage(data: ShellData): string {
       </div>
       <div class="frames" data-view="${single ? "one" : "all"}"></div>
     </main>
-    <section class="controls" aria-labelledby="uf-controls-label">
-      <div class="uf-head"><h2 id="uf-controls-label" tabindex="-1">Controls</h2></div>
-      <p data-uf-no-controls>Select an example or a component to set its props.</p>
-      <div data-uf-example-controls hidden></div>
-      <form data-uf-controls aria-labelledby="uf-controls-label" hidden></form>
-      <div data-uf-component-reference hidden></div>
+    <section class="controls" data-side="right" aria-labelledby="uf-controls-label">
+      <div class="uf-bar"><h2 id="uf-controls-label" tabindex="-1">Controls</h2></div>
+      <div class="uf-body" id="uf-controls-body">
+        <p data-uf-no-controls>Select an example or a component to set its props.</p>
+        <div data-uf-example-controls hidden></div>
+        <form data-uf-controls aria-labelledby="uf-controls-label" hidden></form>
+        <div data-uf-component-reference hidden></div>
+      </div>
     </section>
     <dialog aria-labelledby="uf-shortcuts-label">
       <h2 id="uf-shortcuts-label">Keyboard shortcuts</h2>
@@ -308,6 +318,7 @@ function shellScript(
 	constants: {
 		message: string;
 		themeKey: string;
+		controlsKey: string;
 		embed: { file: string; example: string; target: string };
 	},
 	makeKit: () => ControlKit,
@@ -341,6 +352,30 @@ function shellScript(
 		controlsHeading,
 	);
 	controlsHeading.after(statusLine);
+	// The pane's toggle (ADR-0141). The page's head read the stored state before the first paint.
+	const root = document.documentElement;
+	const [paneToggle, paneBadge] = kit.toggle(
+		$<HTMLElement>("#uf-controls-body"),
+		statusLine,
+		(collapsed) => {
+			if (collapsed) {
+				root.dataset.controls = "collapsed";
+			} else {
+				delete root.dataset.controls;
+			}
+			try {
+				if (collapsed) {
+					localStorage.setItem(constants.controlsKey, "collapsed");
+				} else {
+					localStorage.removeItem(constants.controlsKey);
+				}
+			} catch {
+				// Storage may be off: the state then holds until the page reloads.
+			}
+		},
+	);
+	statusLine.after(paneToggle, paneBadge);
+	kit.collapse(paneToggle, root.dataset.controls === "collapsed");
 	let selected: string | undefined;
 	// The component whose controls the form shows: one listener reads it on each input.
 	let current: Component | undefined;
@@ -530,9 +565,15 @@ function shellScript(
 		if (!component) {
 			return;
 		}
-		for (const control of component.controls) {
-			form.append(kit.controlField(control, control.name, `uf-prop-${control.name}`));
-		}
+		// The groups its props' `@group` tags name are the pane's sections (ADR-0140).
+		form.append(
+			...kit.controlFields(
+				component.controls,
+				(control) => kit.controlField(control, control.name, `uf-prop-${control.name}`),
+				"uf-prop-section",
+				true,
+			),
+		);
 		const lists = kit.reference("uf-component", [], component.uncontrolled);
 		if (lists) {
 			componentReference.append(lists);
@@ -794,7 +835,7 @@ function shellScript(
 				`Open ${example.title} on ${frame.target} in a new tab`,
 			);
 		}
-		// An example starts as written: every control at "Default", so it takes no props.
+		// An example starts as written: every control at its default, so it takes no props.
 		props = component ? propsOf(component.controls) : {};
 		if (location.hash !== `#${key}`) {
 			history.replaceState(null, "", `#${key}`);

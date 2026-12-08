@@ -386,7 +386,8 @@
               {
                 "name": "tone",
                 "optional": true,
-                "type": "\"info\" | \"warn\""
+                "type": "\"info\" | \"warn\"",
+                "default": "\"info\""
               }
             ],
             "events": [

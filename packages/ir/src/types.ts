@@ -654,10 +654,17 @@ export interface ApiMember {
 	 */
 	literals?: Array<string>;
 	/**
-	 * A model's `default`, as written: a static value (UF2028), which a component that passes the
-	 * model on copies (ADR-0130). Absent without one, and on a prop.
+	 * Its `default`, as written: a model's static value (UF2028), or an optional prop's from the
+	 * destructured props (ADR-0034, ADR-0140), which the preview shows as the prop's value until a
+	 * control changes it. A component that passes the member on copies it (ADR-0130), but for a
+	 * held prop, whose value the component's own expression decides. Absent without one.
 	 */
 	default?: string;
+	/**
+	 * The group the preview files a prop's control under, from the `@group <Name>` tag of the
+	 * member's doc comment (ADR-0140). Absent without one.
+	 */
+	group?: string;
 	/**
 	 * Set on a prop a component passes on where it, or a root component further down its chain,
 	 * sets the prop on its own root itself (ADR-0130): there, whether a consumer passes it at all

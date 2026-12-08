@@ -237,6 +237,12 @@ export interface ShapeMember {
 	typeText?: TypeText;
 	/** The type names its type references, each once, in source order. */
 	references: Array<string>;
+	/**
+	 * The text of the doc comment written just before the member, as written after its opening
+	 * `/**` and up to its closing delimiter: what a reader of its tags, like `@group`, reads.
+	 * Absent without one.
+	 */
+	doc?: string;
 }
 
 export interface TypeText {

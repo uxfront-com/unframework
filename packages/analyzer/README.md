@@ -218,7 +218,10 @@ is UF1102. It's checked as the declaration its likely fix writes (`analyze.ts`).
     Its props, events and slots are the members of their types' shapes (ADR-0067), so a type the
     module imports, extends or builds with a utility type reaches it. A prop, a model, a scoped
     slot's props and a key name what their types reference (`references`). A prop typed by an
-    alias of a union of literals holds them (`literals`).
+    alias of a union of literals holds them (`literals`). An optional prop holds its default from
+    the destructured props, as written (`default`), and the group its doc comment's `@group` names
+    (`group`), which the preview reads (ADR-0140). A prop a component sets on its root component
+    itself passes on without its default.
 
     A slot the component may render more than once at a time is `repeated` (`repeated.ts`,
     ADR-0126): under a list, in two places that render together or in a fill its child repeats. One

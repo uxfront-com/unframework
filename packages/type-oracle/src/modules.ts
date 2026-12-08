@@ -1,5 +1,6 @@
 import { parseSync } from "oxc-parser";
 import type {
+	Comment,
 	Directive,
 	ModuleExportName,
 	Program,
@@ -22,6 +23,8 @@ export interface SourceModule {
 	file: string;
 	source: string;
 	program: Program;
+	/** Its comments, in source order. */
+	comments: ReadonlyArray<Comment>;
 	/**
 	 * Its top-level type declarations, by name, in source order. Interfaces of one name merge, as
 	 * in TypeScript; any other repeated name is an error the resolver reports.
@@ -40,21 +43,27 @@ export interface SourceModule {
 
 /** Parses a module with oxc. `.tsx` files (`.uf.tsx` included) are TSX, others TypeScript. */
 export function parseSource(file: string, source: string): SourceModule {
-	const { program } = parseSync(file, source, {
+	const { program, comments } = parseSync(file, source, {
 		lang: file.endsWith(".tsx") ? "tsx" : "ts",
 		sourceType: "module",
 		astType: "ts",
 		preserveParens: false,
 	});
-	return indexModule(file, source, program);
+	return indexModule(file, source, program, comments);
 }
 
 /** Indexes a parsed module's top-level type declarations, imports and exports. */
-export function indexModule(file: string, source: string, program: Program): SourceModule {
+export function indexModule(
+	file: string,
+	source: string,
+	program: Program,
+	comments: ReadonlyArray<Comment>,
+): SourceModule {
 	const module: SourceModule = {
 		file,
 		source,
 		program,
+		comments,
 		declarations: new Map(),
 		imports: new Map(),
 		exports: new Map(),
@@ -193,4 +202,17 @@ export function candidates(importer: string, specifier: string): Array<string> {
 	return /\.[cm]?tsx?$/.test(path)
 		? [path]
 		: [`${path}.ts`, `${path}.tsx`, `${path}.d.ts`, `${path}/index.ts`];
+}
+
+/**
+ * The text of the doc comment a module writes just before `start`, with only whitespace between,
+ * after its opening `/**`: `undefined` without one.
+ */
+export function docBefore(module: SourceModule, start: number): string | undefined {
+	const comment = module.comments.findLast((each) => each.end <= start);
+	return comment?.type === "Block" &&
+		comment.value.startsWith("*") &&
+		module.source.slice(comment.end, start).trim() === ""
+		? comment.value.slice(1)
+		: undefined;
 }

@@ -5,12 +5,17 @@
 // says why.
 import type { ApiMember } from "@unframework.dev/ir";
 
-/** A prop the shell can set, and the value it starts with. */
-export type PropControl =
-	| { name: string; optional: boolean; kind: "boolean"; initial: boolean }
-	| { name: string; optional: boolean; kind: "string"; initial: string }
-	| { name: string; optional: boolean; kind: "number"; initial: number }
-	| { name: string; optional: boolean; kind: "select"; options: Array<string>; initial: string };
+/**
+ * A prop the shell can set, and the value it starts with. An optional prop's `default` is the
+ * component's own, where the preview can read it as a value of the control's kind, and its
+ * `group` is the one its doc comment's `@group` names (ADR-0140).
+ */
+export type PropControl = { name: string; optional: boolean; group?: string } & (
+	| { kind: "boolean"; initial: boolean; default?: boolean }
+	| { kind: "string"; initial: string; default?: string }
+	| { kind: "number"; initial: number; default?: number }
+	| { kind: "select"; options: Array<string>; initial: string; default?: string }
+);
 
 /** A prop the shell cannot set: its name, its type as written, and why. */
 export interface UncontrolledProp {
@@ -26,9 +31,9 @@ export interface PropControls {
 }
 
 /**
- * The controls of a component's props, in member order. An optional prop starts unset, so the
- * component's own default applies until the control changes; `initial` is the value the control
- * shows then. A required prop starts at `initial`, which every target is given.
+ * The controls of a component's props, in member order. An optional prop starts at its default,
+ * which it leaves to the component until the control changes: it shows `default`, or Unset
+ * without one. A required prop starts at `initial`, which every target is given.
  */
 export function propControls(props: ReadonlyArray<ApiMember>): PropControls {
 	const controls: Array<PropControl> = [];
@@ -46,6 +51,51 @@ export function propControls(props: ReadonlyArray<ApiMember>): PropControls {
 
 /** A member's control, or why it has none. */
 export function controlOf(member: ApiMember): PropControl | string {
+	const control = kindOf(member);
+	if (typeof control === "string") {
+		return control;
+	}
+	const grouped = member.group === undefined ? control : { ...control, group: member.group };
+	return grouped.optional ? withDefault(grouped, member.default) : grouped;
+}
+
+/** A decimal number literal, with an optional leading `-`: what a number's default reads as. */
+const DECIMAL = /^-?(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?$/i;
+
+/**
+ * An optional control with its default as written (`ApiMember.default`), where it reads as a
+ * value of the control's kind: a boolean literal, a non-empty string literal, a decimal number or
+ * an option the select lists. Any other, `""` and `undefined` included, leaves the control without
+ * one, so it reads Unset (ADR-0140).
+ */
+function withDefault(control: PropControl, text: string | undefined): PropControl {
+	if (text === undefined) {
+		return control;
+	}
+	switch (control.kind) {
+		case "boolean": {
+			const value = text === "true" ? true : text === "false" ? false : undefined;
+			return value === undefined ? control : { ...control, default: value, initial: value };
+		}
+		case "number": {
+			const value = DECIMAL.test(text) ? Number(text) : undefined;
+			return value === undefined ? control : { ...control, default: value, initial: value };
+		}
+		case "string": {
+			const value = stringLiteral(text);
+			return value ? { ...control, default: value, initial: value } : control;
+		}
+		case "select": {
+			const value = stringLiteral(text);
+			return value !== undefined && control.options.includes(value)
+				? { ...control, default: value, initial: value }
+				: control;
+		}
+	}
+}
+
+/** A member's control by its type alone, or why it has none. */
+function kindOf(member: ApiMember): PropControl | string {
 	const { name, optional } = member;
 	// The literals an alias resolves to come first: the text as written (`Tone`) names none.
 	const members = member.literals?.length ? member.literals : unionMembers(member.type);

@@ -1,6 +1,6 @@
 # ADR-0113: Preview controls reach an example's components
 
-- **Status:** Accepted
+- **Status:** Accepted, amended by ADR-0140
 - **Date:** 2026-11-19
 - **Plan:** §8.6, §9 M7; ADR-0075, ADR-0087, ADR-0088, ADR-0111; amends ADR-0088
 
