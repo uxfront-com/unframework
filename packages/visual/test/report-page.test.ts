@@ -100,6 +100,37 @@ describe("renderReport", () => {
 		expect(html.match(/<tbody>[\s\S]*<\/tbody>/)?.[0].match(/<tr>/g)).toHaveLength(MAX_DELTA_ROWS);
 	});
 
+	it("shows a skipped cell's reason in place of its image, and counts it in the summary", () => {
+		const reason = "requires interactivity: <static>";
+		const skipped = cell({
+			target: "astro",
+			role: "follower",
+			status: "skipped",
+			outcome: "requires-capability",
+			message: reason,
+			images: {},
+		});
+		const passing = renderReport(report([cell(), skipped], { passed: true }));
+		expect(passing).toContain("<title>Visual report: passed</title>");
+		expect(passing).toContain(
+			"1 of 2 cells passed and 1 was skipped, across 1 example on 2 targets.",
+		);
+		expect(passing).toContain(
+			'<div class="frame empty reason"><span>requires interactivity: &lt;static&gt;</span></div>',
+		);
+		expect(passing).toContain('<span aria-hidden="true">–</span> Skipped');
+		expect(passing).toContain("<code>requires-capability</code>");
+		// A skip is no failure: no details link and no failure section.
+		expect(passing).not.toContain('class="more"');
+		expect(passing).not.toContain('class="failure"');
+		const failing = renderReport(
+			report([cell({ status: "failed", outcome: "test-failed" }), skipped], { passed: false }),
+		);
+		expect(failing).toContain(
+			"1 of 2 cells failed and 1 was skipped, across 1 example on 2 targets.",
+		);
+	});
+
 	it("says when every cell passed, when baselines were written, and when there is nothing", () => {
 		const passed = renderReport(report([cell()], { pixels: "baseline", update: true }));
 		expect(passed).toContain("<title>Visual report: passed</title>");

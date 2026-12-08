@@ -10,15 +10,22 @@ export {
 	discoverExamples,
 	EXAMPLE_SUFFIX,
 	exampleBaselines,
+	readExampleRequirements,
 	SKIPPED_DIRECTORIES,
 } from "./examples.ts";
-export type { DiscoverExamplesOptions, Example, ExampleBaselines } from "./examples.ts";
+export type {
+	DiscoverExamplesOptions,
+	Example,
+	ExampleBaselines,
+	ExampleRequirementsResult,
+} from "./examples.ts";
 export { buildReport, cellKey, formatReport, REPORT_VERSION } from "./report.ts";
 export { MAX_DELTA_ROWS, renderReport } from "./report-page.ts";
 export type {
 	MissingCapture,
 	RecordedCapture,
 	ReportInput,
+	SkippedCapture,
 	VisualCell,
 	VisualExample,
 	VisualImages,
