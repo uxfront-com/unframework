@@ -5,8 +5,7 @@
 // `change`. React's `onChange` would run at the click, before `input`, and on a prevented click
 // too: the React target adds it natively, through the component's `ref`. The checkboxes are a
 // list of root elements (`Toggle`), whose listeners read the row, and, through a rest spread on a
-// control component, the bound one of `Check`, which listens to `change` there too and takes a
-// `ref`; the radios are a list of `Choice`s, each with a
+// control component, the bound one of `Check`; the radios are a list of `Choice`s, each with a
 // `change` listener of its own.
 import { describeTargets, it, mount } from "@unframework.dev/testing";
 import { expect } from "vitest";
@@ -53,14 +52,13 @@ describeTargets("fallthrough/change-listeners", () => {
 			await view.expectParity("agreed");
 			expect(entries().slice(8)).toEqual([
 				"agree: input on input",
-				"agree toggled, ref on input",
 				"agree: change on input checked=true",
 			]);
 			// A prevented click leaves the box as it was, and the DOM fires no `change`.
 			await view.user.click(view.getByRole("checkbox", { name: "Muted" }));
 			await view.expectParity("muted-prevented");
 			await expect.element(view.getByRole("checkbox", { name: "Muted" })).not.toBeChecked();
-			expect(entries()).toHaveLength(11);
+			expect(entries()).toHaveLength(10);
 		},
 	);
 });

@@ -1,16 +1,7 @@
 import type { Listeners } from "./_unframework/Listeners";
 import { ScopeAttributes } from "./_unframework/ScopeAttributes";
 import CheckControl from "./check-control";
-import {
-  Component,
-  ElementRef,
-  computed,
-  inject,
-  input,
-  model,
-  output,
-  viewChild,
-} from "@angular/core";
+import { Component, ElementRef, computed, inject, input, model, viewChild } from "@angular/core";
 
 @Component({
   selector: "uf-check",
@@ -24,7 +15,7 @@ import {
         [(checked)]="this.checked"
         #ufElement
         [ufAttributes]="this.ufAttributes()"
-        [ufListeners]="{ ...this.ufListeners(), change: ($event) => onChange($event) }"
+        [ufListeners]="this.ufListeners()"
       />
       <span>{{ label }}</span>
     </label>
@@ -37,13 +28,7 @@ export default class Check {
   readonly ufAttributes = input<Record<string, unknown>>();
   readonly ufListeners = input<Listeners>();
   readonly checked = model<boolean>(false);
-  readonly toggled = output<void>();
   private readonly restComponent = viewChild("ufElement", { read: CheckControl });
   readonly ufElement = computed(() => this.restComponent()?.ufElement());
-
-  protected onChange(event: Event) {
-    this.toggled.emit();
-    this.ufListeners()?.change?.(event);
-  }
   protected readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
 }

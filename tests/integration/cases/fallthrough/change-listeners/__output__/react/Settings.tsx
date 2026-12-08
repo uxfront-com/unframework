@@ -13,7 +13,6 @@ const sizes = ["S", "M"];
 export default function Settings({ className, style, ...attributes }: SettingsAttributes) {
   const [log, setLog] = useState<string[]>([]);
   const logRef = useRef(log);
-  const agree = useRef<HTMLInputElement>(null);
 
   function record(line: string) {
     logRef.current = [...logRef.current, line];
@@ -37,14 +36,9 @@ export default function Settings({ className, style, ...attributes }: SettingsAt
     () => (element: Element | null) => listen(element, "change", (event) => change("muted", event)),
   );
 
-  const [agreeListeners] = useState(() => (element: HTMLInputElement | null) => {
-    agree.current = element;
-    const stop = listen(element, "change", (event) => change("agree", event));
-    return () => {
-      agree.current = null;
-      stop();
-    };
-  });
+  const [checkListeners] = useState(
+    () => (element: Element | null) => listen(element, "change", (event) => change("agree", event)),
+  );
 
   const [choiceListeners] = useState(
     () => (element: Element | null) => listen(element, "change", (event) => change("size", event)),
@@ -63,12 +57,7 @@ export default function Settings({ className, style, ...attributes }: SettingsAt
         ))}
         <Toggle label="Muted" onClick={(event) => event.preventDefault()} ref={toggleListeners} />
       </form>
-      <Check
-        label="Agree"
-        onToggled={() => record(`agree toggled, ref on ${agree.current?.localName}`)}
-        onInput={(event) => input("agree", event)}
-        ref={agreeListeners}
-      />
+      <Check label="Agree" onInput={(event) => input("agree", event)} ref={checkListeners} />
       <div role="radiogroup" aria-label="Size">
         {sizes.map((size) => (
           <Choice

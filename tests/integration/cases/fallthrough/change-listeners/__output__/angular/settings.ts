@@ -4,15 +4,7 @@ import { ScopeAttributes } from "./_unframework/ScopeAttributes";
 import Check from "./check";
 import Choice from "./choice";
 import Toggle from "./toggle";
-import {
-  Component,
-  ElementRef,
-  computed,
-  inject,
-  input as input_1,
-  signal,
-  viewChild,
-} from "@angular/core";
+import { Component, ElementRef, inject, input as input_1, signal, viewChild } from "@angular/core";
 
 @Component({
   selector: "uf-settings",
@@ -42,9 +34,7 @@ import {
         />
       </form>
       <uf-check
-        #agree
         [label]="'Agree'"
-        (toggled)="onToggled()"
         [ufListeners]="{ input: ($event) => input('agree', $event), change: ($event) => change('agree', $event) }"
       />
       <div role="radiogroup" aria-label="Size">
@@ -69,10 +59,6 @@ export default class Settings {
   readonly style = input_1<Record<string, string | null | undefined>>();
   readonly ufAttributes = input_1<Record<string, unknown>>();
   readonly ufListeners = input_1<Listeners>();
-  private readonly agreeComponent = viewChild("agree", { read: Check });
-  private readonly agree = computed<ElementRef<HTMLInputElement> | undefined>(() =>
-    this.agreeComponent()?.ufElement(),
-  );
   readonly ufElement = viewChild<ElementRef<HTMLElement>>("ufElement");
   protected readonly channels = ["email", "sms"];
   protected readonly sizes = ["S", "M"];
@@ -93,10 +79,6 @@ export default class Settings {
 
   protected onClick(event: PointerEvent) {
     event.preventDefault();
-  }
-
-  protected onToggled() {
-    this.record(`agree toggled, ref on ${this.agree()?.nativeElement.localName}`);
   }
 
   protected onPick(value: string) {

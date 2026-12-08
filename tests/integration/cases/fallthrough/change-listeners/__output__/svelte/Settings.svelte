@@ -17,7 +17,6 @@
   const channels = ["email", "sms"];
   const sizes = ["S", "M"];
   let log = $state.raw<string[]>([]);
-  let agree = $state<HTMLInputElement | null>(null);
 
   function record(line: string) {
     log = [...log, line];
@@ -48,9 +47,7 @@
     />
   </form
   ><Check
-    bind:ref={agree}
     label="Agree"
-    ontoggled={() => record(`agree toggled, ref on ${agree?.localName}`)}
     oninput={(event) => input("agree", event)}
     onchange={(event) => change("agree", event)}
   /><div role="radiogroup" aria-label="Size">

@@ -2,7 +2,6 @@ import Check from "./Check";
 import Choice from "./Choice";
 import Toggle from "./Toggle";
 import { KeyedFor } from "./_unframework/KeyedFor";
-import { clearedRef } from "./_unframework/clearedRef";
 import { createState } from "./_unframework/createState";
 import type { ComponentProps, JSX } from "@solidjs/web";
 
@@ -17,7 +16,6 @@ export default function Settings(
   },
 ) {
   const [log, setLog] = createState<string[]>([]);
-  let agree: HTMLInputElement | null = null;
 
   function record(line: string) {
     setLog([...log(), line]);
@@ -51,16 +49,7 @@ export default function Settings(
         />
       </form>
       <Check
-        ref={clearedRef(
-          (element) => {
-            agree = element;
-          },
-          () => {
-            agree = null;
-          },
-        )}
         label="Agree"
-        onToggled={() => record(`agree toggled, ref on ${agree?.localName}`)}
         onInput={(event) => input("agree", event)}
         onChange={(event) => change("agree", event)}
       />

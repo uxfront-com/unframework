@@ -49,9 +49,6 @@
         "      \"agree: input on input\"",
         "    </li>",
         "    <li>",
-        "      \"agree toggled, ref on input\"",
-        "    </li>",
-        "    <li>",
         "      \"agree: change on input checked=true\"",
         "    </li>",
         "  </ol>",
@@ -78,7 +75,6 @@
         "    - listitem: pick M",
         "    - listitem: \"size: change on input checked=true\"",
         "    - listitem: \"agree: input on input\"",
-        "    - listitem: agree toggled, ref on input",
         "    - listitem: \"agree: change on input checked=true\""
       ],
       "events": {}

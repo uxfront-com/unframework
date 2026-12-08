@@ -4,28 +4,17 @@ import { scopeAttributes } from "./_unframework/scopeAttributes";
 import type { ComponentProps } from "@solidjs/web";
 import { omit } from "solid-js";
 
-export interface CheckEvents {
-  onToggled?: () => void;
-}
-
 export interface CheckModels {
   checked?: boolean;
   onCheckedChange?: (value: boolean) => void;
 }
 
 export default function Check(
-  props: { label: string } & CheckEvents &
-    CheckModels &
-    Omit<
-      ComponentProps<typeof CheckControl>,
-      "label" | "onToggled" | "checked" | "onCheckedChange" | "onChange"
-    > & {
-      onChange?: Extract<ComponentProps<typeof CheckControl>["onChange"], (event: never) => void>;
-    },
+  props: { label: string } & CheckModels &
+    Omit<ComponentProps<typeof CheckControl>, "label" | "checked" | "onCheckedChange">,
 ) {
-  const rest = omit(
-    omit(props, "label", "onToggled", "checked", "onCheckedChange", "class", "style", "onChange"),
-    (name) => String(name).startsWith("data-uf-"),
+  const rest = omit(omit(props, "label", "checked", "onCheckedChange", "class", "style"), (name) =>
+    String(name).startsWith("data-uf-"),
   );
 
   const [localChecked, setLocalChecked] = createState<boolean>(false);
@@ -42,15 +31,7 @@ export default function Check(
       style={props.style}
       {...scopeAttributes(props)}
     >
-      <CheckControl
-        checked={checked()}
-        onCheckedChange={setChecked}
-        onChange={(event) => {
-          props.onToggled?.();
-          props.onChange?.(event);
-        }}
-        {...rest}
-      />
+      <CheckControl checked={checked()} onCheckedChange={setChecked} {...rest} />
       <span>{props.label}</span>
     </label>
   );
