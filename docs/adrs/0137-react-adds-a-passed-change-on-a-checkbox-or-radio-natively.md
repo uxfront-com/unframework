@@ -36,8 +36,9 @@ guarantee false.
   a `ref` callback that adds the listener with `listen`, the `event-semantics` helper, declared once
   as an element's native listeners are (ADR-0047). A `ref` the parent puts on the same component is
   set by that callback, so the component takes one `ref`. Where the component is the parent's root,
-  the callback joins the consumer's `ref` through `mergeRefs`, as a root's own `ref` does. The
-  child's output and its React props don't change.
+  or the one its props' rest is spread on (ADR-0136), the callback joins the consumer's `ref`
+  through `mergeRefs`, as a root's own `ref` does. Otherwise the consumer's `ref` in the rest,
+  spread after the callback, would replace it. The child's output and its React props don't change.
 - **Where a ref holds the element (D3).** `ComponentApi` gets `refFallthrough?: true`: a `ref` on
   the component holds the element its consumer's undeclared attributes and listeners land on. The analyzer sets it for a root element that takes them and for a rest spread on the root element. A root component or a rest spread on a component (ADR-0136) passes it on, where the component exposes nothing. A rest spread on an inner element and a component that exposes leave
   it out. The React target reads the same rule from the render of one of the module's own
