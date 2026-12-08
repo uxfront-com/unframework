@@ -1,5 +1,23 @@
 # @unframework.dev/analyzer
 
+## 0.7.0
+
+### Minor Changes
+
+- c729446: Show each prop's real default in the preview's controls. `unframework preview` used to give every optional prop a "Default" choice. Now a control starts at the prop's default from the destructured props: selected in a choice, and the placeholder of a text or number field. A prop with no default it can read offers "Unset", and a control at its default sends nothing. A `@group <Name>` tag in a prop's doc comment files its control under that group. `ApiMember` gains an optional prop's `default` and its `group`, `ShapeMember` gains the member's doc comment as `doc`, and `PropControl` gains `default` and `group`, with `controlKit().controlFields` to lay the fields out by group.
+- a241d54: Pass a consumer's `change` listener through to a component whose element is a checkbox or a radio on React: the parent adds it natively through a `ref` callback, so it runs as the DOM's `change`. `ComponentApi` gets `refFallthrough`, set where a ref on the component holds the element what falls through lands on.
+- 5daf38c: Bind `v-model` on an `<input>` whose bound `type` is typed as a union of text types, like `<input type={type} v-model={value.value} />` with `type: "password" | "text"`. Every target binds the value as text, so switching the type keeps the element, its value and the focus. A bound `type` that may be a checkbox, a radio, a number or any string stays UF3042, whose message now names the type that fails. A `value` beside a bound text-like `type` gets UF1002's advice to bind it with `v-model`.
+
+### Patch Changes
+
+- Updated dependencies [c956682]
+- Updated dependencies [c729446]
+- Updated dependencies [a241d54]
+- Updated dependencies [5daf38c]
+  - @unframework.dev/diagnostics@0.7.1
+  - @unframework.dev/ir@0.7.0
+  - @unframework.dev/type-oracle@0.3.0
+
 ## 0.6.0
 
 ### Minor Changes
