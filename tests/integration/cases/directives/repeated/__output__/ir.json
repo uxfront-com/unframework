@@ -708,7 +708,8 @@
               ],
               "listeners": []
             },
-            "refTag": "div"
+            "refTag": "div",
+            "refFallthrough": true
           }
         ],
         "keys": []
@@ -764,7 +765,8 @@
               "attributes": [],
               "listeners": []
             },
-            "refTag": "ol"
+            "refTag": "ol",
+            "refFallthrough": true
           }
         ],
         "keys": []
@@ -851,7 +853,8 @@
               ],
               "listeners": []
             },
-            "refTag": "section"
+            "refTag": "section",
+            "refFallthrough": true
           }
         ],
         "keys": []

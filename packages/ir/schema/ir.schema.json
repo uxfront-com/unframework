@@ -804,11 +804,11 @@
         },
         "default": {
           "type": "string",
-          "description": "Its `default`, as written: a model's static value (UF2028), or an optional prop's from the destructured props (ADR-0034, ADR-0138), which the preview shows as the prop's value until a control changes it. A component that passes the member on copies it (ADR-0130), but for a held prop, whose value the component's own expression decides. Absent without one."
+          "description": "Its `default`, as written: a model's static value (UF2028), or an optional prop's from the destructured props (ADR-0034, ADR-0139), which the preview shows as the prop's value until a control changes it. A component that passes the member on copies it (ADR-0130), but for a held prop, whose value the component's own expression decides. Absent without one."
         },
         "group": {
           "type": "string",
-          "description": "The group the preview files a prop's control under, from the `@group <Name>` tag of the member's doc comment (ADR-0138). Absent without one."
+          "description": "The group the preview files a prop's control under, from the `@group <Name>` tag of the member's doc comment (ADR-0139). Absent without one."
         },
         "held": {
           "type": "boolean",
@@ -3558,6 +3558,11 @@
           "type": "boolean",
           "const": true,
           "description": "Set where a `ref` on the component holds the fallthrough element of a child component its props' rest is spread on (ADR-0136), its own or a root component's, through a chain of root components that expose nothing: not its root element. Absent otherwise."
+        },
+        "refFallthrough": {
+          "type": "boolean",
+          "const": true,
+          "description": "Set where a `ref` on the component holds the element a consumer's undeclared attributes and listeners land on (ADR-0138): its root element, which takes them, or the one of the component its props' rest is spread on (ADR-0136), through a chain of root components that keep `inheritAttrs` and expose nothing. A parent adds a listener to that element through the ref. Absent otherwise, as where the rest is spread on another element than the root."
         },
         "refTags": {
           "type": "array",

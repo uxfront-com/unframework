@@ -372,7 +372,8 @@
               "attributes": [],
               "listeners": []
             },
-            "refTag": "fieldset"
+            "refTag": "fieldset",
+            "refFallthrough": true
           }
         ],
         "keys": []

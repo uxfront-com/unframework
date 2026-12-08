@@ -348,7 +348,8 @@
               ],
               "listeners": []
             },
-            "refTag": "div"
+            "refTag": "div",
+            "refFallthrough": true
           }
         ],
         "keys": []
@@ -402,7 +403,8 @@
               ],
               "listeners": []
             },
-            "refTag": "span"
+            "refTag": "span",
+            "refFallthrough": true
           }
         ],
         "keys": []

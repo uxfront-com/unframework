@@ -543,6 +543,14 @@ export interface ComponentApi {
 	 */
 	restRef?: true;
 	/**
+	 * Set where a `ref` on the component holds the element a consumer's undeclared attributes and
+	 * listeners land on (ADR-0138): its root element, which takes them, or the one of the component
+	 * its props' rest is spread on (ADR-0136), through a chain of root components that keep
+	 * `inheritAttrs` and expose nothing. A parent adds a listener to that element through the ref.
+	 * Absent otherwise, as where the rest is spread on another element than the root.
+	 */
+	refFallthrough?: true;
+	/**
 	 * The tags of the element a `ref` on the component holds, where it exposes nothing and its
 	 * root is `dynamic` (ADR-0122): the element that renders, typed as the union of the tags' DOM
 	 * interfaces. A root component that renders such a root, through a chain of root components
@@ -647,14 +655,14 @@ export interface ApiMember {
 	literals?: Array<string>;
 	/**
 	 * Its `default`, as written: a model's static value (UF2028), or an optional prop's from the
-	 * destructured props (ADR-0034, ADR-0138), which the preview shows as the prop's value until a
+	 * destructured props (ADR-0034, ADR-0139), which the preview shows as the prop's value until a
 	 * control changes it. A component that passes the member on copies it (ADR-0130), but for a
 	 * held prop, whose value the component's own expression decides. Absent without one.
 	 */
 	default?: string;
 	/**
 	 * The group the preview files a prop's control under, from the `@group <Name>` tag of the
-	 * member's doc comment (ADR-0138). Absent without one.
+	 * member's doc comment (ADR-0139). Absent without one.
 	 */
 	group?: string;
 	/**

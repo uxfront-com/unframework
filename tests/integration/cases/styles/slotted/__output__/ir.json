@@ -403,6 +403,7 @@
               "listeners": []
             },
             "refTag": "figure",
+            "refFallthrough": true,
             "styles": {
               "scopeId": "9dc516fd",
               "slotted": true
@@ -460,6 +461,7 @@
               "listeners": []
             },
             "refTag": "div",
+            "refFallthrough": true,
             "styles": {
               "scopeId": "09929c4a",
               "slotted": true

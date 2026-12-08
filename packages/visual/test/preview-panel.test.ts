@@ -1,6 +1,6 @@
 // The controls panel's segment rule (UXF-1140), in Node: `controlKit()` touches no DOM until a
 // builder runs. An optional boolean or a union is a row of segments when its choices, Unset
-// counted where the control offers it (ADR-0138), are at most 4 and add up to at most 24
+// counted where the control offers it (ADR-0139), are at most 4 and add up to at most 24
 // characters.
 import { describe, expect, it } from "vitest";
 

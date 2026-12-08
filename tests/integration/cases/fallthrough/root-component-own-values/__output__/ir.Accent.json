@@ -356,7 +356,8 @@
                 "click"
               ]
             },
-            "refTag": "button"
+            "refTag": "button",
+            "refFallthrough": true
           }
         ],
         "keys": []

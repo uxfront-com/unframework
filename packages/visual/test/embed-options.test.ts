@@ -39,7 +39,7 @@ describe("embedOptions", () => {
 		});
 	});
 
-	it("puts the controls on the side `controls` names, `true` on the right (ADR-0139)", () => {
+	it("puts the controls on the side `controls` names, `true` on the right (ADR-0140)", () => {
 		for (const [value, side] of [
 			["true", "right"],
 			["right", "right"],
@@ -66,7 +66,7 @@ describe("embedOptions", () => {
 			["controls=", `The controls parameter takes ${SIDES}, not "".`],
 			["controls", `The controls parameter takes ${SIDES}, not "".`],
 			["controls=TRUE", `The controls parameter takes ${SIDES}, not "TRUE".`],
-			// Top would fight the example for the first screen (ADR-0139).
+			// Top would fight the example for the first screen (ADR-0140).
 			["controls=top", `The controls parameter takes ${SIDES}, not "top".`],
 			["theme=blue", 'The theme parameter takes light or dark, not "blue".'],
 			["theme=system", 'The theme parameter takes light or dark, not "system".'],

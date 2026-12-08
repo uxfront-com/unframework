@@ -38,7 +38,7 @@ screenshots in `.reports/failures`, which CI's `Integration: browser (<target>)`
 `visual-diffs-<target>` when it fails. A path filter drops the `compile`, `ssr` and `toolchain`
 projects, whose test files sit in `harness/`, not in a case's folder, so use `-t` for those.
 
-`pnpm test:update` refuses while `CI` or `UF_CANARY` is set, and it deletes stale artefacts, so run
+`pnpm test:update` refuses while `CI` or `UF_CANARY` is set, and it deletes stale artifacts, so run
 it on your own branch, after a commit, and read `git status` after. `pnpm test:baselines:download`
 needs `gh`, and takes a `<run-id>` for an older run. A push cancels the CI run in progress, the
 `Baselines` job with it, and starts again on the new head.
@@ -66,8 +66,18 @@ node --input-type=module -e 'import {readFileSync} from "node:fs";import {compil
    scenarios and the expected axe rules.
 3. Write the area, the name and every scenario in kebab-case. Name each scenario of `expectParity`
    with a string literal.
-4. Run `pnpm test:update`, then `pnpm test:budgets:update -- --missing` for the case's L15 budget.
-   It measures only the new case and leaves every other entry of `budgets.json` as it was.
+4. Write the new case's artifacts with these two commands. They run only that case, so they finish
+   in under a minute and leave every other case as it was:
+
+   ```sh
+   pnpm test:update -- --project compile --project 'ssr:*' -t '<area>/<name>'   # __output__, diagnostics.json, ssr.*.html
+   pnpm test:update -- --project 'browser:*' cases/<area>/<name>                # dom.*, aria.*, trace.*
+   ```
+
+   A change that touches every case, like one to a target or the harness, runs the whole corpus
+   with `pnpm test:update`. Then run `pnpm test:budgets:update -- --missing` for the case's L15
+   budget. It measures only the new case and leaves every other entry of `budgets.json` as it was.
+
 5. Run `pnpm test:baselines:download` after CI's `Baselines` job, or `pnpm test:baselines`, for
    the screenshots and the geometry.
 6. Review every new file.

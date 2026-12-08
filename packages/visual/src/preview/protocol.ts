@@ -44,14 +44,14 @@ export const TARGET_PARAM = "target";
 
 /**
  * The query parameter of {@link EMBED_FILE} and of a standalone frame that shows the example's
- * controls (ADR-0116) on a side of it (ADR-0139): `controls=right`, `left` or `bottom`, and
+ * controls (ADR-0116) on a side of it (ADR-0140): `controls=right`, `left` or `bottom`, and
  * `controls=true` on the right. In a frame narrower than 640 px, a side stacks below the example.
  */
 export const CONTROLS_PARAM = "controls";
 
 /**
  * The query parameter of {@link EMBED_FILE} and of a standalone frame that starts its controls
- * collapsed, `collapsed=true`, only with {@link CONTROLS_PARAM} (ADR-0139).
+ * collapsed, `collapsed=true`, only with {@link CONTROLS_PARAM} (ADR-0140).
  */
 export const COLLAPSED_PARAM = "collapsed";
 

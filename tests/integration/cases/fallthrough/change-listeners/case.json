@@ -1,0 +1,4 @@
+{
+	"description": "A consumer's change listener on a component whose fallthrough element is a checkbox or a radio runs as the DOM's change: after input, once per toggle, after the component's own, and not on a prevented click.",
+	"main": "Settings.uf.tsx"
+}

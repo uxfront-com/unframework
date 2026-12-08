@@ -263,7 +263,7 @@ describe("an example's controls", () => {
 		expect(tones.every((tone) => document.querySelectorAll(`[id="${tone.id}"]`).length === 1)).toBe(
 			true,
 		);
-		// Every one starts at its default (ADR-0138): each `tone` at `info`, selected, and `size`
+		// Every one starts at its default (ADR-0139): each `tone` at `info`, selected, and `size`
 		// empty, with its `2` as the placeholder. `on` has none, so it starts Unset, and a boolean
 		// without a default takes three segments.
 		expect(fieldValues()).toEqual(["info", "", "info", ""]);
@@ -827,7 +827,7 @@ describe("the theme", () => {
 	}
 });
 
-describe("defaults and author groups (ADR-0138)", () => {
+describe("defaults and author groups (ADR-0139)", () => {
 	const form = () => page.getByRole("form", { name: "Controls" });
 	/** The names a section's or the form's own fields and sections hold, in order. */
 	const layout = (root: Element) =>
@@ -963,7 +963,7 @@ describe("defaults and author groups (ADR-0138)", () => {
 	}
 });
 
-describe("the controls pane (ADR-0139)", () => {
+describe("the controls pane (ADR-0140)", () => {
 	const toggle = () => region().getByRole("button", { name: "Controls", exact: true });
 	const body = () => document.getElementById("uf-controls-body")!;
 

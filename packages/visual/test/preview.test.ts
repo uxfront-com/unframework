@@ -176,7 +176,7 @@ describe("startPreview", () => {
 					expect(await frame(target).locator("button[data-variant]").count(), target).toBe(1);
 					await expect.poll(() => status(target).textContent()).toBe("rendered");
 				}
-				// Back to its default, `primary` (ADR-0138): the prop is left out, and every target applies
+				// Back to its default, `primary` (ADR-0139): the prop is left out, and every target applies
 				// its own default.
 				await variant("primary").check();
 				for (const target of TARGETS) {
@@ -682,7 +682,7 @@ describe("an embed's options in development (ADR-0116)", () => {
 					await expect
 						.poll(() => page.getByRole("button", { name: "Cancel" }).getAttribute("data-variant"))
 						.toBe("secondary");
-					// `primary` is its default (ADR-0138): it sends nothing, so the example renders as written.
+					// `primary` is its default (ADR-0139): it sends nothing, so the example renders as written.
 					await expect.poll(root, { timeout: 60_000, message: `default on ${target}` }).toBe(plain);
 					expect(await page.locator("[data-uf-embed-failure]").count(), target).toBe(0);
 				}

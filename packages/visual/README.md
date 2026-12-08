@@ -189,7 +189,7 @@ UF7012 for each malformed tag in an example's doc comment, and the command print
   (changed)" on a field that left its first value, a count and a **Reset** on each group, and a
   status line with **Reset all**.
 
-  The dot is a button that resets its field alone (ADR-0139). A button in the panel's heading
+  The dot is a button that resets its field alone (ADR-0140). A button in the panel's heading
   collapses it to a 36px rail. The shell keeps the selection in the URL's hash, follows
   `prefers-color-scheme`, and keeps a theme the reader picks and the panel's state in
   `localStorage`, read before the first paint.
@@ -209,7 +209,7 @@ UF7012 for each malformed tag in an example's doc comment, and the command print
   `shell` parameter keeps the shell's path. Each frame's caption in the shell links the selected
   example's URL on its target (**Open**), and hides it for a component.
 
-- **An embed's options** (ADR-0116, ADR-0139): `controls=true|right|left|bottom`, `collapsed=true`,
+- **An embed's options** (ADR-0116, ADR-0140): `controls=true|right|left|bottom`, `collapsed=true`,
   `theme=light|dark` and `resize=true` on `embed.html`, read by `embedOptions`
   (`src/preview/embed-options.ts`). The embed page writes it into its script and the frame imports
   it. So both read a URL the same way.
@@ -253,7 +253,7 @@ UF7012 for each malformed tag in an example's doc comment, and the command print
   most 4 choices of at most 24 characters together, "Unset" counted where it shows, is a row of
   segments (`controlKit().segmented`). A longer union is a list, and a required boolean a checkbox.
 
-  An optional control starts at the prop's default (`ApiMember.default`, ADR-0138) where it reads
+  An optional control starts at the prop's default (`ApiMember.default`, ADR-0139) where it reads
   as a value of its kind, as `PropControl.default`: selected in a choice, and the placeholder of a
   text or number field. Without one, it offers "Unset". A control at its default sends nothing. A
   prop's `@group` tag (`ApiMember.group`) files its control under that group, after the ungrouped

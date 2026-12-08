@@ -8,7 +8,7 @@
 // With no shell and an example in its URL, the frame is standalone (ADR-0112): it renders that
 // example once, with no props, adds no message listener and posts no message, so any page may
 // frame it and none can drive it. Its URL may ask for more (ADR-0116): `controls` draws the
-// example's controls on its right, its left or below it (ADR-0139), `collapsed=true` starts them
+// example's controls on its right, its left or below it (ADR-0140), `collapsed=true` starts them
 // collapsed, `theme` sets its colour mode and takes the mode from its parent window, and
 // `resize=true` posts its content's height to its parent window. Each is checked again here,
 // since any page may open the frame by its own URL.
@@ -157,19 +157,19 @@ interface EmbedPage {
 	listen: (render: ReturnType<typeof renderer>) => void;
 }
 
-/** Where a side pane sits beside the example, and below this width stacks under it (ADR-0139). */
+/** Where a side pane sits beside the example, and below this width stacks under it (ADR-0140). */
 const SIDE_BY_SIDE = "(width >= 640px)";
 
 /**
  * The most a side pane adds to the height an embed with `resize=true` reports: room for about six
  * fields, past which the pane scrolls, since a pane as tall as its content would never scroll
- * (ADR-0139).
+ * (ADR-0140).
  */
 const PANE_REPORT_LIMIT = 420;
 
 /**
  * What an embed's frame adds to the frame page's style for each layout (ADR-0116) and side
- * (ADR-0139). A side pane is a 288 px column, or a 36 px rail collapsed, as tall as the frame. With
+ * (ADR-0140). A side pane is a 288 px column, or a 36 px rail collapsed, as tall as the frame. With
  * `resize=true` it adds no height of its own, past the `--uf-pane-height` its content asks for.
  */
 const EMBED_STYLES = `
@@ -340,7 +340,7 @@ function embedPage(
 /**
  * Keeps `--uf-pane-height` on the page at the side pane's content height, up to
  * {@link PANE_REPORT_LIMIT}, or none while it is collapsed, so an embed with `resize=true` reports
- * the example's height or that, whichever is taller (ADR-0139). The content's height is its own,
+ * the example's height or that, whichever is taller (ADR-0140). The content's height is its own,
  * never the pane's, so the report never feeds it.
  */
 function paneHeight(bar: HTMLElement, body: HTMLElement): () => void {

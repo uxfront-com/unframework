@@ -1,0 +1,55 @@
+{
+  "version": 1,
+  "steps": [
+    {
+      "action": "click getByRole('checkbox', { name: 'email' })",
+      "dom": [
+        "<section aria-label=\"Settings\">",
+        "  <form aria-label=\"Notifications\">",
+        "    <input aria-label=\"email\" class=\"toggle\" type=\"checkbox\" uf:checked=\"true\" uf:focused=\"\" uf:indeterminate=\"false\">",
+        "    <input aria-label=\"sms\" class=\"toggle\" type=\"checkbox\" uf:checked=\"false\" uf:indeterminate=\"false\">",
+        "    <input aria-label=\"Muted\" class=\"toggle\" type=\"checkbox\" uf:checked=\"false\" uf:indeterminate=\"false\">",
+        "  </form>",
+        "  <label class=\"check\">",
+        "    <input type=\"checkbox\" uf:checked=\"false\" uf:indeterminate=\"false\">",
+        "    <span>",
+        "      \"Agree\"",
+        "    </span>",
+        "  </label>",
+        "  <div aria-label=\"Size\" role=\"radiogroup\">",
+        "    <input aria-label=\"S\" name=\"size\" type=\"radio\" uf:checked=\"false\" value=\"S\">",
+        "    <input aria-label=\"M\" name=\"size\" type=\"radio\" uf:checked=\"false\" value=\"M\">",
+        "  </div>",
+        "  <ol aria-label=\"Log\">",
+        "    <li>",
+        "      \"email: input on input\"",
+        "    </li>",
+        "    <li>",
+        "      \"email: change on input checked=true\"",
+        "    </li>",
+        "    <li>",
+        "      \"form change\"",
+        "    </li>",
+        "  </ol>",
+        "</section>"
+      ],
+      "aria": [
+        "- region \"Settings\":",
+        "  - form \"Notifications\":",
+        "    - checkbox \"email\" [checked]",
+        "    - checkbox \"sms\"",
+        "    - checkbox \"Muted\"",
+        "  - checkbox \"Agree\"",
+        "  - text: Agree",
+        "  - radiogroup \"Size\":",
+        "    - radio \"S\"",
+        "    - radio \"M\"",
+        "  - list \"Log\":",
+        "    - listitem: \"email: input on input\"",
+        "    - listitem: \"email: change on input checked=true\"",
+        "    - listitem: form change"
+      ],
+      "events": {}
+    }
+  ]
+}

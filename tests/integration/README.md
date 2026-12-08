@@ -267,9 +267,19 @@ merges them too, ADR-0044). The details are in `packages/testing/README.md` (Nor
      one expression with the state it depends on: Qwik doesn't run a reader of only that computed
      again once it throws.
 
-2. Run `pnpm test:update`. The compile project writes `__output__` and
-   `__expected__/diagnostics.json`; the reference target (Vue, decision D10) writes the shared
-   expectations, and every other target is compared with them in the same run.
+2. Run `pnpm test:update` for the new case alone:
+
+   ```sh
+   pnpm test:update -- --project compile --project 'ssr:*' -t '<area>/<name>'
+   pnpm test:update -- --project 'browser:*' cases/<area>/<name>
+   ```
+
+   The compile project writes `__output__` and `__expected__/diagnostics.json`. The reference
+   target (Vue, decision D10) writes the shared expectations, and every other target is compared
+   with them in the same run. The `ssr:*` projects write the server HTML, and the `browser:*`
+   projects the DOM, ARIA and trace expectations. A change that touches every case, like one to a
+   target or the harness, runs `pnpm test:update` with no filter.
+
 3. Push, and once CI's `Baselines` job has run, `pnpm test:baselines:download` copies in the
    Linux screenshots and geometry it generated. `pnpm test:baselines` makes the same files
    locally, in Docker.

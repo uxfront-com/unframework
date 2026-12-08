@@ -211,7 +211,8 @@
               "attributes": [],
               "listeners": []
             },
-            "refTag": "output"
+            "refTag": "output",
+            "refFallthrough": true
           }
         ],
         "keys": []

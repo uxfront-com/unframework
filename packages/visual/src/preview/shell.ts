@@ -81,7 +81,7 @@ export function scriptJson(value: unknown): string {
 /** Where the shell keeps the reader's theme, when they chose one over their system's. */
 const THEME_KEY = "unframework-preview-theme";
 
-/** Where the shell keeps its controls pane collapsed, once the reader collapsed it (ADR-0139). */
+/** Where the shell keeps its controls pane collapsed, once the reader collapsed it (ADR-0140). */
 const CONTROLS_KEY = "unframework-preview-controls";
 
 /** Where the shell's three columns stack, and its controls pane moves below the canvas. */
@@ -352,7 +352,7 @@ function shellScript(
 		controlsHeading,
 	);
 	controlsHeading.after(statusLine);
-	// The pane's toggle (ADR-0139). The page's head read the stored state before the first paint.
+	// The pane's toggle (ADR-0140). The page's head read the stored state before the first paint.
 	const root = document.documentElement;
 	const [paneToggle, paneBadge] = kit.toggle(
 		$<HTMLElement>("#uf-controls-body"),
@@ -565,7 +565,7 @@ function shellScript(
 		if (!component) {
 			return;
 		}
-		// The groups its props' `@group` tags name are the pane's sections (ADR-0138).
+		// The groups its props' `@group` tags name are the pane's sections (ADR-0139).
 		form.append(
 			...kit.controlFields(
 				component.controls,

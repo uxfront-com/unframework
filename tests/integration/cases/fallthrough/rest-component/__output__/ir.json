@@ -1106,6 +1106,7 @@
             },
             "refTag": "input",
             "restRef": true,
+            "refFallthrough": true,
             "rootDeclarations": [
               {
                 "name": "checked",
@@ -1184,6 +1185,7 @@
             },
             "refTag": "input",
             "restRef": true,
+            "refFallthrough": true,
             "forwards": {
               "props": [
                 {
@@ -1273,6 +1275,7 @@
             },
             "refTag": "input",
             "restRef": true,
+            "refFallthrough": true,
             "rootDeclarations": [
               {
                 "name": "checked",

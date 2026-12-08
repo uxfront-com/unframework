@@ -185,7 +185,8 @@
               ],
               "listeners": []
             },
-            "refTag": "span"
+            "refTag": "span",
+            "refFallthrough": true
           },
           {
             "name": "Pill",
@@ -214,7 +215,8 @@
               ],
               "listeners": []
             },
-            "refTag": "span"
+            "refTag": "span",
+            "refFallthrough": true
           }
         ],
         "keys": []

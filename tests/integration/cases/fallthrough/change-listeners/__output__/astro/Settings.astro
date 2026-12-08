@@ -1,0 +1,42 @@
+---
+import Check from "./Check.astro";
+import Choice from "./Choice.astro";
+import Toggle from "./Toggle.astro";
+import type { HTMLAttributes } from "astro/types";
+
+interface Props extends HTMLAttributes<"section"> {
+  class?: string;
+  style?: Record<string, string | number | undefined>;
+}
+
+const { class: className, style, "aria-label": ariaLabel, ...attrs } = Astro.props;
+
+const channels = ["email", "sms"];
+const sizes = ["S", "M"];
+const log = [] as string[];
+---
+
+<section
+  aria-label={"aria-label" in Astro.props ? ariaLabel : "Settings"}
+  class:list={[className]}
+  style={style}
+  {...attrs}
+>
+  <form aria-label="Notifications">
+    {channels.map((channel) => (
+      <Toggle label={channel} />
+    ))}
+    <Toggle label="Muted" />
+  </form>
+  <Check label="Agree" />
+  <div role="radiogroup" aria-label="Size">
+    {sizes.map((size) => (
+      <Choice value={size} />
+    ))}
+  </div>
+  <ol aria-label="Log">
+    {log.map((entry) => (
+      <li>{entry}</li>
+    ))}
+  </ol>
+</section>

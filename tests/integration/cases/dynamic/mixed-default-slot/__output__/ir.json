@@ -317,7 +317,8 @@
               ],
               "listeners": []
             },
-            "refTag": "p"
+            "refTag": "p",
+            "refFallthrough": true
           }
         ],
         "keys": []
@@ -381,7 +382,8 @@
               ],
               "listeners": []
             },
-            "refTag": "ul"
+            "refTag": "ul",
+            "refFallthrough": true
           }
         ],
         "keys": []

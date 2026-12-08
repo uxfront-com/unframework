@@ -206,6 +206,7 @@
             },
             "refTag": "input",
             "restRef": true,
+            "refFallthrough": true,
             "rootDeclarations": [
               {
                 "name": "checked",
