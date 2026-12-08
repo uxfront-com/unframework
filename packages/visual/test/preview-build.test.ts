@@ -294,8 +294,8 @@ describe("unframework preview build", () => {
 				.poll(() => status(page, "astro").textContent())
 				.toBe(`failed: ${STATIC_RENDER_MESSAGE}`);
 			expect(await status(page, "astro").getAttribute("data-state")).toBe("failed");
-			// Back to the initial props, which it renders again.
-			await segment(page, "variant", "Default").check();
+			// Back to the initial props, at `variant`'s default, which it renders again.
+			await segment(page, "variant", "primary").check();
 			await expect.poll(() => status(page, "astro").textContent()).toBe("rendered");
 			await frame(page, "astro").locator('button[data-variant="primary"]').waitFor();
 		},
@@ -579,7 +579,8 @@ describe("unframework preview build", () => {
 						await expect.poll(() => failure.textContent()).toBe(STATIC_RENDER_MESSAGE);
 						await expect.poll(() => save().count()).toBe(0);
 						await expect(variant("secondary").isVisible()).resolves.toBe(true);
-						await variant("Default").check();
+						// Back to its default, `primary`: the props it was built with.
+						await variant("primary").check();
 						await expect.poll(() => failure.count()).toBe(0);
 						await expect.poll(root).toBe(plain.html);
 						continue;
@@ -594,7 +595,7 @@ describe("unframework preview build", () => {
 					await expect
 						.poll(() => page.getByRole("button", { name: "Cancel" }).getAttribute("data-variant"))
 						.toBe("secondary");
-					await variant("Default").check();
+					// `primary` is its default (ADR-0138): it sends nothing, so the example renders as written.
 					await expect.poll(root, { message: `default on ${target}` }).toBe(plain.html);
 				}
 			} finally {
@@ -916,7 +917,7 @@ describe("buildPreview of an example's controls", () => {
 				await expect
 					.poll(() => status(page, "astro").textContent())
 					.toBe(`failed: ${STATIC_RENDER_MESSAGE}`);
-				// Reset all puts every control back at "Default": the props it was built with, which it
+				// Reset all puts every control back at its default: the props it was built with, which it
 				// renders.
 				await page
 					.getByRole("region", { name: "Controls" })

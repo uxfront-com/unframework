@@ -530,9 +530,14 @@ function shellScript(
 		if (!component) {
 			return;
 		}
-		for (const control of component.controls) {
-			form.append(kit.controlField(control, control.name, `uf-prop-${control.name}`));
-		}
+		// The groups its props' `@group` tags name are the pane's sections (ADR-0138).
+		form.append(
+			...kit.controlFields(
+				component.controls,
+				(control) => kit.controlField(control, control.name, `uf-prop-${control.name}`),
+				"uf-prop-section",
+			),
+		);
 		const lists = kit.reference("uf-component", [], component.uncontrolled);
 		if (lists) {
 			componentReference.append(lists);
@@ -794,7 +799,7 @@ function shellScript(
 				`Open ${example.title} on ${frame.target} in a new tab`,
 			);
 		}
-		// An example starts as written: every control at "Default", so it takes no props.
+		// An example starts as written: every control at its default, so it takes no props.
 		props = component ? propsOf(component.controls) : {};
 		if (location.hash !== `#${key}`) {
 			history.replaceState(null, "", `#${key}`);

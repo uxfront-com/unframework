@@ -175,8 +175,9 @@ describe("startPreview", () => {
 					expect(await frame(target).locator("button[data-variant]").count(), target).toBe(1);
 					await expect.poll(() => status(target).textContent()).toBe("rendered");
 				}
-				// Back to its default: the prop is left out, and every target applies its own default.
-				await variant("Default").check();
+				// Back to its default, `primary` (ADR-0138): the prop is left out, and every target applies
+				// its own default.
+				await variant("primary").check();
 				for (const target of TARGETS) {
 					await frame(target).locator('button[data-variant="primary"]').waitFor();
 				}
@@ -532,9 +533,10 @@ describe("an example's controls", () => {
 					}
 				});
 
-				// Back to "Default" one at a time, Flag's tone first: Badge's alone leaves every Flag's.
-				await choose("Flag", "tone", "Default");
-				await choose("Flag", "on", "Default");
+				// Back to each default one at a time, Flag's tone first: Badge's alone leaves every Flag's.
+				// `on` has none, so it goes back to Unset.
+				await choose("Flag", "tone", "info");
+				await choose("Flag", "on", "Unset");
 				await control("Flag", "size").fill("");
 				await each(async (target) => {
 					for (const label of ["bare", "nested", "dynamic"]) {
@@ -545,8 +547,8 @@ describe("an example's controls", () => {
 					await attribute(flag(target, "warned"), "data-tone").toBe("warn");
 					await attribute(badge(target, "first"), "data-tone").toBe("warn");
 				});
-				await choose("Badge", "tone", "Default");
-				// Every control at "Default": each frame shows the example as it first did.
+				await choose("Badge", "tone", "info");
+				// Every control at its default: each frame shows the example as it first did.
 				await each(async (target) => {
 					await attribute(badge(target, "second"), "data-tone").toBe("info");
 					expect(await frameRoot(page, target), target).toBe(written_.get(target));
@@ -679,7 +681,7 @@ describe("an embed's options in development (ADR-0116)", () => {
 					await expect
 						.poll(() => page.getByRole("button", { name: "Cancel" }).getAttribute("data-variant"))
 						.toBe("secondary");
-					await variant("Default").check();
+					// `primary` is its default (ADR-0138): it sends nothing, so the example renders as written.
 					await expect.poll(root, { timeout: 60_000, message: `default on ${target}` }).toBe(plain);
 					expect(await page.locator("[data-uf-embed-failure]").count(), target).toBe(0);
 				}

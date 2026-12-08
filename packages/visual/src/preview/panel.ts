@@ -52,7 +52,8 @@ export const CONTROL_STYLES = `.controls { min-height: 0; overflow: auto; backgr
 .controls [data-uf-group] > details { grid-area: 1 / 1 / 2 / 3; min-width: 0; }
 .controls [data-uf-group] > .uf-link { grid-area: 1 / 2; position: relative; margin-top: 2px; }
 .controls [data-uf-group] + [data-uf-group] { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line); }
-.controls [data-uf-group] > details > summary { padding: 2px 0; font-size: 12px; font-weight: 600; color: var(--fg); }
+.controls [data-uf-group] > details > summary, .controls [data-uf-section] > h3 { padding: 2px 0; font-size: 12px; font-weight: 600; color: var(--fg); }
+.controls [data-uf-section] { display: grid; gap: 10px; }
 .controls [data-uf-group]:has(> .uf-link:not([hidden])) > details > summary { padding-inline-end: 4.5rem; }
 .controls .uf-title { min-width: 0; overflow-wrap: anywhere; }
 .controls .uf-path { grid-area: 2 / 2 / 3 / -1; font-size: 11px; font-weight: 400; line-height: 14px; color: var(--muted); overflow-wrap: normal; }
@@ -90,7 +91,7 @@ export const CONTROL_STYLES = `.controls { min-height: 0; overflow: auto; backgr
 .controls .uf-segments input { position: absolute; inset: 0; margin: 0; opacity: 0; cursor: pointer; }
 .controls .uf-segments label:has(input:checked) { background: var(--selected); color: var(--fg); font-weight: 500; box-shadow: inset 0 0 0 1px var(--accent); }
 .controls .uf-segments label:has(input:focus-visible) { z-index: 1; outline: 2px solid var(--accent); outline-offset: 1px; }
-.controls .uf-segments .uf-default { font-style: italic; }
+.controls .uf-segments .uf-unset { font-style: italic; }
 .controls .uf-reference { margin-top: 10px; border: 1px solid var(--line); border-radius: 5px; background: var(--bg); }
 .controls .uf-reference > summary { padding: 4px 8px; font-size: 12px; color: var(--muted); }
 .controls .uf-reference > div { display: grid; gap: 8px; padding: 0 8px 8px; }
@@ -114,7 +115,7 @@ export interface ControlKit {
 	/**
 	 * Whether a control is a row of segments, one radio for each choice, rather than a list: an
 	 * optional boolean or a union, with at most 4 choices whose texts add up to at most 24
-	 * characters, "Default" counted. A required boolean stays a checkbox.
+	 * characters, Unset counted where the control offers it. A required boolean stays a checkbox.
 	 */
 	segmented(control: PropControl): boolean;
 	/**
@@ -122,6 +123,15 @@ export interface ControlKit {
 	 * input named `name`. The field is a `fieldset` for segments, whose `legend` names it.
 	 */
 	controlField(control: PropControl, name: string, id: string): HTMLElement;
+	/**
+	 * The fields of some controls, each from `fieldOf` (ADR-0138): those with no `group` first,
+	 * then each group in the order of its first control, under its name, with ids from `id`.
+	 */
+	controlFields<Control extends PropControl>(
+		controls: ReadonlyArray<Control>,
+		fieldOf: (control: Control) => HTMLElement,
+		id: string,
+	): Array<HTMLElement>;
 	/** The field named `name` inside `root`: for segments, the checked radio's value. */
 	field(root: ParentNode, name: string): ControlField;
 	/**
@@ -164,6 +174,8 @@ export interface ControlKit {
  * depend on the rule (ADR-0113).
  */
 export function controlKit(): ControlKit {
+	/** The choice that leaves an optional prop with no default the preview can read unset. */
+	const UNSET = "Unset";
 	/** Puts a control's value under `name`, unless it is an optional one left at its default. */
 	const assign = (
 		next: Record<string, unknown>,
@@ -171,22 +183,22 @@ export function controlKit(): ControlKit {
 		control: PropControl,
 		field: ControlField,
 	): void => {
-		// An optional prop left at "Default", or blank, is left out, so its default applies.
 		if (control.kind === "boolean" && !control.optional) {
 			next[name] = Boolean(field.checked);
-		} else if (control.kind === "boolean") {
-			if (field.value !== "") {
-				next[name] = field.value === "true";
-			}
-		} else if (control.kind === "number") {
-			if (field.value !== "") {
-				next[name] = Number(field.value);
-			} else if (!control.optional) {
-				next[name] = control.initial;
-			}
-		} else if (field.value !== "" || !control.optional) {
-			next[name] = field.value;
+			return;
 		}
+		const value =
+			control.kind === "boolean"
+				? field.value === "true"
+				: control.kind === "number"
+					? Number(field.value)
+					: field.value;
+		// An optional prop left unset, blank or at its default is left out, so its default applies
+		// (ADR-0138), however the field got there.
+		if (control.optional && (field.value === "" || value === control.default)) {
+			return;
+		}
+		next[name] = control.kind === "number" && field.value === "" ? control.initial : value;
 	};
 	const componentProps: ControlKit["componentProps"] = (controls, field) => {
 		const next: Record<string, unknown> = {};
@@ -196,8 +208,8 @@ export function controlKit(): ControlKit {
 		return next;
 	};
 	// An example takes each control under its key, which names one component's prop. Every control
-	// at "Default" sends no props, so the example renders as written, and a static frame matches
-	// its build's render. Otherwise every key goes, `undefined` at "Default": Qwik follows only
+	// at its default sends no props, so the example renders as written, and a static frame matches
+	// its build's render. Otherwise every key goes, `undefined` at its default: Qwik follows only
 	// the props a component had when it first rendered (`late-prop`), and its frame renders new
 	// props for an example that had none as a new instance, which then has them all.
 	const exampleProps: ControlKit["exampleProps"] = (controls, field) => {
@@ -224,8 +236,10 @@ export function controlKit(): ControlKit {
 		return next.value;
 	};
 
+	/** Whether a control offers Unset: an optional one with no default the preview can read. */
+	const unsettable = (control: PropControl) => control.optional && control.default === undefined;
 	const choices = (control: PropControl): Array<string> | undefined => {
-		const unset = control.optional ? ["Default"] : [];
+		const unset = unsettable(control) ? [UNSET] : [];
 		if (control.kind === "select") {
 			return [...unset, ...control.options];
 		}
@@ -368,16 +382,18 @@ export function controlKit(): ControlKit {
 			const row = element("div", "uf-segments");
 			const values = control.kind === "select" ? control.options : ["true", "false"];
 			const entries = [
-				...(control.optional ? [["", "Default"]] : []),
+				...(unsettable(control) ? [["", UNSET]] : []),
 				...values.map((each) => [each, each]),
 			];
+			// Unset where it is offered, and otherwise the default, or a required one's first value.
+			const start = unsettable(control) ? "" : String(control.initial);
 			for (const [value, text] of entries as Array<[string, string]>) {
-				const label = element("label", value === "" ? "uf-default" : undefined);
+				const label = element("label", value === "" ? "uf-unset" : undefined);
 				const radio = element("input");
 				radio.type = "radio";
 				radio.name = name;
 				radio.value = value;
-				radio.checked = control.optional ? value === "" : value === control.initial;
+				radio.checked = value === start;
 				label.append(radio, text);
 				row.append(label);
 			}
@@ -389,11 +405,12 @@ export function controlKit(): ControlKit {
 			let input: HTMLInputElement | HTMLSelectElement;
 			if (control.kind === "select") {
 				const select = element("select");
-				if (control.optional) {
-					select.append(new Option("Default", ""));
+				if (unsettable(control)) {
+					select.append(new Option(UNSET, ""));
 				}
 				for (const value of control.options) {
-					select.append(new Option(value, value));
+					const selected = value === control.default;
+					select.append(new Option(value, value, selected, selected));
 				}
 				input = select;
 			} else {
@@ -403,7 +420,8 @@ export function controlKit(): ControlKit {
 				if (control.kind === "boolean") {
 					box.checked = control.initial;
 				} else if (control.optional) {
-					box.placeholder = "Default";
+					// Empty, so it sends nothing: the default shows as its placeholder (ADR-0138).
+					box.placeholder = control.default === undefined ? UNSET : String(control.default);
 				} else {
 					box.value = String(control.initial);
 				}
@@ -419,6 +437,30 @@ export function controlKit(): ControlKit {
 		const first = field(wrapper, name);
 		states.set(wrapper, { control, name, initial: { value: first.value, checked: first.checked } });
 		return wrapper;
+	};
+
+	const controlFields: ControlKit["controlFields"] = (controls, fieldOf, id) => {
+		const groups = [
+			...new Set(
+				controls.flatMap((control) => (control.group === undefined ? [] : [control.group])),
+			),
+		];
+		return [
+			...controls.filter((control) => control.group === undefined).map(fieldOf),
+			...groups.map((group, index) => {
+				const section = element("div");
+				section.dataset.ufSection = group;
+				section.setAttribute("role", "group");
+				const heading = element("h3", undefined, group);
+				heading.id = `${id}-${index}`;
+				section.setAttribute("aria-labelledby", heading.id);
+				section.append(
+					heading,
+					...controls.filter((control) => control.group === group).map(fieldOf),
+				);
+				return section;
+			}),
+		];
 	};
 
 	const propList = (id: string, title: string, items: ReadonlyArray<Array<string | Node>>) => {
@@ -494,9 +536,13 @@ export function controlKit(): ControlKit {
 			details.append(summary);
 			if (group.controls.length) {
 				const fields = element("form");
-				for (const control of group.controls) {
-					fields.append(controlField(control, control.key, `uf-control-${control.key}`));
-				}
+				fields.append(
+					...controlFields(
+						group.controls,
+						(control) => controlField(control, control.key, `uf-control-${control.key}`),
+						`uf-controls-${index}-section`,
+					),
+				);
 				details.append(fields);
 			}
 			const lists = reference(`uf-controls-${index}`, group.setByExample, group.uncontrolled);
@@ -564,6 +610,7 @@ export function controlKit(): ControlKit {
 	return {
 		segmented,
 		controlField,
+		controlFields,
 		field,
 		reference,
 		exampleGroups,

@@ -116,8 +116,8 @@ export function panel(frame: FrameLocator | Page | Frame): Promise<Array<PanelGr
 }
 
 /**
- * The segment `choice` of the control for the prop `name` in `scope`, changed or not: "Default"
- * for its unset choice. A short choice is a row of radios, which a test checks.
+ * The segment `choice` of the control for the prop `name` in `scope`, changed or not: Unset for
+ * its unset choice. A short choice is a row of radios, which a test checks.
  */
 export function segment(
 	scope: Locator | Page | FrameLocator,

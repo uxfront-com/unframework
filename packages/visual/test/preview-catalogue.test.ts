@@ -62,6 +62,51 @@ describe("controlOf", () => {
 		).toMatchObject({ kind: "select", optional: true, options: ["a", "b"] });
 	});
 
+	it("starts an optional prop at the default it reads, and without one where it can't (ADR-0138)", () => {
+		const optional = (type: string, fallback: string) => ({
+			...member(type, { optional: true }),
+			default: fallback,
+		});
+		expect(controlOf(optional("boolean", "true"))).toEqual({
+			name: "p",
+			optional: true,
+			kind: "boolean",
+			initial: true,
+			default: true,
+		});
+		expect(controlOf(optional(`"loud" | "quiet"`, '"quiet"'))).toMatchObject({
+			kind: "select",
+			initial: "quiet",
+			default: "quiet",
+		});
+		expect(controlOf(optional("string", '"Hello"'))).toMatchObject({ default: "Hello" });
+		expect(controlOf(optional("number", "-1"))).toMatchObject({ initial: -1, default: -1 });
+		expect(controlOf(optional("number", "1.5e3"))).toMatchObject({ default: 1500 });
+		// A default it can't read as the control's kind leaves the control Unset.
+		for (const [type, fallback] of [
+			["string", "`x`"],
+			["string", '""'],
+			["string", "undefined"],
+			["boolean", "undefined"],
+			["boolean", '"true"'],
+			["number", "0x10"],
+			["number", "1_000"],
+			[`"loud" | "quiet"`, '"other"'],
+			[`"loud" | "quiet"`, "`loud`"],
+		] as const) {
+			expect(controlOf(optional(type, fallback)), `${type} = ${fallback}`).not.toHaveProperty(
+				"default",
+			);
+		}
+		// A required prop has none, whatever it is given.
+		expect(controlOf({ ...member("boolean"), default: "true" })).not.toHaveProperty("default");
+	});
+
+	it("carries a prop's group (ADR-0138)", () => {
+		expect(controlOf({ ...member("boolean"), group: "State" })).toMatchObject({ group: "State" });
+		expect(controlOf(member("boolean"))).not.toHaveProperty("group");
+	});
+
 	it("reads `| undefined` as an optional prop", () => {
 		expect(controlOf(member("string | undefined"))).toMatchObject({
 			kind: "string",
@@ -139,7 +184,8 @@ describe("readCatalogue", () => {
 			["src/TextField", "TextField"],
 		]);
 		const byId = Object.fromEntries(catalogue.components.map((each) => [each.id, each]));
-		// `variant?: ButtonVariant`, an alias imported from `./types`: the oracle resolves it.
+		// `variant?: ButtonVariant`, an alias imported from `./types`: the oracle resolves it. Its
+		// default, `"primary"`, is the control's own (ADR-0138).
 		expect(byId["src/Button"]!.controls).toEqual([
 			{
 				name: "variant",
@@ -147,6 +193,7 @@ describe("readCatalogue", () => {
 				kind: "select",
 				options: ["primary", "secondary"],
 				initial: "primary",
+				default: "primary",
 			},
 		]);
 		expect(byId["src/Counter"]!.controls.map((each) => [each.name, each.kind])).toEqual([
@@ -259,6 +306,7 @@ describe("an example's controls", () => {
 		kind: "select",
 		options: ["info", "warn", "error"],
 		initial: "info",
+		default: "info",
 	};
 
 	it("groups them by component, in the order each first renders, with keys across the example", async () => {
@@ -288,12 +336,49 @@ describe("an example's controls", () => {
 				controls: [
 					{ name: "on", optional: true, kind: "boolean", initial: false, key: "ufControl1" },
 					{ name: "tone", ...tone, key: "ufControl2" },
-					{ name: "size", optional: true, kind: "number", initial: 0, key: "ufControl3" },
+					{
+						name: "size",
+						optional: true,
+						kind: "number",
+						initial: 2,
+						default: 2,
+						key: "ufControl3",
+					},
 				],
 				setByExample: ["label"],
 				uncontrolled: [],
 			},
 		]);
+	});
+
+	it("gives each control the group its prop's @group names, on the entry and on an example", async () => {
+		const root = project({
+			"src/chip.ts": [
+				"export interface ChipProps {",
+				"  label: string;",
+				"  /** @group Appearance */",
+				'  tone?: "info" | "quiet";',
+				"  /** @group State */",
+				"  on?: boolean;",
+				"  /** @group Appearance */",
+				"  size?: number;",
+				"}",
+				"",
+			].join("\n"),
+			"src/Chip.uf.tsx":
+				'import type { ChipProps } from "./chip.ts";\n\nexport default function Chip({ label, tone = "quiet", on, size }: ChipProps) {\n  return <p data-tone={tone} data-size={size}>{on ? label : ""}</p>;\n}\n',
+			"examples/Chips.example.uf.tsx":
+				'import Chip from "../src/Chip.uf.tsx";\n\nexport default function Chips() {\n  return <Chip label="a" />;\n}\n',
+		});
+		const catalogue = await readCatalogue(root, join(root, "src"));
+		const groups = [["label"], ["tone", "Appearance"], ["on", "State"], ["size", "Appearance"]];
+		expect(
+			catalogue.components[0]!.controls.map((each) => [each.name, each.group].filter(Boolean)),
+		).toEqual(groups);
+		expect(
+			catalogue.examples[0]!.controls[0]!.controls.map((each) => [each.name, each.group]),
+		).toEqual(groups.slice(1));
+		expect(catalogue.components[0]!.controls[1]).toMatchObject({ default: "quiet" });
 	});
 
 	it("keeps two components of one name apart, by their ids", async () => {
