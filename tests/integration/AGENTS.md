@@ -43,11 +43,16 @@ it on your own branch, after a commit, and read `git status` after. `pnpm test:b
 needs `gh`, and takes a `<run-id>` for an older run. A push cancels the CI run in progress, the
 `Baselines` job with it, and starts again on the new head.
 
-To read every target's output for one file without the harness, from `tests/integration`:
+To read every target's output for one source without the harness, run this from
+`tests/integration`, with the source's path in `f`:
 
 ```sh
-node --input-type=module -e 'import {readFileSync} from "node:fs";import {compile} from "@unframework.dev/compiler";const f="cases/state/counter/Counter.uf.tsx";const r=await compile(readFileSync(f,"utf8"),{filename:f,targets:["react","vue","svelte","solid","angular","qwik","astro"]});console.log(r.diagnostics);for(const[t,fs]of Object.entries(r.outputs))for(const o of fs)console.log("==",t,o.path,"\n"+o.contents)'
+node --input-type=module -e 'import {readFile} from "node:fs/promises";import {compile,createFileResolver,createSyntacticOracle,TARGET_NAMES} from "@unframework.dev/compiler";const f="cases/state/counter/Counter.uf.tsx";const root=process.cwd(),read=(p)=>readFile(p,"utf8").catch(()=>undefined),typeOracle=createSyntacticOracle({root,readFile:read});const r=await compile(await read(f),{filename:f,targets:TARGET_NAMES,resolve:createFileResolver({root,readFile:read,typeOracle}),typeOracle});console.log(r.diagnostics);for(const[t,fs]of Object.entries(r.outputs))for(const o of fs)console.log("==",t,o.path,"\n"+o.contents)'
 ```
+
+It reads the `.uf.tsx` files the source imports through `createFileResolver`, and their types
+through `createSyntacticOracle`, so it works for a case with several sources too, like
+`fallthrough/rest-component`. Without a resolver, each import of a sibling source is UF1202.
 
 ## Never weaken a check
 
