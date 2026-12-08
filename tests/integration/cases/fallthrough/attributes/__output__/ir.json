@@ -333,7 +333,8 @@
               ],
               "listeners": []
             },
-            "refTag": "button"
+            "refTag": "button",
+            "refFallthrough": true
           }
         ],
         "keys": []

@@ -1,0 +1,19 @@
+- region "Settings":
+  - form "Notifications":
+    - checkbox "email"
+    - checkbox "sms"
+    - checkbox "Muted"
+  - checkbox "Agree"
+  - text: Agree
+  - radiogroup "Size":
+    - radio "S"
+    - radio "M" [checked]
+  - list "Log":
+    - listitem: "email: input on input"
+    - listitem: "email: change on input checked=true"
+    - listitem: form change
+    - listitem: "email: input on input"
+    - listitem: "email: change on input checked=false"
+    - listitem: form change
+    - listitem: pick M
+    - listitem: "size: change on input checked=true"

@@ -236,7 +236,8 @@
               ],
               "listeners": []
             },
-            "refTag": "article"
+            "refTag": "article",
+            "refFallthrough": true
           }
         ],
         "keys": []

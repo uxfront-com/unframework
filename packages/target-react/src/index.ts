@@ -84,7 +84,7 @@ import {
 import type { NextTickHooks } from "./helpers.ts";
 import { listenerHelpers, ReactListeners } from "./listeners.ts";
 import { moduleReads } from "./modules.ts";
-import { passedTags, planComponent } from "./plan.ts";
+import { passedChildren, passedTags, planComponent } from "./plan.ts";
 import type { ReactPlan } from "./plan.ts";
 import { reactCode } from "./rules.ts";
 import { printSetup, resolveUses, withEventTypes } from "./setup.ts";
@@ -120,7 +120,7 @@ export const react: Target = defineTarget({
 		"event-semantics": {
 			support: "emulated",
 			helper: "listen",
-			note: "Where React's synthetic event differs from the DOM's (change on a text field, a checkbox or a radio, focusin, select, non-passive wheel and touch, events React has no prop for, and focus beside a native focusin), the element's ref callback, declared once, listens natively.",
+			note: "Where React's synthetic event differs from the DOM's (change on a text field, a checkbox or a radio, focusin, select, non-passive wheel and touch, events React has no prop for, and focus beside a native focusin), the element's ref callback, declared once, listens natively, and so does a component's for a change its parent passes it on a checkbox or a radio.",
 		},
 		// Listeners run their handlers as the event is dispatched, controls and calls included.
 		"conditional-event-control": { support: "native" },
@@ -255,21 +255,39 @@ export const react: Target = defineTarget({
 		const plan = planComponent(component, module, undefined, context.helper !== undefined);
 		const { composition } = plan;
 		// A listener that falls through is the child's prop (ADR-0118): where React's synthetic event
-		// differs from the DOM's on the element it lands on, only a native listener the child adds
-		// keeps the DOM's semantics, and nothing passes the child one yet.
+		// differs from the DOM's on the element it lands on, only a native listener keeps the DOM's
+		// semantics. The parent adds one through the child's `ref` for a `change` on a checkbox or a
+		// radio that the ref holds (ADR-0138), and for nothing else yet.
 		const passed = passedListeners(component);
-		for (const [listener, { element }] of plan.listeners) {
+		for (const [listener, { element, mode }] of plan.listeners) {
 			// On a `<component is>` root, every tag that may render must keep them (ADR-0122).
-			const tag = passed.has(listener)
-				? (passedTags.get(element) ?? [element.tag]).find(
-						(each) => !synthetic(listener, { ...element, tag: each }),
-					)
-				: undefined;
+			const tag =
+				passed.has(listener) && mode === "synthetic"
+					? (passedTags.get(element) ?? [element.tag]).find(
+							(each) => !synthetic(listener, { ...element, tag: each }),
+						)
+					: undefined;
 			if (tag !== undefined) {
 				context.report({
 					code: "UF1002",
 					severity: "error",
 					message: `The react target does not pass a \`${listener.event}\` listener through to a component yet: React's prop for it would not keep the DOM's semantics on its <${tag}>. Listen to the event on an element instead.`,
+					span: listener.span,
+				});
+				return [];
+			}
+			// A callback written in place is a new one each render: a render the element's own
+			// `change` listener causes would replace it mid-event, and the DOM runs neither then.
+			if (
+				passed.has(listener) &&
+				mode === "native" &&
+				!plan.nativeElements.get(element)!.callback &&
+				passedChildren.get(element)?.ownChange
+			) {
+				context.report({
+					code: "UF1002",
+					severity: "error",
+					message: `The react target does not pass a \`change\` listener that reads a list's row or a narrowed value through to a component whose <input> has its own yet: a render that one causes would remove it before it runs. Read the row in a listener on an element instead.`,
 					span: listener.span,
 				});
 				return [];

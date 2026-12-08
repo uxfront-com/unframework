@@ -183,7 +183,8 @@
               "attributes": [],
               "listeners": []
             },
-            "refTag": "label"
+            "refTag": "label",
+            "refFallthrough": true
           }
         ],
         "keys": []

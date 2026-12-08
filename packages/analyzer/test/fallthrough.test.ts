@@ -81,6 +81,36 @@ describe("a child's API", () => {
 		// A ref on a child that exposes holds what it exposes, never its element.
 		expect([of("Exposing").fallthroughTag, of("Exposing").refTag]).toEqual(["input", undefined]);
 	});
+
+	it("says where a ref holds the element what falls through lands on (ADR-0138)", () => {
+		const { api } = parent("<div />");
+		const held = (name: string) =>
+			api!.components.find((each) => each.name === name)!.refFallthrough;
+		// The root element, and a root component's, through the chain.
+		expect([held("Save"), held("Wrapped")]).toEqual([true, true]);
+		// A rest on an inner element, a component that exposes, and nothing that falls through.
+		expect([held("Field"), held("Exposing"), held("Pair"), held("Closed")]).toEqual([
+			undefined,
+			undefined,
+			undefined,
+			undefined,
+		]);
+	});
+
+	it("leaves it out for a component that exposes over a root component", () => {
+		const source = `${API}function Box() {\n  return <input type="checkbox" />;\n}\nexport function Exposed() {\n  function focus() {}\n  defineExpose({ focus });\n  return <Box />;\n}\n`;
+		const result = run(source);
+		expect(result.diagnostics).toEqual([]);
+		const of = (name: string) => result.api!.components.find((each) => each.name === name)!;
+		expect([of("Box").refFallthrough, of("Exposed").refFallthrough]).toEqual([true, undefined]);
+	});
+
+	it("says so for a rest spread on the root element itself", () => {
+		const source = `${API}export function Own({ label, ...rest }: { label: string }) {\n  defineOptions({ inheritAttrs: false });\n  return <input aria-label={label} {...rest} />;\n}\n`;
+		const result = run(source);
+		expect(result.diagnostics).toEqual([]);
+		expect(result.api!.components[0]!.refFallthrough).toBe(true);
+	});
 });
 
 describe("what a parent passes", () => {
@@ -291,6 +321,7 @@ function Exposing() {
 		expect(api.fallthroughTag).toBe("input");
 		expect(api.refTag).toBe("input");
 		expect(api.restRef).toBe(true);
+		expect(api.refFallthrough).toBe(true);
 		expect(api.rootDeclarations).toEqual([
 			{ name: "checked", kind: "model", component: "Control", through: "Switch", reason: "rest" },
 			{ name: "toggle", kind: "event", component: "Control", through: "Switch", reason: "rest" },
@@ -302,6 +333,7 @@ function Exposing() {
 		const result = run(source);
 		expect(result.diagnostics).toEqual([]);
 		expect(apiOf(result, "Switch").refTag).toBe("label");
+		expect(apiOf(result, "Switch").refFallthrough).toBeUndefined();
 	});
 
 	it("reports what it doesn't apply to", () => {

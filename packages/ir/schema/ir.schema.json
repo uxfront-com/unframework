@@ -3555,6 +3555,11 @@
           "const": true,
           "description": "Set where a `ref` on the component holds the fallthrough element of a child component its props' rest is spread on (ADR-0136), its own or a root component's, through a chain of root components that expose nothing: not its root element. Absent otherwise."
         },
+        "refFallthrough": {
+          "type": "boolean",
+          "const": true,
+          "description": "Set where a `ref` on the component holds the element a consumer's undeclared attributes and listeners land on (ADR-0138): its root element, which takes them, or the one of the component its props' rest is spread on (ADR-0136), through a chain of root components that keep `inheritAttrs` and expose nothing. A parent adds a listener to that element through the ref. Absent otherwise, as where the rest is spread on another element than the root."
+        },
         "refTags": {
           "type": "array",
           "items": {

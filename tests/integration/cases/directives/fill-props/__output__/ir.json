@@ -223,7 +223,8 @@
               ],
               "listeners": []
             },
-            "refTag": "div"
+            "refTag": "div",
+            "refFallthrough": true
           }
         ],
         "keys": []

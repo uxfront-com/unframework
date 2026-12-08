@@ -38,7 +38,9 @@ on whichever tag renders and typed as every tag's props with the listeners of
 `DOMAttributes<HTMLAnchorElement | HTMLButtonElement>`, and a consumer's ref through `mergeRefs`
 (ADR-0119, ADR-0122). A consumer's listener of a prop the root listens to runs after the root's own,
 which takes React's event type of that prop, and one whose React prop would not keep the DOM's
-semantics on that element is UF1002. A root that spreads no rest (a conditional, a `<component is>`,
+semantics on that element is UF1002, but for a `change` on a checkbox or a radio that a ref on the
+component holds: the parent adds it natively through a `ref` callback it passes the component
+(ADR-0138). A root that spreads no rest (a conditional, a `<component is>`,
 or the root beside a `...rest` element) picks the scope attributes out of the props
 (`child-root-scope`, emulated by `scopeAttributes`), and the rest's element spreads
 `restAttributes`; expose is `useImperativeHandle` on a `ref` prop, and a ref on a component that

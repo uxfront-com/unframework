@@ -22,6 +22,7 @@ import type { ClassAttribute, ElementNode } from "@unframework.dev/ir";
 import { keyedTernary } from "./branches.ts";
 import type { ReactComposer } from "./compose.ts";
 import type { ReactListeners } from "./listeners.ts";
+import { passedRefs } from "./plan.ts";
 import { formControlProp, REACT_PROP_NAMES } from "./props.ts";
 
 type JsxAttribute = ReturnType<typeof js.jsxAttribute>;
@@ -170,7 +171,7 @@ export function reactDialect(
 		// What a parent passes a child that it does not declare (ADR-0118), printed as the child's
 		// fallthrough element would take it: React's prop names and number types of its tag, and a
 		// listener as the element's synthetic prop, its own semantics kept (`event-semantics`).
-		fallthroughAttributes(attributes, node, _element, context) {
+		fallthroughAttributes(attributes, node, componentElement, context) {
 			const element = listeners.fallthroughElement(node, attributes);
 			return attributes.flatMap((attribute) => {
 				switch (attribute.kind) {
@@ -178,8 +179,10 @@ export function reactDialect(
 						return dialect.staticAttribute!(attribute, element, context);
 					case "Bound":
 						return dialect.boundAttribute!(attribute, element, context);
+					// A native `change`'s ref callback is the component's `ref` (ADR-0138): where the
+					// component is the root, it joins the consumer's.
 					case "Event":
-						return listeners.event(attribute, element, context);
+						return rooted(listeners.event(attribute, element, context), componentElement);
 					default:
 						return attribute satisfies never;
 				}
@@ -202,21 +205,25 @@ export function reactDialect(
 
 		// A component's `ref` holds what it exposes, or its root element (ADR-0054, ADR-0118): the
 		// ref object itself.
+		// One that a passed `change`'s ref callback sets prints none of its own (ADR-0138).
 		refAttribute: (attribute, element, context) =>
 			rooted(
-				/^[A-Z]/.test(element.tag)
-					? [
-							js.jsxAttribute(
-								"ref",
-								js.jsxExpressionContainer(
-									js.identifier(
-										context.component.bindings.find((binding) => binding.id === attribute.binding)!
-											.name,
+				passedRefs.has(attribute)
+					? []
+					: /^[A-Z]/.test(element.tag)
+						? [
+								js.jsxAttribute(
+									"ref",
+									js.jsxExpressionContainer(
+										js.identifier(
+											context.component.bindings.find(
+												(binding) => binding.id === attribute.binding,
+											)!.name,
+										),
 									),
 								),
-							),
-						]
-					: listeners.ref(attribute, element, context),
+							]
+						: listeners.ref(attribute, element, context),
 				element,
 			),
 

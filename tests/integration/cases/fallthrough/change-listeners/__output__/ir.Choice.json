@@ -1,0 +1,252 @@
+{
+  "irVersion": 1,
+  "file": "fallthrough/change-listeners/Choice.uf.tsx",
+  "components": [
+    {
+      "name": "Choice",
+      "span": {
+        "start": 141,
+        "end": 421
+      },
+      "props": [
+        {
+          "name": "value",
+          "optional": false,
+          "type": {
+            "code": "string",
+            "span": {
+              "start": 192,
+              "end": 198
+            }
+          },
+          "binding": "value@174",
+          "span": {
+            "start": 185,
+            "end": 198
+          }
+        }
+      ],
+      "propsParameter": {
+        "form": "destructured",
+        "type": {
+          "code": "{ value: string }",
+          "span": {
+            "start": 183,
+            "end": 200
+          }
+        },
+        "span": {
+          "start": 172,
+          "end": 200
+        }
+      },
+      "types": [],
+      "emits": {
+        "binding": "emit@212",
+        "type": {
+          "code": "{ pick: [value: string] }",
+          "span": {
+            "start": 231,
+            "end": 256
+          }
+        },
+        "events": [
+          {
+            "name": "pick",
+            "parameters": [
+              {
+                "name": "value",
+                "type": {
+                  "code": "string",
+                  "span": {
+                    "start": 247,
+                    "end": 253
+                  }
+                },
+                "span": {
+                  "start": 240,
+                  "end": 253
+                }
+              }
+            ],
+            "span": {
+              "start": 233,
+              "end": 254
+            }
+          }
+        ],
+        "span": {
+          "start": 206,
+          "end": 260
+        }
+      },
+      "bindings": [
+        {
+          "id": "value@174",
+          "name": "value",
+          "kind": "prop",
+          "span": {
+            "start": 174,
+            "end": 179
+          }
+        },
+        {
+          "id": "emit@212",
+          "name": "emit",
+          "kind": "emit",
+          "span": {
+            "start": 212,
+            "end": 216
+          }
+        }
+      ],
+      "setup": [],
+      "render": {
+        "kind": "Element",
+        "tag": "input",
+        "attributes": [
+          {
+            "kind": "Static",
+            "name": "type",
+            "value": "radio",
+            "span": {
+              "start": 289,
+              "end": 301
+            }
+          },
+          {
+            "kind": "Static",
+            "name": "name",
+            "value": "size",
+            "span": {
+              "start": 308,
+              "end": 319
+            }
+          },
+          {
+            "kind": "Bound",
+            "name": "value",
+            "value": {
+              "code": "value",
+              "span": {
+                "start": 333,
+                "end": 338
+              },
+              "refs": [
+                {
+                  "kind": "Binding",
+                  "binding": "value@174",
+                  "span": {
+                    "start": 333,
+                    "end": 338
+                  }
+                }
+              ]
+            },
+            "span": {
+              "start": 326,
+              "end": 339
+            }
+          },
+          {
+            "kind": "Bound",
+            "name": "aria-label",
+            "value": {
+              "code": "value",
+              "span": {
+                "start": 358,
+                "end": 363
+              },
+              "refs": [
+                {
+                  "kind": "Binding",
+                  "binding": "value@174",
+                  "span": {
+                    "start": 358,
+                    "end": 363
+                  }
+                }
+              ]
+            },
+            "span": {
+              "start": 346,
+              "end": 364
+            }
+          },
+          {
+            "kind": "Event",
+            "event": "change",
+            "handler": {
+              "kind": "Inline",
+              "function": {
+                "parameters": [],
+                "body": {
+                  "code": "emit(\"pick\", value)",
+                  "span": {
+                    "start": 387,
+                    "end": 406
+                  },
+                  "refs": [
+                    {
+                      "kind": "Emit",
+                      "binding": "emit@212",
+                      "event": "pick",
+                      "span": {
+                        "start": 387,
+                        "end": 406
+                      },
+                      "arguments": [
+                        {
+                          "start": 400,
+                          "end": 405
+                        }
+                      ]
+                    },
+                    {
+                      "kind": "Binding",
+                      "binding": "value@174",
+                      "span": {
+                        "start": 400,
+                        "end": 405
+                      }
+                    }
+                  ]
+                },
+                "expression": true,
+                "span": {
+                  "start": 381,
+                  "end": 406
+                }
+              },
+              "span": {
+                "start": 381,
+                "end": 406
+              }
+            },
+            "span": {
+              "start": 371,
+              "end": 407
+            }
+          }
+        ],
+        "children": [],
+        "span": {
+          "start": 276,
+          "end": 414
+        }
+      }
+    }
+  ],
+  "exports": [
+    {
+      "kind": "default",
+      "name": "default",
+      "local": "Choice",
+      "span": {
+        "start": 141,
+        "end": 421
+      }
+    }
+  ],
+  "types": []
+}

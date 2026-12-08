@@ -4202,6 +4202,43 @@
         }
       }
     },
+    "fallthrough/change-listeners": {
+      "time": 20.05,
+      "sizes": {
+        "react": {
+          "raw": 6170,
+          "gzip": 3604
+        },
+        "vue": {
+          "raw": 3441,
+          "gzip": 2095
+        },
+        "svelte": {
+          "raw": 4485,
+          "gzip": 2677
+        },
+        "solid": {
+          "raw": 3916,
+          "gzip": 2327
+        },
+        "solid2": {
+          "raw": 3879,
+          "gzip": 2369
+        },
+        "angular": {
+          "raw": 12058,
+          "gzip": 5473
+        },
+        "qwik": {
+          "raw": 7660,
+          "gzip": 5813
+        },
+        "astro": {
+          "raw": 3174,
+          "gzip": 2011
+        }
+      }
+    },
     "fallthrough/class-and-style": {
       "time": 5.6,
       "sizes": {

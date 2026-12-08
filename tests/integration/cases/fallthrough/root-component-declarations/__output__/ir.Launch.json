@@ -221,6 +221,7 @@
               ]
             },
             "refTag": "button",
+            "refFallthrough": true,
             "forwards": {
               "props": [
                 {

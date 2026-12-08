@@ -388,7 +388,8 @@
                 "focus"
               ]
             },
-            "refTag": "input"
+            "refTag": "input",
+            "refFallthrough": true
           }
         ],
         "keys": []

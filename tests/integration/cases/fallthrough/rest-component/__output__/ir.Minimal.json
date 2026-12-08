@@ -193,7 +193,8 @@
                 "keydown"
               ]
             },
-            "refTag": "input"
+            "refTag": "input",
+            "refFallthrough": true
           }
         ],
         "keys": []
@@ -246,7 +247,8 @@
               ],
               "listeners": []
             },
-            "refTag": "label"
+            "refTag": "label",
+            "refFallthrough": true
           }
         ],
         "keys": []
