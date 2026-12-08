@@ -346,7 +346,7 @@ function passOn(
 		props: child.props.flatMap((member) =>
 			declared.has(member.name) || !kept("prop", member.name)
 				? []
-				: [set.has(member.name) ? { ...member, held: true as const } : member],
+				: [set.has(member.name) ? heldMember(member) : member],
 		),
 		models: child.models.filter(
 			(member) => !declared.has(member.name) && kept("model", member.name),
@@ -384,6 +384,15 @@ function passOn(
 		delete api.rootDeclarations;
 	}
 	return true;
+}
+
+/**
+ * A prop a component sets on its root component itself (ADR-0130), as it passes it on: held, and
+ * without the root component's default, since the component's own value applies instead, which
+ * no static default describes (ADR-0138).
+ */
+function heldMember({ default: _, ...member }: ApiMember): ApiMember {
+	return { ...member, held: true };
 }
 
 /**
@@ -598,6 +607,8 @@ export interface TypeMember {
 	/** The member's resolved type, in its shape. */
 	readonly shape: TypeShape;
 	readonly type: number;
+	/** The member's doc comment, as its shape gives it. */
+	readonly doc?: string;
 }
 
 /** What reading a type's members needs of its module. */
@@ -633,7 +644,17 @@ export function typeMembers(
 			statement?.type === "TSInterfaceDeclaration" && statement.body.body.length === 1
 				? statement.body.body[0]!
 				: undefined;
-		return signature ? [{ signature, source, shape, type: member.type }] : [];
+		return signature
+			? [
+					{
+						signature,
+						source,
+						shape,
+						type: member.type,
+						...(member.doc !== undefined && { doc: member.doc }),
+					},
+				]
+			: [];
 	});
 }
 
@@ -755,7 +776,11 @@ export function keyName(member: AST.TSSignature): string | undefined {
 const text = (node: { start: number; end: number }, source: string) =>
 	source.slice(node.start, node.end);
 
-/** The props: the members of the first parameter's type, in member order. */
+/**
+ * The props: the members of the first parameter's type, in member order, each optional one with
+ * the default the destructured props give it, and each with the group its doc comment's
+ * `@group` names (ADR-0138).
+ */
 function propsOf(node: ComponentFunction, context: ApiContext): Array<ApiMember> {
 	const [parameter] = node.params;
 	const annotation =
@@ -763,13 +788,29 @@ function propsOf(node: ComponentFunction, context: ApiContext): Array<ApiMember>
 			? parameter.typeAnnotation?.typeAnnotation
 			: undefined;
 	const members = annotation ? typeMembers(annotation, context) : undefined;
-	return (members ?? []).flatMap(({ signature, source, shape, type }) => {
+	const defaults = new Map<string, string>();
+	if (parameter?.type === "ObjectPattern") {
+		for (const property of parameter.properties) {
+			if (
+				property.type === "Property" &&
+				!property.computed &&
+				property.key.type === "Identifier" &&
+				property.value.type === "AssignmentPattern"
+			) {
+				defaults.set(property.key.name, text(property.value.right, context.source));
+			}
+		}
+	}
+	return (members ?? []).flatMap(({ signature, source, shape, type, doc }) => {
 		const name = keyName(signature);
 		if (name === undefined || signature.type !== "TSPropertySignature") {
 			return [];
 		}
 		const written = signature.typeAnnotation?.typeAnnotation;
 		const code = written ? text(written, source) : "unknown";
+		// A required prop's default never applies, which its own compile reports (UF2001).
+		const fallback = signature.optional ? defaults.get(name) : undefined;
+		const group = doc === undefined ? undefined : groupOf(doc);
 		return [
 			{
 				name,
@@ -777,9 +818,27 @@ function propsOf(node: ComponentFunction, context: ApiContext): Array<ApiMember>
 				type: code,
 				...(written ? withReferences(written) : {}),
 				...aliasedLiterals(code, shape, type),
+				...(fallback !== undefined && { default: fallback }),
+				...(group !== undefined && { group }),
 			},
 		];
 	});
+}
+
+/**
+ * The group a doc comment's `@group` tag names (ADR-0138): the rest of the tag's line, trimmed.
+ * The first tag that names one counts, and the others are ignored, as an example's tags are
+ * (ADR-0110).
+ */
+function groupOf(doc: string): string | undefined {
+	for (const line of doc.split("\n")) {
+		const tag = /^\s*\*?\s*@group(?:\s+(.*))?$/.exec(line);
+		const group = tag?.[1]?.trim();
+		if (group) {
+			return group;
+		}
+	}
+	return undefined;
 }
 
 /** The events: each member a named tuple of its payload. */
