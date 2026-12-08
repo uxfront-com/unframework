@@ -1,0 +1,245 @@
+{
+  "irVersion": 1,
+  "file": "models/bound-type/Field.uf.tsx",
+  "components": [
+    {
+      "name": "Field",
+      "span": {
+        "start": 136,
+        "end": 384
+      },
+      "props": [
+        {
+          "name": "label",
+          "optional": false,
+          "type": {
+            "code": "string",
+            "span": {
+              "start": 192,
+              "end": 198
+            }
+          },
+          "binding": "label@168",
+          "span": {
+            "start": 185,
+            "end": 199
+          }
+        },
+        {
+          "name": "type",
+          "optional": false,
+          "type": {
+            "code": "FieldType",
+            "span": {
+              "start": 206,
+              "end": 215
+            }
+          },
+          "binding": "type@175",
+          "span": {
+            "start": 200,
+            "end": 215
+          }
+        }
+      ],
+      "propsParameter": {
+        "form": "destructured",
+        "type": {
+          "code": "{ label: string; type: FieldType }",
+          "span": {
+            "start": 183,
+            "end": 217
+          }
+        },
+        "span": {
+          "start": 166,
+          "end": 217
+        }
+      },
+      "types": [
+        "FieldType"
+      ],
+      "bindings": [
+        {
+          "id": "label@168",
+          "name": "label",
+          "kind": "prop",
+          "span": {
+            "start": 168,
+            "end": 173
+          }
+        },
+        {
+          "id": "type@175",
+          "name": "type",
+          "kind": "prop",
+          "span": {
+            "start": 175,
+            "end": 179
+          }
+        },
+        {
+          "id": "value@229",
+          "name": "value",
+          "kind": "model",
+          "span": {
+            "start": 229,
+            "end": 234
+          }
+        }
+      ],
+      "setup": [
+        {
+          "kind": "Model",
+          "binding": "value@229",
+          "name": "value",
+          "type": {
+            "code": "string",
+            "span": {
+              "start": 249,
+              "end": 255
+            }
+          },
+          "default": {
+            "code": "\"\"",
+            "span": {
+              "start": 277,
+              "end": 279
+            },
+            "refs": []
+          },
+          "span": {
+            "start": 223,
+            "end": 283
+          }
+        }
+      ],
+      "render": {
+        "kind": "Element",
+        "tag": "label",
+        "attributes": [],
+        "children": [
+          {
+            "kind": "Interpolation",
+            "value": {
+              "code": "label",
+              "span": {
+                "start": 314,
+                "end": 319
+              },
+              "refs": [
+                {
+                  "kind": "Binding",
+                  "binding": "label@168",
+                  "span": {
+                    "start": 314,
+                    "end": 319
+                  }
+                }
+              ]
+            },
+            "span": {
+              "start": 313,
+              "end": 320
+            }
+          },
+          {
+            "kind": "Text",
+            "value": " ",
+            "span": {
+              "start": 320,
+              "end": 321
+            }
+          },
+          {
+            "kind": "Element",
+            "tag": "input",
+            "attributes": [
+              {
+                "kind": "Bound",
+                "name": "type",
+                "value": {
+                  "code": "type",
+                  "span": {
+                    "start": 334,
+                    "end": 338
+                  },
+                  "refs": [
+                    {
+                      "kind": "Binding",
+                      "binding": "type@175",
+                      "span": {
+                        "start": 334,
+                        "end": 338
+                      }
+                    }
+                  ]
+                },
+                "span": {
+                  "start": 328,
+                  "end": 339
+                }
+              },
+              {
+                "kind": "Model",
+                "value": {
+                  "code": "value.value",
+                  "span": {
+                    "start": 349,
+                    "end": 360
+                  },
+                  "refs": [
+                    {
+                      "kind": "Binding",
+                      "binding": "value@229",
+                      "span": {
+                        "start": 349,
+                        "end": 360
+                      }
+                    }
+                  ]
+                },
+                "control": "text",
+                "span": {
+                  "start": 340,
+                  "end": 361
+                }
+              }
+            ],
+            "children": [],
+            "span": {
+              "start": 321,
+              "end": 364
+            }
+          }
+        ],
+        "span": {
+          "start": 299,
+          "end": 377
+        }
+      }
+    }
+  ],
+  "exports": [
+    {
+      "kind": "default",
+      "name": "default",
+      "local": "Field",
+      "span": {
+        "start": 136,
+        "end": 384
+      }
+    }
+  ],
+  "types": [
+    {
+      "name": "FieldType",
+      "exported": true,
+      "code": "type FieldType = \"text\" | \"email\" | \"password\" | \"search\" | \"tel\" | \"url\";",
+      "span": {
+        "start": 60,
+        "end": 134
+      }
+    }
+  ]
+}

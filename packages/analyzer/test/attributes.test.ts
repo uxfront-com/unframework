@@ -411,6 +411,24 @@ describe("form state", () => {
 		expect(only(jsx).message).toContain(advice);
 	});
 
+	// A bound `type` whose every value is a text type binds as text, so the advice holds there.
+	it.each([
+		['type: "text" | "password"', "Bind the control's state with `v-model`."],
+		['type: "text" | "checkbox"', undefined],
+		["type: string", undefined],
+	])("advises v-model for value beside a bound `type` of %s", (props, advice) => {
+		// A plain `string` is also UF3018: `type` is an enumerated attribute.
+		const [formState, ...others] = component('<input type={type} value="v" />', {
+			props,
+		}).diagnostics.filter((each) => each.code === "UF1002");
+		expect(others).toEqual([]);
+		if (advice) {
+			expect(formState!.message).toContain(advice);
+		} else {
+			expect(formState!.message).not.toContain("v-model");
+		}
+	});
+
 	it.each([
 		'<output value="x">a</output>',
 		'<output defaultValue="x">a</output>',
