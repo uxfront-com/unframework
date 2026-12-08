@@ -143,6 +143,49 @@ describe("a run with one failed cell", () => {
 	});
 });
 
+describe("a run with a cell skipped for a declared capability", () => {
+	it("shows the skip's status, outcome and reason in place of the image, and no failure", async () => {
+		await open("report-skipped");
+		await expect
+			.element(page.getByRole("heading", { level: 1 }))
+			.toHaveTextContent("Visual report ✓ Passed");
+		await expect
+			.element(page.getByText("6 of 7 cells passed and 1 was skipped", { exact: false }))
+			.toBeVisible();
+		const cells = grid("examples/Mixed").getByRole("listitem").elements();
+		expect(cells.map((cell) => cell.dataset.target)).toEqual(TARGETS);
+		const astro = cells.at(-1)!;
+		expect(astro.dataset.status).toBe("skipped");
+		expect(astro.querySelector("img")).toBeNull();
+		expect(astro.querySelector(".status")?.textContent?.trim()).toBe("– Skipped");
+		expect(astro.querySelector(".outcome")?.textContent).toBe("requires-capability");
+		expect(astro.querySelector(".frame")?.textContent).toMatch(
+			/^requires interactivity: Astro components render on the server only/,
+		);
+		// The reason shows whole: its frame grows to it rather than cut it off.
+		const frame = astro.querySelector<HTMLElement>(".frame")!;
+		expect(frame.scrollHeight).toBeLessThanOrEqual(frame.clientHeight);
+		expect(astro.querySelector("a")).toBeNull();
+		expect(document.querySelector(".failure")).toBeNull();
+		for (const image of document.images) {
+			expect(image.naturalWidth).toBeGreaterThan(0);
+		}
+	});
+
+	it("passes axe-core, on a desktop and a phone", async () => {
+		await open("report-skipped");
+		await expect.element(page.elementLocator(document.body)).toHaveNoAxeViolations();
+		await page.viewport(390, 844);
+		try {
+			await open("report-skipped");
+			expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(innerWidth);
+			await expect.element(page.elementLocator(document.body)).toHaveNoAxeViolations();
+		} finally {
+			await page.viewport(1280, 800);
+		}
+	});
+});
+
 describe("a run whose cells left fewer files", () => {
 	it("shows a cell for each target that ran, and says which files are missing", async () => {
 		await open("report-missing");

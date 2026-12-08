@@ -1,4 +1,5 @@
-// Discovery, UF7011 and the metadata the preview reads (ADR-0110, UF7012) on throwaway projects.
+// Discovery, UF7011, the metadata the preview reads (ADR-0110, UF7012) and the capabilities the run
+// reads (ADR-0137) on throwaway projects.
 import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
@@ -11,6 +12,7 @@ import {
 	discoverExamples,
 	exampleBaselines,
 	readExampleMetadata,
+	readExampleRequirements,
 } from "../src/examples.ts";
 
 /** A throwaway project holding these files, by path relative to its root. */
@@ -390,6 +392,82 @@ describe("readExampleMetadata", () => {
 			["examples/B.example.uf.tsx", "@title"],
 			["examples/B.example.uf.tsx", "@order"],
 		]);
+	});
+});
+
+describe("readExampleRequirements", () => {
+	const read = async (source: string) => {
+		const root = project({ "examples/Mixed.example.uf.tsx": source });
+		const { examples, diagnostics } = await readExampleRequirements(
+			root,
+			discoverExamples({ root }),
+		);
+		return { example: examples[0]!, diagnostics };
+	};
+	const at = (source: string, span: { start: number; end: number }) =>
+		source.slice(span.start, span.end);
+
+	it("reads each capability @requires names, and nothing else of the comment", async () => {
+		const source =
+			"/**\n * Mixed.\n *\n * @title Mixed\n * @requires interactivity  teleport\n *   interactivity\n */\n" +
+			EXAMPLE;
+		const { example, diagnostics } = await read(source);
+		expect(example.requires).toEqual(["interactivity", "teleport"]);
+		// The preview's tags stay the preview's: the run derives them as discovery does.
+		expect(example).toMatchObject({ title: "Mixed" });
+		expect(example).not.toHaveProperty("description");
+		expect(diagnostics).toEqual([]);
+	});
+
+	it("requires nothing of an example with no @requires", async () => {
+		for (const source of [
+			EXAMPLE,
+			"/** @title Mixed */\n" + EXAMPLE,
+			"/* @requires interactivity */\n" + EXAMPLE,
+		]) {
+			const { example, diagnostics } = await read(source);
+			expect(example, source).not.toHaveProperty("requires");
+			expect(diagnostics, source).toEqual([]);
+		}
+	});
+
+	it("reports an empty, unknown or repeated @requires as UF7012, and requires nothing", async () => {
+		const cases = [
+			{ source: "/** @requires */\n" + EXAMPLE, tag: "@requires", says: "is empty" },
+			{
+				source: "/** @requires interactivity interactive */\n" + EXAMPLE,
+				tag: "@requires interactivity interactive",
+				says: "names interactive, which is no capability",
+			},
+			{
+				source: "/**\n * @requires interactivity\n * @requires teleport\n */\n" + EXAMPLE,
+				tag: "@requires teleport",
+				says: "gives @requires 2 times",
+			},
+		];
+		for (const { source, tag, says } of cases) {
+			const { example, diagnostics } = await read(source);
+			expect(example, source).not.toHaveProperty("requires");
+			expect(diagnostics, source).toHaveLength(1);
+			const [diagnostic] = diagnostics;
+			expect(diagnostic, source).toMatchObject({
+				code: "UF7012",
+				severity: "warning",
+				file: "examples/Mixed.example.uf.tsx",
+			});
+			expect(diagnostic!.message, source).toContain(says);
+			expect(diagnostic!.message, source).toContain("compares it on every target");
+			expect(at(source, diagnostic!.span), source).toBe(tag);
+		}
+	});
+
+	it("is ignored by the preview's metadata", async () => {
+		const root = project({
+			"examples/Mixed.example.uf.tsx": "/** @requires interactive */\n" + EXAMPLE,
+		});
+		const { examples, diagnostics } = await readExampleMetadata(root, discoverExamples({ root }));
+		expect(examples[0]).not.toHaveProperty("requires");
+		expect(diagnostics).toEqual([]);
 	});
 });
 

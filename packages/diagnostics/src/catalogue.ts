@@ -3171,7 +3171,11 @@ const entries: Array<CatalogueEntry> = [
 			"",
 			"Write a value after the tag, such as `@category Components/Actions/Button`, `@title Colors`,",
 			"`@order 2` or `@layout column align-start gap-8px`, give each tag once, or remove the tag.",
-			"`unframework visual` doesn't read the comment, so its run is the same either way.",
+			"",
+			"`unframework visual` reads only `@requires`, the capabilities a state of the example needs",
+			"(ADR-0137). It's malformed when it's empty, names something that is no capability, or is given",
+			"twice. The run then requires nothing, so it compares the example on every target, and no cell",
+			"is skipped. Name the capabilities once, as the targets table does: `@requires interactivity`.",
 		].join("\n"),
 	},
 	{

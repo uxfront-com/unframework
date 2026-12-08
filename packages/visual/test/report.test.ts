@@ -205,6 +205,86 @@ describe("buildReport", () => {
 	});
 });
 
+describe("a skipped cell", () => {
+	const REASON = "requires interactivity: Astro components render on the server only.";
+	// Buttons on React and Vue, which captured, and on Astro, whose test the setup skipped.
+	const skipped = (
+		requires: ReadonlyArray<string> | undefined,
+		reason: string,
+		extra: Partial<typeof input> = {},
+	) =>
+		buildReport({
+			...input,
+			targets: ["react", "vue", "astro"],
+			examples: [{ ...input.examples[0]!, ...(requires ? { requires } : {}) }],
+			errors: new Map(),
+			skips: new Map([[cellKey("examples/Buttons", "astro"), reason]]),
+			...extra,
+		});
+
+	it("is skipped, with its reason, when its example declares the capability", () => {
+		const report = skipped(["interactivity"], REASON);
+		expect(report.examples[0]!.requires).toEqual(["interactivity"]);
+		expect(report.examples[0]!.cells[2]).toEqual({
+			target: "astro",
+			role: "follower",
+			status: "skipped",
+			outcome: "requires-capability",
+			message: REASON,
+			diffPixels: null,
+			geometry: [],
+			images: {},
+		});
+		// A report of passed and skipped cells passes.
+		expect(report.passed).toBe(true);
+	});
+
+	it("fails as not-captured, with its reason, for a capability the example doesn't declare", () => {
+		for (const requires of [undefined, ["teleport"]]) {
+			const report = skipped(requires, REASON);
+			expect(report.examples[0]!.cells[2], String(requires)).toMatchObject({
+				status: "failed",
+				outcome: "not-captured",
+				message: REASON,
+			});
+			expect(report.passed).toBe(false);
+		}
+		expect(skipped(undefined, REASON).examples[0]).not.toHaveProperty("requires");
+	});
+
+	it("fails as not-captured for a skip that names no capability, or a test that failed", () => {
+		const other = skipped(["interactivity"], "no output: UF4001");
+		expect(other.examples[0]!.cells[2]).toMatchObject({
+			status: "failed",
+			outcome: "not-captured",
+			message: "no output: UF4001",
+		});
+		const errored = skipped(["interactivity"], REASON, {
+			errors: new Map([[cellKey("examples/Buttons", "astro"), "Failed to import test file"]]),
+		});
+		expect(errored.examples[0]!.cells[2]).toMatchObject({
+			status: "failed",
+			outcome: "not-captured",
+			message: "Failed to import test file",
+		});
+		expect(other.passed || errored.passed).toBe(false);
+	});
+
+	it("is named on the example's line, after the targets it passed or failed on", () => {
+		expect(formatReport(skipped(["interactivity"], REASON))).toEqual([
+			"✓ examples/Buttons: passed on 2 targets, skipped on astro (requires interactivity)",
+		]);
+		const failing = skipped(["interactivity"], REASON, {
+			targets: ["react", "vue", "solid", "astro"],
+			errors: new Map([[cellKey("examples/Buttons", "solid"), "Failed to import test file"]]),
+		});
+		expect(formatReport(failing)).toEqual([
+			"✗ examples/Buttons: failed on solid (not-captured), skipped on astro (requires interactivity)",
+			"  solid: Failed to import test file",
+		]);
+	});
+});
+
 describe("formatReport", () => {
 	it("prints a line per example, then each failed cell's message", () => {
 		expect(formatReport(buildReport(input))).toEqual([

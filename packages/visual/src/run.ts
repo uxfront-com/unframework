@@ -17,7 +17,7 @@ import type { TestModule } from "vitest/node";
 
 import { takeCaptures, ufExampleCapture } from "./command.ts";
 import type { VisualContext } from "./command.ts";
-import { checkExamples, discoverExamples } from "./examples.ts";
+import { checkExamples, discoverExamples, readExampleRequirements } from "./examples.ts";
 import type { Example } from "./examples.ts";
 import { renderReport } from "./report-page.ts";
 import { buildReport, cellKey, formatReport, posixRelative } from "./report.ts";
@@ -58,7 +58,7 @@ export interface VisualRunResult {
 	report?: VisualReport;
 	/** `<out>/report.json` (absolute), or the diagnostics UF7011 reported. */
 	reportPath?: string;
-	/** UF7011 for each example that declares props. */
+	/** UF7011 for each example that declares props, and UF7012 for each malformed `@requires`. */
 	diagnostics: Array<Diagnostic>;
 }
 
@@ -93,14 +93,15 @@ export async function runVisual(options: VisualRunOptions): Promise<VisualRunRes
 	const out = resolve(root, options.out ?? DEFAULT_OUT);
 	checkRunDirectory(root, out);
 
-	const examples = discoverExamples({ root, skip: [out] });
-	if (!examples.length) {
+	const discovered = discoverExamples({ root, skip: [out] });
+	if (!discovered.length) {
 		throw new VisualUsageError(
 			`No example under ${root}: an example is a *.example.uf.tsx file with a component that takes no props, such as examples/Buttons.example.uf.tsx.`,
 		);
 	}
+	const { examples, diagnostics } = await readExampleRequirements(root, discovered);
 	const compileErrors = new Map<string, Array<Diagnostic>>();
-	const diagnostics = await checkExamples(root, examples, compileErrors);
+	diagnostics.push(...(await checkExamples(root, examples, compileErrors)));
 	if (diagnostics.some((each) => each.severity === "error")) {
 		return { exitCode: 1, diagnostics };
 	}
@@ -139,6 +140,7 @@ export async function runVisual(options: VisualRunOptions): Promise<VisualRunRes
 			config.vite,
 		);
 		const errors = testErrors(vitest.state.getTestModules(), specs);
+		const skips = testSkips(vitest.state.getTestModules(), specs);
 		// The browser sees only that the import failed: the compile's own errors say why.
 		for (const [example, failed] of compileErrors) {
 			for (const target of config.targets) {
@@ -163,6 +165,7 @@ export async function runVisual(options: VisualRunOptions): Promise<VisualRunRes
 			examples,
 			captures: takeCaptures(harness.runId),
 			errors,
+			skips,
 		});
 		const reportPath = join(out, "report.json");
 		writeFileSync(reportPath, `${JSON.stringify(report, null, 2)}\n`);
@@ -243,6 +246,7 @@ export function writeSpecs(root: string, examples: ReadonlyArray<Example>): Spec
 		const main = posixRelative(caseDir, example.file);
 		const spec = join(caseDir, "visual.test.ts");
 		const caseId = posixRelative(root, caseDir);
+		const requires = example.requires ? `, ${JSON.stringify(example.requires)}` : "";
 		writeFileSync(join(caseDir, "case.json"), `${JSON.stringify({ main }, null, 2)}\n`);
 		writeFileSync(
 			spec,
@@ -252,7 +256,7 @@ export function writeSpecs(root: string, examples: ReadonlyArray<Example>): Spec
 				"",
 				`import Example from ${JSON.stringify(specifier(caseDir, example.file))};`,
 				"",
-				`captureExample(${JSON.stringify(example.id)}, ${JSON.stringify(caseId)}, Example);`,
+				`captureExample(${JSON.stringify(example.id)}, ${JSON.stringify(caseId)}, Example${requires});`,
 				"",
 			].join("\n"),
 		);
@@ -331,14 +335,8 @@ function nameOf(project: UserWorkspaceConfig): string {
  * cell passed.
  */
 export function testErrors(modules: ReadonlyArray<TestModule>, specs: Specs): Map<string, string> {
-	const byFile = new Map([...specs].map(([id, spec]) => [resolve(spec), id]));
 	const errors = new Map<string, string>();
-	for (const module of modules) {
-		const example = byFile.get(resolve(module.moduleId));
-		if (example === undefined) {
-			continue;
-		}
-		const target = module.project.name.replace(/^browser:/, "");
+	for (const [key, module] of exampleModules(modules, specs)) {
 		const tests = [...module.children.allTests()];
 		const failed =
 			module.state() === "failed" || tests.some((test) => test.result().state === "failed");
@@ -350,11 +348,42 @@ export function testErrors(modules: ReadonlyArray<TestModule>, specs: Specs): Ma
 			...tests.flatMap((test) => (test.result().errors ?? []).map(describeError)),
 		];
 		errors.set(
-			cellKey(example, target),
+			key,
 			messages.length ? messages.join("\n") : "The example's test failed on this target.",
 		);
 	}
 	return errors;
+}
+
+/**
+ * The cells whose test the setup file skipped, by `<example> <target>`, with the reason it
+ * recorded: `requires <capability>: <the target's reason>` for a capability the target lacks.
+ */
+function testSkips(modules: ReadonlyArray<TestModule>, specs: Specs): Map<string, string> {
+	const skips = new Map<string, string>();
+	for (const [key, module] of exampleModules(modules, specs)) {
+		for (const test of module.children.allTests()) {
+			const reason = test.meta().uf?.skipped;
+			if (test.result().state === "skipped" && reason !== undefined) {
+				skips.set(key, reason);
+			}
+		}
+	}
+	return skips;
+}
+
+/** Each module of a generated spec, by its cell's `<example> <target>`. */
+function* exampleModules(
+	modules: ReadonlyArray<TestModule>,
+	specs: Specs,
+): Generator<[string, TestModule]> {
+	const byFile = new Map([...specs].map(([id, spec]) => [resolve(spec), id]));
+	for (const module of modules) {
+		const example = byFile.get(resolve(module.moduleId));
+		if (example !== undefined) {
+			yield [cellKey(example, module.project.name.replace(/^browser:/, "")), module];
+		}
+	}
 }
 
 /** An error Vitest reported, with the causes it carries: an import's names the compile error. */
