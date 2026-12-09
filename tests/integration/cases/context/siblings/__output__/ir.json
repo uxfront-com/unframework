@@ -1,0 +1,350 @@
+{
+  "irVersion": 1,
+  "file": "context/siblings/Palette.uf.tsx",
+  "components": [
+    {
+      "name": "Palette",
+      "span": {
+        "start": 211,
+        "end": 504
+      },
+      "props": [],
+      "types": [],
+      "bindings": [],
+      "setup": [],
+      "render": {
+        "kind": "Element",
+        "tag": "main",
+        "attributes": [],
+        "children": [
+          {
+            "kind": "Component",
+            "component": "Swatch",
+            "attributes": [
+              {
+                "kind": "Prop",
+                "name": "name",
+                "value": {
+                  "code": "\"red\"",
+                  "span": {
+                    "start": 288,
+                    "end": 293
+                  },
+                  "refs": []
+                },
+                "span": {
+                  "start": 283,
+                  "end": 293
+                }
+              },
+              {
+                "kind": "Prop",
+                "name": "ticks",
+                "value": {
+                  "code": "3",
+                  "span": {
+                    "start": 301,
+                    "end": 302
+                  },
+                  "refs": []
+                },
+                "span": {
+                  "start": 294,
+                  "end": 303
+                }
+              }
+            ],
+            "fills": [
+              {
+                "slot": "default",
+                "children": [
+                  {
+                    "kind": "Component",
+                    "component": "ShadeLabel",
+                    "attributes": [
+                      {
+                        "kind": "Prop",
+                        "name": "place",
+                        "value": {
+                          "code": "\"First\"",
+                          "span": {
+                            "start": 331,
+                            "end": 338
+                          },
+                          "refs": []
+                        },
+                        "span": {
+                          "start": 325,
+                          "end": 338
+                        }
+                      }
+                    ],
+                    "fills": [],
+                    "span": {
+                      "start": 313,
+                      "end": 341
+                    }
+                  }
+                ],
+                "span": {
+                  "start": 313,
+                  "end": 341
+                }
+              }
+            ],
+            "span": {
+              "start": 275,
+              "end": 357
+            }
+          },
+          {
+            "kind": "Component",
+            "component": "Swatch",
+            "attributes": [
+              {
+                "kind": "Prop",
+                "name": "name",
+                "value": {
+                  "code": "\"blue\"",
+                  "span": {
+                    "start": 377,
+                    "end": 383
+                  },
+                  "refs": []
+                },
+                "span": {
+                  "start": 372,
+                  "end": 383
+                }
+              },
+              {
+                "kind": "Prop",
+                "name": "ticks",
+                "value": {
+                  "code": "1",
+                  "span": {
+                    "start": 391,
+                    "end": 392
+                  },
+                  "refs": []
+                },
+                "span": {
+                  "start": 384,
+                  "end": 393
+                }
+              }
+            ],
+            "fills": [
+              {
+                "slot": "default",
+                "children": [
+                  {
+                    "kind": "Component",
+                    "component": "ShadeLabel",
+                    "attributes": [
+                      {
+                        "kind": "Prop",
+                        "name": "place",
+                        "value": {
+                          "code": "\"Second\"",
+                          "span": {
+                            "start": 421,
+                            "end": 429
+                          },
+                          "refs": []
+                        },
+                        "span": {
+                          "start": 415,
+                          "end": 429
+                        }
+                      }
+                    ],
+                    "fills": [],
+                    "span": {
+                      "start": 403,
+                      "end": 432
+                    }
+                  }
+                ],
+                "span": {
+                  "start": 403,
+                  "end": 432
+                }
+              }
+            ],
+            "span": {
+              "start": 364,
+              "end": 448
+            }
+          },
+          {
+            "kind": "Component",
+            "component": "ShadeLabel",
+            "attributes": [
+              {
+                "kind": "Prop",
+                "name": "place",
+                "value": {
+                  "code": "\"Outside\"",
+                  "span": {
+                    "start": 473,
+                    "end": 482
+                  },
+                  "refs": []
+                },
+                "span": {
+                  "start": 467,
+                  "end": 482
+                }
+              }
+            ],
+            "fills": [],
+            "span": {
+              "start": 455,
+              "end": 485
+            }
+          }
+        ],
+        "span": {
+          "start": 262,
+          "end": 497
+        }
+      }
+    }
+  ],
+  "exports": [
+    {
+      "kind": "default",
+      "name": "default",
+      "local": "Palette",
+      "span": {
+        "start": 211,
+        "end": 504
+      }
+    }
+  ],
+  "types": [],
+  "imports": [
+    {
+      "specifier": "./ShadeLabel.uf.tsx",
+      "file": "ShadeLabel.uf.tsx",
+      "api": {
+        "file": "ShadeLabel.uf.tsx",
+        "components": [
+          {
+            "name": "ShadeLabel",
+            "export": "default",
+            "props": [
+              {
+                "name": "place",
+                "optional": false,
+                "type": "string"
+              }
+            ],
+            "events": [],
+            "models": [],
+            "slots": [],
+            "exposes": [],
+            "inheritAttrs": true,
+            "root": "element",
+            "rootTag": "p",
+            "fallthroughTag": "p",
+            "fallthroughOwn": {
+              "attributes": [],
+              "listeners": []
+            },
+            "refTag": "p",
+            "refFallthrough": true
+          }
+        ],
+        "keys": []
+      },
+      "names": [
+        {
+          "kind": "Component",
+          "imported": "default",
+          "local": "ShadeLabel",
+          "span": {
+            "start": 7,
+            "end": 17
+          }
+        }
+      ],
+      "span": {
+        "start": 0,
+        "end": 45
+      }
+    },
+    {
+      "specifier": "./Swatch.uf.tsx",
+      "file": "Swatch.uf.tsx",
+      "api": {
+        "file": "Swatch.uf.tsx",
+        "components": [
+          {
+            "name": "Swatch",
+            "export": "default",
+            "props": [
+              {
+                "name": "name",
+                "optional": false,
+                "type": "string"
+              },
+              {
+                "name": "ticks",
+                "optional": false,
+                "type": "number"
+              }
+            ],
+            "events": [],
+            "models": [],
+            "slots": [
+              {
+                "name": "default",
+                "optional": true
+              }
+            ],
+            "exposes": [],
+            "inheritAttrs": true,
+            "root": "element",
+            "async": true,
+            "rootTag": "section",
+            "fallthroughTag": "section",
+            "fallthroughOwn": {
+              "attributes": [
+                {
+                  "name": "aria-label"
+                }
+              ],
+              "listeners": []
+            },
+            "refTag": "section",
+            "refFallthrough": true
+          }
+        ],
+        "keys": [
+          {
+            "name": "ShadeKey",
+            "description": "uf.shade",
+            "type": "string"
+          }
+        ]
+      },
+      "names": [
+        {
+          "kind": "Component",
+          "imported": "default",
+          "local": "Swatch",
+          "span": {
+            "start": 53,
+            "end": 59
+          }
+        }
+      ],
+      "span": {
+        "start": 46,
+        "end": 83
+      }
+    }
+  ]
+}

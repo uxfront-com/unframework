@@ -1,0 +1,22 @@
+---
+import ShadeLabel from "./ShadeLabel.astro";
+import Swatch from "./Swatch.astro";
+import type { HTMLAttributes } from "astro/types";
+
+interface Props extends HTMLAttributes<"main"> {
+  class?: string;
+  style?: Record<string, string | number | undefined>;
+}
+
+const { class: className, style, ...attrs } = Astro.props;
+---
+
+<main class:list={[className]} style={style} {...attrs}>
+  <Swatch name="red" ticks={3}>
+    <ShadeLabel place="First" />
+  </Swatch>
+  <Swatch name="blue" ticks={1}>
+    <ShadeLabel place="Second" />
+  </Swatch>
+  <ShadeLabel place="Outside" />
+</main>

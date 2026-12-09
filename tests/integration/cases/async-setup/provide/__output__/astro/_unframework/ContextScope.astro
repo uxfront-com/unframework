@@ -1,0 +1,11 @@
+---
+import { provideContext } from "./context";
+
+interface Props {
+  entries: ReadonlyArray<readonly [string, unknown]>;
+}
+
+const html = await provideContext(Astro.props.entries, () => Astro.slots.render("default"));
+---
+
+<Fragment set:html={html} />

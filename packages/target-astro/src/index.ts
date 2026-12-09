@@ -5,11 +5,12 @@ import {
 	ImportSet,
 	mergesWholeStyle,
 } from "@unframework.dev/codegen";
-import type { CapabilityCell, OutputFile, Target } from "@unframework.dev/codegen";
+import type { CapabilityCell, EmitContext, OutputFile, Target } from "@unframework.dev/codegen";
 import type { UfComponent } from "@unframework.dev/ir";
 
 import { emitComposable } from "./composable.ts";
 import { astroRender } from "./composition.ts";
+import { providedMarkup } from "./context.ts";
 import { planFallthrough, scopeRootsOf } from "./fallthrough.ts";
 import { childTags, frontmatterOf } from "./frontmatter.ts";
 import { printComponentMarkup } from "./markup.ts";
@@ -100,18 +101,16 @@ export const astro: Target = defineTarget({
 		// A ref on a component, whether it holds what the child exposes or its root element.
 		expose: inert("What a component exposes is never called"),
 		context: {
-			support: "unsupported",
-			code: "UF4001",
-			severity: "warning",
-			reason:
-				"Astro renders each component on its own, with no tree of instances to provide to, so `inject` gives its fallback (ADR-0054).",
+			support: "emulated",
+			helper: "ContextScope",
+			note: "A provider renders its markup inside a shared component, `ContextScope`, which renders it into a string in a scope of Node's `AsyncLocalStorage` (`node:async_hooks`), and `inject` reads the scope it renders in (ADR-0143). The server runtime needs `AsyncLocalStorage`: Node, Deno, Bun and Vercel's Edge runtime have it, and Cloudflare Workers have it by default from compatibility date 2026-08-04, and with the `nodejs_compat` flag before it. A provider's content doesn't stream, a `server:defer` child gets the fallback, and a key's value goes by its description, so two keys of one description share it.",
 		},
+		// What renders is the same: the injected ref is its value, which every write to needs
+		// `interactivity`, already reported (ADR-0143).
 		"reactive-context": {
-			support: "unsupported",
-			code: "UF4001",
-			severity: "warning",
-			reason:
-				"Astro renders each component on its own, so a provided ref reaches no descendant (ADR-0054).",
+			support: "emulated",
+			helper: "ContextScope",
+			note: "A provided ref gives the value it renders with, as a ref's state is its initial value on Astro.",
 		},
 		"dynamic-component": { support: "native" },
 		"scoped-styles": { support: "native" },
@@ -186,6 +185,8 @@ export const astro: Target = defineTarget({
 			...(scope ? { scope: { helper: scope, roots } } : {}),
 			...(styleObject ? { styleObject } : {}),
 			...(fallthrough ? { fallthrough } : {}),
+			// Inside the `ContextScope` a provider wraps it in (ADR-0143).
+			...(component.setup.some(({ kind }) => kind === "Provide") ? { level: 1 } : {}),
 		});
 		// The sheet `compile()` emits beside the source, already scoped (ADR-0063), imported after
 		// the children's outputs, so a child's sheet loads first, as plugin-vue imports a
@@ -194,6 +195,15 @@ export const astro: Target = defineTarget({
 		// With `helper`, the helpers are shared modules the frontmatter imports (ADR-0121), under the
 		// names the component claimed; without it, the frontmatter prints them inline, as before.
 		const share = context.helper && sharedHelper(context.helper, `${component.name}.astro`);
+		// Context's helpers are always modules: a provider renders through a component (ADR-0143).
+		const helpers: Array<OutputFile> = [];
+		const shareContext = sharedHelper(
+			context.helper ?? besides(helpers),
+			`${component.name}.astro`,
+		);
+		const provided = providedMarkup(markup, component, module, spelling, () =>
+			imports.addDefault(shareContext("ContextScope"), "ContextScope"),
+		);
 		if (share) {
 			if (scope) {
 				imports.add(share("scopeAttributes"), "scopeAttributes", { local: scope, exact: true });
@@ -207,6 +217,7 @@ export const astro: Target = defineTarget({
 			imports,
 			render,
 			markupNamesAstro: /\bAstro\./.test(markup),
+			injectContext: () => imports.add(shareContext("injectContext"), "injectContext"),
 			...(scope && !share ? { scope } : {}),
 			...(styleObject && !share ? { styleObject } : {}),
 			...(component.styles ? { sheet: `./${file.slice(file.lastIndexOf("/") + 1)}.css` } : {}),
@@ -214,8 +225,9 @@ export const astro: Target = defineTarget({
 		return [
 			{
 				path: `${component.name}.astro`,
-				contents: code === undefined ? `${markup}\n` : `---\n${code}---\n\n${markup}\n`,
+				contents: code === undefined ? `${provided}\n` : `---\n${code}---\n\n${provided}\n`,
 			},
+			...helpers,
 		];
 	},
 	// A composable is a static `.ts` module, which returns initial values (ADR-0069).
@@ -223,5 +235,20 @@ export const astro: Target = defineTarget({
 	// A static page runs no hook, so a directive's module has no file (ADR-0099).
 	emitDirective: () => [],
 });
+
+/**
+ * Puts a helper module in `files`, under `_unframework/` beside the output, for an emit without
+ * `compile()`'s shared modules: context's helpers can't be printed inline, since one is a
+ * component.
+ */
+function besides(files: Array<OutputFile>): NonNullable<EmitContext["helper"]> {
+	return (file, contents) => {
+		const path = `_unframework/${file}`;
+		if (!files.some((each) => each.path === path)) {
+			files.push({ path, contents });
+		}
+		return `./${path}`;
+	};
+}
 
 export default astro;

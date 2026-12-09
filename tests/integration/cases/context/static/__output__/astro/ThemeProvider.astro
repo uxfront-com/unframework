@@ -1,5 +1,6 @@
 ---
 import Badge from "./Badge.astro";
+import ContextScope from "./_unframework/ContextScope.astro";
 import type { HTMLAttributes } from "astro/types";
 
 export interface Theme {
@@ -17,11 +18,13 @@ interface Props extends HTMLAttributes<"section"> {
 const { class: className, style, "aria-label": ariaLabel, ...attrs } = Astro.props;
 ---
 
-<section
-  aria-label={"aria-label" in Astro.props ? ariaLabel : "Themed"}
-  class:list={[className]}
-  style={style}
-  {...attrs}
->
-  <Badge text="New" />
-</section>
+<ContextScope entries={[["uf.theme", { accent: "teal", label: "Teal" }]]}>
+  <section
+    aria-label={"aria-label" in Astro.props ? ariaLabel : "Themed"}
+    class:list={[className]}
+    style={style}
+    {...attrs}
+  >
+    <Badge text="New" />
+  </section>
+</ContextScope>

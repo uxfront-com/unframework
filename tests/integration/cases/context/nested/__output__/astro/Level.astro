@@ -1,4 +1,6 @@
 ---
+import ContextScope from "./_unframework/ContextScope.astro";
+import { injectContext } from "./_unframework/context";
 import type { HTMLAttributes } from "astro/types";
 
 export type DepthKey = number;
@@ -11,15 +13,17 @@ interface Props extends Omit<HTMLAttributes<"section">, "title"> {
 
 const { title, class: className, style, "aria-label": ariaLabel, ...attrs } = Astro.props;
 
-const depth = 0 as DepthKey;
+const depth = injectContext("uf.depth", 0) as DepthKey;
 ---
 
-<section
-  aria-label={"aria-label" in Astro.props ? ariaLabel : title}
-  class:list={[className]}
-  style={style}
-  {...attrs}
->
-  <h2>{title} at depth {depth}</h2>
-  <slot />
-</section>
+<ContextScope entries={[["uf.depth", depth + 1]]}>
+  <section
+    aria-label={"aria-label" in Astro.props ? ariaLabel : title}
+    class:list={[className]}
+    style={style}
+    {...attrs}
+  >
+    <h2>{title} at depth {depth}</h2>
+    <slot />
+  </section>
+</ContextScope>

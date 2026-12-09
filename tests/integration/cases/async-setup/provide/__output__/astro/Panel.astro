@@ -1,5 +1,6 @@
 ---
 import Badge from "./Badge.astro";
+import ContextScope from "./_unframework/ContextScope.astro";
 import { loadUser } from "./api";
 import type { HTMLAttributes } from "astro/types";
 
@@ -14,12 +15,14 @@ const { id, class: className, style, "aria-label": ariaLabel, ...attrs } = Astro
 const user = await loadUser(id);
 ---
 
-<section
-  class:list={["panel", className]}
-  aria-label={"aria-label" in Astro.props ? ariaLabel : user.name}
-  style={style}
-  {...attrs}
->
-  <Badge />
-  <slot />
-</section>
+<ContextScope entries={[["uf.tone", "calm"]]}>
+  <section
+    class:list={["panel", className]}
+    aria-label={"aria-label" in Astro.props ? ariaLabel : user.name}
+    style={style}
+    {...attrs}
+  >
+    <Badge />
+    <slot />
+  </section>
+</ContextScope>

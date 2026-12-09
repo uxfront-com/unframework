@@ -99,6 +99,8 @@ export interface ComposedMarkup {
 	styleObject?: string;
 	/** What the component takes from its consumer beside its props, and where (ADR-0118). */
 	fallthrough?: Fallthrough;
+	/** How deep the markup is indented: inside a provider's `ContextScope` (ADR-0143). */
+	level?: number;
 }
 
 /**
@@ -135,6 +137,7 @@ export function printComponentMarkup(
 	const composedDialect = composition(component, composed, options);
 	return printMarkup(composed.render.render, composedDialect, {
 		...options,
+		...(composed.level ? { level: composed.level } : {}),
 		// Each node Vue's fallthrough reaches, a branch per set of forwarded slots included.
 		...(scope || root
 			? {

@@ -1,0 +1,237 @@
+{
+  "irVersion": 1,
+  "file": "context/siblings/ShadeLabel.uf.tsx",
+  "components": [
+    {
+      "name": "ShadeLabel",
+      "span": {
+        "start": 93,
+        "end": 259
+      },
+      "props": [
+        {
+          "name": "place",
+          "optional": false,
+          "type": {
+            "code": "string",
+            "span": {
+              "start": 148,
+              "end": 154
+            }
+          },
+          "binding": "place@130",
+          "span": {
+            "start": 141,
+            "end": 154
+          }
+        }
+      ],
+      "propsParameter": {
+        "form": "destructured",
+        "type": {
+          "code": "{ place: string }",
+          "span": {
+            "start": 139,
+            "end": 156
+          }
+        },
+        "span": {
+          "start": 128,
+          "end": 156
+        }
+      },
+      "types": [],
+      "bindings": [
+        {
+          "id": "place@130",
+          "name": "place",
+          "kind": "prop",
+          "span": {
+            "start": 130,
+            "end": 135
+          }
+        },
+        {
+          "id": "shade@168",
+          "name": "shade",
+          "kind": "context",
+          "span": {
+            "start": 168,
+            "end": 173
+          }
+        }
+      ],
+      "setup": [
+        {
+          "kind": "Inject",
+          "binding": "shade@168",
+          "key": "ShadeKey",
+          "fallback": {
+            "code": "\"none\"",
+            "span": {
+              "start": 193,
+              "end": 199
+            },
+            "refs": []
+          },
+          "span": {
+            "start": 162,
+            "end": 201
+          }
+        }
+      ],
+      "render": {
+        "kind": "Element",
+        "tag": "p",
+        "attributes": [],
+        "children": [
+          {
+            "kind": "Interpolation",
+            "value": {
+              "code": "place",
+              "span": {
+                "start": 228,
+                "end": 233
+              },
+              "refs": [
+                {
+                  "kind": "Binding",
+                  "binding": "place@130",
+                  "span": {
+                    "start": 228,
+                    "end": 233
+                  }
+                }
+              ]
+            },
+            "span": {
+              "start": 227,
+              "end": 234
+            }
+          },
+          {
+            "kind": "Text",
+            "value": ": ",
+            "span": {
+              "start": 234,
+              "end": 236
+            }
+          },
+          {
+            "kind": "Interpolation",
+            "value": {
+              "code": "shade",
+              "span": {
+                "start": 237,
+                "end": 242
+              },
+              "refs": [
+                {
+                  "kind": "Binding",
+                  "binding": "shade@168",
+                  "span": {
+                    "start": 237,
+                    "end": 242
+                  }
+                }
+              ]
+            },
+            "span": {
+              "start": 236,
+              "end": 243
+            }
+          }
+        ],
+        "span": {
+          "start": 217,
+          "end": 252
+        }
+      }
+    }
+  ],
+  "exports": [
+    {
+      "kind": "default",
+      "name": "default",
+      "local": "ShadeLabel",
+      "span": {
+        "start": 93,
+        "end": 259
+      }
+    }
+  ],
+  "types": [],
+  "imports": [
+    {
+      "specifier": "./Swatch.uf.tsx",
+      "file": "Swatch.uf.tsx",
+      "api": {
+        "file": "Swatch.uf.tsx",
+        "components": [
+          {
+            "name": "Swatch",
+            "export": "default",
+            "props": [
+              {
+                "name": "name",
+                "optional": false,
+                "type": "string"
+              },
+              {
+                "name": "ticks",
+                "optional": false,
+                "type": "number"
+              }
+            ],
+            "events": [],
+            "models": [],
+            "slots": [
+              {
+                "name": "default",
+                "optional": true
+              }
+            ],
+            "exposes": [],
+            "inheritAttrs": true,
+            "root": "element",
+            "async": true,
+            "rootTag": "section",
+            "fallthroughTag": "section",
+            "fallthroughOwn": {
+              "attributes": [
+                {
+                  "name": "aria-label"
+                }
+              ],
+              "listeners": []
+            },
+            "refTag": "section",
+            "refFallthrough": true
+          }
+        ],
+        "keys": [
+          {
+            "name": "ShadeKey",
+            "description": "uf.shade",
+            "type": "string"
+          }
+        ]
+      },
+      "names": [
+        {
+          "kind": "Key",
+          "imported": "ShadeKey",
+          "local": "ShadeKey",
+          "span": {
+            "start": 57,
+            "end": 65
+          }
+        }
+      ],
+      "span": {
+        "start": 48,
+        "end": 91
+      }
+    }
+  ]
+}
