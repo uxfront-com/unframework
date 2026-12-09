@@ -2,7 +2,9 @@
 // what fills its slots, and never a sibling's, though Astro renders siblings concurrently. The
 // children here await timers of reversed lengths before they inject, so a value kept anywhere but
 // in the render's async context (a stack, `Astro.locals`) would reach the wrong child. The corpus's
-// loaders settle in a microtask or three, which may not interleave enough to catch that.
+// loaders settle in a microtask or three, which may not interleave enough to catch that. A
+// provider of one key also passes on what its ancestors provide for another, as a Form's key
+// reaches a Radio through its RadioGroup.
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
@@ -21,11 +23,23 @@ import type { Element, InjectionKey } from "@uxfront/unframework";
 import { wait } from "./wait.ts";
 
 export const ShadeKey: InjectionKey<string> = Symbol("uf.shade");
+export const SizeKey: InjectionKey<string> = Symbol("uf.size");
 
 async function Leaf({ delay }: { delay: number }) {
   const waited = await wait(delay);
   const shade = inject(ShadeKey, "none");
-  return <i title={String(waited)}>{shade}</i>;
+  const size = inject(SizeKey, "any");
+  return (
+    <i title={String(waited)}>
+      {shade}-{size}
+    </i>
+  );
+}
+
+function Frame({ size }: { size: string }) {
+  const slots = defineSlots<{ default?(): Element }>();
+  provide(SizeKey, size);
+  return <div>{slots.default?.()}</div>;
 }
 
 function Swatch({ shade, delay }: { shade: string; delay: number }) {
@@ -46,13 +60,15 @@ export default function Palette() {
       <Swatch shade="red" delay={1}>
         <Leaf delay={30} />
       </Swatch>
-      <Swatch shade="blue" delay={20}>
-        <Leaf delay={5} />
-        <Swatch shade="green" delay={15}>
-          <Leaf delay={1} />
+      <Frame size="large">
+        <Swatch shade="blue" delay={20}>
+          <Leaf delay={5} />
+          <Swatch shade="green" delay={15}>
+            <Leaf delay={1} />
+          </Swatch>
+          <Leaf delay={10} />
         </Swatch>
-        <Leaf delay={10} />
-      </Swatch>
+      </Frame>
       <Leaf delay={0} />
     </main>
   );
@@ -105,27 +121,27 @@ async function palette(): Promise<unknown> {
 	return module.default;
 }
 
-/** The shade each `Leaf` rendered, in document order. */
+/** The shade and size each `Leaf` rendered, in document order. */
 const shades = (html: string) =>
-	[...html.matchAll(/<i[^>]*>(\w+)<\/i>/g)].map(([, shade]) => shade);
+	[...html.matchAll(/<i[^>]*>\s*(\w+-\w+)\s*<\/i>/g)].map(([, shade]) => shade);
 
 describe("context", { timeout: 60_000 }, () => {
-	it("gives each child its nearest provider's value, and the fallback outside them", async () => {
+	it("gives each child its nearest provider's value for each key, and the fallback outside them", async () => {
 		const component = await palette();
 		const renders = await Promise.all(
 			[1, 2, 3].map(() => renderToString(component, { props: {} })),
 		);
 		for (const html of renders) {
 			expect(shades(html)).toEqual([
-				"none",
-				"red",
-				"red",
-				"blue",
-				"blue",
-				"green",
-				"green",
-				"blue",
-				"none",
+				"none-any",
+				"red-any",
+				"red-any",
+				"blue-large",
+				"blue-large",
+				"green-large",
+				"green-large",
+				"blue-large",
+				"none-any",
 			]);
 		}
 	});
