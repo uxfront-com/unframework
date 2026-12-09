@@ -5,7 +5,7 @@
 // its render prop apart. Each output passes Astro's compiler, `astro check` and
 // the linters, and the ones that render differently when written wrong render through Astro.
 import { mkdirSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 
 import { formatOutput } from "@unframework.dev/codegen";
 import { afterAll, describe, expect, it } from "vitest";
@@ -211,6 +211,7 @@ describe("composition shapes the corpus has no case for", { timeout: 60_000 }, (
 			mkdirSync(directory, { recursive: true });
 			for (const file of await outputs(name)) {
 				const path = join(directory, file.path);
+				mkdirSync(dirname(path), { recursive: true });
 				writeFileSync(path, file.contents);
 				files.push({ path, contents: file.contents });
 			}

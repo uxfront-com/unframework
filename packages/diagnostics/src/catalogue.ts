@@ -1160,8 +1160,8 @@ const entries: Array<CatalogueEntry> = [
 		description: [
 			"`provide(ThemeKey, theme)` and `const theme = inject(ThemeKey, fallback)` share a value with",
 			"every descendant. Each target turns the key into its own context (a React or Solid context, an",
-			"Angular `InjectionToken`, a Qwik context id). So the first argument is an injection key, by its",
-			"name, never a string. The key types the call, and the call takes no type arguments.",
+			"Angular `InjectionToken`, a Qwik or Astro context id). So the first argument is an injection key,",
+			"by its name, never a string. The key types the call, and the call takes no type arguments.",
 			"",
 			"A component provides each key once. One that injects and provides a key reads its parent's",
 			"value, as in Vue, so its `inject` comes before its `provide`.",
@@ -1197,9 +1197,9 @@ const entries: Array<CatalogueEntry> = [
 			"```",
 			"",
 			"Passing anything else to `provide` or `inject`, such as a string or a value imported from a",
-			"shared `.ts` module, is UF2032. A key lives in the `.uf.tsx` module that provides it. Qwik uses",
-			"the description as the context's id, so two keys with one description collide. Give each key a",
-			"namespaced description.",
+			"shared `.ts` module, is UF2032. A key lives in the `.uf.tsx` module that provides it. Qwik and",
+			"Astro use the description as the context's id, so two keys with one description collide. Give",
+			"each key a namespaced description.",
 		].join("\n"),
 	},
 	{

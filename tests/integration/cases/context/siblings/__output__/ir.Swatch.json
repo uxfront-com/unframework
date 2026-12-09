@@ -1,0 +1,297 @@
+{
+  "irVersion": 1,
+  "file": "context/siblings/Swatch.uf.tsx",
+  "components": [
+    {
+      "name": "Swatch",
+      "span": {
+        "start": 343,
+        "end": 632
+      },
+      "props": [
+        {
+          "name": "name",
+          "optional": false,
+          "type": {
+            "code": "string",
+            "span": {
+              "start": 405,
+              "end": 411
+            }
+          },
+          "binding": "name@382",
+          "span": {
+            "start": 399,
+            "end": 412
+          }
+        },
+        {
+          "name": "ticks",
+          "optional": false,
+          "type": {
+            "code": "number",
+            "span": {
+              "start": 420,
+              "end": 426
+            }
+          },
+          "binding": "ticks@388",
+          "span": {
+            "start": 413,
+            "end": 426
+          }
+        }
+      ],
+      "propsParameter": {
+        "form": "destructured",
+        "type": {
+          "code": "{ name: string; ticks: number }",
+          "span": {
+            "start": 397,
+            "end": 428
+          }
+        },
+        "span": {
+          "start": 380,
+          "end": 428
+        }
+      },
+      "types": [],
+      "slots": {
+        "binding": "slots@440",
+        "type": {
+          "code": "{ default?(): Element }",
+          "span": {
+            "start": 460,
+            "end": 483
+          }
+        },
+        "slots": [
+          {
+            "name": "default",
+            "optional": true,
+            "span": {
+              "start": 462,
+              "end": 481
+            }
+          }
+        ],
+        "span": {
+          "start": 434,
+          "end": 487
+        }
+      },
+      "bindings": [
+        {
+          "id": "loadShade@138",
+          "name": "loadShade",
+          "kind": "import",
+          "span": {
+            "start": 138,
+            "end": 147
+          }
+        },
+        {
+          "id": "name@382",
+          "name": "name",
+          "kind": "prop",
+          "span": {
+            "start": 382,
+            "end": 386
+          }
+        },
+        {
+          "id": "ticks@388",
+          "name": "ticks",
+          "kind": "prop",
+          "span": {
+            "start": 388,
+            "end": 393
+          }
+        },
+        {
+          "id": "slots@440",
+          "name": "slots",
+          "kind": "slots",
+          "span": {
+            "start": 440,
+            "end": 445
+          }
+        },
+        {
+          "id": "shade@496",
+          "name": "shade",
+          "kind": "awaited",
+          "span": {
+            "start": 496,
+            "end": 501
+          }
+        }
+      ],
+      "setup": [
+        {
+          "kind": "Await",
+          "binding": "shade@496",
+          "value": {
+            "code": "loadShade(name, ticks)",
+            "span": {
+              "start": 510,
+              "end": 532
+            },
+            "refs": [
+              {
+                "kind": "Binding",
+                "binding": "loadShade@138",
+                "span": {
+                  "start": 510,
+                  "end": 519
+                },
+                "call": true
+              },
+              {
+                "kind": "Binding",
+                "binding": "name@382",
+                "span": {
+                  "start": 520,
+                  "end": 524
+                }
+              },
+              {
+                "kind": "Binding",
+                "binding": "ticks@388",
+                "span": {
+                  "start": 526,
+                  "end": 531
+                }
+              }
+            ]
+          },
+          "span": {
+            "start": 490,
+            "end": 533
+          }
+        },
+        {
+          "kind": "Provide",
+          "key": "ShadeKey",
+          "value": {
+            "code": "name",
+            "span": {
+              "start": 555,
+              "end": 559
+            },
+            "refs": [
+              {
+                "kind": "Binding",
+                "binding": "name@382",
+                "span": {
+                  "start": 555,
+                  "end": 559
+                }
+              }
+            ]
+          },
+          "span": {
+            "start": 537,
+            "end": 561
+          }
+        }
+      ],
+      "render": {
+        "kind": "Element",
+        "tag": "section",
+        "attributes": [
+          {
+            "kind": "Bound",
+            "name": "aria-label",
+            "value": {
+              "code": "shade",
+              "span": {
+                "start": 593,
+                "end": 598
+              },
+              "refs": [
+                {
+                  "kind": "Binding",
+                  "binding": "shade@496",
+                  "span": {
+                    "start": 593,
+                    "end": 598
+                  }
+                }
+              ]
+            },
+            "span": {
+              "start": 581,
+              "end": 599
+            }
+          }
+        ],
+        "children": [
+          {
+            "kind": "SlotOutlet",
+            "slot": "default",
+            "fallback": [],
+            "span": {
+              "start": 600,
+              "end": 619
+            }
+          }
+        ],
+        "span": {
+          "start": 572,
+          "end": 629
+        }
+      }
+    }
+  ],
+  "exports": [
+    {
+      "kind": "default",
+      "name": "default",
+      "local": "Swatch",
+      "span": {
+        "start": 343,
+        "end": 632
+      }
+    }
+  ],
+  "types": [],
+  "keys": [
+    {
+      "name": "ShadeKey",
+      "description": "uf.shade",
+      "type": {
+        "code": "string",
+        "span": {
+          "start": 201,
+          "end": 207
+        }
+      },
+      "span": {
+        "start": 165,
+        "end": 230
+      }
+    }
+  ],
+  "moduleImports": [
+    {
+      "specifier": "./api",
+      "file": "api.ts",
+      "names": [
+        {
+          "imported": "loadShade",
+          "local": "loadShade",
+          "span": {
+            "start": 138,
+            "end": 147
+          }
+        }
+      ],
+      "span": {
+        "start": 129,
+        "end": 163
+      }
+    }
+  ]
+}

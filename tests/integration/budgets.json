@@ -112,7 +112,7 @@
       }
     },
     "async-setup/provide": {
-      "time": 7.37,
+      "time": 7.45,
       "sizes": {
         "react": {
           "raw": 3337,
@@ -143,8 +143,8 @@
           "gzip": 1877
         },
         "astro": {
-          "raw": 1757,
-          "gzip": 1175
+          "raw": 2516,
+          "gzip": 1639
         }
       }
     },
@@ -1547,7 +1547,7 @@
       }
     },
     "context/fallback": {
-      "time": 7.72,
+      "time": 7.07,
       "sizes": {
         "react": {
           "raw": 1961,
@@ -1578,13 +1578,13 @@
           "gzip": 1492
         },
         "astro": {
-          "raw": 1468,
-          "gzip": 989
+          "raw": 2296,
+          "gzip": 1539
         }
       }
     },
     "context/nested": {
-      "time": 5.24,
+      "time": 5.12,
       "sizes": {
         "react": {
           "raw": 1487,
@@ -1615,13 +1615,13 @@
           "gzip": 1080
         },
         "astro": {
-          "raw": 1017,
-          "gzip": 636
+          "raw": 1714,
+          "gzip": 1017
         }
       }
     },
     "context/reactive": {
-      "time": 6.52,
+      "time": 5.75,
       "sizes": {
         "react": {
           "raw": 1494,
@@ -1652,13 +1652,50 @@
           "gzip": 1164
         },
         "astro": {
-          "raw": 962,
-          "gzip": 646
+          "raw": 1652,
+          "gzip": 1034
+        }
+      }
+    },
+    "context/siblings": {
+      "time": 7.75,
+      "sizes": {
+        "react": {
+          "raw": 3040,
+          "gzip": 1820
+        },
+        "vue": {
+          "raw": 1478,
+          "gzip": 1043
+        },
+        "svelte": {
+          "raw": 2412,
+          "gzip": 1540
+        },
+        "solid": {
+          "raw": 1605,
+          "gzip": 1103
+        },
+        "solid2": {
+          "raw": 1729,
+          "gzip": 1225
+        },
+        "angular": {
+          "raw": 6986,
+          "gzip": 3326
+        },
+        "qwik": {
+          "raw": 2444,
+          "gzip": 1852
+        },
+        "astro": {
+          "raw": 2560,
+          "gzip": 1681
         }
       }
     },
     "context/static": {
-      "time": 5.31,
+      "time": 5.41,
       "sizes": {
         "react": {
           "raw": 1604,
@@ -1689,8 +1726,8 @@
           "gzip": 1052
         },
         "astro": {
-          "raw": 961,
-          "gzip": 655
+          "raw": 1687,
+          "gzip": 1059
         }
       }
     },

@@ -1,0 +1,6 @@
+- main:
+  - region "RED":
+    - paragraph: "First: red"
+  - region "BLUE":
+    - paragraph: "Second: blue"
+  - paragraph: "Outside: none"

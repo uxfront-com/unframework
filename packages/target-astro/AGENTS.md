@@ -25,8 +25,10 @@ boolean attribute Astro doesn't know passes on as `""`, and a listener that fall
 (`child-root-scope`, emulated by `scopeAttributes`, with `withoutScope` on a `...rest` element); a
 source type named `Props` becomes `OwnProps`. The scoped sheet is a frontmatter import, which the
 Container API leaves out, so the browser render command puts each imported sheet before the markup
-(ADR-0063). Models are props that render their initial state, a key is its value's type, and
-`inject` gives its fallback. A `style` bound to a value is Astro's own `style`, through
+(ADR-0063). Models are props that render their initial state, and a key is its value's type. A provider wraps
+its markup in the shared `ContextScope`, which renders it inside a scope of Node's
+`AsyncLocalStorage`, and `inject` reads the scope it renders in, by the key's description
+(ADR-0143): it's the one helper that imports more than Astro. A `style` bound to a value is Astro's own `style`, through
 `styleObject` where an object spread merges it, and a class collection goes to `class:list`.
 
 ## Change what Astro emits

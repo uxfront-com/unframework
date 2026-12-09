@@ -51,7 +51,11 @@ export function emitComposable(composable: UfComposable, context: EmitContext): 
 		local: (id) => spelling.name(id),
 	});
 	addTypeImports(view, module, imports, (name) => `${name}.astro`, { live: SERVER });
-	const setup = setupCode(owner, live, spelling, () => "unknown");
+	// A composable calls no `inject` (UF2035), so nothing reads the injection.
+	const setup = setupCode(owner, module, live, spelling, {
+		type: () => "unknown",
+		helper: () => "injectContext",
+	});
 	const returned = composable.returns.flatMap(({ name, binding }) => {
 		if (!live.has(binding)) {
 			return [];

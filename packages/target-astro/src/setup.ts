@@ -32,6 +32,7 @@ import type {
 	UseItem,
 } from "@unframework.dev/ir";
 
+import { keyDescription } from "./context.ts";
 import { unreachable } from "./spelling.ts";
 import type { Spelling } from "./spelling.ts";
 
@@ -51,12 +52,21 @@ export interface SetupCode {
 	readsAstro: boolean;
 }
 
+/** How the frontmatter reads an `inject` (ADR-0143). */
+export interface Injection {
+	/** The type its value is cast to: the key's value type. */
+	type(item: InjectItem): string;
+	/** The name the frontmatter calls the shared `injectContext` helper by, which it imports. */
+	helper(): string;
+}
+
 /** The setup statements of a component's frontmatter, given what the server render reaches. */
 export function setupCode(
 	component: UfComponent,
+	module: UfModule,
 	live: ReadonlySet<BindingId>,
 	spelling: Spelling,
-	injectedType: (item: InjectItem) => string,
+	injection: Injection,
 ): SetupCode {
 	const helpers: Array<string> = [];
 	const statements: Array<string> = [];
@@ -123,14 +133,14 @@ export function setupCode(
 			case "Lifecycle":
 				// Browser-only: an element is never attached on the server, and Astro has no client.
 				break;
-			// A model is a prop (`./frontmatter.ts`), and nothing writes it. A provided value reaches
-			// no descendant: each component renders on its own (ADR-0054, `context` unsupported).
+			// A model is a prop (`./frontmatter.ts`), and nothing writes it. A provided value is the
+			// markup's: the provider wraps it in the scope that provides it (ADR-0143).
 			case "Model":
 			case "Provide":
 				break;
 			case "Inject":
 				if (live.has(item.binding)) {
-					statements.push(injected(item, component, spelling, injectedType));
+					statements.push(injected(item, component, module, spelling, injection));
 				}
 				break;
 			case "Use":
@@ -150,24 +160,25 @@ export function setupCode(
 }
 
 /**
- * `inject` as the fallback it gives where no ancestor provides the key, which is everywhere on
- * Astro (ADR-0054): `const locale = "en" as string;`, cast to the key's value type as a `ref` is
- * to its own, since a `const` keeps a literal's type (TS2367 in the markup's comparisons).
- * Without one it is `undefined`, typed as the key's value may be, so that the markup's reads
- * (`theme?.label`) type-check as the source's do.
+ * `inject` as what the nearest provider in the render gives the key, or its fallback
+ * (ADR-0143): `const locale = injectContext("uf.locale", "en") as LocaleKey;`, cast to the key's
+ * value type, as a `ref` is to its own. Without a fallback it is typed as the key's value may be,
+ * `T | undefined`, so that the markup's reads (`theme?.label`) type-check as the source's do. An
+ * injected ref is its value, which its provider renders with (`reactive-context`, emulated).
  */
 function injected(
 	item: InjectItem,
 	component: UfComponent,
+	module: UfModule,
 	spelling: Spelling,
-	injectedType: (item: InjectItem) => string,
+	injection: Injection,
 ): string {
 	const name = spelling.name(item.binding);
-	const type = injectedType(item);
-	if (!item.fallback) {
-		return `const ${name} = undefined as ${unionWithUndefined(type)};`;
-	}
-	return `const ${name} = ${cast(initialiser(item.fallback, component, spelling), type)};`;
+	const type = injection.type(item);
+	const key = JSON.stringify(keyDescription(module, item.key));
+	const fallback = item.fallback ? `, ${initialiser(item.fallback, component, spelling)}` : "";
+	const value = `${injection.helper()}(${key}${fallback})`;
+	return `const ${name} = ${value} as ${item.fallback ? type : unionWithUndefined(type)};`;
 }
 
 /** The bindings the server render reaches, in a component's {@link serverView}. */
@@ -181,7 +192,8 @@ export function serverBindings(view: UfComponent): Set<BindingId> {
  * each target (ADR-0069, ADR-0070). Each member a call destructures reads what the call
  * evaluates where the component renders: its value and getter arguments, never its callbacks,
  * which only client code calls. Each of the module's constants reads what its value reads, as
- * the module computes it as it loads. Both are `const`s here, read by their bindings.
+ * the module computes it as it loads. Both are `const`s here, read by their bindings. A provided
+ * value is read where the provider renders, as a development check's code is (ADR-0143).
  */
 export function serverView(component: UfComponent, module: UfModule): UfComponent {
 	const constants = (module.constants ?? []).map((constant): SetupItem => ({
@@ -192,6 +204,9 @@ export function serverView(component: UfComponent, module: UfModule): UfComponen
 		span: constant.span,
 	}));
 	const setup = component.setup.flatMap((item): Array<SetupItem> => {
+		if (item.kind === "Provide") {
+			return [{ kind: "DevCheck", code: item.value, span: item.span }];
+		}
 		if (item.kind !== "Use") {
 			return [item];
 		}
