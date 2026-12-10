@@ -41,6 +41,7 @@ export class CardTitle {
       <h3>
         @if (this.titleTemplate(); as template) {<ng-container [ngTemplateOutlet]="template" />} @else {Untitled}
       </h3>
+      <ng-content>No body</ng-content>
     </div>
     <ng-content select="[ufCardTitle]" />
   `,

@@ -6,7 +6,7 @@
       "name": "Gallery",
       "span": {
         "start": 37,
-        "end": 339
+        "end": 452
       },
       "props": [],
       "types": [],
@@ -56,6 +56,34 @@
             ],
             "fills": [
               {
+                "slot": "default",
+                "children": [
+                  {
+                    "kind": "Element",
+                    "tag": "p",
+                    "attributes": [],
+                    "children": [
+                      {
+                        "kind": "Text",
+                        "value": "Warm light.",
+                        "span": {
+                          "start": 189,
+                          "end": 200
+                        }
+                      }
+                    ],
+                    "span": {
+                      "start": 186,
+                      "end": 204
+                    }
+                  }
+                ],
+                "span": {
+                  "start": 171,
+                  "end": 204
+                }
+              },
+              {
                 "slot": "title",
                 "children": [
                   {
@@ -75,7 +103,7 @@
             ],
             "span": {
               "start": 100,
-              "end": 187
+              "end": 222
             }
           },
           {
@@ -88,14 +116,14 @@
                 "value": {
                   "code": "\"Panel\"",
                   "span": {
-                    "start": 207,
-                    "end": 214
+                    "start": 242,
+                    "end": 249
                   },
                   "refs": []
                 },
                 "span": {
-                  "start": 201,
-                  "end": 214
+                  "start": 236,
+                  "end": 249
                 }
               },
               {
@@ -104,18 +132,46 @@
                 "value": {
                   "code": "true",
                   "span": {
-                    "start": 221,
-                    "end": 225
+                    "start": 256,
+                    "end": 260
                   },
                   "refs": []
                 },
                 "span": {
-                  "start": 215,
-                  "end": 226
+                  "start": 250,
+                  "end": 261
                 }
               }
             ],
             "fills": [
+              {
+                "slot": "default",
+                "children": [
+                  {
+                    "kind": "Element",
+                    "tag": "p",
+                    "attributes": [],
+                    "children": [
+                      {
+                        "kind": "Text",
+                        "value": "First light.",
+                        "span": {
+                          "start": 316,
+                          "end": 328
+                        }
+                      }
+                    ],
+                    "span": {
+                      "start": 313,
+                      "end": 332
+                    }
+                  }
+                ],
+                "span": {
+                  "start": 298,
+                  "end": 332
+                }
+              },
               {
                 "slot": "title",
                 "children": [
@@ -123,20 +179,20 @@
                     "kind": "Text",
                     "value": "Dawn",
                     "span": {
-                      "start": 254,
-                      "end": 258
+                      "start": 289,
+                      "end": 293
                     }
                   }
                 ],
                 "span": {
-                  "start": 239,
-                  "end": 261
+                  "start": 274,
+                  "end": 296
                 }
               }
             ],
             "span": {
-              "start": 194,
-              "end": 279
+              "start": 229,
+              "end": 350
             }
           },
           {
@@ -149,14 +205,14 @@
                 "value": {
                   "code": "\"Empty\"",
                   "span": {
-                    "start": 299,
-                    "end": 306
+                    "start": 370,
+                    "end": 377
                   },
                   "refs": []
                 },
                 "span": {
-                  "start": 293,
-                  "end": 306
+                  "start": 364,
+                  "end": 377
                 }
               },
               {
@@ -165,27 +221,70 @@
                 "value": {
                   "code": "true",
                   "span": {
-                    "start": 313,
-                    "end": 317
+                    "start": 384,
+                    "end": 388
                   },
                   "refs": []
                 },
                 "span": {
-                  "start": 307,
-                  "end": 318
+                  "start": 378,
+                  "end": 389
                 }
               }
             ],
             "fills": [],
             "span": {
-              "start": 286,
-              "end": 321
+              "start": 357,
+              "end": 392
+            }
+          },
+          {
+            "kind": "Component",
+            "component": "Frame",
+            "attributes": [
+              {
+                "kind": "Prop",
+                "name": "label",
+                "value": {
+                  "code": "\"Bare\"",
+                  "span": {
+                    "start": 412,
+                    "end": 418
+                  },
+                  "refs": []
+                },
+                "span": {
+                  "start": 406,
+                  "end": 418
+                }
+              },
+              {
+                "kind": "Prop",
+                "name": "wide",
+                "value": {
+                  "code": "false",
+                  "span": {
+                    "start": 425,
+                    "end": 430
+                  },
+                  "refs": []
+                },
+                "span": {
+                  "start": 419,
+                  "end": 431
+                }
+              }
+            ],
+            "fills": [],
+            "span": {
+              "start": 399,
+              "end": 434
             }
           }
         ],
         "span": {
           "start": 88,
-          "end": 332
+          "end": 445
         }
       }
     }
@@ -197,7 +296,7 @@
       "local": "Gallery",
       "span": {
         "start": 37,
-        "end": 339
+        "end": 452
       }
     }
   ],
@@ -229,6 +328,11 @@
             "slots": [
               {
                 "name": "title",
+                "optional": true,
+                "tested": true
+              },
+              {
+                "name": "default",
                 "optional": true,
                 "tested": true
               }
