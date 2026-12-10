@@ -1180,7 +1180,10 @@ function lowerFills(
 		return [createSlotFill("default", [], at, { forward: "default" })];
 	}
 	const children = lowerChildren(node.children, FILL, inFill(render, repeats(api, "default")));
-	return children.length ? [createSlotFill("default", children, at)] : [];
+	// Only whitespace fills nothing, as `{null}` and `<></>` don't (ADR-0144): every target then
+	// reads one answer for `<Card> </Card>`, where Astro drops the text and the others keep it.
+	const blank = children.every((child) => child.kind === "Text" && child.value.trim() === "");
+	return blank ? [] : [createSlotFill("default", children, at)];
 }
 
 /** Whether a component declares a slot. */

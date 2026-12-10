@@ -712,6 +712,11 @@
           "const": true,
           "description": "Whether the component renders the slot inside a fill a child renders (ADR-0128): an outlet in a named or scoped fill of a child, or in the default fill of a child whose own default slot is `inFill`. Qwik renders such a default slot as a render prop, since a `<Slot />` in a fill projects the child's content, not the parent's. Absent otherwise."
         },
+        "tested": {
+          "type": "boolean",
+          "const": true,
+          "description": "Whether the component tests if its parent filled the slot, `slots.<name>` read as a value, or forwards it to a child (ADR-0144). Angular and Qwik render such a default slot as a template and the render prop `default$`, since neither can tell whether `<ng-content>` or `<Slot />` got content. Absent otherwise."
+        },
         "span": {
           "$ref": "#/definitions/Span"
         }
@@ -3643,6 +3648,11 @@
           "type": "boolean",
           "const": true,
           "description": "Whether the component renders the slot inside a fill a child renders (ADR-0128), as `SlotDeclaration.inFill`. Absent otherwise."
+        },
+        "tested": {
+          "type": "boolean",
+          "const": true,
+          "description": "Whether the component tests if its parent filled the slot, or forwards it (ADR-0144), as `SlotDeclaration.tested`. Absent otherwise."
         }
       },
       "required": [

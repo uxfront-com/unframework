@@ -255,6 +255,18 @@ describe("fills", () => {
 		expect(codes(diagnostics)).toEqual([code]);
 	});
 
+	it("fills nothing with only whitespace, as with `{null}` or `<></>` (ADR-0144)", () => {
+		for (const fill of [" ", "\n  ", " {null} ", "<> </>", "{undefined}"]) {
+			const { diagnostics, module } = parent(`<Field label='a'>${fill}</Field>`);
+			expect(diagnostics).toEqual([]);
+			expect(componentNode(module!.components[1]!.render).fills).toEqual([]);
+		}
+		const kept = parent("<Field label='a'> a </Field>");
+		expect(componentNode(kept.module!.components[1]!.render).fills).toMatchObject([
+			{ slot: "default", children: [{ kind: "Text", value: " a " }] },
+		]);
+	});
+
 	it("reports children given to a component without a default slot", () => {
 		const source = `function Plain() { return <p />; }\nexport function A() { return <div><Plain>x</Plain></div>; }`;
 		expect(codes(run(source).diagnostics)).toEqual(["UF3038"]);

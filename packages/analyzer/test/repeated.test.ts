@@ -405,3 +405,82 @@ ${component("<Middle items={items}>{slots.title?.()}</Middle>")}`;
 		});
 	});
 });
+
+describe("slots a component tests or forwards (ADR-0144)", () => {
+	/** The slots a component tests or forwards, from its API and its declaration. */
+	function tested(
+		source: string,
+		imports: ReadonlyMap<string, ModuleApi> = new Map(),
+		name = "Test",
+	): Array<string> {
+		const result = run(`${API}${source}`, "Test.uf.tsx", { imports });
+		expect(codes(result.diagnostics)).toEqual([]);
+		const api = result.api!.components.find((each) => each.name === name)!;
+		const fromApi = api.slots.flatMap((slot) => (slot.tested ? [slot.name] : []));
+		const component = result.module!.components.find((each) => each.name === name)!;
+		const declared = (component.slots?.slots ?? []).flatMap((slot) =>
+			slot.tested ? [slot.name] : [],
+		);
+		expect(declared).toEqual(fromApi);
+		return fromApi;
+	}
+
+	const imports = new Map([["./List.uf.tsx", ONCE]]);
+	const parent = (fill: string) =>
+		`import List from "./List.uf.tsx";\n${component(`<List items={items}>${fill}</List>`)}`;
+
+	it("sets nothing for a slot it only renders, with or without a fallback", () => {
+		expect(
+			tested(component("<p>{slots.default?.()}{slots.title?.() ?? 'Untitled'}</p>")),
+		).toEqual([]);
+	});
+
+	it("sets it for a slot tested in a conditional or a logical and", () => {
+		expect(
+			tested(
+				component(
+					"<p>{slots.default ? <b>{slots.default?.()}</b> : null}{slots.title && <i>{slots.title?.()}</i>}</p>",
+				),
+			),
+		).toEqual(["default", "title"]);
+	});
+
+	it("sets it for a slot tested inside a fill", () => {
+		expect(
+			tested(parent("{{ title: () => (slots.default ? <b>{slots.default?.()}</b> : null) }}"), imports),
+		).toEqual(["default"]);
+	});
+
+	it("sets it for a slot forwarded into the same slot, another slot, or a `<component is>`", () => {
+		expect(tested(parent("{{ default: slots.default }}"), imports)).toEqual(["default"]);
+		expect(tested(parent("{{ title: slots.default }}"), imports)).toEqual(["default"]);
+		expect(tested(parent("{slots.default?.()}"), imports)).toEqual(["default"]);
+		expect(tested(parent("<b>{slots.default?.()}</b>"), imports)).toEqual([]);
+		expect(
+			tested(
+				`import List from "./List.uf.tsx";\nimport Other from "./Other.uf.tsx";\n${component(
+					"<component is={on ? List : Other} items={items}>{{ title: slots.title }}</component>",
+				)}`,
+				new Map([
+					["./List.uf.tsx", ONCE],
+					["./Other.uf.tsx", ONCE],
+				]),
+			),
+		).toEqual(["title"]);
+	});
+
+	it("names it in the API a parent in another file reads", () => {
+		const { api, diagnostics } = analyze(
+			parseModule(
+				"Card.uf.tsx",
+				`${API}${component("<p>{slots.default ? <b>{slots.default?.()}</b> : null}</p>").replace("Test", "Card")}`,
+			),
+		);
+		expect(codes(diagnostics)).toEqual([]);
+		expect(api!.components[0]!.slots.find((slot) => slot.name === "default")).toEqual({
+			name: "default",
+			optional: true,
+			tested: true,
+		});
+	});
+});

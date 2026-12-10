@@ -472,6 +472,7 @@ export function createSlotDeclaration(
 	references: Array<string> = [],
 	repeated = false,
 	inFill = false,
+	tested = false,
 ): SlotDeclaration {
 	return {
 		name,
@@ -480,6 +481,7 @@ export function createSlotDeclaration(
 		...(references.length ? { references } : {}),
 		...(repeated ? { repeated: true as const } : {}),
 		...(inFill ? { inFill: true as const } : {}),
+		...(tested ? { tested: true as const } : {}),
 		span: at,
 	};
 }
