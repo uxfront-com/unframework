@@ -60,7 +60,7 @@ export default class FramedNote {
   readonly style = input<Record<string, string | null | undefined>>();
   readonly ufAttributes = input<Record<string, unknown>>();
   readonly ufListeners = input<Listeners>();
-  private readonly defaultTemplate = contentChild(FramedNoteDefault, { read: TemplateRef });
+  protected readonly defaultTemplate = contentChild(FramedNoteDefault, { read: TemplateRef });
   readonly ufElement = viewChild<ElementRef<HTMLElement>>("ufElement");
   protected readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
 }

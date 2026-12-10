@@ -47,7 +47,7 @@ import {
 	keyOf,
 	planComposition,
 	refObjectCode,
-	repeatsDefaultSlot,
+	templatesDefaultSlot,
 	slotDirectiveCode,
 	tokenType,
 } from "./composition.ts";
@@ -198,13 +198,7 @@ export const angular: Target = defineTarget({
 			note: "A scoped slot is a slot directive with `ngTemplateContextGuard`, so strict templates type the consumer's `let-` variables (ADR-0056).",
 		},
 		"slot-fallback": { support: "native" },
-		"default-slot-presence": {
-			support: "unsupported",
-			code: "UF4001",
-			severity: "error",
-			reason:
-				"Angular has no API for whether `<ng-content>` received content, and forwarding the default slot would re-project `<ng-content />`, which always counts as content (ADR-0056).",
-		},
+		"default-slot-presence": { support: "native" },
 		"slot-forwarding": {
 			support: "emulated",
 			helper: "uf<Component><Slot>",
@@ -553,7 +547,7 @@ function emitComponent(component: UfComponent, context: EmitContext): OutputFile
 		: undefined;
 	// The default slot its places render from one template, by its reference, with the fallback
 	// template each place declares where the places don't share one (ADR-0124, ADR-0125).
-	const hoistedSlot = hoistedDefaultSlot(component.render, repeatsDefaultSlot(component));
+	const hoistedSlot = hoistedDefaultSlot(component.render, templatesDefaultSlot(component));
 	const defaultSlot = hoistedSlot && {
 		ref: plan.members.claim("defaultSlot"),
 		fallback: hoistedSlot.fallbackTemplates ? plan.members.claim("fallback") : "",

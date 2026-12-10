@@ -27,11 +27,13 @@ import type {
 	ElementNode,
 	Expression,
 	FragmentNode,
+	RenderNode,
+	SlotFill,
 	SlotOutletNode,
 	StyleDeclaration,
 } from "@unframework.dev/ir";
 
-import { childRepeats, repeatsDefaultSlot, selectorOf } from "./composition.ts";
+import { childTemplates, selectorOf, templatesDefaultSlot } from "./composition.ts";
 import type { Composition } from "./composition.ts";
 import { hoistedDefaultSlot } from "./default-slot.ts";
 import {
@@ -55,7 +57,7 @@ import type { FallthroughPlan, PassedOn, RootElementPlan } from "./fallthrough.t
 import type { Listeners } from "./listeners.ts";
 import type { Models } from "./models.ts";
 import { outputName } from "./outputs.ts";
-import { bindingById, memberOf, unreachable } from "./plan.ts";
+import { bindingById, memberOf, slotQuery, unreachable } from "./plan.ts";
 import type { Plan } from "./plan.ts";
 import { readThroughLet, templateRules } from "./rules.ts";
 
@@ -160,14 +162,17 @@ export function template(
 	const passing = fallthrough.plan
 		? withFallthrough(models.render, fallthrough.plan)
 		: models.render;
-	const render = passedOn ? withPassedOn(passing, passedOn) : passing;
+	const render = withForwardedDefault(
+		passedOn ? withPassedOn(passing, passedOn) : passing,
+		plan,
+	);
 	/** Whether a component node is the root component the component passes names on to. */
 	const passesOnTo = (node: ComponentNode) =>
 		passedOn !== undefined && sameSpan(node.span, fallthroughRoot(component.render)!.span);
 	// The default slot its places render from one template (ADR-0124, ADR-0125): the tree printed
 	// is a copy, so the nodes are found in it, in the order `defaultSlot.fallbacks` names them.
-	const repeated = repeatsDefaultSlot(component);
-	const found = defaultSlot && hoistedDefaultSlot(render, repeated);
+	const templated = templatesDefaultSlot(component);
+	const found = defaultSlot && hoistedDefaultSlot(render, templated);
 	const hoisted = found && { ...found, ...defaultSlot };
 	/** The template, before the `@switch` or the `@if` that holds every place. */
 	const declaration = (slot: NonNullable<typeof hoisted>): MarkupPiece => {
@@ -254,20 +259,20 @@ export function template(
 				? [declaration(hoisted!), ...pieces]
 				: pieces;
 		},
-		// A default slot it renders more than once at a time is its consumer's template, rendered in
-		// each place as a named slot's is (ADR-0126).
+		// A default slot it renders more than once at a time, or tests, is its consumer's template,
+		// rendered in each place as a named slot's is (ADR-0126, ADR-0144).
 		slotOutlet: (outlet) =>
 			hoisted?.outlets.includes(outlet.node)
 				? renderSlot(hoisted, outlet.node)
 				: angularDialect.slotOutlet!(
-						repeated && outlet.node.slot === "default" ? { ...outlet, template: true } : outlet,
+						templated && outlet.node.slot === "default" ? { ...outlet, template: true } : outlet,
 					),
 		// And a child's that it fills is a template its directive selects.
 		fills: (fills, context) =>
 			angularDialect.fills!(
 				fills.map((each) =>
 					each.fill.slot === "default" &&
-					childRepeats(plan.module, context.component.component, "default")
+					childTemplates(plan.module, context.component.component, "default")
 						? { ...each, template: true }
 						: each,
 				),
@@ -509,6 +514,51 @@ function withFallthrough(
 }
 
 /**
+ * The render tree with each child that a slot is forwarded into as its `<ng-content>` written
+ * once per presence of that slot (ADR-0144): `@if (this.defaultTemplate()) { <uf-box>…</uf-box> }
+ * @else { <uf-box /> }`. Angular counts any node in a component's content as projected, an empty
+ * `@if` block included, so a fill kept where the slot is absent would hide the child's fallback.
+ * A child that takes the slot as a template needs no branch, as a named slot's forward doesn't.
+ */
+function withForwardedDefault(
+	render: ElementNode | FragmentNode,
+	plan: Plan,
+): ElementNode | FragmentNode {
+	const replace = (node: ElementNode | ComponentNode | DynamicNode): RenderNode | undefined => {
+		if (node.kind === "Element" || !node.fills) {
+			return undefined;
+		}
+		const fills = mapNodes(node.fills, replace);
+		const withFills = (list: Array<SlotFill>): ComponentNode | DynamicNode =>
+			node.kind === "Component" ? { ...node, fills: list } : { ...node, fills: list };
+		const names =
+			node.kind === "Component"
+				? [node.component]
+				: node.candidates.flatMap((each) => (each.kind === "Component" ? [each.component] : []));
+		const projected = fills.find(
+			(fill) =>
+				fill.slot === "default" &&
+				fill.forward !== undefined &&
+				names.some((name) => !childTemplates(plan.module, name, "default")),
+		);
+		if (!projected) {
+			return fills === node.fills ? undefined : withFills(fills);
+		}
+		const { span } = node;
+		const condition: Expression = { code: `this.${slotQuery(projected.forward!)}()`, span, refs: [] };
+		return {
+			kind: "If",
+			branches: [
+				{ condition, children: [withFills(fills)], span },
+				{ children: [withFills(fills.filter((fill) => fill !== projected))], span },
+			],
+			span,
+		};
+	};
+	return mapNodes(render, replace);
+}
+
+/**
  * The render tree with what the component passes on bound on its root component (ADR-0130): each
  * prop it does not set itself, `[tone]="this.tone()"`, or for a held one its box in the root
  * component's record, `[ufPassed]="{ tone: tone }"`; each model, `[(value)]="this.value"`; and each
@@ -677,9 +727,7 @@ function passedRecords(
  */
 function mapNodes<T>(
 	value: T,
-	replace: (
-		node: ElementNode | ComponentNode | DynamicNode,
-	) => ElementNode | ComponentNode | DynamicNode | undefined,
+	replace: (node: ElementNode | ComponentNode | DynamicNode) => RenderNode | undefined,
 ): T {
 	if (Array.isArray(value)) {
 		let changed = false;
@@ -833,17 +881,18 @@ export function templateReads(plan: Plan, listeners: Listeners): TemplateReads {
 	const slots = new Set<string>();
 	const { component } = plan;
 	const unprinted = new Set<Expression>();
+	const templated = templatesDefaultSlot(component);
 	walk(component.render, {
 		enter(node) {
-			if (node.kind === "SlotOutlet" && (node.slot !== "default" || node.props)) {
+			if (node.kind === "SlotOutlet" && (node.slot !== "default" || node.props || templated)) {
 				slots.add(node.slot);
 			}
 			if (node.kind !== "Element" && node.kind !== "Component" && node.kind !== "Dynamic") {
 				return;
 			}
-			// A forwarded named slot tests the parent's own template, through its query.
+			// A forwarded slot tests the parent's own template, through its query.
 			for (const fill of node.kind === "Element" ? [] : (node.fills ?? [])) {
-				if (fill.forward !== undefined && fill.forward !== "default") {
+				if (fill.forward !== undefined) {
 					slots.add(fill.forward);
 				}
 			}

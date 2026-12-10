@@ -24,6 +24,17 @@ export class CardTitle {
   }
 }
 
+/** A template of `Card`'s `default` slot, which takes no `let-` variable (ADR-0056). */
+@Directive({ selector: "ng-template[ufCardDefault]" })
+export class CardDefault {
+  static ngTemplateContextGuard(
+    _directive: CardDefault,
+    _context: unknown,
+  ): _context is Record<never, never> {
+    return true;
+  }
+}
+
 @Component({
   selector: "uf-card",
   imports: [NgTemplateOutlet, ScopeAttributes, Fallthrough],
@@ -47,15 +58,18 @@ export class CardTitle {
           }
         </header>
       }
-      @if (true) {
+      @if (this.defaultTemplate()) {
         <div class="body">
-          <ng-content />
+          @if (this.defaultTemplate(); as template) {
+            <ng-container [ngTemplateOutlet]="template" />
+          }
         </div>
       } @else {
         <p>Empty card</p>
       }
     </section>
     <ng-content select="[ufCardTitle]" />
+    <ng-content select="[ufCardDefault]" />
   `,
 })
 export default class Card {
@@ -65,6 +79,7 @@ export default class Card {
   readonly ufAttributes = input<Record<string, unknown>>();
   readonly ufListeners = input<Listeners>();
   protected readonly titleTemplate = contentChild(CardTitle, { read: TemplateRef });
+  protected readonly defaultTemplate = contentChild(CardDefault, { read: TemplateRef });
   readonly ufElement = viewChild<ElementRef<HTMLElement>>("ufElement");
   protected readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
 }

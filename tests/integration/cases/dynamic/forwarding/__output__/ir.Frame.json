@@ -70,6 +70,7 @@
           {
             "name": "title",
             "optional": true,
+            "tested": true,
             "span": {
               "start": 290,
               "end": 307

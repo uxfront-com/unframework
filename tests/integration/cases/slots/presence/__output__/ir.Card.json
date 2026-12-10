@@ -54,6 +54,7 @@
           {
             "name": "title",
             "optional": true,
+            "tested": true,
             "span": {
               "start": 197,
               "end": 215
@@ -62,6 +63,7 @@
           {
             "name": "default",
             "optional": true,
+            "tested": true,
             "span": {
               "start": 216,
               "end": 235
