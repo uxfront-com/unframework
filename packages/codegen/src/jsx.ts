@@ -210,6 +210,13 @@ export interface JsxDialect {
 	 */
 	defaultFillAsProp?(fill: SlotFill, node: ComponentNode, context: JsxContext): boolean;
 	/**
+	 * The children of a default fill that may render nothing at run time, given to a child that
+	 * tests whether its default slot is filled (ADR-0144), written so that the child reads them
+	 * as filled, since the consumer wrote a fill: React's `<>{…}</>`, which is never nullish, and
+	 * Solid's `{[…]}`, which `children()` keeps an array. By default, as they are.
+	 */
+	filledChildren?(children: Array<AST.JSXChild>, context: JsxContext): Array<AST.JSXChild>;
+	/**
 	 * Where the component renders one of its slots, with its props and fallback (ADR-0054). No
 	 * default: each target renders a slot its own way ({@link jsxSlotProps} and {@link jsxBranch}
 	 * give the parts).
@@ -624,7 +631,13 @@ function componentElement(
 			!fill.parameter &&
 			!dialect.defaultFillAsProp?.(fill, node, context)
 		) {
-			content.push(...jsxChildren(fill.children, fillContext));
+			const printed = jsxChildren(fill.children, fillContext);
+			const marked =
+				dialect.filledChildren &&
+				mayRenderNothing(fill) &&
+				context.module !== undefined &&
+				children.some((child) => testsDefaultSlot(context.module!, child));
+			content.push(...(marked ? dialect.filledChildren!(printed, context) : printed));
 		} else {
 			attributes.push(
 				...(dialect.fillAttribute
@@ -634,6 +647,63 @@ function componentElement(
 		}
 	}
 	return js.jsxElement(tag, [...leading, ...attributes], content);
+}
+
+/**
+ * JSX children as one array child, `{[<Show …>…</Show>]}`: Solid's `children()` resolves an array
+ * to an array, which is never falsy, whatever its items render (`filledChildren`, ADR-0144).
+ */
+export function jsxChildrenArray(children: ReadonlyArray<AST.JSXChild>): AST.JSXExpressionContainer {
+	return js.jsxExpressionContainer(
+		js.arrayExpression(
+			children.map((child): AST.Expression => {
+				switch (child.type) {
+					case "JSXExpressionContainer":
+						if (child.expression.type === "JSXEmptyExpression") {
+							throw new Error("An empty expression is no child of a fill.");
+						}
+						return child.expression;
+					case "JSXText":
+						return js.stringLiteral(child.value);
+					case "JSXSpreadChild":
+						throw new Error("A spread child is no child of a fill.");
+					default:
+						return child;
+				}
+			}),
+		),
+	);
+}
+
+/**
+ * Whether a fill may render nothing at run time: one conditional or expression. Any other fill
+ * renders an element, text or a list, or two or more children, or is a slot outlet, which React
+ * writes for a forwarded slot (`<Box>{children}</Box>`) and which keeps that slot's presence.
+ */
+function mayRenderNothing(fill: SlotFill): boolean {
+	const [only, ...rest] = fill.children;
+	return !rest.length && (only?.kind === "If" || only?.kind === "Interpolation");
+}
+
+/**
+ * Whether a child tests whether its default slot is filled (`tested`, ADR-0144): an imported
+ * child's API says, and the module's own component's declaration.
+ */
+function testsDefaultSlot(module: UfModule, local: string): boolean {
+	for (const entry of module.imports ?? []) {
+		const imported = entry.names.find((name) => name.kind === "Component" && name.local === local);
+		if (!imported) {
+			continue;
+		}
+		const api = entry.api.components.find((each) =>
+			imported.imported === "default"
+				? each.export === "default"
+				: each.export === "named" && each.name === imported.imported,
+		);
+		return api?.slots.find((slot) => slot.name === "default")?.tested === true;
+	}
+	const own = module.components.find((component) => component.name === local);
+	return own?.slots?.slots.find((slot) => slot.name === "default")?.tested === true;
 }
 
 /**

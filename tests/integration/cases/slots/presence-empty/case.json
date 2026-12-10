@@ -1,0 +1,4 @@
+{
+	"description": "A component tests whether its default slot is filled: a fill that is empty as written (none, whitespace, null, undefined, an empty fragment, a fill that returns null) leaves it empty, and one that renders nothing at run time fills it, as does a forwarded slot that is filled.",
+	"main": "Fills.uf.tsx"
+}

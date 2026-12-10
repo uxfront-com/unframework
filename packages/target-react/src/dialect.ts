@@ -230,6 +230,8 @@ export function reactDialect(
 		slotOutlet: (node, context) => composer.slotOutlet(node, context),
 		slotValue: (slot, context) => composer.slotValue(slot, context),
 		fillAttribute: (fill, node, context) => composer.fillAttribute(fill, node, context),
+		// A fragment is never nullish, so a child that tests `children != null` reads it as filled.
+		filledChildren: (children) => [js.jsxFragment(children)],
 		componentEvent: (attribute, node, context) => composer.componentEvent(attribute, node, context),
 		modelAttribute: (attribute, element, context) =>
 			rooted(composer.modelAttribute(attribute, element, context), element),

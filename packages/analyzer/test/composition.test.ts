@@ -261,6 +261,11 @@ describe("fills", () => {
 			expect(diagnostics).toEqual([]);
 			expect(componentNode(module!.components[1]!.render).fills).toEqual([]);
 		}
+		for (const fill of ["{{ default: () => null }}", "{{ default: () => <></> }}"]) {
+			const { diagnostics, module } = parent(`<Field label='a'>${fill}</Field>`);
+			expect(diagnostics).toEqual([]);
+			expect(componentNode(module!.components[1]!.render).fills).toEqual([]);
+		}
 		const kept = parent("<Field label='a'> a </Field>");
 		expect(componentNode(kept.module!.components[1]!.render).fills).toMatchObject([
 			{ slot: "default", children: [{ kind: "Text", value: " a " }] },

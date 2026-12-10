@@ -1,0 +1,230 @@
+{
+  "irVersion": 1,
+  "file": "slots/presence-empty/Titled.uf.tsx",
+  "components": [
+    {
+      "name": "Titled",
+      "span": {
+        "start": 206,
+        "end": 390
+      },
+      "props": [
+        {
+          "name": "label",
+          "optional": false,
+          "type": {
+            "code": "string",
+            "span": {
+              "start": 257,
+              "end": 263
+            }
+          },
+          "binding": "label@239",
+          "span": {
+            "start": 250,
+            "end": 263
+          }
+        }
+      ],
+      "propsParameter": {
+        "form": "destructured",
+        "type": {
+          "code": "{ label: string }",
+          "span": {
+            "start": 248,
+            "end": 265
+          }
+        },
+        "span": {
+          "start": 237,
+          "end": 265
+        }
+      },
+      "types": [],
+      "slots": {
+        "binding": "slots@277",
+        "type": {
+          "code": "{ default?(): Element }",
+          "span": {
+            "start": 297,
+            "end": 320
+          }
+        },
+        "slots": [
+          {
+            "name": "default",
+            "optional": true,
+            "tested": true,
+            "span": {
+              "start": 299,
+              "end": 318
+            }
+          }
+        ],
+        "span": {
+          "start": 271,
+          "end": 324
+        }
+      },
+      "bindings": [
+        {
+          "id": "label@239",
+          "name": "label",
+          "kind": "prop",
+          "span": {
+            "start": 239,
+            "end": 244
+          }
+        },
+        {
+          "id": "slots@277",
+          "name": "slots",
+          "kind": "slots",
+          "span": {
+            "start": 277,
+            "end": 282
+          }
+        }
+      ],
+      "setup": [],
+      "render": {
+        "kind": "Fragment",
+        "children": [
+          {
+            "kind": "Component",
+            "component": "Memo",
+            "attributes": [
+              {
+                "kind": "Prop",
+                "name": "label",
+                "value": {
+                  "code": "label",
+                  "span": {
+                    "start": 347,
+                    "end": 352
+                  },
+                  "refs": [
+                    {
+                      "kind": "Binding",
+                      "binding": "label@239",
+                      "span": {
+                        "start": 347,
+                        "end": 352
+                      }
+                    }
+                  ]
+                },
+                "span": {
+                  "start": 340,
+                  "end": 353
+                }
+              }
+            ],
+            "fills": [
+              {
+                "slot": "title",
+                "children": [],
+                "forward": "default",
+                "span": {
+                  "start": 357,
+                  "end": 377
+                }
+              }
+            ],
+            "span": {
+              "start": 334,
+              "end": 387
+            }
+          }
+        ],
+        "span": {
+          "start": 334,
+          "end": 387
+        }
+      }
+    }
+  ],
+  "exports": [
+    {
+      "kind": "default",
+      "name": "default",
+      "local": "Titled",
+      "span": {
+        "start": 206,
+        "end": 390
+      }
+    }
+  ],
+  "types": [],
+  "imports": [
+    {
+      "specifier": "./Memo.uf.tsx",
+      "file": "Memo.uf.tsx",
+      "api": {
+        "file": "Memo.uf.tsx",
+        "components": [
+          {
+            "name": "Memo",
+            "export": "default",
+            "props": [
+              {
+                "name": "label",
+                "optional": false,
+                "type": "string"
+              }
+            ],
+            "events": [],
+            "models": [],
+            "slots": [
+              {
+                "name": "title",
+                "optional": true,
+                "tested": true
+              },
+              {
+                "name": "default",
+                "optional": true,
+                "tested": true
+              }
+            ],
+            "exposes": [],
+            "inheritAttrs": true,
+            "root": "element",
+            "rootTag": "section",
+            "fallthroughTag": "section",
+            "fallthroughOwn": {
+              "attributes": [
+                {
+                  "name": "class",
+                  "value": "memo"
+                },
+                {
+                  "name": "aria-label"
+                }
+              ],
+              "listeners": []
+            },
+            "refTag": "section",
+            "refFallthrough": true
+          }
+        ],
+        "keys": []
+      },
+      "names": [
+        {
+          "kind": "Component",
+          "imported": "default",
+          "local": "Memo",
+          "span": {
+            "start": 113,
+            "end": 117
+          }
+        }
+      ],
+      "span": {
+        "start": 106,
+        "end": 139
+      }
+    }
+  ]
+}

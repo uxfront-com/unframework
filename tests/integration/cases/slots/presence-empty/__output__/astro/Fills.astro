@@ -1,0 +1,44 @@
+---
+import Memo from "./Memo.astro";
+import Relay from "./Relay.astro";
+import Titled from "./Titled.astro";
+import type { HTMLAttributes } from "astro/types";
+
+interface Props extends HTMLAttributes<"div"> {
+  class?: string;
+  style?: Record<string, string | number | undefined>;
+}
+
+const { class: className, style, ...attrs } = Astro.props;
+
+const on = false as boolean;
+---
+
+<div class:list={["fills", className]} style={style} {...attrs}>
+  <Memo label="None" />
+  <Memo label="Space" />
+  <Memo label="Null" />
+  <Memo label="Undefined" />
+  <Memo label="Fragment" />
+  <Memo label="Returns null" />
+  <Memo label="Ternary">
+    {on ? (
+      <p>Ternary on</p>
+    ) : null}
+  </Memo>
+  <Memo label="And">
+    {on ? (
+      <p>And on</p>
+    ) : null}
+  </Memo>
+  <Memo label="Text">{on ? "Text on" : ""}</Memo>
+  <Relay label="Relay filled">
+    <p>Relayed body</p>
+  </Relay>
+  <Relay label="Relay empty" />
+  <Titled label="Titled filled">
+    <h3>Relayed title</h3>
+  </Titled>
+  <Titled label="Titled empty" />
+  <button type="button">Turn on</button>
+</div>
