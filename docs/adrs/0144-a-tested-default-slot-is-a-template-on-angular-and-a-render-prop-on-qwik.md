@@ -38,8 +38,10 @@ another file reads the same answer.
 no children, only whitespace, `{null}`, `{undefined}`, `<></>`, or `{{ default: () => … }}` that
 returns one of these. Any other fill fills the slot, even one that renders nothing at run time.
 
-React, Solid and Solid2 mark such a fill, `<>{…}</>` and `{[…]}`, where the child is `tested`. A
-fill that is only a slot outlet isn't marked, so a forwarded slot keeps its own presence.
+React, Solid and Solid2 mark such a fill, `<>{…}</>` and `{[…]}`, where the child is `tested`: one
+conditional, one expression or one named slot's outlet, and on Solid one list too, since Solid's
+server `For` renders an empty list as `undefined`. A fill that is only the default slot's outlet
+isn't marked, so a forwarded default slot keeps its own presence.
 
 **D4. Forwarding.** Every forward of the default slot compiles:
 
@@ -81,8 +83,6 @@ The corpus cases `slots/presence`, `slots/presence-empty`, `slots/forwarding` an
   `tested` child now shows the filled branch.
 - On Vue, React, Svelte, Solid and Solid2, a compiled `<X> </X>` no longer passes `" "`, for any
   child.
-- A default fill that is only another slot's outlet, `<Card>{slots.title?.()}</Card>`, still reads
-  that slot's presence on React and Solid, where Vue reads it as filled.
 
 ## Alternatives considered
 
