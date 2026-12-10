@@ -2,7 +2,7 @@ import { Fallthrough } from "./_unframework/Fallthrough";
 import type { Listeners } from "./_unframework/Listeners";
 import { ScopeAttributes } from "./_unframework/ScopeAttributes";
 import Card, { CardTitle } from "./card";
-import Panel, { PanelTitle } from "./panel";
+import Panel, { PanelDefault, PanelTitle } from "./panel";
 import { NgTemplateOutlet } from "@angular/common";
 import {
   Component,
@@ -26,9 +26,29 @@ export class FrameTitle {
   }
 }
 
+/** A template of `Frame`'s `default` slot, which takes no `let-` variable (ADR-0056). */
+@Directive({ selector: "ng-template[ufFrameDefault]" })
+export class FrameDefault {
+  static ngTemplateContextGuard(
+    _directive: FrameDefault,
+    _context: unknown,
+  ): _context is Record<never, never> {
+    return true;
+  }
+}
+
 @Component({
   selector: "uf-frame",
-  imports: [Panel, Card, PanelTitle, CardTitle, NgTemplateOutlet, ScopeAttributes, Fallthrough],
+  imports: [
+    Panel,
+    Card,
+    PanelDefault,
+    PanelTitle,
+    CardTitle,
+    NgTemplateOutlet,
+    ScopeAttributes,
+    Fallthrough,
+  ],
   host: { "[attr.class]": "null", "[attr.style]": "'display: contents;'" },
   preserveWhitespaces: false,
   template: `
@@ -43,27 +63,58 @@ export class FrameTitle {
       [ufScope]="this.host"
       #ufElement
     >
-      @switch (wide ? "Panel" : "Card") {
-        @case ("Panel") {
-          <uf-panel>
-            @if (this.titleTemplate(); as template) {
-              <ng-template ufPanelTitle>
+      @if (this.defaultTemplate()) {
+        @switch (wide ? "Panel" : "Card") {
+          @case ("Panel") {
+            <uf-panel>
+              @if (this.defaultTemplate(); as template) {
+                <ng-template ufPanelDefault>
+                  <ng-container [ngTemplateOutlet]="template" />
+                </ng-template>
+              }
+              @if (this.titleTemplate(); as template) {
+                <ng-template ufPanelTitle>
+                  <ng-container [ngTemplateOutlet]="template" />
+                </ng-template>
+              }
+            </uf-panel>
+          } @case ("Card") {
+            <uf-card>
+              @if (this.defaultTemplate(); as template) {
                 <ng-container [ngTemplateOutlet]="template" />
-              </ng-template>
-            }
-          </uf-panel>
-        } @case ("Card") {
-          <uf-card>
-            @if (this.titleTemplate(); as template) {
-              <ng-template ufCardTitle>
-                <ng-container [ngTemplateOutlet]="template" />
-              </ng-template>
-            }
-          </uf-card>
+              }
+              @if (this.titleTemplate(); as template) {
+                <ng-template ufCardTitle>
+                  <ng-container [ngTemplateOutlet]="template" />
+                </ng-template>
+              }
+            </uf-card>
+          }
+        }
+      } @else {
+        @switch (wide ? "Panel" : "Card") {
+          @case ("Panel") {
+            <uf-panel>
+              @if (this.titleTemplate(); as template) {
+                <ng-template ufPanelTitle>
+                  <ng-container [ngTemplateOutlet]="template" />
+                </ng-template>
+              }
+            </uf-panel>
+          } @case ("Card") {
+            <uf-card>
+              @if (this.titleTemplate(); as template) {
+                <ng-template ufCardTitle>
+                  <ng-container [ngTemplateOutlet]="template" />
+                </ng-template>
+              }
+            </uf-card>
+          }
         }
       }
     </section>
     <ng-content select="[ufFrameTitle]" />
+    <ng-content select="[ufFrameDefault]" />
   `,
 })
 export default class Frame {
@@ -74,6 +125,7 @@ export default class Frame {
   readonly ufAttributes = input<Record<string, unknown>>();
   readonly ufListeners = input<Listeners>();
   protected readonly titleTemplate = contentChild(FrameTitle, { read: TemplateRef });
+  protected readonly defaultTemplate = contentChild(FrameDefault, { read: TemplateRef });
   readonly ufElement = viewChild<ElementRef<HTMLElement>>("ufElement");
   protected readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
 }

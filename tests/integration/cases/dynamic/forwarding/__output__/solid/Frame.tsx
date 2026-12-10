@@ -5,15 +5,16 @@ import { Dynamic } from "solid-js/web";
 
 export interface FrameSlots {
   title?: JSX.Element;
+  children?: JSX.Element;
 }
 
 export default function Frame(
   props: { label: string; wide: boolean } & FrameSlots &
-    Omit<ComponentProps<"section">, "label" | "wide" | "title" | "style"> & {
+    Omit<ComponentProps<"section">, "label" | "wide" | "title" | "children" | "style"> & {
       style?: JSX.CSSProperties;
     },
 ) {
-  const [, others] = splitProps(props, ["label", "wide", "title", "class"]);
+  const [, others] = splitProps(props, ["label", "wide", "title", "children", "class"]);
 
   return (
     <section
@@ -21,7 +22,11 @@ export default function Frame(
       aria-label={props.label}
       {...others}
     >
-      <Dynamic component={props.wide ? Panel : Card} title={props.title} />
+      <Dynamic
+        component={props.wide ? Panel : Card}
+        children={props.children}
+        title={props.title}
+      />
     </section>
   );
 }

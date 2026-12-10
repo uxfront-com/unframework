@@ -17,7 +17,6 @@ import {
 	jsxAttributeValue,
 	jsxContext,
 	candidateAttributes,
-	jsxComponent,
 	jsxDynamic,
 	jsxElement,
 	jsxExpression,
@@ -88,7 +87,9 @@ import {
 	fillAttribute,
 	candidatesOf,
 	isRenderProp,
+	presenceBranches,
 	projectedFill,
+	withForwardedDefaults,
 	modelAttribute,
 	modelCallback,
 	modelOptions,
@@ -209,13 +210,7 @@ export const qwik: Target = defineTarget({
 			note: "A named slot is a QRL render prop, `<slot>$`: Qwik's `<Slot>` takes no props and has no presence API, and a plain function prop does not serialise (ADR-0054).",
 		},
 		"slot-fallback": { support: "native" },
-		"default-slot-presence": {
-			support: "unsupported",
-			code: "UF4001",
-			severity: "error",
-			reason:
-				"Qwik's `<Slot />` has no presence API, and forwarding the default slot needs its presence (ADR-0054).",
-		},
+		"default-slot-presence": { support: "native" },
 		"slot-forwarding": { support: "native" },
 		model: { support: "native" },
 		"two-way-binding": { support: "native" },
@@ -460,7 +455,11 @@ export const qwik: Target = defineTarget({
 			},
 			rules: plan.rules(),
 		});
-		const render = qwikTitles(component.render, jsx, module);
+		const render = qwikTitles(
+			withForwardedDefaults(component.render, module, plan.composition.slots),
+			jsx,
+			module,
+		);
 		for (const [element, namespace] of elementNamespaces(render)) {
 			namespaces.set(element, namespace);
 		}
@@ -1840,7 +1839,7 @@ function qwikDialect(
 						}
 					})
 				: fillsDiffer(node, module)
-					? componentBranches(node, name, context)
+					? componentBranches(node, name, context, module, plan.composition.slots)
 					: jsxDynamic(node, name, context);
 			return followed.has(node)
 				? js.jsxFragment([
@@ -2026,17 +2025,27 @@ function fillsDiffer(node: DynamicNode, module: UfModule): boolean {
  * renders, `Tag === Rows ? <Rows … default$={…} /> : <Plain …>…</Plain>`. A `default$` passed to
  * a candidate that doesn't declare it would land on its root through its rest (ADR-0118).
  */
-function componentBranches(node: DynamicNode, name: string, context: JsxContext): AstExpression {
+function componentBranches(
+	node: DynamicNode,
+	name: string,
+	context: JsxContext,
+	module: UfModule,
+	slots: ReadonlyMap<string, string>,
+): AstExpression {
 	const children = candidatesOf(node);
 	const branches = children.map((child) =>
-		jsxComponent(
-			{
-				kind: "Component",
-				component: child,
-				attributes: node.attributes as Array<ComponentAttribute>,
-				fills: node.fills ?? [],
-				span: node.span,
-			},
+		jsxNode(
+			presenceBranches(
+				{
+					kind: "Component",
+					component: child,
+					attributes: node.attributes as Array<ComponentAttribute>,
+					fills: node.fills ?? [],
+					span: node.span,
+				},
+				module,
+				slots,
+			),
 			context,
 		),
 	);

@@ -10,18 +10,19 @@ import {
 
 export interface FrameSlots {
   title$?: QRL<() => JSXOutput>;
+  default$?: QRL<() => JSXOutput>;
 }
 
 export default component$<
   { label: string } & FrameSlots &
-    Omit<PropsOf<"section">, "label" | "title$" | "class" | "style"> & {
+    Omit<PropsOf<"section">, "label" | "title$" | "default$" | "class" | "style"> & {
       class?: ClassList;
       style?: CSSProperties;
     }
->(({ label, title$, class: className, style, ...attributes }) => {
+>(({ label, default$, title$, class: className, style, ...attributes }) => {
   return (
     <section class={["frame", className]} aria-label={label} style={style} {...attributes}>
-      <Box title$={title$} />
+      {default$ ? <Box title$={title$}>{default$?.()}</Box> : <Box title$={title$} />}
     </section>
   );
 });

@@ -710,6 +710,11 @@ export interface ApiSlot {
 	 * `SlotDeclaration.inFill`. Absent otherwise.
 	 */
 	inFill?: true;
+	/**
+	 * Whether the component tests if its parent filled the slot, or forwards it (ADR-0144), as
+	 * `SlotDeclaration.tested`. Absent otherwise.
+	 */
+	tested?: true;
 }
 
 /** An injection key of a child module's API. */
@@ -1603,6 +1608,13 @@ export interface SlotDeclaration {
 	 * fill projects the child's content, not the parent's. Absent otherwise.
 	 */
 	inFill?: true;
+	/**
+	 * Whether the component tests if its parent filled the slot, `slots.<name>` read as a value,
+	 * or forwards it to a child (ADR-0144). Angular and Qwik render such a default slot as a
+	 * template and the render prop `default$`, since neither can tell whether `<ng-content>` or
+	 * `<Slot />` got content. Absent otherwise.
+	 */
+	tested?: true;
 	span: Span;
 }
 

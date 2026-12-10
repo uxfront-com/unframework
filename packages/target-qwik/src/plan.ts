@@ -1266,10 +1266,10 @@ function rewriteRules(plan: SetupPlan, event: string | undefined): RewriteRules 
 			const model = plan.composition.models.get(binding.id);
 			return model && `${model.setter}(${writtenValue(write, parts)})`;
 		},
-		// A named slot's presence is its render prop's (`named-slot`). The default slot's is
-		// `default-slot-presence`, an error on Qwik: the output reads as if it were never filled.
+		// A slot's presence is its render prop's (`named-slot`), the default one's `default$`
+		// (`tested`, ADR-0144).
 		slot(reference) {
-			return plan.composition.slots.get(reference.slot) ?? "false";
+			return plan.composition.slots.get(reference.slot)!;
 		},
 		api() {
 			return names.once("nextTick");

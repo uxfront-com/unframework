@@ -6,17 +6,17 @@
       "name": "Panel",
       "span": {
         "start": 106,
-        "end": 293
+        "end": 389
       },
       "props": [],
       "types": [],
       "slots": {
         "binding": "slots@148",
         "type": {
-          "code": "{ title?(): Element }",
+          "code": "{ title?(): Element; default?(): Element }",
           "span": {
             "start": 168,
-            "end": 189
+            "end": 210
           }
         },
         "slots": [
@@ -25,13 +25,22 @@
             "optional": true,
             "span": {
               "start": 170,
-              "end": 187
+              "end": 188
+            }
+          },
+          {
+            "name": "default",
+            "optional": true,
+            "tested": true,
+            "span": {
+              "start": 189,
+              "end": 208
             }
           }
         ],
         "span": {
           "start": 142,
-          "end": 193
+          "end": 214
         }
       },
       "bindings": [
@@ -55,8 +64,8 @@
             "name": "class",
             "value": "panel",
             "span": {
-              "start": 214,
-              "end": 227
+              "start": 235,
+              "end": 248
             }
           }
         ],
@@ -74,26 +83,90 @@
                     "kind": "Text",
                     "value": "Untitled",
                     "span": {
-                      "start": 259,
-                      "end": 269
+                      "start": 280,
+                      "end": 290
                     }
                   }
                 ],
                 "span": {
-                  "start": 239,
-                  "end": 270
+                  "start": 260,
+                  "end": 291
                 }
               }
             ],
             "span": {
-              "start": 235,
-              "end": 275
+              "start": 256,
+              "end": 296
+            }
+          },
+          {
+            "kind": "If",
+            "branches": [
+              {
+                "condition": {
+                  "code": "slots.default",
+                  "span": {
+                    "start": 304,
+                    "end": 317
+                  },
+                  "refs": [
+                    {
+                      "kind": "Slot",
+                      "slot": "default",
+                      "span": {
+                        "start": 304,
+                        "end": 317
+                      }
+                    }
+                  ]
+                },
+                "children": [
+                  {
+                    "kind": "Element",
+                    "tag": "div",
+                    "attributes": [
+                      {
+                        "kind": "Static",
+                        "name": "class",
+                        "value": "body",
+                        "span": {
+                          "start": 325,
+                          "end": 337
+                        }
+                      }
+                    ],
+                    "children": [
+                      {
+                        "kind": "SlotOutlet",
+                        "slot": "default",
+                        "fallback": [],
+                        "span": {
+                          "start": 338,
+                          "end": 357
+                        }
+                      }
+                    ],
+                    "span": {
+                      "start": 320,
+                      "end": 363
+                    }
+                  }
+                ],
+                "span": {
+                  "start": 304,
+                  "end": 363
+                }
+              }
+            ],
+            "span": {
+              "start": 304,
+              "end": 370
             }
           }
         ],
         "span": {
-          "start": 209,
-          "end": 286
+          "start": 230,
+          "end": 382
         }
       }
     }
@@ -105,7 +178,7 @@
       "local": "Panel",
       "span": {
         "start": 106,
-        "end": 293
+        "end": 389
       }
     }
   ],

@@ -19,7 +19,9 @@ so a listener's first run is declared, not tested (ADR-0050). L3 runs the real o
 lowers destructured defaults to `??`.
 
 Composition: the default slot is `<Slot />`, which Qwik projects once, so a default slot that is
-`repeated` or `inFill` is the render prop `default$`, which a parent fills `default$={() => …}`, and
+`repeated` or `inFill`, or `tested`, which `<Slot />` can't answer (ADR-0144), is the render prop
+`default$`, which a parent fills `default$={() => …}`, a forward into a child's `<Slot />` writes
+the child once per presence, and
 a `<component is>` over components that take the default fill differently is one tag per candidate
 (ADR-0128); other slots are QRL render props (`title$`), a slot named like a Qwik City loader read
 as `<slot>Slot$`. A model is a prop and `on<Model>Change$`, read through a `useComputed$` and

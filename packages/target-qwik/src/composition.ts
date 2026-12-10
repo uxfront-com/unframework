@@ -38,6 +38,7 @@ import type {
 	Expression,
 	FragmentNode,
 	Handler,
+	IfNode,
 	ModelAttribute,
 	ModelItem,
 	RenderNode,
@@ -244,18 +245,22 @@ export function isRenderProp(component: UfComponent, slot: string): boolean {
 		return true;
 	}
 	const declared = component.slots?.slots.find((each) => each.name === slot);
-	return Boolean(declared && (declared.props || projectsOnce(declared)));
+	return Boolean(declared && (declared.props || defaultProp(declared)));
 }
 
-/** Whether a default slot without props is `default$` for `<Slot />` projects once (ADR-0128). */
-function projectsOnce(slot: { repeated?: true; inFill?: true }): boolean {
-	return Boolean(slot.repeated || slot.inFill);
+/**
+ * Whether a default slot without props is `default$`: `<Slot />` projects once (`repeated` or
+ * `inFill`, ADR-0128), and says nothing of whether it got content (`tested`, ADR-0144).
+ */
+function defaultProp(slot: { repeated?: true; inFill?: true; tested?: true }): boolean {
+	return Boolean(slot.repeated || slot.inFill || slot.tested);
 }
 
 /**
  * Whether a fill is the children a child projects: the default slot's without a parameter, but
- * for a child whose default slot is the render prop `default$` because it's `repeated` or
- * `inFill` (ADR-0128). The child's API says so, or its declaration where the module declares it.
+ * for a child whose default slot is the render prop `default$` because it's `repeated`, `inFill`
+ * (ADR-0128) or `tested` (ADR-0144). The child's API says so, or its declaration where the
+ * module declares it.
  */
 export function projectedFill(fill: SlotFill, module: UfModule, child: string): boolean {
 	if (fill.slot !== "default" || fill.parameter) {
@@ -265,7 +270,85 @@ export function projectedFill(fill: SlotFill, module: UfModule, child: string): 
 	const slots =
 		api === null ? module.components.find((each) => each.name === child)?.slots?.slots : api?.slots;
 	const slot = slots?.find((each) => each.name === "default");
-	return !(slot && projectsOnce(slot));
+	return !(slot && defaultProp(slot));
+}
+
+/**
+ * A child that the parent forwards a slot into as its `<Slot />`, written once per presence of
+ * that slot (ADR-0144): `default$ ? <Box>{default$?.()}</Box> : <Box />`. Qwik counts any child
+ * it projects, one that renders nothing included, so a fill passed where the slot is absent
+ * would hide the `<Slot>`'s fallback. A `<component is>` whose candidates take the fill
+ * differently is written per candidate (ADR-0128), each through this. `slots` names the
+ * component's own render-prop slots.
+ */
+export function presenceBranches(
+	node: ComponentNode | DynamicNode,
+	module: UfModule,
+	slots: ReadonlyMap<string, string>,
+): ComponentNode | DynamicNode | IfNode {
+	const fills = node.fills ?? [];
+	const projected = fills.find(
+		(fill) =>
+			fill.forward !== undefined &&
+			candidatesOf(node).every((child) => projectedFill(fill, module, child)),
+	);
+	if (!projected) {
+		return node;
+	}
+	const withFills = (list: Array<SlotFill>): ComponentNode | DynamicNode =>
+		node.kind === "Component" ? { ...node, fills: list } : { ...node, fills: list };
+	const { span } = node;
+	const outlet: SlotOutletNode = {
+		kind: "SlotOutlet",
+		slot: projected.forward!,
+		fallback: [],
+		span,
+	};
+	const passed: SlotFill = { slot: "default", children: [outlet], span: projected.span };
+	return {
+		kind: "If",
+		branches: [
+			{
+				condition: { code: slots.get(projected.forward!)!, span, refs: [] },
+				children: [withFills(fills.map((fill) => (fill === projected ? passed : fill)))],
+				span,
+			},
+			{ children: [withFills(fills.filter((fill) => fill !== projected))], span },
+		],
+		span,
+	};
+}
+
+/**
+ * The render tree with {@link presenceBranches} applied to each component element and
+ * `<component is>`, inner ones first. A node it doesn't change keeps its identity, since the
+ * target keys what it plans by node and by expression.
+ */
+export function withForwardedDefaults<T>(
+	value: T,
+	module: UfModule,
+	slots: ReadonlyMap<string, string>,
+): T {
+	if (Array.isArray(value)) {
+		const next = value.map((item: unknown) => withForwardedDefaults(item, module, slots));
+		return next.some((item, index) => item !== value[index]) ? (next as T) : value;
+	}
+	if (value === null || typeof value !== "object") {
+		return value;
+	}
+	let changed = false;
+	const next: Record<string, unknown> = {};
+	for (const [key, child] of Object.entries(value) as Array<[string, unknown]>) {
+		next[key] =
+			key === "span" || key === "attributes" ? child : withForwardedDefaults(child, module, slots);
+		changed ||= next[key] !== child;
+	}
+	const copy = (changed ? next : value) as unknown as RenderNode;
+	return (
+		copy.kind === "Component" || copy.kind === "Dynamic"
+			? presenceBranches(copy, module, slots)
+			: copy
+	) as T;
 }
 
 /** The components a component element or a `<component is>` may render, by their local names. */
@@ -439,15 +522,17 @@ export function fillAttribute(
 ): Array<JsxAttribute> {
 	const name = slotProp(fill.slot);
 	if (fill.forward !== undefined) {
-		// Forwarding the default slot needs its presence, an error on Qwik
-		// (`default-slot-presence`): the output passes nothing.
-		const local = plan.slots.get(fill.forward);
-		return local === undefined
-			? []
-			: [js.jsxAttribute(name, js.jsxExpressionContainer(js.identifier(local)))];
+		const local = plan.slots.get(fill.forward)!;
+		return [js.jsxAttribute(name, js.jsxExpressionContainer(js.identifier(local)))];
 	}
 	locals.enter(true);
-	const body = jsxBranch(fill.children, context);
+	// A fill that is one slot's outlet calls that slot's QRL, which returns a promise, so it
+	// renders in a fragment: a render prop returns `JSXOutput`.
+	const [only, ...rest] = fill.children;
+	const body =
+		only?.kind === "SlotOutlet" && !rest.length
+			? js.jsxFragment(jsxChildren(fill.children, context))
+			: jsxBranch(fill.children, context);
 	const parameter = fill.parameter && (fill.parameter.name ?? fill.parameter.pattern!.code);
 	const arrow = js.arrowFunction(
 		parameter === undefined ? [] : [context.placeholders.parameter(parameter)],

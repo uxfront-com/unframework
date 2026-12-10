@@ -6,9 +6,15 @@ export default component$<
 >(({ class: className, style, ...attributes }) => {
   return (
     <div class={className} style={style} {...attributes}>
-      <Frame label="Card" wide={false} title$={() => "Sunset"} />
-      <Frame label="Panel" wide={true} title$={() => "Dawn"} />
+      <Frame
+        label="Card"
+        wide={false}
+        default$={() => <p>Warm light.</p>}
+        title$={() => "Sunset"}
+      />
+      <Frame label="Panel" wide={true} default$={() => <p>First light.</p>} title$={() => "Dawn"} />
       <Frame label="Empty" wide={true} />
+      <Frame label="Bare" wide={false} />
     </div>
   );
 });

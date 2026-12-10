@@ -205,7 +205,6 @@ describe("angular target", () => {
 			["raw-html", "emulated", "TrustedHtmlPipe"],
 			["named-slot", "emulated", "uf<Component><Slot>"],
 			["scoped-slot", "emulated", "uf<Component><Slot>"],
-			["default-slot-presence", "unsupported", undefined],
 			["slot-forwarding", "emulated", "uf<Component><Slot>"],
 			["model-array", "emulated", "toggle"],
 			["model-modifiers", "emulated", "modelText"],

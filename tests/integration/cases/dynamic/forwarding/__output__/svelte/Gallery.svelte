@@ -15,10 +15,12 @@
 
 <div class={className} {style} bind:this={ref} {...attributes}>
   <Frame label="Card" wide={false}>
-    {#snippet title()}Sunset{/snippet}
+    <p>Warm light.</p
+    >{#snippet title()}Sunset{/snippet}
   </Frame
   ><Frame label="Panel" wide={true}>
-    {#snippet title()}Dawn{/snippet}
+    <p>First light.</p
+    >{#snippet title()}Dawn{/snippet}
   </Frame
-  ><Frame label="Empty" wide={true} />
+  ><Frame label="Empty" wide={true} /><Frame label="Bare" wide={false} />
 </div>

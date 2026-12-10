@@ -6,17 +6,17 @@
       "name": "Card",
       "span": {
         "start": 106,
-        "end": 291
+        "end": 351
       },
       "props": [],
       "types": [],
       "slots": {
         "binding": "slots@147",
         "type": {
-          "code": "{ title?(): Element }",
+          "code": "{ title?(): Element; default?(): Element }",
           "span": {
             "start": 167,
-            "end": 188
+            "end": 209
           }
         },
         "slots": [
@@ -25,13 +25,21 @@
             "optional": true,
             "span": {
               "start": 169,
-              "end": 186
+              "end": 187
+            }
+          },
+          {
+            "name": "default",
+            "optional": true,
+            "span": {
+              "start": 188,
+              "end": 207
             }
           }
         ],
         "span": {
           "start": 141,
-          "end": 192
+          "end": 213
         }
       },
       "bindings": [
@@ -55,8 +63,8 @@
             "name": "class",
             "value": "card",
             "span": {
-              "start": 213,
-              "end": 225
+              "start": 234,
+              "end": 246
             }
           }
         ],
@@ -74,26 +82,44 @@
                     "kind": "Text",
                     "value": "Untitled",
                     "span": {
-                      "start": 257,
-                      "end": 267
+                      "start": 278,
+                      "end": 288
                     }
                   }
                 ],
                 "span": {
-                  "start": 237,
-                  "end": 268
+                  "start": 258,
+                  "end": 289
                 }
               }
             ],
             "span": {
-              "start": 233,
-              "end": 273
+              "start": 254,
+              "end": 294
+            }
+          },
+          {
+            "kind": "SlotOutlet",
+            "slot": "default",
+            "fallback": [
+              {
+                "kind": "Text",
+                "value": "No body",
+                "span": {
+                  "start": 323,
+                  "end": 332
+                }
+              }
+            ],
+            "span": {
+              "start": 301,
+              "end": 333
             }
           }
         ],
         "span": {
-          "start": 208,
-          "end": 284
+          "start": 229,
+          "end": 344
         }
       }
     }
@@ -105,7 +131,7 @@
       "local": "Card",
       "span": {
         "start": 106,
-        "end": 291
+        "end": 351
       }
     }
   ],

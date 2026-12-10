@@ -295,7 +295,8 @@ parent, so the composable's effects stay the component's view effects.
 | `<component is={nested.value ? "h3" : "h2"}>`   | `@switch (nested ? 'h3' : 'h2') { @case ('h2') { <h2>…</h2> } … }`; a component candidate is matched by its name                                                                                                                                                                                                              |
 
 - **Slots.** The default slot without props is `<ng-content>`, unless the component may render it
-  more than once at a time (its declaration's `repeated`, ADR-0126). Every other slot, and that one,
+  more than once at a time (its declaration's `repeated`, ADR-0126) or tests or forwards it
+  (`tested`, ADR-0144). Every other slot, and that one,
   is a directive the file exports, `<Component><Slot>` with the selector
   `ng-template[uf<Component><Slot>]`. Its context guard types the consumer's `let-` variables (its
   props by name and whole as `$implicit`, and a prop no template variable can read, `"data-id"`,
@@ -317,6 +318,10 @@ parent, so the composable's effects stay the component's view effects.
   `@if (this.defaultTemplate(); as template)`. A parent fills a child's `repeated` default slot with
   `<ng-template uf<Child>Default>`, so a hand-written consumer passes its content in that template
   too (ADR-0126).
+
+  A `tested` default slot is a template the same way, and its presence is
+  `this.defaultTemplate()`. Forwarded into a child's `<ng-content>`, it renders the child once per
+  presence, so the child's own fallback shows where the slot is empty (ADR-0144).
 
 - **Models.** A text field, a text area and a select write the state through a template variable of
   the control, which types its value. Vue's `vModelText` (trim, lazy, a number's cast) goes through
@@ -477,15 +482,13 @@ The others are composition's cells that ADR-0056 decides. `named-slot`, `scoped-
 `slot-forwarding` (the slot directives `uf<Component><Slot>`), `model-array` (`toggle`),
 `model-modifiers` (`modelText`), `fallthrough` (the shared `Fallthrough` directive), `expose`
 (`ufElement`, where a component exposes nothing), `reactive-context` (`refObject`) and
-`dynamic-component` (`@switch`) are all emulated. `default-slot-presence` and `contextual-root` are
-unsupported (UF4001, errors). `child-root-scope` and `sheet-order` are unsupported (UF4003 and
+`dynamic-component` (`@switch`) are all emulated. `default-slot-presence` is native (ADR-0144), and
+`contextual-root` is unsupported (UF4001, an error). `child-root-scope` and `sheet-order` are unsupported (UF4003 and
 UF4002, info).
 
 `generic-slot-props` is unsupported (UF4004, info), since slot directives can't infer a component's
 type parameter. So a scoped slot's context takes its constraint (ADR-0068), or `any` for a parameter
-without one, as ngtsc types a generic context it can't infer. Where an unsupported cell is reported,
-the output still compiles: default-slot presence reads `true`, and the forwarded default slot
-re-projects `<ng-content />`.
+without one, as ngtsc types a generic context it can't infer.
 
 `directive` is emulated (ADR-0099): a standalone attribute directive, `VFocusTrap` in
 `v-focus-trap.ts` for a `.uf.ts` module's, bound as `[vFocusTrap]` and in the component's `imports`.

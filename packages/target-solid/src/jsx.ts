@@ -15,6 +15,7 @@ import {
 	jsxBinding,
 	jsxBranch,
 	jsxChildren,
+	jsxChildrenArray,
 	jsxComponent,
 	jsxDynamic,
 	jsxElement,
@@ -400,6 +401,10 @@ export function solidJsx(
 				js.jsxExpressionContainer(jsxFillValue(fill, context)),
 			),
 		],
+		// An array, which `children()` keeps, so a child that tests its default slot reads it as
+		// filled.
+		filledChildren: (children) => [jsxChildrenArray(children)],
+		fillsResolve: true,
 		// A forwarded slot is the prop as it is, which keeps whether the parent filled it, or its
 		// content where the component resolves it, which it then creates once.
 		slotValue: (slot, context) => {

@@ -104,8 +104,9 @@ function fillContent({ fill, forwardsProps }: PrintedFill): MarkupPiece {
 		throw new Error(`The astro dialect writes no scoped fill (${fill.slot}): it is a render prop.`);
 	}
 	const slot: PrintedAttribute = { name: "slot", text: quotedAttribute("slot", fill.slot) };
+	// The default slot forwarded into a named one passes its content on as that slot's.
 	if (fill.forward === "default") {
-		return { kind: "tag", tag: "slot", attributes: [] };
+		return { kind: "tag", tag: "slot", attributes: fill.slot === "default" ? [] : [slot] };
 	}
 	if (fill.forward !== undefined) {
 		const name = { name: "name", text: quotedAttribute("name", fill.forward) };

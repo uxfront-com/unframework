@@ -24,6 +24,17 @@ export class PanelTitle {
   }
 }
 
+/** A template of `Panel`'s `default` slot, which takes no `let-` variable (ADR-0056). */
+@Directive({ selector: "ng-template[ufPanelDefault]" })
+export class PanelDefault {
+  static ngTemplateContextGuard(
+    _directive: PanelDefault,
+    _context: unknown,
+  ): _context is Record<never, never> {
+    return true;
+  }
+}
+
 @Component({
   selector: "uf-panel",
   imports: [NgTemplateOutlet, ScopeAttributes, Fallthrough],
@@ -41,8 +52,16 @@ export class PanelTitle {
       <h4>
         @if (this.titleTemplate(); as template) {<ng-container [ngTemplateOutlet]="template" />} @else {Untitled}
       </h4>
+      @if (this.defaultTemplate()) {
+        <div class="body">
+          @if (this.defaultTemplate(); as template) {
+            <ng-container [ngTemplateOutlet]="template" />
+          }
+        </div>
+      }
     </div>
     <ng-content select="[ufPanelTitle]" />
+    <ng-content select="[ufPanelDefault]" />
   `,
 })
 export default class Panel {
@@ -51,6 +70,7 @@ export default class Panel {
   readonly ufAttributes = input<Record<string, unknown>>();
   readonly ufListeners = input<Listeners>();
   protected readonly titleTemplate = contentChild(PanelTitle, { read: TemplateRef });
+  protected readonly defaultTemplate = contentChild(PanelDefault, { read: TemplateRef });
   readonly ufElement = viewChild<ElementRef<HTMLDivElement>>("ufElement");
   protected readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
 }

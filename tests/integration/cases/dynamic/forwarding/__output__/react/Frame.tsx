@@ -5,6 +5,7 @@ import type { ComponentPropsWithRef, ReactNode } from "react";
 
 export interface FrameSlots {
   title?: ReactNode;
+  children?: ReactNode;
 }
 
 export type FrameAttributes = Omit<
@@ -16,6 +17,7 @@ export default function Frame({
   label,
   wide,
   title,
+  children,
   className,
   style,
   ...attributes
@@ -24,7 +26,7 @@ export default function Frame({
 
   return (
     <section className={cx("frame", className)} aria-label={label} style={style} {...attributes}>
-      <Tag title={title} />
+      <Tag title={title}>{children}</Tag>
     </section>
   );
 }

@@ -1,6 +1,6 @@
 # ADR-0126: On Angular, a default slot rendered more than once at a time is a template
 
-- **Status:** Accepted, amended by ADR-0128
+- **Status:** Accepted, amended by ADR-0128 and ADR-0144
 - **Date:** 2026-11-27
 - **Plan:** §4.3 (Slots, Composition), §5 (the API), §6 (Angular), §9 M3; P1, P2, P4, P6, P7;
   ADR-0053, ADR-0054, ADR-0055, ADR-0100; amends ADR-0056 (the default slot without props is

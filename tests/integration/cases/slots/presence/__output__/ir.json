@@ -180,11 +180,13 @@
             "slots": [
               {
                 "name": "title",
-                "optional": true
+                "optional": true,
+                "tested": true
               },
               {
                 "name": "default",
-                "optional": true
+                "optional": true,
+                "tested": true
               }
             ],
             "exposes": [],

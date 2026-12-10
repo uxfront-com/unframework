@@ -6,9 +6,7 @@ export default component$<
 >(({ class: className, style, ...attributes }) => {
   return (
     <div class={className} style={style} {...attributes}>
-      <Frame label="Filled" title$={() => "Sunset"}>
-        <p>Taken at dusk.</p>
-      </Frame>
+      <Frame label="Filled" default$={() => <p>Taken at dusk.</p>} title$={() => "Sunset"} />
       <Frame label="Empty" />
     </div>
   );
