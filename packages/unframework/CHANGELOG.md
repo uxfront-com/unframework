@@ -1,5 +1,14 @@
 # @uxfront/unframework
 
+## 0.7.4
+
+### Patch Changes
+
+- @unframework.dev/compiler@0.4.6
+  - @unframework.dev/testing@0.3.9
+  - @unframework.dev/cli@0.3.6
+  - @unframework.dev/visual@0.7.1
+
 ## 0.7.3
 
 ### Patch Changes
