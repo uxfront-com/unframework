@@ -6,9 +6,7 @@ export default component$<
 >(({ class: className, style, ...attributes }) => {
   return (
     <div class={["cards", className]} style={style} {...attributes}>
-      <Card label="Full" title$={() => <h3>Weather</h3>}>
-        <p>Sunny, 21°</p>
-      </Card>
+      <Card label="Full" default$={() => <p>Sunny, 21°</p>} title$={() => <h3>Weather</h3>} />
       <Card label="Bare" />
     </div>
   );

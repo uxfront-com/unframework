@@ -1,7 +1,0 @@
-error[UF4001] (qwik): The qwik target does not support default-slot-presence: Qwik's `<Slot />` has no presence API, and forwarding the default slot needs its presence (ADR-0054).
- --> slots/presence/Card.uf.tsx:9:8
-  |
-9 |       {slots.default ? <div class="body">{slots.default?.()}</div> : <p>Empty card</p>}
-  |        ^^^^^^^^^^^^^
-  |
-  = see: https://unframework.dev/diagnostics/UF4001
