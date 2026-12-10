@@ -3,6 +3,7 @@ import Captioned from "./Captioned.astro";
 import Memo from "./Memo.astro";
 import Relay from "./Relay.astro";
 import Titled from "./Titled.astro";
+import Whisper from "./Whisper.astro";
 import type { HTMLAttributes } from "astro/types";
 
 interface Props extends HTMLAttributes<"div"> {
@@ -38,6 +39,9 @@ const items = on ? ["List on"] : [];
     {items.map((item) => (
       <p>{item}</p>
     ))}
+  </Memo>
+  <Memo label="Child">
+    <Whisper show={on} />
   </Memo>
   <Relay label="Relay filled">
     <p>Relayed body</p>

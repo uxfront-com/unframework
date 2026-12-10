@@ -5,12 +5,14 @@ import Captioned, { CaptionedCaption } from "./captioned";
 import Memo, { MemoDefault } from "./memo";
 import Relay, { RelayDefault } from "./relay";
 import Titled, { TitledDefault } from "./titled";
+import Whisper from "./whisper";
 import { Component, ElementRef, computed, inject, input, signal, viewChild } from "@angular/core";
 
 @Component({
   selector: "uf-fills",
   imports: [
     Memo,
+    Whisper,
     Relay,
     Titled,
     Captioned,
@@ -62,6 +64,11 @@ import { Component, ElementRef, computed, inject, input, signal, viewChild } fro
           @for (item of items; track item) {
             <p>{{ item }}</p>
           }
+        </ng-template>
+      </uf-memo>
+      <uf-memo [label]="'Child'">
+        <ng-template ufMemoDefault>
+          <uf-whisper [show]="on" />
         </ng-template>
       </uf-memo>
       <uf-relay [label]="'Relay filled'">

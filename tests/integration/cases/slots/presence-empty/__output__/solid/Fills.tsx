@@ -2,6 +2,7 @@ import Captioned from "./Captioned";
 import Memo from "./Memo";
 import Relay from "./Relay";
 import Titled from "./Titled";
+import Whisper from "./Whisper";
 import { KeyedFor } from "./_unframework/KeyedFor";
 import {
   type ComponentProps,
@@ -50,6 +51,7 @@ export default function Fills(
           </KeyedFor>,
         ]}
       </Memo>
+      <Memo label="Child">{[<Whisper show={on()} />]}</Memo>
       <Relay label="Relay filled">
         <p>Relayed body</p>
       </Relay>

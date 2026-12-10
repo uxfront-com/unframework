@@ -1,6 +1,7 @@
 import { computed, ref } from "@uxfront/unframework";
 
 import Captioned from "./Captioned.uf.tsx";
+import Whisper from "./Whisper.uf.tsx";
 import Memo from "./Memo.uf.tsx";
 import Relay from "./Relay.uf.tsx";
 import Titled from "./Titled.uf.tsx";
@@ -25,6 +26,9 @@ export default function Fills() {
         {items.value.map((item) => (
           <p key={item}>{item}</p>
         ))}
+      </Memo>
+      <Memo label="Child">
+        <Whisper show={on.value} />
       </Memo>
       <Relay label="Relay filled">
         <p>Relayed body</p>

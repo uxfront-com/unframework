@@ -2,6 +2,7 @@ import Captioned from "./Captioned";
 import Memo from "./Memo";
 import Relay from "./Relay";
 import Titled from "./Titled";
+import Whisper from "./Whisper";
 import { cx } from "./_unframework/cx";
 import { type ComponentPropsWithRef, useMemo, useRef, useState } from "react";
 
@@ -33,6 +34,9 @@ export default function Fills({ className, style, ...attributes }: FillsAttribut
         {items.map((item) => (
           <p key={item}>{item}</p>
         ))}
+      </Memo>
+      <Memo label="Child">
+        <Whisper show={on} />
       </Memo>
       <Relay label="Relay filled">
         <p>Relayed body</p>

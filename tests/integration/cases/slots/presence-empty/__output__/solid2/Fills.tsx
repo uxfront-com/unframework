@@ -2,6 +2,7 @@ import Captioned from "./Captioned";
 import Memo from "./Memo";
 import Relay from "./Relay";
 import Titled from "./Titled";
+import Whisper from "./Whisper";
 import { KeyedFor } from "./_unframework/KeyedFor";
 import { createState } from "./_unframework/createState";
 import type { ComponentProps, JSX } from "@solidjs/web";
@@ -42,10 +43,13 @@ export default function Fills(
       </Memo>
       <Memo label="Text">{[on() ? "Text on" : ""]}</Memo>
       <Memo label="List">
-        <KeyedFor each={items()} by={(item) => item}>
-          {(item) => <p>{item.value}</p>}
-        </KeyedFor>
+        {[
+          <KeyedFor each={items()} by={(item) => item}>
+            {(item) => <p>{item.value}</p>}
+          </KeyedFor>,
+        ]}
       </Memo>
+      <Memo label="Child">{[<Whisper show={on()} />]}</Memo>
       <Relay label="Relay filled">
         <p>Relayed body</p>
       </Relay>

@@ -217,11 +217,13 @@ export interface JsxDialect {
 	 */
 	filledChildren?(children: Array<AST.JSXChild>, context: JsxContext): Array<AST.JSXChild>;
 	/**
-	 * Whether a list may render nothing a child can read, so a fill that is one list goes through
-	 * {@link filledChildren} too: Solid's, whose server `For` renders an empty list as `undefined`.
-	 * By default, a list is never nothing, since React and Solid 2 read an empty one as filled.
+	 * Whether a child reads its fill as what the fill renders, so a fill that is one child other
+	 * than an element or text goes through {@link filledChildren} too: Solid's and Solid 2's
+	 * `children()`, where a component element is what the component returns and the server's `For`
+	 * renders an empty list as `undefined`. By default, a child reads the elements it was given,
+	 * as React does, so only a conditional, an expression or a named slot's outlet may be nothing.
 	 */
-	emptyListIsNothing?: boolean;
+	fillsResolve?: boolean;
 	/**
 	 * Where the component renders one of its slots, with its props and fallback (ADR-0054). No
 	 * default: each target renders a slot its own way ({@link jsxSlotProps} and {@link jsxBranch}
@@ -640,7 +642,7 @@ function componentElement(
 			const printed = jsxChildren(fill.children, fillContext);
 			const marked =
 				dialect.filledChildren &&
-				mayRenderNothing(fill, dialect.emptyListIsNothing === true) &&
+				mayRenderNothing(fill, dialect.fillsResolve === true) &&
 				context.module !== undefined &&
 				children.some((child) => testsDefaultSlot(context.module!, child));
 			content.push(...(marked ? dialect.filledChildren!(printed, context) : printed));
@@ -685,25 +687,26 @@ export function jsxChildrenArray(
 
 /**
  * Whether a fill may render nothing at run time: one conditional, expression or named slot's
- * outlet, or one list where `lists` says so. Any other fill renders an element or text, or two or
- * more children, or is the default slot's outlet, which React writes for a forwarded slot
- * (`<Box>{children}</Box>`) and which keeps that slot's presence.
+ * outlet, or, where fills `resolve`, one child of any kind but an element or text. A fill of two
+ * or more children is never nothing, and neither is the default slot's outlet, which React writes
+ * for a forwarded slot (`<Box>{children}</Box>`) and which keeps that slot's presence.
  */
-function mayRenderNothing(fill: SlotFill, lists: boolean): boolean {
+function mayRenderNothing(fill: SlotFill, resolve: boolean): boolean {
 	const [only, ...rest] = fill.children;
 	if (rest.length || only === undefined) {
 		return false;
 	}
 	switch (only.kind) {
+		case "Element":
+		case "Text":
+			return false;
 		case "If":
 		case "Interpolation":
 			return true;
 		case "SlotOutlet":
 			return only.slot !== "default";
-		case "For":
-			return lists;
 		default:
-			return false;
+			return resolve;
 	}
 }
 

@@ -17,6 +17,8 @@
 - region "Text": Text on
 - region "List":
   - paragraph: List on
+- region "Child":
+  - paragraph: Child on
 - region "Relay filled":
   - paragraph: Relayed body
 - region "Relay empty":

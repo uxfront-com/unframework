@@ -3,6 +3,7 @@ import Captioned from "./Captioned.vue";
 import Memo from "./Memo.vue";
 import Relay from "./Relay.vue";
 import Titled from "./Titled.vue";
+import Whisper from "./Whisper.vue";
 import { computed, ref } from "vue";
 
 const on = ref(false);
@@ -26,6 +27,9 @@ const items = computed(() => (on.value ? ["List on"] : []));
     <Memo label="Text">{{ on ? "Text on" : "" }}</Memo>
     <Memo label="List">
       <p v-for="item in items" :key="item">{{ item }}</p>
+    </Memo>
+    <Memo label="Child">
+      <Whisper :show="on" />
     </Memo>
     <Relay label="Relay filled">
       <p>Relayed body</p>

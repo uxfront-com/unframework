@@ -7932,39 +7932,39 @@
       }
     },
     "slots/presence-empty": {
-      "time": 17.76,
+      "time": 21.34,
       "sizes": {
         "react": {
-          "raw": 5587,
-          "gzip": 2869
+          "raw": 6256,
+          "gzip": 3318
         },
         "vue": {
-          "raw": 3108,
-          "gzip": 1827
+          "raw": 3493,
+          "gzip": 2094
         },
         "svelte": {
-          "raw": 5266,
-          "gzip": 2578
+          "raw": 6025,
+          "gzip": 3092
         },
         "solid": {
-          "raw": 3690,
-          "gzip": 1845
+          "raw": 4243,
+          "gzip": 2232
         },
         "solid2": {
-          "raw": 3993,
-          "gzip": 1986
+          "raw": 4496,
+          "gzip": 2348
         },
         "angular": {
-          "raw": 16201,
-          "gzip": 6178
+          "raw": 17642,
+          "gzip": 7111
         },
         "qwik": {
-          "raw": 6722,
-          "gzip": 4561
+          "raw": 7647,
+          "gzip": 5270
         },
         "astro": {
-          "raw": 3504,
-          "gzip": 1862
+          "raw": 4099,
+          "gzip": 2295
         }
       }
     },

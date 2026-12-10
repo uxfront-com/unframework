@@ -14,6 +14,7 @@
 - region "And"
 - region "Text"
 - region "List"
+- region "Child"
 - region "Relay filled":
   - paragraph: Relayed body
 - region "Relay empty":

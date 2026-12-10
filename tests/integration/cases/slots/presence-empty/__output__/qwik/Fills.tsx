@@ -2,6 +2,7 @@ import Captioned from "./Captioned";
 import Memo from "./Memo";
 import Relay from "./Relay";
 import Titled from "./Titled";
+import Whisper from "./Whisper";
 import {
   type CSSProperties,
   type ClassList,
@@ -29,6 +30,7 @@ export default component$<
       <Memo label="And" default$={() => (on.value ? <p>And on</p> : null)} />
       <Memo label="Text" default$={() => (on.value ? "Text on" : "")} />
       <Memo label="List" default$={() => items.value.map((item) => <p key={item}>{item}</p>)} />
+      <Memo label="Child" default$={() => <Whisper show={on.value} />} />
       <Relay label="Relay filled" default$={() => <p>Relayed body</p>} />
       <Relay label="Relay empty" />
       <Titled label="Titled filled" default$={() => <h3>Relayed title</h3>} />

@@ -1,7 +1,7 @@
 // slots/presence-empty: whether a default slot is filled is read from what the consumer wrote
 // (ADR-0144), the same on every target. A fill that is empty as written leaves the slot empty; a
-// fill that renders nothing at run time fills it, like an empty list or a slot of its own left
-// empty; a forwarded slot is filled where its own is.
+// fill that renders nothing at run time fills it, like an empty list, a child component that renders
+// nothing or a slot of its own left empty; a forwarded slot is filled where its own is.
 import { describeTargets, it, mount } from "@unframework.dev/testing";
 import { expect } from "vitest";
 
@@ -13,6 +13,7 @@ const LATE = [
 	["And", "And on"],
 	["Text", "Text on"],
 	["List", "List on"],
+	["Child", "Child on"],
 ] as const;
 
 describeTargets("slots/presence-empty", () => {

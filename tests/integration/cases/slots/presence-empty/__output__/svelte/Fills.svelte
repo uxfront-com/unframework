@@ -5,6 +5,7 @@
   import Memo from "./Memo.svelte";
   import Relay from "./Relay.svelte";
   import Titled from "./Titled.svelte";
+  import Whisper from "./Whisper.svelte";
   import type { ClassValue, SvelteHTMLElements } from "svelte/elements";
 
   type Props = Omit<SvelteHTMLElements["div"], "children" | "class" | "style" | "ref"> & {
@@ -37,6 +38,9 @@
     {#each items as item (item)}
       <p>{item}</p>
     {/each}
+  </Memo
+  ><Memo label="Child">
+    <Whisper show={on} />
   </Memo
   ><Relay label="Relay filled"><p>Relayed body</p></Relay><Relay label="Relay empty"
   /><Titled label="Titled filled"><h3>Relayed title</h3></Titled><Titled label="Titled empty"
