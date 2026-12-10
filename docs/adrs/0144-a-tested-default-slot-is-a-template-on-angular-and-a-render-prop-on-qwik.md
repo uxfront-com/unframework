@@ -39,9 +39,10 @@ no children, only whitespace, `{null}`, `{undefined}`, `<></>`, or `{{ default: 
 returns one of these. Any other fill fills the slot, even one that renders nothing at run time.
 
 React, Solid and Solid2 mark such a fill, `<>{…}</>` and `{[…]}`, where the child is `tested`: one
-conditional, one expression or one named slot's outlet, and on Solid one list too, since Solid's
-server `For` renders an empty list as `undefined`. A fill that is only the default slot's outlet
-isn't marked, so a forwarded default slot keeps its own presence.
+conditional, one expression or one named slot's outlet. Solid and Solid2 mark any fill of one child
+but an element or text, since `children()` reads what a fill renders: a component element is what
+the component returns, and the server's `For` renders an empty list as `undefined`. A fill that is
+only the default slot's outlet isn't marked, so a forwarded default slot keeps its own presence.
 
 **D4. Forwarding.** Every forward of the default slot compiles:
 
