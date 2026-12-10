@@ -1,5 +1,24 @@
 # @unframework.dev/testing
 
+## 0.3.9
+
+### Patch Changes
+
+- Updated dependencies [c143ad2]
+- Updated dependencies [316e9d3]
+  - @unframework.dev/target-astro@0.7.0
+  - @unframework.dev/target-angular@0.7.0
+  - @unframework.dev/target-qwik@0.7.0
+  - @unframework.dev/ir@0.8.0
+  - @unframework.dev/target-react@0.8.0
+  - @unframework.dev/target-solid@0.7.0
+  - @unframework.dev/target-solid2@0.6.0
+  - @unframework.dev/codegen@0.7.0
+  - @unframework.dev/compiler@0.4.6
+  - @unframework.dev/unplugin@0.4.6
+  - @unframework.dev/target-svelte@0.6.2
+  - @unframework.dev/target-vue@0.4.2
+
 ## 0.3.8
 
 ### Patch Changes
