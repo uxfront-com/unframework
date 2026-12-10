@@ -1,10 +1,12 @@
 <script setup lang="ts">
+import Captioned from "./Captioned.vue";
 import Memo from "./Memo.vue";
 import Relay from "./Relay.vue";
 import Titled from "./Titled.vue";
-import { ref } from "vue";
+import { computed, ref } from "vue";
 
 const on = ref(false);
+const items = computed(() => (on.value ? ["List on"] : []));
 </script>
 
 <template>
@@ -22,6 +24,9 @@ const on = ref(false);
       <p v-if="on">And on</p>
     </Memo>
     <Memo label="Text">{{ on ? "Text on" : "" }}</Memo>
+    <Memo label="List">
+      <p v-for="item in items" :key="item">{{ item }}</p>
+    </Memo>
     <Relay label="Relay filled">
       <p>Relayed body</p>
     </Relay>
@@ -30,6 +35,12 @@ const on = ref(false);
       <h3>Relayed title</h3>
     </Titled>
     <Titled label="Titled empty" />
+    <Captioned label="Captioned filled">
+      <template #caption>
+        <p>Caption</p>
+      </template>
+    </Captioned>
+    <Captioned label="Captioned empty" />
     <button type="button" @click="on = true">Turn on</button>
   </div>
 </template>

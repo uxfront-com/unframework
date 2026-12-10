@@ -1,10 +1,11 @@
 import { Fallthrough } from "./_unframework/Fallthrough";
 import type { Listeners } from "./_unframework/Listeners";
 import { ScopeAttributes } from "./_unframework/ScopeAttributes";
+import Captioned, { CaptionedCaption } from "./captioned";
 import Memo, { MemoDefault } from "./memo";
 import Relay, { RelayDefault } from "./relay";
 import Titled, { TitledDefault } from "./titled";
-import { Component, ElementRef, inject, input, signal, viewChild } from "@angular/core";
+import { Component, ElementRef, computed, inject, input, signal, viewChild } from "@angular/core";
 
 @Component({
   selector: "uf-fills",
@@ -12,9 +13,11 @@ import { Component, ElementRef, inject, input, signal, viewChild } from "@angula
     Memo,
     Relay,
     Titled,
+    Captioned,
     MemoDefault,
     RelayDefault,
     TitledDefault,
+    CaptionedCaption,
     ScopeAttributes,
     Fallthrough,
   ],
@@ -22,6 +25,7 @@ import { Component, ElementRef, inject, input, signal, viewChild } from "@angula
   preserveWhitespaces: false,
   template: `
     @let on = this.on();
+    @let items = this.items();
     <div
       class="fills"
       [class]="this.class()"
@@ -53,6 +57,13 @@ import { Component, ElementRef, inject, input, signal, viewChild } from "@angula
       <uf-memo [label]="'Text'">
         <ng-template ufMemoDefault>{{ on ? "Text on" : "" }}</ng-template>
       </uf-memo>
+      <uf-memo [label]="'List'">
+        <ng-template ufMemoDefault>
+          @for (item of items; track item) {
+            <p>{{ item }}</p>
+          }
+        </ng-template>
+      </uf-memo>
       <uf-relay [label]="'Relay filled'">
         <ng-template ufRelayDefault>
           <p>Relayed body</p>
@@ -65,6 +76,12 @@ import { Component, ElementRef, inject, input, signal, viewChild } from "@angula
         </ng-template>
       </uf-titled>
       <uf-titled [label]="'Titled empty'" />
+      <uf-captioned [label]="'Captioned filled'">
+        <ng-template ufCaptionedCaption>
+          <p>Caption</p>
+        </ng-template>
+      </uf-captioned>
+      <uf-captioned [label]="'Captioned empty'" />
       <button type="button" (click)="onTurnOn()">Turn on</button>
     </div>
   `,
@@ -76,6 +93,7 @@ export default class Fills {
   readonly ufListeners = input<Listeners>();
   readonly ufElement = viewChild<ElementRef<HTMLDivElement>>("ufElement");
   protected readonly on = signal(false);
+  protected readonly items = computed(() => (this.on() ? ["List on"] : []));
 
   protected onTurnOn() {
     this.on.set(true);

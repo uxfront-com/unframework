@@ -1,4 +1,5 @@
 ---
+import Captioned from "./Captioned.astro";
 import Memo from "./Memo.astro";
 import Relay from "./Relay.astro";
 import Titled from "./Titled.astro";
@@ -12,6 +13,7 @@ interface Props extends HTMLAttributes<"div"> {
 const { class: className, style, ...attrs } = Astro.props;
 
 const on = false as boolean;
+const items = on ? ["List on"] : [];
 ---
 
 <div class:list={["fills", className]} style={style} {...attrs}>
@@ -32,6 +34,11 @@ const on = false as boolean;
     ) : null}
   </Memo>
   <Memo label="Text">{on ? "Text on" : ""}</Memo>
+  <Memo label="List">
+    {items.map((item) => (
+      <p>{item}</p>
+    ))}
+  </Memo>
   <Relay label="Relay filled">
     <p>Relayed body</p>
   </Relay>
@@ -40,5 +47,11 @@ const on = false as boolean;
     <h3>Relayed title</h3>
   </Titled>
   <Titled label="Titled empty" />
+  <Captioned label="Captioned filled">
+    <Fragment slot="caption">
+      <p>Caption</p>
+    </Fragment>
+  </Captioned>
+  <Captioned label="Captioned empty" />
   <button type="button">Turn on</button>
 </div>

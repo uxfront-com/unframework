@@ -1,6 +1,7 @@
 <svelte:options runes={true} preserveWhitespace={false} />
 
 <script lang="ts">
+  import Captioned from "./Captioned.svelte";
   import Memo from "./Memo.svelte";
   import Relay from "./Relay.svelte";
   import Titled from "./Titled.svelte";
@@ -15,6 +16,7 @@
   let { class: className, style, ref = $bindable(null), ...attributes }: Props = $props();
 
   let on = $state(false);
+  const items = $derived(on ? ["List on"] : []);
 </script>
 
 <div class={["fills", className]} {style} bind:this={ref} {...attributes}>
@@ -31,7 +33,18 @@
     {/if}
   </Memo
   ><Memo label="Text">{on ? "Text on" : ""}</Memo
+  ><Memo label="List">
+    {#each items as item (item)}
+      <p>{item}</p>
+    {/each}
+  </Memo
   ><Relay label="Relay filled"><p>Relayed body</p></Relay><Relay label="Relay empty"
   /><Titled label="Titled filled"><h3>Relayed title</h3></Titled><Titled label="Titled empty"
+  /><Captioned label="Captioned filled">
+    {#snippet caption()}
+      <p>Caption</p>
+    {/snippet}
+  </Captioned
+  ><Captioned label="Captioned empty"
   /><button type="button" onclick={() => (on = true)}>Turn on</button>
 </div>

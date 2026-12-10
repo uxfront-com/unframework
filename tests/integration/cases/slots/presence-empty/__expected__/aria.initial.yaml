@@ -13,6 +13,7 @@
 - region "Ternary"
 - region "And"
 - region "Text"
+- region "List"
 - region "Relay filled":
   - paragraph: Relayed body
 - region "Relay empty":
@@ -22,4 +23,7 @@
   - paragraph: Empty memo
 - region "Titled empty":
   - paragraph: Empty memo
+- region "Captioned filled":
+  - paragraph: Caption
+- region "Captioned empty"
 - button "Turn on"

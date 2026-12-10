@@ -1,6 +1,8 @@
+import Captioned from "./Captioned";
 import Memo from "./Memo";
 import Relay from "./Relay";
 import Titled from "./Titled";
+import { KeyedFor } from "./_unframework/KeyedFor";
 import { createState } from "./_unframework/createState";
 import type { ComponentProps, JSX } from "@solidjs/web";
 import { Show, omit } from "solid-js";
@@ -14,6 +16,7 @@ export default function Fills(
   const others = omit(props, "class");
 
   const [on, setOn] = createState(false);
+  const items = () => (on() ? ["List on"] : []);
 
   return (
     <div class={props.class ? `fills ${props.class}` : "fills"} {...others}>
@@ -38,6 +41,11 @@ export default function Fills(
         ]}
       </Memo>
       <Memo label="Text">{[on() ? "Text on" : ""]}</Memo>
+      <Memo label="List">
+        <KeyedFor each={items()} by={(item) => item}>
+          {(item) => <p>{item.value}</p>}
+        </KeyedFor>
+      </Memo>
       <Relay label="Relay filled">
         <p>Relayed body</p>
       </Relay>
@@ -46,6 +54,8 @@ export default function Fills(
         <h3>Relayed title</h3>
       </Titled>
       <Titled label="Titled empty" />
+      <Captioned label="Captioned filled" caption={<p>Caption</p>} />
+      <Captioned label="Captioned empty" />
       <button type="button" onClick={() => setOn(true)}>
         Turn on
       </button>

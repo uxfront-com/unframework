@@ -217,6 +217,12 @@ export interface JsxDialect {
 	 */
 	filledChildren?(children: Array<AST.JSXChild>, context: JsxContext): Array<AST.JSXChild>;
 	/**
+	 * Whether a list may render nothing a child can read, so a fill that is one list goes through
+	 * {@link filledChildren} too: Solid's, whose server `For` renders an empty list as `undefined`.
+	 * By default, a list is never nothing, since React and Solid 2 read an empty one as filled.
+	 */
+	emptyListIsNothing?: boolean;
+	/**
 	 * Where the component renders one of its slots, with its props and fallback (ADR-0054). No
 	 * default: each target renders a slot its own way ({@link jsxSlotProps} and {@link jsxBranch}
 	 * give the parts).
@@ -634,7 +640,7 @@ function componentElement(
 			const printed = jsxChildren(fill.children, fillContext);
 			const marked =
 				dialect.filledChildren &&
-				mayRenderNothing(fill) &&
+				mayRenderNothing(fill, dialect.emptyListIsNothing === true) &&
 				context.module !== undefined &&
 				children.some((child) => testsDefaultSlot(context.module!, child));
 			content.push(...(marked ? dialect.filledChildren!(printed, context) : printed));
@@ -678,13 +684,27 @@ export function jsxChildrenArray(
 }
 
 /**
- * Whether a fill may render nothing at run time: one conditional or expression. Any other fill
- * renders an element, text or a list, or two or more children, or is a slot outlet, which React
- * writes for a forwarded slot (`<Box>{children}</Box>`) and which keeps that slot's presence.
+ * Whether a fill may render nothing at run time: one conditional, expression or named slot's
+ * outlet, or one list where `lists` says so. Any other fill renders an element or text, or two or
+ * more children, or is the default slot's outlet, which React writes for a forwarded slot
+ * (`<Box>{children}</Box>`) and which keeps that slot's presence.
  */
-function mayRenderNothing(fill: SlotFill): boolean {
+function mayRenderNothing(fill: SlotFill, lists: boolean): boolean {
 	const [only, ...rest] = fill.children;
-	return !rest.length && (only?.kind === "If" || only?.kind === "Interpolation");
+	if (rest.length || only === undefined) {
+		return false;
+	}
+	switch (only.kind) {
+		case "If":
+		case "Interpolation":
+			return true;
+		case "SlotOutlet":
+			return only.slot !== "default";
+		case "For":
+			return lists;
+		default:
+			return false;
+	}
 }
 
 /**

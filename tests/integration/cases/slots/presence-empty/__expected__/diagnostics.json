@@ -5,14 +5,14 @@
     "message": "The astro target does not support interactivity: Astro components render on the server only, and each render is a new instance: event handlers, template refs, watchers and lifecycle hooks never run, and state keeps its initial value.",
     "file": "slots/presence-empty/Fills.uf.tsx",
     "start": {
-      "line": 30,
+      "line": 39,
       "column": 29,
-      "offset": 979
+      "offset": 1354
     },
     "end": {
-      "line": 30,
+      "line": 39,
       "column": 62,
-      "offset": 1012
+      "offset": 1387
     },
     "target": "astro"
   }

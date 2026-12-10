@@ -1,14 +1,16 @@
+import Captioned from "./Captioned";
 import Memo from "./Memo";
 import Relay from "./Relay";
 import Titled from "./Titled";
 import { cx } from "./_unframework/cx";
-import { type ComponentPropsWithRef, useRef, useState } from "react";
+import { type ComponentPropsWithRef, useMemo, useRef, useState } from "react";
 
 export type FillsAttributes = Omit<ComponentPropsWithRef<"div">, "children">;
 
 export default function Fills({ className, style, ...attributes }: FillsAttributes) {
   const [on, setOn] = useState(false);
   const onRef = useRef(on);
+  const items = useMemo(() => (on ? ["List on"] : []), [on]);
 
   return (
     <div className={cx("fills", className)} style={style} {...attributes}>
@@ -27,6 +29,11 @@ export default function Fills({ className, style, ...attributes }: FillsAttribut
       <Memo label="Text">
         <>{on ? "Text on" : ""}</>
       </Memo>
+      <Memo label="List">
+        {items.map((item) => (
+          <p key={item}>{item}</p>
+        ))}
+      </Memo>
       <Relay label="Relay filled">
         <p>Relayed body</p>
       </Relay>
@@ -35,6 +42,8 @@ export default function Fills({ className, style, ...attributes }: FillsAttribut
         <h3>Relayed title</h3>
       </Titled>
       <Titled label="Titled empty" />
+      <Captioned label="Captioned filled" caption={<p>Caption</p>} />
+      <Captioned label="Captioned empty" />
       <button
         type="button"
         onClick={() => {
