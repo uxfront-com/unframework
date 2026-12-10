@@ -43,8 +43,8 @@ describeTargets("slots/presence-empty", () => {
 		{ requires: ["interactivity"] },
 		async () => {
 			const view = await mount(Fills);
-			const bodies = LATE.map(
-				([name]) => view.getByRole("region", { name, exact: true }).element().querySelector(".body"),
+			const bodies = LATE.map(([name]) =>
+				view.getByRole("region", { name, exact: true }).element().querySelector(".body"),
 			);
 			await view.user.click(view.getByRole("button", { name: "Turn on" }));
 			await view.expectParity("on");

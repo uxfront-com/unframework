@@ -162,10 +162,7 @@ export function template(
 	const passing = fallthrough.plan
 		? withFallthrough(models.render, fallthrough.plan)
 		: models.render;
-	const render = withForwardedDefault(
-		passedOn ? withPassedOn(passing, passedOn) : passing,
-		plan,
-	);
+	const render = withForwardedDefault(passedOn ? withPassedOn(passing, passedOn) : passing, plan);
 	/** Whether a component node is the root component the component passes names on to. */
 	const passesOnTo = (node: ComponentNode) =>
 		passedOn !== undefined && sameSpan(node.span, fallthroughRoot(component.render)!.span);
@@ -545,7 +542,11 @@ function withForwardedDefault(
 			return fills === node.fills ? undefined : withFills(fills);
 		}
 		const { span } = node;
-		const condition: Expression = { code: `this.${slotQuery(projected.forward!)}()`, span, refs: [] };
+		const condition: Expression = {
+			code: `this.${slotQuery(projected.forward!)}()`,
+			span,
+			refs: [],
+		};
 		return {
 			kind: "If",
 			branches: [

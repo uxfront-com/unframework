@@ -430,9 +430,9 @@ describe("slots a component tests or forwards (ADR-0144)", () => {
 		`import List from "./List.uf.tsx";\n${component(`<List items={items}>${fill}</List>`)}`;
 
 	it("sets nothing for a slot it only renders, with or without a fallback", () => {
-		expect(
-			tested(component("<p>{slots.default?.()}{slots.title?.() ?? 'Untitled'}</p>")),
-		).toEqual([]);
+		expect(tested(component("<p>{slots.default?.()}{slots.title?.() ?? 'Untitled'}</p>"))).toEqual(
+			[],
+		);
 	});
 
 	it("sets it for a slot tested in a conditional or a logical and", () => {
@@ -447,7 +447,10 @@ describe("slots a component tests or forwards (ADR-0144)", () => {
 
 	it("sets it for a slot tested inside a fill", () => {
 		expect(
-			tested(parent("{{ title: () => (slots.default ? <b>{slots.default?.()}</b> : null) }}"), imports),
+			tested(
+				parent("{{ title: () => (slots.default ? <b>{slots.default?.()}</b> : null) }}"),
+				imports,
+			),
 		).toEqual(["default"]);
 	});
 

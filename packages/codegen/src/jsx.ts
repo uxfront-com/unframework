@@ -653,7 +653,9 @@ function componentElement(
  * JSX children as one array child, `{[<Show …>…</Show>]}`: Solid's `children()` resolves an array
  * to an array, which is never falsy, whatever its items render (`filledChildren`, ADR-0144).
  */
-export function jsxChildrenArray(children: ReadonlyArray<AST.JSXChild>): AST.JSXExpressionContainer {
+export function jsxChildrenArray(
+	children: ReadonlyArray<AST.JSXChild>,
+): AST.JSXExpressionContainer {
 	return js.jsxExpressionContainer(
 		js.arrayExpression(
 			children.map((child): AST.Expression => {

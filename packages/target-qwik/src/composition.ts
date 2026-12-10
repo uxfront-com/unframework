@@ -298,7 +298,12 @@ export function presenceBranches(
 	const withFills = (list: Array<SlotFill>): ComponentNode | DynamicNode =>
 		node.kind === "Component" ? { ...node, fills: list } : { ...node, fills: list };
 	const { span } = node;
-	const outlet: SlotOutletNode = { kind: "SlotOutlet", slot: projected.forward!, fallback: [], span };
+	const outlet: SlotOutletNode = {
+		kind: "SlotOutlet",
+		slot: projected.forward!,
+		fallback: [],
+		span,
+	};
 	const passed: SlotFill = { slot: "default", children: [outlet], span: projected.span };
 	return {
 		kind: "If",
@@ -334,7 +339,8 @@ export function withForwardedDefaults<T>(
 	let changed = false;
 	const next: Record<string, unknown> = {};
 	for (const [key, child] of Object.entries(value) as Array<[string, unknown]>) {
-		next[key] = key === "span" || key === "attributes" ? child : withForwardedDefaults(child, module, slots);
+		next[key] =
+			key === "span" || key === "attributes" ? child : withForwardedDefaults(child, module, slots);
 		changed ||= next[key] !== child;
 	}
 	const copy = (changed ? next : value) as unknown as RenderNode;
