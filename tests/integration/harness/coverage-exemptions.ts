@@ -78,7 +78,6 @@ export const EXEMPT_CAPABILITIES: Readonly<
 	"named-slot": lanesBut(),
 	"scoped-slot": lanesBut(),
 	"slot-fallback": lanesBut(),
-	"default-slot-presence": lanesBut("angular", "qwik"),
 	"slot-forwarding": lanesBut(),
 	model: lanesBut(),
 	"two-way-binding": lanesBut("astro"),
