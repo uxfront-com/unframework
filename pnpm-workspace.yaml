@@ -71,13 +71,13 @@ peerDependencyRules:
     "@typescript-eslint/type-utils>typescript": "7.1.0-beta"
     "ts-api-utils>typescript": "7.1.0-beta"
 minimumReleaseAgeExclude:
-  - "@uxfront/layer-docs@0.9.1"
-  - "@uxfront/layer-ui@0.1.11"
-  - "@uxfront/oxfmt-config@0.1.1"
-  - "@uxfront/oxfmt-config@0.2.0"
+  - "@uxfront/layer-docs@0.12.0"
+  - "@uxfront/layer-ui@0.2.3"
   - "@uxfront/oxlint-config@0.2.0"
-  - "@uxfront/scene@0.5.1"
-  - "@uxfront/ui@0.9.1"
+  - "@uxfront/scene@0.8.1"
+  - "@uxfront/site-checks@0.1.2"
+  - "@uxfront/typescript-config@0.2.2"
+  - "@uxfront/ui@0.10.3"
 # The version baseline (plan, Appendix C). Every package takes its tooling from
 # here, so one line moves a version for the whole repo. Compiler dependencies
 # that shape the output (oxc, oxfmt) are exact: the same input and the same
@@ -123,8 +123,8 @@ catalog:
   "@types/react": 19.3.0
   "@types/react-dom": 19.3.0
   "@typescript-eslint/scope-manager": 8.74.0
-  "@uxfront/site-checks": 0.1.0
-  "@uxfront/typescript-config": ^0.2.0
+  "@uxfront/site-checks": 0.1.2
+  "@uxfront/typescript-config": ^0.2.2
   "@vitejs/plugin-react": 6.3.0
   "@vitejs/plugin-vue": 6.0.11
   "@vitest/browser-playwright": 5.1.2
