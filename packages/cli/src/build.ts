@@ -15,12 +15,13 @@ const JS_OR_TS = /\.[cm]?[jt]sx?$/;
 export const run: RunCommand = async (args, io) => {
 	const { values } = parseArgs({
 		args,
-		options: { ...TYPE_ORACLE_OPTION, package: { type: "boolean" } },
+		options: { ...TYPE_ORACLE_OPTION, package: { type: "boolean" }, config: { type: "string" } },
 	});
 	const compilation = await compileSources(
 		io,
 		values["type-oracle"],
 		values.package ? [PACKAGE_DIRECTORY] : [],
+		values.config,
 	);
 	const { status, diagnostics, sources, config, trees, helpers, root, authored, configFile } =
 		compilation;

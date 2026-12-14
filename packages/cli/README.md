@@ -24,7 +24,7 @@ name, and taking one exits 2.
 ## `build`
 
 ```sh
-unframework build [--package] [--type-oracle syntactic|tsgo]
+unframework build [--package] [--config <file>] [--type-oracle syntactic|tsgo]
 ```
 
 `build` compiles each `srcDir/**/*.uf.{tsx,ts}` that Node's `glob` finds through the project graph, in
@@ -47,6 +47,10 @@ renders those, and nothing packages them (ADR-0087).
 - **A barrel,** `index.ts`. It exports each exported component and composable under its name. A
   default export takes its component's name.
 
+`--config` loads that file, relative to the working directory, in place of the config `loadConfig`
+finds. The config's `imports` maps a child to a package (ADR-0145): each output imports a child that
+one of its globs matches from the package, and the trees leave that child's outputs out.
+
 `--type-oracle` overrides the config's `typeOracle`. `tsgo` loads `@unframework.dev/type-oracle-tsgo`
 only then. With `strict` in the config, a portability warning (`UF4xxx`) counts as an error.
 
@@ -66,7 +70,7 @@ and keeps the last good package.
   a source read.
 - **UF7002** at `/srcDir`: a source imports a child the search didn't find, or a shared module above
   `srcDir`. No tree can hold it beside the source, so the import would break or the copy would leave
-  `outDir/<target>`.
+  `outDir/<target>`. A child that `imports` maps to a package is no problem.
 
 ## Packaging
 

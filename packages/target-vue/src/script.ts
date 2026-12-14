@@ -168,7 +168,10 @@ export function scriptSetup(component: UfComponent, module: UfModule): ScriptSet
 	for (const child of children) {
 		if (!child.self && !VUE_BUILT_INS.has(child.local)) {
 			// A child the source imports under two names is imported once, and written by that name.
-			const local = imports.addDefault(child.specifier, child.local, { exact: true });
+			// A package exports the child by its name (ADR-0145).
+			const local = child.package
+				? imports.add(child.specifier, child.name, { local: child.local, exact: true })
+				: imports.addDefault(child.specifier, child.local, { exact: true });
 			if (local !== child.local) {
 				components.set(child.local, local);
 			}
