@@ -24,8 +24,8 @@ twice, once with each kind of import.
 - **`imports` in `unframework.config.ts`:** an object of package specifiers by glob. Each glob is
   relative to `srcDir` and ends in `.uf.tsx`, and `{target}` in a specifier becomes the target's
   id: `{ "headless/*.uf.tsx": "@inkline/{target}" }`. The first glob that matches a module maps
-  it. `resolveConfig` reports UF7002 for a glob that doesn't end in `.uf.tsx` or starts with `/`,
-  and for a specifier that's empty or a path.
+  it. `resolveConfig` reports UF7002 for a glob that doesn't end in `.uf.tsx` or starts with `./`
+  or `/`, and for a specifier that's empty or a path.
 - **`compile()` takes `childPackage(file, target)`.** For each `.uf.tsx` import, it gives the
   package's specifier, or `undefined` for the output files. `compile()` sets the answer on the
   import as `ModuleImport.package`, for each target, after the `ir` hooks. The analysis and the

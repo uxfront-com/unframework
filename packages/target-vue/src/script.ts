@@ -24,7 +24,7 @@ import {
 	rewriteCode,
 	typeExportsCode,
 } from "@unframework.dev/codegen";
-import type { RewriteRules } from "@unframework.dev/codegen";
+import type { ChildImport, RewriteRules } from "@unframework.dev/codegen";
 import { codeOf, expressionsOf, walk } from "@unframework.dev/ir";
 import type {
 	Binding,
@@ -164,14 +164,16 @@ export function scriptSetup(component: UfComponent, module: UfModule): ScriptSet
 	// is not its name (ADR-0021), and importing its own file fails `import/no-self-import` (L5).
 	// A name Vue keeps for a built-in is claimed last, so it never takes a child's own name.
 	const children = childImports(component, module, (name) => `${name}.vue`);
+	// A package exports the child by its name (ADR-0145), and a `.vue` file as its default.
+	const importChild = (child: ChildImport, local: string, exact: boolean) =>
+		child.package
+			? imports.add(child.specifier, child.name, { local, exact })
+			: imports.addDefault(child.specifier, local, { exact });
 	const components = new Map<string, string>();
 	for (const child of children) {
 		if (!child.self && !VUE_BUILT_INS.has(child.local)) {
 			// A child the source imports under two names is imported once, and written by that name.
-			// A package exports the child by its name (ADR-0145).
-			const local = child.package
-				? imports.add(child.specifier, child.name, { local: child.local, exact: true })
-				: imports.addDefault(child.specifier, child.local, { exact: true });
+			const local = importChild(child, child.local, true);
 			if (local !== child.local) {
 				components.set(child.local, local);
 			}
@@ -184,7 +186,7 @@ export function scriptSetup(component: UfComponent, module: UfModule): ScriptSet
 		const local = `${child.local}Component`;
 		components.set(
 			child.local,
-			child.self ? names.scope.claim(local) : imports.addDefault(child.specifier, local),
+			child.self ? names.scope.claim(local) : importChild(child, local, false),
 		);
 	}
 	for (const key of keyImports(component, module, (name) => `${name}.vue`)) {

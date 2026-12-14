@@ -95,6 +95,27 @@ describe("build with imports (ADR-0145)", () => {
 		expect(Object.keys(tree(join(root, "dist", "react")))).toContain("child/Child.tsx");
 	});
 
+	it("imports a mapped child outside srcDir from its package, with no UF7002", async () => {
+		const root = project({
+			"src/Parent.uf.tsx": `import Child from "../shared/Child.uf.tsx";
+
+export default function Parent() {
+  return <Child />;
+}
+`,
+			"shared/Child.uf.tsx": "export default function Child() {\n  return <i />;\n}\n",
+			"unframework.config.mjs": `export default {
+  targets: ["react"],
+  imports: { "../shared/*.uf.tsx": "pkg-{target}" },
+};
+`,
+		});
+		const { code, stderr } = await run(root, "build");
+		expect(stderr).toBe("");
+		expect(code).toBe(0);
+		expect(treeText(root, "dist", "react")).toContain('import { Child } from "pkg-react";');
+	});
+
 	it("reads the child's API from its source, so a prop it doesn't declare is still an error", async () => {
 		const root = project({
 			...FIXTURE,
@@ -119,6 +140,7 @@ export default function Parent() {
 		[{ imports: [] }, "/imports"],
 		[{ imports: { "child/*": "pkg-{target}" } }, "/imports/child~1*"],
 		[{ imports: { "/abs/*.uf.tsx": "pkg-{target}" } }, "/imports/~1abs~1*.uf.tsx"],
+		[{ imports: { "./child/*.uf.tsx": "pkg-{target}" } }, "/imports/.~1child~1*.uf.tsx"],
 		[{ imports: { "child/*.uf.tsx": "./pkg" } }, "/imports/child~1*.uf.tsx"],
 		[{ imports: { "child/*.uf.tsx": "" } }, "/imports/child~1*.uf.tsx"],
 		[{ imports: { "child/*.uf.tsx": 1 } }, "/imports/child~1*.uf.tsx"],

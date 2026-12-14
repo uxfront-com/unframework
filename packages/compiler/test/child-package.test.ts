@@ -94,6 +94,29 @@ describe("childPackage", () => {
 		expect(texts.react).toContain('import { Base, type BaseProps, ToneKey } from "@ui/react";');
 	});
 
+	it("imports a child named like a Vue built-in from the package by its name on Vue", async () => {
+		const result = await compile(
+			'import KeepAlive from "./KeepAlive.uf.tsx";\nexport default function Page() {\n  return <KeepAlive />;\n}\n',
+			{
+				filename: "Page.uf.tsx",
+				targets: ["vue"],
+				resolve: createFileResolver({
+					root: "/project",
+					readFile: (path) =>
+						Promise.resolve(
+							path === "/project/KeepAlive.uf.tsx"
+								? "export default function KeepAlive() {\n  return <i />;\n}\n"
+								: undefined,
+						),
+				}),
+				childPackage: (_file, target) => `@ui/${target}`,
+			},
+		);
+		const [page] = ownOutputs(result, "vue");
+		expect(page!.contents).toContain('import { KeepAlive as KeepAliveComponent } from "@ui/vue";');
+		expect(page!.contents).toContain("<KeepAliveComponent />");
+	});
+
 	it("imports the output files of a child it gives no package for", async () => {
 		const texts = await outputs({ childPackage: () => undefined });
 		expect(texts).toEqual(await outputs());

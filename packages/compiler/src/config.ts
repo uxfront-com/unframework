@@ -266,11 +266,12 @@ function importMap(value: unknown, report: Report): Record<string, string> {
 	const imports: Record<string, string> = {};
 	for (const [glob, specifier] of Object.entries(value)) {
 		const pointer = `/imports${segment(glob)}`;
-		if (!glob.endsWith(".uf.tsx") || glob.startsWith("/")) {
+		// A module is matched by its path relative to srcDir, which never starts with `./` or `/`.
+		if (!glob.endsWith(".uf.tsx") || glob.startsWith("/") || glob.startsWith("./")) {
 			report(
 				"UF7002",
 				pointer,
-				"is not a glob of components: it must be relative to srcDir and end in `.uf.tsx`.",
+				"is not a glob of components: it must be relative to srcDir, with no leading `./` or `/`, and end in `.uf.tsx`.",
 			);
 		} else if (
 			typeof specifier !== "string" ||
