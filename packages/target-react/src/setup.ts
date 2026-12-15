@@ -65,7 +65,7 @@ export function printSetup(plan: ReactPlan, code: ReactCode): PrintedSetup {
 	const hook = (name: string) => plan.names.add("react", name);
 	let group = 0;
 
-	// Props deferred code reads: a mirror each, synced after every render, before any effect.
+	// Props and callbacks deferred code reads: a mirror each, synced after every render, before any effect.
 	const mirrors: Array<[string, string]> = [];
 	for (const prop of plan.owner.props) {
 		const mirror = prop.binding && plan.propMirrors.get(prop.binding);
@@ -83,6 +83,11 @@ export function printSetup(plan: ReactPlan, code: ReactCode): PrintedSetup {
 	for (const event of plan.events.values()) {
 		if (event.mirror) {
 			mirrors.push([event.mirror, event.local]);
+		}
+	}
+	for (const model of plan.composition.models.values()) {
+		if (model.eventMirror) {
+			mirrors.push([model.eventMirror, model.eventLocal]);
 		}
 	}
 	if (mirrors.length) {
