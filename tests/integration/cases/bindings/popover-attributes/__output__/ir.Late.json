@@ -1,0 +1,238 @@
+{
+  "irVersion": 1,
+  "file": "bindings/popover-attributes/Late.uf.tsx",
+  "components": [
+    {
+      "name": "Late",
+      "span": {
+        "start": 34,
+        "end": 223
+      },
+      "props": [
+        {
+          "name": "name",
+          "optional": false,
+          "type": {
+            "code": "string",
+            "span": {
+              "start": 93,
+              "end": 99
+            }
+          },
+          "binding": "name@71",
+          "span": {
+            "start": 87,
+            "end": 100
+          }
+        },
+        {
+          "name": "link",
+          "optional": true,
+          "type": {
+            "code": "boolean",
+            "span": {
+              "start": 108,
+              "end": 115
+            }
+          },
+          "binding": "link@77",
+          "span": {
+            "start": 101,
+            "end": 115
+          }
+        }
+      ],
+      "propsParameter": {
+        "form": "destructured",
+        "type": {
+          "code": "{ name: string; link?: boolean }",
+          "span": {
+            "start": 85,
+            "end": 117
+          }
+        },
+        "span": {
+          "start": 69,
+          "end": 117
+        }
+      },
+      "types": [],
+      "bindings": [
+        {
+          "id": "later@9",
+          "name": "later",
+          "kind": "import",
+          "span": {
+            "start": 9,
+            "end": 14
+          }
+        },
+        {
+          "id": "name@71",
+          "name": "name",
+          "kind": "prop",
+          "span": {
+            "start": 71,
+            "end": 75
+          }
+        },
+        {
+          "id": "link@77",
+          "name": "link",
+          "kind": "prop",
+          "span": {
+            "start": 77,
+            "end": 81
+          }
+        },
+        {
+          "id": "text@129",
+          "name": "text",
+          "kind": "awaited",
+          "span": {
+            "start": 129,
+            "end": 133
+          }
+        }
+      ],
+      "setup": [
+        {
+          "kind": "Await",
+          "binding": "text@129",
+          "value": {
+            "code": "later(name)",
+            "span": {
+              "start": 142,
+              "end": 153
+            },
+            "refs": [
+              {
+                "kind": "Binding",
+                "binding": "later@9",
+                "span": {
+                  "start": 142,
+                  "end": 147
+                },
+                "call": true
+              },
+              {
+                "kind": "Binding",
+                "binding": "name@71",
+                "span": {
+                  "start": 148,
+                  "end": 152
+                }
+              }
+            ]
+          },
+          "span": {
+            "start": 123,
+            "end": 154
+          }
+        }
+      ],
+      "render": {
+        "kind": "Fragment",
+        "children": [
+          {
+            "kind": "Dynamic",
+            "is": {
+              "code": "link ? \"a\" : \"button\"",
+              "span": {
+                "start": 179,
+                "end": 200
+              },
+              "refs": [
+                {
+                  "kind": "Binding",
+                  "binding": "link@77",
+                  "span": {
+                    "start": 179,
+                    "end": 183
+                  }
+                }
+              ]
+            },
+            "candidates": [
+              {
+                "kind": "Tag",
+                "tag": "a"
+              },
+              {
+                "kind": "Tag",
+                "tag": "button"
+              }
+            ],
+            "attributes": [],
+            "children": [
+              {
+                "kind": "Interpolation",
+                "value": {
+                  "code": "text",
+                  "span": {
+                    "start": 203,
+                    "end": 207
+                  },
+                  "refs": [
+                    {
+                      "kind": "Binding",
+                      "binding": "text@129",
+                      "span": {
+                        "start": 203,
+                        "end": 207
+                      }
+                    }
+                  ]
+                },
+                "span": {
+                  "start": 202,
+                  "end": 208
+                }
+              }
+            ],
+            "span": {
+              "start": 164,
+              "end": 220
+            }
+          }
+        ],
+        "span": {
+          "start": 164,
+          "end": 220
+        }
+      }
+    }
+  ],
+  "exports": [
+    {
+      "kind": "default",
+      "name": "default",
+      "local": "Late",
+      "span": {
+        "start": 34,
+        "end": 223
+      }
+    }
+  ],
+  "types": [],
+  "moduleImports": [
+    {
+      "specifier": "./later",
+      "file": "later.ts",
+      "names": [
+        {
+          "imported": "later",
+          "local": "later",
+          "span": {
+            "start": 9,
+            "end": 14
+          }
+        }
+      ],
+      "span": {
+        "start": 0,
+        "end": 32
+      }
+    }
+  ]
+}

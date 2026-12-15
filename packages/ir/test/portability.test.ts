@@ -47,9 +47,10 @@ describe("the portability facts", () => {
 		expect([...DRAFT_ARIA_ATTRIBUTES].filter((name) => !ARIA_ATTRIBUTES.has(name))).toEqual([]);
 		expect(undeclaredBy("button", "html", "commandfor")).toEqual(["React", "Vue"]);
 		expect(undeclaredBy("textarea", "html", "dirname")).toEqual(["React"]);
-		expect(undeclaredBy("dialog", "html", "popover")).toEqual(["Vue"]);
+		expect(undeclaredBy("form", "html", "rel")).toEqual(["Vue"]);
+		expect(undeclaredBy("dialog", "html", "writingsuggestions")).toEqual(["React", "Vue"]);
 		expect(undeclaredBy("g", "svg", "aria-description")).toEqual(["Vue", "Svelte"]);
-		expect(undeclaredBy("g", "svg", "popover")).toBeUndefined();
+		expect(undeclaredBy("g", "svg", "writingsuggestions")).toBeUndefined();
 		expect(undeclaredBy("div", "html", "commandfor")).toBeUndefined();
 		expect(undeclaredAttribute("img", "html", "ismap")).toBe(
 			"React's and Vue's element types do not declare `ismap` (Vue's are the authoring types), so their outputs would not type-check",

@@ -1285,9 +1285,9 @@ describe("checkInvariants on M1's IR", () => {
 		],
 		[
 			"an attribute Vue's types do not declare",
-			node("p", [createStaticAttribute("popover", "auto", at)]),
+			node("form", [createStaticAttribute("rel", "noopener", at)]),
 			"/attributes/0/name",
-			"must not be set: Vue's element types do not declare `popover` (Vue's are the authoring types)",
+			"must not be set: Vue's element types do not declare `rel` (Vue's are the authoring types)",
 		],
 		[
 			"an ARIA 1.3 draft on an SVG element",

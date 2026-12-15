@@ -1,0 +1,115 @@
+{
+  "irVersion": 1,
+  "file": "bindings/popover-attributes/Opener.uf.tsx",
+  "components": [
+    {
+      "name": "Opener",
+      "span": {
+        "start": 0,
+        "end": 113
+      },
+      "props": [
+        {
+          "name": "label",
+          "optional": false,
+          "type": {
+            "code": "string",
+            "span": {
+              "start": 51,
+              "end": 57
+            }
+          },
+          "binding": "label@33",
+          "span": {
+            "start": 44,
+            "end": 57
+          }
+        }
+      ],
+      "propsParameter": {
+        "form": "destructured",
+        "type": {
+          "code": "{ label: string }",
+          "span": {
+            "start": 42,
+            "end": 59
+          }
+        },
+        "span": {
+          "start": 31,
+          "end": 59
+        }
+      },
+      "types": [],
+      "bindings": [
+        {
+          "id": "label@33",
+          "name": "label",
+          "kind": "prop",
+          "span": {
+            "start": 33,
+            "end": 38
+          }
+        }
+      ],
+      "setup": [],
+      "render": {
+        "kind": "Element",
+        "tag": "button",
+        "attributes": [
+          {
+            "kind": "Static",
+            "name": "type",
+            "value": "button",
+            "span": {
+              "start": 80,
+              "end": 93
+            }
+          }
+        ],
+        "children": [
+          {
+            "kind": "Interpolation",
+            "value": {
+              "code": "label",
+              "span": {
+                "start": 95,
+                "end": 100
+              },
+              "refs": [
+                {
+                  "kind": "Binding",
+                  "binding": "label@33",
+                  "span": {
+                    "start": 95,
+                    "end": 100
+                  }
+                }
+              ]
+            },
+            "span": {
+              "start": 94,
+              "end": 101
+            }
+          }
+        ],
+        "span": {
+          "start": 72,
+          "end": 110
+        }
+      }
+    }
+  ],
+  "exports": [
+    {
+      "kind": "default",
+      "name": "default",
+      "local": "Opener",
+      "span": {
+        "start": 0,
+        "end": 113
+      }
+    }
+  ],
+  "types": []
+}

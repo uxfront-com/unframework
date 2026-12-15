@@ -144,3 +144,18 @@ export function SymbolKey() {
 		</ul>
 	);
 }
+
+export function UnsupportedPopoverValue() {
+	// @ts-expect-error TS2322 `popover` is "auto" or "manual", as the compiler takes it (ADR-0147)
+	return <div popover="hint" />;
+}
+
+export function PopoverTargetOnAnotherElement() {
+	// @ts-expect-error TS2322 only a <button> or an <input> opens a popover
+	return <p popovertarget="tips" />;
+}
+
+export function PopoverOnAnSvgElement() {
+	// @ts-expect-error TS2322 `popover` is HTML's: no SVG element takes it
+	return <svg popover="auto" />;
+}

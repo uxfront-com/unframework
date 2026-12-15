@@ -137,6 +137,80 @@ function styleObject(parts: ReadonlyArray<StylePart>): string {
 		.join(", ")} }`;
 }
 
+/**
+ * The attributes Vue's element types (`NativeElements` in `@vue/runtime-dom`, 3.5.46) lack and the
+ * source may write, each with the elements HTML has it on (`*` for every one). Strict templates
+ * reject one written as an attribute or a binding, so it goes through an object binding, which
+ * vue-tsc does not check for excess properties (ADR-0147). Once Vue declares a name, the Vue
+ * target's `untyped-attributes.test.ts` fails, and the name leaves this table.
+ */
+export const VUE_UNTYPED_ATTRIBUTES: Readonly<Record<string, string>> = {
+	popover: "*",
+	popovertarget: "button input",
+	popovertargetaction: "button input",
+};
+
+const isUntyped = (name: string): boolean => Object.hasOwn(VUE_UNTYPED_ATTRIBUTES, name);
+
+const OBJECT_BINDING = 'v-bind="';
+const UNTYPED_OPEN = `${OBJECT_BINDING}{ `;
+const UNTYPED_CLOSE = ' }"';
+
+/** An untyped attribute as an object binding of one key, which `joinUntyped` joins with others. */
+const untypedBinding = (name: string, code: string): string =>
+	`${UNTYPED_OPEN}${name}: ${code}${UNTYPED_CLOSE}`;
+
+/**
+ * Whether vue-tsc checks a tag's attribute against the tag's type. It does not check a directive,
+ * an object binding, a `key`, a `ref`, `:is`, `data-*`, or `accept-charset`, which Vue's types
+ * misspell.
+ */
+function isChecked({ name }: PrintedAttribute): boolean {
+	return !/^(?:|key|ref|:is|v-.*|data-.*|accept-charset)$/.test(name);
+}
+
+/**
+ * Writes a tag's untyped attributes as one object binding, before the tag's other one, if any
+ * (ADR-0147):
+ *
+ * - The other object (`$attrs`, or what `restAttrs` and the like keep of it) stays as written,
+ *   since vue-tsc types what a consumer passes only from `v-bind="$attrs"` itself. It comes last,
+ *   so the consumer's value wins.
+ * - The untyped ones are then `v-bind.attr`. Vue's parser takes two `v-bind`s on a tag only where
+ *   their modifiers differ, and an object binding ignores the modifier.
+ * - The object is `Object(…)`, which is `any`, where vue-tsc checks nothing else on the tag: it
+ *   rejects an object that shares no key with the tag's type (TS2559).
+ */
+function joinUntyped(attributes: ReadonlyArray<PrintedAttribute>): Array<PrintedAttribute> {
+	// A component's own prop of the name is a prop (`:popover`), which its type declares.
+	const untyped = attributes.filter(
+		({ name, text }) => isUntyped(name) && text.startsWith(UNTYPED_OPEN),
+	);
+	const [first] = untyped;
+	if (!first) {
+		return [...attributes];
+	}
+	const others = attributes.filter((attribute) => !untyped.includes(attribute));
+	const other = others.find(({ text }) => text.startsWith(OBJECT_BINDING));
+	const entries = untyped.map(({ text }) => text.slice(UNTYPED_OPEN.length, -UNTYPED_CLOSE.length));
+	const object = `{ ${entries.join(", ")} }`;
+	const binding: PrintedAttribute = {
+		name: first.name,
+		text: `v-bind${other ? ".attr" : ""}="${others.some(isChecked) ? object : `Object(${object})`}"`,
+	};
+	const joined = attributes.flatMap((attribute) =>
+		attribute === first ? [binding] : untyped.includes(attribute) ? [] : [attribute],
+	);
+	if (!other) {
+		return joined;
+	}
+	const before = joined.filter((attribute) => attribute !== other);
+	// `v-html` is the tag's content, which comes after every attribute.
+	const content = before.findIndex(({ name }) => name === "v-html");
+	before.splice(content === -1 ? before.length : content, 0, other);
+	return before;
+}
+
 /** Vue's own directives, which `vue/attributes-order` places in groups of their own. */
 const BUILT_IN_DIRECTIVES = new Set([
 	"v-show",
@@ -237,12 +311,19 @@ export const vueDialect: MarkupDialect = {
 			: escaped;
 	},
 	attribute: (name, value) =>
-		value.includes("\r") ? `:${name}="${boundLiteral(value)}"` : quotedAttribute(name, value),
+		isUntyped(name)
+			? untypedBinding(name, boundLiteral(value))
+			: value.includes("\r")
+				? `:${name}="${boundLiteral(value)}"`
+				: quotedAttribute(name, value),
 	voidElement: "self-closing",
 	stripsWhitespaceBetweenElements: true,
 	stripsEdgeWhitespace: true,
 	interpolation: (code) => `{{ ${vueInterpolationCode(code)} }}`,
-	boundAttribute: (name, code) => `:${name}="${vueAttributeCode(code)}"`,
+	boundAttribute: (name, code) =>
+		isUntyped(name)
+			? untypedBinding(name, vueAttributeCode(code))
+			: `:${name}="${vueAttributeCode(code)}"`,
 	classAttribute: (parts) => {
 		const value = staticClassValue(parts);
 		const printed: Array<PrintedAttribute> = value
@@ -328,10 +409,12 @@ export const vueDialect: MarkupDialect = {
 	},
 	rawHtmlAttribute: (code) => [{ name: "v-html", text: `v-html="${vueAttributeCode(code)}"` }],
 	orderAttributes: (attributes) =>
-		attributes
-			.map((attribute, index) => ({ attribute, index }))
-			.toSorted((a, b) => vueRank(a.attribute) - vueRank(b.attribute) || a.index - b.index)
-			.map(({ attribute }) => attribute),
+		joinUntyped(
+			attributes
+				.map((attribute, index) => ({ attribute, index }))
+				.toSorted((a, b) => vueRank(a.attribute) - vueRank(b.attribute) || a.index - b.index)
+				.map(({ attribute }) => attribute),
+		),
 	// A component's props and events are hyphenated in a template, as `vue/attribute-hyphenation`
 	// and `vue/v-on-event-hyphenation` ask, the way Vue camelises them back (ADR-0053).
 	propAttribute: ({ name, code, literal }) => {

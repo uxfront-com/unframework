@@ -1,0 +1,188 @@
+{
+  "irVersion": 1,
+  "file": "bindings/popover-attributes/LateInput.uf.tsx",
+  "components": [
+    {
+      "name": "LateInput",
+      "span": {
+        "start": 34,
+        "end": 186
+      },
+      "props": [
+        {
+          "name": "hint",
+          "optional": false,
+          "type": {
+            "code": "string",
+            "span": {
+              "start": 92,
+              "end": 98
+            }
+          },
+          "binding": "hint@76",
+          "span": {
+            "start": 86,
+            "end": 98
+          }
+        }
+      ],
+      "propsParameter": {
+        "form": "destructured",
+        "type": {
+          "code": "{ hint: string }",
+          "span": {
+            "start": 84,
+            "end": 100
+          }
+        },
+        "span": {
+          "start": 74,
+          "end": 100
+        }
+      },
+      "types": [],
+      "bindings": [
+        {
+          "id": "later@9",
+          "name": "later",
+          "kind": "import",
+          "span": {
+            "start": 9,
+            "end": 14
+          }
+        },
+        {
+          "id": "hint@76",
+          "name": "hint",
+          "kind": "prop",
+          "span": {
+            "start": 76,
+            "end": 80
+          }
+        },
+        {
+          "id": "text@112",
+          "name": "text",
+          "kind": "awaited",
+          "span": {
+            "start": 112,
+            "end": 116
+          }
+        }
+      ],
+      "setup": [
+        {
+          "kind": "Await",
+          "binding": "text@112",
+          "value": {
+            "code": "later(hint)",
+            "span": {
+              "start": 125,
+              "end": 136
+            },
+            "refs": [
+              {
+                "kind": "Binding",
+                "binding": "later@9",
+                "span": {
+                  "start": 125,
+                  "end": 130
+                },
+                "call": true
+              },
+              {
+                "kind": "Binding",
+                "binding": "hint@76",
+                "span": {
+                  "start": 131,
+                  "end": 135
+                }
+              }
+            ]
+          },
+          "span": {
+            "start": 106,
+            "end": 137
+          }
+        }
+      ],
+      "render": {
+        "kind": "Element",
+        "tag": "input",
+        "attributes": [
+          {
+            "kind": "Static",
+            "name": "type",
+            "value": "button",
+            "span": {
+              "start": 154,
+              "end": 167
+            }
+          },
+          {
+            "kind": "Bound",
+            "name": "value",
+            "value": {
+              "code": "text",
+              "span": {
+                "start": 175,
+                "end": 179
+              },
+              "refs": [
+                {
+                  "kind": "Binding",
+                  "binding": "text@112",
+                  "span": {
+                    "start": 175,
+                    "end": 179
+                  }
+                }
+              ]
+            },
+            "span": {
+              "start": 168,
+              "end": 180
+            }
+          }
+        ],
+        "children": [],
+        "span": {
+          "start": 147,
+          "end": 183
+        }
+      }
+    }
+  ],
+  "exports": [
+    {
+      "kind": "default",
+      "name": "default",
+      "local": "LateInput",
+      "span": {
+        "start": 34,
+        "end": 186
+      }
+    }
+  ],
+  "types": [],
+  "moduleImports": [
+    {
+      "specifier": "./later",
+      "file": "later.ts",
+      "names": [
+        {
+          "imported": "later",
+          "local": "later",
+          "span": {
+            "start": 9,
+            "end": 14
+          }
+        }
+      ],
+      "span": {
+        "start": 0,
+        "end": 32
+      }
+    }
+  ]
+}

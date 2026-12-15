@@ -1,0 +1,197 @@
+{
+  "irVersion": 1,
+  "file": "bindings/popover-attributes/LateRoot.uf.tsx",
+  "components": [
+    {
+      "name": "LateRoot",
+      "span": {
+        "start": 35,
+        "end": 145
+      },
+      "props": [
+        {
+          "name": "name",
+          "optional": false,
+          "type": {
+            "code": "string",
+            "span": {
+              "start": 86,
+              "end": 92
+            }
+          },
+          "binding": "name@70",
+          "span": {
+            "start": 80,
+            "end": 92
+          }
+        }
+      ],
+      "propsParameter": {
+        "form": "destructured",
+        "type": {
+          "code": "{ name: string }",
+          "span": {
+            "start": 78,
+            "end": 94
+          }
+        },
+        "span": {
+          "start": 68,
+          "end": 94
+        }
+      },
+      "types": [],
+      "forwards": {
+        "props": [
+          {
+            "name": "link",
+            "optional": true,
+            "type": "boolean"
+          }
+        ],
+        "models": [],
+        "events": []
+      },
+      "bindings": [
+        {
+          "id": "name@70",
+          "name": "name",
+          "kind": "prop",
+          "span": {
+            "start": 70,
+            "end": 74
+          }
+        }
+      ],
+      "setup": [],
+      "render": {
+        "kind": "Fragment",
+        "children": [
+          {
+            "kind": "Component",
+            "component": "Late",
+            "attributes": [
+              {
+                "kind": "Prop",
+                "name": "name",
+                "value": {
+                  "code": "name",
+                  "span": {
+                    "start": 119,
+                    "end": 123
+                  },
+                  "refs": [
+                    {
+                      "kind": "Binding",
+                      "binding": "name@70",
+                      "span": {
+                        "start": 119,
+                        "end": 123
+                      }
+                    }
+                  ]
+                },
+                "span": {
+                  "start": 113,
+                  "end": 124
+                }
+              },
+              {
+                "kind": "Static",
+                "name": "popover",
+                "value": "auto",
+                "span": {
+                  "start": 125,
+                  "end": 139
+                }
+              }
+            ],
+            "fills": [],
+            "span": {
+              "start": 107,
+              "end": 142
+            }
+          }
+        ],
+        "span": {
+          "start": 107,
+          "end": 142
+        }
+      }
+    }
+  ],
+  "exports": [
+    {
+      "kind": "default",
+      "name": "default",
+      "local": "LateRoot",
+      "span": {
+        "start": 35,
+        "end": 145
+      }
+    }
+  ],
+  "types": [],
+  "imports": [
+    {
+      "specifier": "./Late.uf.tsx",
+      "file": "Late.uf.tsx",
+      "api": {
+        "file": "Late.uf.tsx",
+        "components": [
+          {
+            "name": "Late",
+            "export": "default",
+            "props": [
+              {
+                "name": "name",
+                "optional": false,
+                "type": "string"
+              },
+              {
+                "name": "link",
+                "optional": true,
+                "type": "boolean"
+              }
+            ],
+            "events": [],
+            "models": [],
+            "slots": [],
+            "exposes": [],
+            "inheritAttrs": true,
+            "root": "dynamic",
+            "async": true,
+            "fallthroughOwn": {
+              "attributes": [],
+              "listeners": []
+            },
+            "refTags": [
+              "a",
+              "button"
+            ],
+            "rootTags": [
+              "a",
+              "button"
+            ]
+          }
+        ],
+        "keys": []
+      },
+      "names": [
+        {
+          "kind": "Component",
+          "imported": "default",
+          "local": "Late",
+          "span": {
+            "start": 7,
+            "end": 11
+          }
+        }
+      ],
+      "span": {
+        "start": 0,
+        "end": 33
+      }
+    }
+  ]
+}

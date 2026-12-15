@@ -33,9 +33,12 @@ export type TypedFramework = "React" | "Vue" | "Svelte";
  * the frameworks that lack them: TSX checks every attribute name without a hyphen, and Vue's
  * strict templates and svelte-check every name, so that framework's output fails its
  * type-check (L4) whatever the value. Vue's types are also the authoring types, so a name they
- * lack fails the source's own type-check. The analyser reports these (UF1002) until the types
- * declare them, and `checkInvariants` rejects them; the analyser's conformance tests check each
- * entry against the frameworks' types. `<link>` and `<template>` are not rendered yet.
+ * lack fails the source's own type-check. The analyzer reports these (UF1002) until the types
+ * declare them, and `checkInvariants` rejects them; the analyzer's conformance tests check each
+ * entry against the frameworks' types. A name that Vue's types alone lack leaves this table once
+ * the authoring types declare it themselves and the Vue target writes it past its types
+ * (`VUE_UNTYPED_ATTRIBUTES`, ADR-0147), as `popover` did. `<link>` and `<template>` are not
+ * rendered yet.
  */
 export const UNDECLARED_ATTRIBUTES: ReadonlyMap<
 	string,
@@ -43,23 +46,16 @@ export const UNDECLARED_ATTRIBUTES: ReadonlyMap<
 > = new Map(
 	Object.entries<Readonly<Record<string, ReadonlyArray<TypedFramework>>>>({
 		"*": {
-			popover: ["Vue"],
 			writingsuggestions: ["React", "Vue"],
 		},
 		area: { ping: ["React", "Vue"] },
 		button: {
 			command: ["React", "Vue"],
 			commandfor: ["React", "Vue"],
-			popovertarget: ["Vue"],
-			popovertargetaction: ["Vue"],
 		},
 		form: { rel: ["Vue"] },
 		img: { ismap: ["React", "Vue"] },
-		input: {
-			dirname: ["React", "Vue"],
-			popovertarget: ["Vue"],
-			popovertargetaction: ["Vue"],
-		},
+		input: { dirname: ["React", "Vue"] },
 		link: { disabled: ["React"] },
 		source: { height: ["Vue"], width: ["Vue"] },
 		template: Object.fromEntries(
