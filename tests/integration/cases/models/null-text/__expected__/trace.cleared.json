@@ -1,0 +1,26 @@
+{
+  "version": 1,
+  "steps": [
+    {
+      "action": "click getByRole('button', { name: 'Clear' })",
+      "dom": [
+        "<section aria-label=\"Sticky note\">",
+        "  <input aria-label=\"Text\" type=\"text\" uf:value=\"\">",
+        "  <output>",
+        "    \"No note\"",
+        "  </output>",
+        "  <button type=\"button\" uf:focused=\"\">",
+        "    \"Clear\"",
+        "  </button>",
+        "</section>"
+      ],
+      "aria": [
+        "- region \"Sticky note\":",
+        "  - textbox \"Text\"",
+        "  - status: No note",
+        "  - button \"Clear\""
+      ],
+      "events": {}
+    }
+  ]
+}

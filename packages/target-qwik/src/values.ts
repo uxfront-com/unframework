@@ -4,8 +4,10 @@
 // tell: its callers then write the form that type-checks for any value.
 import { bindingOf, parseExpression } from "@unframework.dev/codegen";
 import type {
+	BindingId,
 	BindingKind,
 	BindingReference,
+	Code,
 	Expression,
 	UfComponent,
 	UfModule,
@@ -301,7 +303,7 @@ export function propReadKinds(
  * offsets in the expression's code: see {@link propReadKinds}.
  */
 function propReads(
-	expression: Expression,
+	expression: Expression | Code,
 	component: UfComponent,
 	module: UfModule,
 ): (node: Node) => Set<DeclaredKind> | undefined {
@@ -328,6 +330,41 @@ function propReads(
 		}
 		return kinds;
 	};
+}
+
+/**
+ * Whether a state or a model may hold `null` or `undefined`: by its type argument, or, without
+ * one, by its initial value. A type or a value this can't read, such as an imported type, may.
+ */
+export function mayHoldNullish(
+	binding: BindingId,
+	component: UfComponent,
+	module: UfModule,
+): boolean {
+	const item = component.setup.find((each) => "binding" in each && each.binding === binding);
+	if (item?.kind === "Model") {
+		const absent = !item.default && !item.required;
+		return absent || !item.type || admitsNullish(declaredKinds(item.type.code, module));
+	}
+	if (item?.kind !== "State" || !item.initial) {
+		return true;
+	}
+	if (item.type) {
+		return admitsNullish(declaredKinds(item.type.code, module));
+	}
+	const { initial } = item;
+	const node = parseExpression(initial.code);
+	if (node.type === "TSAsExpression") {
+		const { start, end } = node.typeAnnotation;
+		return admitsNullish(declaredKinds(initial.code.slice(start, end), module));
+	}
+	const kinds = propReads(initial, component, module)(node);
+	return kinds ? admitsNullish(kinds) : nullishOf(node) !== "never";
+}
+
+/** Whether a type's kinds hold `null` or `undefined`, or one that may be either. */
+function admitsNullish(kinds: ReadonlySet<DeclaredKind>): boolean {
+	return kinds.has("null") || kinds.has("undefined") || kinds.has("other");
 }
 
 /** Whether a binding is a prop, whose declared type tells its kinds; nothing else's does here. */
