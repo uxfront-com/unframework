@@ -1,6 +1,6 @@
 import type * as AST from "@oxc-project/types";
 import { expressionsOf, walk } from "@unframework.dev/ir";
-import type { UfComponent, UfModule } from "@unframework.dev/ir";
+import type { ModuleImport, UfComponent, UfModule } from "@unframework.dev/ir";
 
 import { importDeclaration, importDefaultSpecifier, importSpecifier } from "./js/builders.ts";
 import { NameScope } from "./names.ts";
@@ -231,10 +231,22 @@ export interface ChildImport {
 	local: string;
 	/** The child's own name, which names its output file. */
 	name: string;
-	/** `./Field.vue`, `../shared/field`: the child's output file as `file` names it. */
+	/**
+	 * `./Field.vue`, `../shared/field`: the child's output file as `file` names it, or the package
+	 * its import maps to (`package`).
+	 */
 	specifier: string;
-	/** How the child's output exports it: a script target keeps the source's export kind. */
+	/**
+	 * How the child's output exports it: a script target keeps the source's export kind. A package
+	 * exports it by its name.
+	 */
 	export: "default" | "named";
+	/**
+	 * Whether `specifier` is a package's, which exports the child by its `name` (ADR-0145): a
+	 * single-file component target imports it by that name, not as its file's default. Absent for
+	 * an output file.
+	 */
+	package?: true;
 	/** Whether the component renders itself (recursion). */
 	self: boolean;
 }
@@ -280,15 +292,13 @@ export function childImports(
 					? each.export === "default"
 					: each.export === "named" && each.name === imported.imported,
 			)!;
-			const directory = entry.file.includes("/")
-				? entry.file.slice(0, entry.file.lastIndexOf("/"))
-				: "";
-			const path = `${directory ? `${directory}/` : ""}${file(api.name)}`;
+			const mapped = entry.package !== undefined;
 			return {
 				local,
 				name: api.name,
-				specifier: path.startsWith("../") ? path : `./${path}`,
-				export: api.export === "default" ? "default" : "named",
+				specifier: importedSpecifier(entry, file(api.name)),
+				export: api.export === "default" && !mapped ? "default" : "named",
+				...(mapped ? { package: true as const } : {}),
 				self: false,
 			};
 		}
@@ -303,6 +313,22 @@ export function childImports(
 			self: local === component.name,
 		};
 	});
+}
+
+/**
+ * The specifier an output imports one output file of an imported `.uf.tsx` module by, `output`
+ * as a target names it: beside the module's file (ADR-0053), or the package the import maps to,
+ * which exports what the module's outputs do by their names (ADR-0145).
+ */
+export function importedSpecifier(entry: ModuleImport, output: string): string {
+	if (entry.package !== undefined) {
+		return entry.package;
+	}
+	const directory = entry.file.includes("/")
+		? entry.file.slice(0, entry.file.lastIndexOf("/") + 1)
+		: "";
+	const path = `${directory}${output}`;
+	return path.startsWith("../") ? path : `./${path}`;
 }
 
 /**
@@ -360,14 +386,10 @@ export function keyImports(
 			if (!imported || owner === undefined) {
 				continue;
 			}
-			const directory = entry.file.includes("/")
-				? entry.file.slice(0, entry.file.lastIndexOf("/"))
-				: "";
-			const path = `${directory ? `${directory}/` : ""}${file(owner)}`;
 			return {
 				local,
 				name: imported.imported,
-				specifier: path.startsWith("../") ? path : `./${path}`,
+				specifier: importedSpecifier(entry, file(owner)),
 			};
 		}
 		const owner = keyOwner(module.components, module.exports)!;

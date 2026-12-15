@@ -1,5 +1,29 @@
 # @unframework.dev/compiler
 
+## 0.5.0
+
+### Minor Changes
+
+- c5bfa1a: Import a child component from a package in place of its output files. The config's new `imports` field maps a glob of `.uf.tsx` files, relative to `srcDir`, to a package specifier, in which `{target}` becomes the target's id, like `{ "headless/*.uf.tsx": "@inkline/{target}" }`. Every target imports the child's components, keys and types from the package by their own names, a default import included, and Angular imports the child's slot directives from it too. The compiler still reads the child's API from its source, and the build leaves the mapped modules' outputs out of the tree and the barrel. `unframework build --config <file>` loads another config file, so one project can build both outputs. `compile()` takes the mapping as `childPackage`, and `ModuleImport` has a new `package` field.
+
+### Patch Changes
+
+- Updated dependencies [c143ad2]
+- Updated dependencies [c5bfa1a]
+- Updated dependencies [316e9d3]
+  - @unframework.dev/target-astro@0.7.0
+  - @unframework.dev/diagnostics@0.7.2
+  - @unframework.dev/codegen@0.7.0
+  - @unframework.dev/ir@0.8.0
+  - @unframework.dev/target-vue@0.4.2
+  - @unframework.dev/target-svelte@0.6.2
+  - @unframework.dev/target-angular@0.7.0
+  - @unframework.dev/target-qwik@0.7.0
+  - @unframework.dev/analyzer@0.8.0
+  - @unframework.dev/target-react@0.8.0
+  - @unframework.dev/target-solid@0.7.0
+  - @unframework.dev/target-solid2@0.6.0
+
 ## 0.4.5
 
 ### Patch Changes
