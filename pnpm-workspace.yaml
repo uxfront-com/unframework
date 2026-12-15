@@ -40,6 +40,10 @@ overrides:
   # @typescript/typescript6 depends on `@typescript/old: npm:typescript@^6`. Pin the real
   # TypeScript 6, which Angular checks at runtime, so a lockfile refresh cannot move it.
   "@typescript/typescript6>@typescript/old": npm:typescript@6.0.3
+  # Nuxt brings a newer Vite than the catalog's, and pnpm gives the packages with no `vite` of
+  # their own a second Vitest built on it. With two, type-aware oxlint sometimes loses the
+  # matchers' types and fails. Drop this once the catalog's Vite and Nuxt's are the same version.
+  "vitest>vite": "catalog:"
 packageExtensions:
   # Analog imports `typescript` without declaring it, so pnpm would resolve the root's
   # TypeScript 7, which has no JS API. As a peer, it shares the TypeScript 6 of its importer
@@ -71,13 +75,14 @@ peerDependencyRules:
     "@typescript-eslint/type-utils>typescript": "7.1.0-beta"
     "ts-api-utils>typescript": "7.1.0-beta"
 minimumReleaseAgeExclude:
-  - "@uxfront/layer-docs@0.12.0"
+  - "@uxfront/layer-app@0.1.1"
+  - "@uxfront/layer-docs@0.13.0"
   - "@uxfront/layer-ui@0.2.3"
   - "@uxfront/oxlint-config@0.2.0"
   - "@uxfront/scene@0.8.1"
   - "@uxfront/site-checks@0.1.2"
   - "@uxfront/typescript-config@0.2.2"
-  - "@uxfront/ui@0.10.3"
+  - "@uxfront/ui@0.10.4"
 # The version baseline (plan, Appendix C). Every package takes its tooling from
 # here, so one line moves a version for the whole repo. Compiler dependencies
 # that shape the output (oxc, oxfmt) are exact: the same input and the same

@@ -1,7 +1,12 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { breadcrumbList, homeGraph, techArticle } from "../app/lib/structured-data.ts";
+import {
+	breadcrumbList,
+	homeGraph,
+	rewriteJsonLd,
+	techArticle,
+} from "../app/lib/structured-data.ts";
 
 const SITE = "https://unframework.dev";
 const sections = {
@@ -103,5 +108,102 @@ await test("breadcrumbList", async (t) => {
 		assert.deepEqual(items(breadcrumbList({ "@type": "BreadcrumbList" }, sections)), [
 			"1 Unframework /",
 		]);
+	});
+});
+
+await test("rewriteJsonLd", async (t) => {
+	const url = `${SITE}/docs/components/props`;
+	const image = `${SITE}/_og/props.png`;
+	const page = { image, lastmod: { "/docs/components/props": "2026-11-04" }, sections };
+	const website = { "@type": "WebSite", "@id": `${SITE}/#website`, name: "Unframework" };
+	const webPage = { "@type": "WebPage", "@id": `${url}#webpage`, url };
+	const imageObject = { "@type": "ImageObject", "@id": `${url}#/schema/image/1`, url: image };
+	// The nodes nuxt-schema-org renders for a docs page.
+	const docsGraph = {
+		"@context": "https://schema.org",
+		"@graph": [
+			website,
+			webPage,
+			{
+				"@type": ["Article", "TechArticle"],
+				"@id": `${url}#article`,
+				headline: "Props",
+				image: { "@id": imageObject["@id"] },
+				isPartOf: { "@id": webPage["@id"] },
+			},
+			{
+				"@type": "BreadcrumbList",
+				"@id": `${url}#breadcrumb`,
+				itemListElement: [
+					{
+						"@type": "ListItem",
+						position: 1,
+						name: "Components",
+						item: `${SITE}/docs/components`,
+					},
+					{ "@type": "ListItem", position: 2, name: "Props", item: url },
+				],
+			},
+			imageObject,
+		],
+	};
+	const nodesOf = (block: Record<string, unknown>) =>
+		block["@graph"] as Array<Record<string, unknown>>;
+
+	await t.test("makes a graph's article a TechArticle, with its page's URL, date and image", () => {
+		const article = nodesOf(rewriteJsonLd(docsGraph, page))[2]!;
+		assert.equal(article["@type"], "TechArticle");
+		assert.equal(article["@id"], `${url}#article`);
+		assert.equal(article.headline, "Props");
+		assert.equal(article.url, url);
+		assert.equal(article.dateModified, "2026-11-04");
+		assert.equal(article.image, image);
+		assert.equal((article.publisher as Record<string, unknown>).name, "UXFront");
+	});
+
+	await t.test("starts a graph's breadcrumbs from the homepage", () => {
+		const breadcrumbs = nodesOf(rewriteJsonLd(docsGraph, page))[3]!;
+		assert.equal(breadcrumbs["@id"], `${url}#breadcrumb`);
+		assert.deepEqual(
+			(breadcrumbs.itemListElement as Array<{ item: string }>).map(({ item }) => item),
+			[`${SITE}/`, url],
+		);
+	});
+
+	await t.test("keeps the graph's context, its order and its other nodes", () => {
+		const result = rewriteJsonLd(docsGraph, page);
+		assert.equal(result["@context"], "https://schema.org");
+		const nodes = nodesOf(result);
+		assert.equal(nodes.length, 5);
+		assert.deepEqual([nodes[0], nodes[1], nodes[4]], [website, webPage, imageObject]);
+	});
+
+	await t.test("turns a standalone Organization into the homepage's graph", () => {
+		const result = rewriteJsonLd(
+			{ "@type": "Organization", name: "Unframework", description: "The compiler." },
+			page,
+		);
+		assert.deepEqual(result, homeGraph("The compiler."));
+	});
+
+	await t.test("rewrites a standalone Article by its own URL", () => {
+		const result = rewriteJsonLd({ "@type": "Article", url }, page);
+		assert.equal(result["@type"], "TechArticle");
+		assert.equal(result.url, url);
+		assert.equal(result.dateModified, "2026-11-04");
+	});
+
+	await t.test("leaves an article without a URL or a known date without them", () => {
+		const result = rewriteJsonLd({ "@graph": [{ "@type": "Article" }] }, page);
+		const [article] = nodesOf(result);
+		assert.equal("url" in article!, false);
+		assert.equal("dateModified" in article!, false);
+	});
+
+	await t.test("leaves its own output as it is", () => {
+		for (const block of [docsGraph, { "@type": "Organization", description: "The compiler." }]) {
+			const once = rewriteJsonLd(block, page);
+			assert.deepEqual(rewriteJsonLd(once, page), once);
+		}
 	});
 });
