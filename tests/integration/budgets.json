@@ -699,6 +699,43 @@
         }
       }
     },
+    "bindings/popover-attributes": {
+      "time": 15.29,
+      "sizes": {
+        "react": {
+          "raw": 7711,
+          "gzip": 4394
+        },
+        "vue": {
+          "raw": 3725,
+          "gzip": 2360
+        },
+        "svelte": {
+          "raw": 5650,
+          "gzip": 3262
+        },
+        "solid": {
+          "raw": 3840,
+          "gzip": 2327
+        },
+        "solid2": {
+          "raw": 3669,
+          "gzip": 2263
+        },
+        "angular": {
+          "raw": 14682,
+          "gzip": 6877
+        },
+        "qwik": {
+          "raw": 5836,
+          "gzip": 4011
+        },
+        "astro": {
+          "raw": 4129,
+          "gzip": 2523
+        }
+      }
+    },
     "bindings/spreads": {
       "time": 3.36,
       "sizes": {

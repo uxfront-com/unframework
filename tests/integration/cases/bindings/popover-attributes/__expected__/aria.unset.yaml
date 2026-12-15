@@ -1,0 +1,9 @@
+- button "Tips"
+- button "Open"
+- button "Bound"
+- button "Static"
+- textbox "bare"
+- button "Passed"
+- button "Panel"
+- button "Late field": Late
+- text: News

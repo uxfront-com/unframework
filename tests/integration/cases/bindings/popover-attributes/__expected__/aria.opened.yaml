@@ -1,0 +1,8 @@
+- button "Tips"
+- text: Press Escape to close.
+- button "Open"
+- button "Bound"
+- button "Static"
+- textbox "bare"
+- button "Passed"
+- button "Late field": Late

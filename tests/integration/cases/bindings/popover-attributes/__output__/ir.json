@@ -1,0 +1,1107 @@
+{
+  "irVersion": 1,
+  "file": "bindings/popover-attributes/PopoverMenu.uf.tsx",
+  "components": [
+    {
+      "name": "PopoverMenu",
+      "span": {
+        "start": 286,
+        "end": 1444
+      },
+      "props": [
+        {
+          "name": "mode",
+          "optional": true,
+          "type": {
+            "code": "\"auto\" | \"manual\"",
+            "span": {
+              "start": 206,
+              "end": 223
+            }
+          },
+          "binding": "mode@324",
+          "span": {
+            "start": 199,
+            "end": 224
+          }
+        },
+        {
+          "name": "target",
+          "optional": true,
+          "type": {
+            "code": "string",
+            "span": {
+              "start": 236,
+              "end": 242
+            }
+          },
+          "binding": "target@330",
+          "span": {
+            "start": 227,
+            "end": 243
+          }
+        },
+        {
+          "name": "action",
+          "optional": true,
+          "type": {
+            "code": "\"toggle\" | \"show\" | \"hide\"",
+            "span": {
+              "start": 255,
+              "end": 281
+            }
+          },
+          "binding": "action@338",
+          "span": {
+            "start": 246,
+            "end": 282
+          }
+        }
+      ],
+      "propsParameter": {
+        "form": "destructured",
+        "type": {
+          "code": "PopoverMenuProps",
+          "span": {
+            "start": 348,
+            "end": 364
+          }
+        },
+        "span": {
+          "start": 322,
+          "end": 364
+        }
+      },
+      "types": [
+        "PopoverMenuProps"
+      ],
+      "bindings": [
+        {
+          "id": "mode@324",
+          "name": "mode",
+          "kind": "prop",
+          "span": {
+            "start": 324,
+            "end": 328
+          }
+        },
+        {
+          "id": "target@330",
+          "name": "target",
+          "kind": "prop",
+          "span": {
+            "start": 330,
+            "end": 336
+          }
+        },
+        {
+          "id": "action@338",
+          "name": "action",
+          "kind": "prop",
+          "span": {
+            "start": 338,
+            "end": 344
+          }
+        }
+      ],
+      "setup": [],
+      "render": {
+        "kind": "Element",
+        "tag": "div",
+        "attributes": [
+          {
+            "kind": "Static",
+            "name": "class",
+            "value": "menus",
+            "span": {
+              "start": 388,
+              "end": 401
+            }
+          }
+        ],
+        "children": [
+          {
+            "kind": "Element",
+            "tag": "button",
+            "attributes": [
+              {
+                "kind": "Static",
+                "name": "type",
+                "value": "button",
+                "span": {
+                  "start": 417,
+                  "end": 430
+                }
+              },
+              {
+                "kind": "Static",
+                "name": "popovertarget",
+                "value": "tips",
+                "span": {
+                  "start": 431,
+                  "end": 451
+                }
+              },
+              {
+                "kind": "Static",
+                "name": "popovertargetaction",
+                "value": "toggle",
+                "span": {
+                  "start": 452,
+                  "end": 480
+                }
+              }
+            ],
+            "children": [
+              {
+                "kind": "Text",
+                "value": "Tips",
+                "span": {
+                  "start": 481,
+                  "end": 501
+                }
+              }
+            ],
+            "span": {
+              "start": 409,
+              "end": 510
+            }
+          },
+          {
+            "kind": "Element",
+            "tag": "div",
+            "attributes": [
+              {
+                "kind": "Static",
+                "name": "id",
+                "value": "tips",
+                "span": {
+                  "start": 522,
+                  "end": 531
+                }
+              },
+              {
+                "kind": "Static",
+                "name": "popover",
+                "value": "auto",
+                "span": {
+                  "start": 532,
+                  "end": 546
+                }
+              }
+            ],
+            "children": [
+              {
+                "kind": "Text",
+                "value": "Press Escape to close.",
+                "span": {
+                  "start": 547,
+                  "end": 585
+                }
+              }
+            ],
+            "span": {
+              "start": 517,
+              "end": 591
+            }
+          },
+          {
+            "kind": "Element",
+            "tag": "input",
+            "attributes": [
+              {
+                "kind": "Static",
+                "name": "type",
+                "value": "button",
+                "span": {
+                  "start": 605,
+                  "end": 618
+                }
+              },
+              {
+                "kind": "Static",
+                "name": "value",
+                "value": "Open",
+                "span": {
+                  "start": 619,
+                  "end": 631
+                }
+              },
+              {
+                "kind": "Bound",
+                "name": "popovertarget",
+                "value": {
+                  "code": "target",
+                  "span": {
+                    "start": 647,
+                    "end": 653
+                  },
+                  "refs": [
+                    {
+                      "kind": "Binding",
+                      "binding": "target@330",
+                      "span": {
+                        "start": 647,
+                        "end": 653
+                      }
+                    }
+                  ]
+                },
+                "span": {
+                  "start": 632,
+                  "end": 654
+                }
+              },
+              {
+                "kind": "Bound",
+                "name": "popovertargetaction",
+                "value": {
+                  "code": "action",
+                  "span": {
+                    "start": 676,
+                    "end": 682
+                  },
+                  "refs": [
+                    {
+                      "kind": "Binding",
+                      "binding": "action@338",
+                      "span": {
+                        "start": 676,
+                        "end": 682
+                      }
+                    }
+                  ]
+                },
+                "span": {
+                  "start": 655,
+                  "end": 683
+                }
+              }
+            ],
+            "children": [],
+            "span": {
+              "start": 598,
+              "end": 686
+            }
+          },
+          {
+            "kind": "Element",
+            "tag": "button",
+            "attributes": [
+              {
+                "kind": "Static",
+                "name": "type",
+                "value": "button",
+                "span": {
+                  "start": 701,
+                  "end": 714
+                }
+              },
+              {
+                "kind": "Bound",
+                "name": "popovertarget",
+                "value": {
+                  "code": "target",
+                  "span": {
+                    "start": 730,
+                    "end": 736
+                  },
+                  "refs": [
+                    {
+                      "kind": "Binding",
+                      "binding": "target@330",
+                      "span": {
+                        "start": 730,
+                        "end": 736
+                      }
+                    }
+                  ]
+                },
+                "span": {
+                  "start": 715,
+                  "end": 737
+                }
+              },
+              {
+                "kind": "Bound",
+                "name": "popovertargetaction",
+                "value": {
+                  "code": "action",
+                  "span": {
+                    "start": 759,
+                    "end": 765
+                  },
+                  "refs": [
+                    {
+                      "kind": "Binding",
+                      "binding": "action@338",
+                      "span": {
+                        "start": 759,
+                        "end": 765
+                      }
+                    }
+                  ]
+                },
+                "span": {
+                  "start": 738,
+                  "end": 766
+                }
+              }
+            ],
+            "children": [
+              {
+                "kind": "Text",
+                "value": "Bound",
+                "span": {
+                  "start": 767,
+                  "end": 788
+                }
+              }
+            ],
+            "span": {
+              "start": 693,
+              "end": 797
+            }
+          },
+          {
+            "kind": "Element",
+            "tag": "input",
+            "attributes": [
+              {
+                "kind": "Static",
+                "name": "type",
+                "value": "button",
+                "span": {
+                  "start": 811,
+                  "end": 824
+                }
+              },
+              {
+                "kind": "Static",
+                "name": "value",
+                "value": "Static",
+                "span": {
+                  "start": 825,
+                  "end": 839
+                }
+              },
+              {
+                "kind": "Static",
+                "name": "popovertarget",
+                "value": "tips",
+                "span": {
+                  "start": 840,
+                  "end": 860
+                }
+              },
+              {
+                "kind": "Static",
+                "name": "popovertargetaction",
+                "value": "toggle",
+                "span": {
+                  "start": 861,
+                  "end": 889
+                }
+              }
+            ],
+            "children": [],
+            "span": {
+              "start": 804,
+              "end": 892
+            }
+          },
+          {
+            "kind": "Element",
+            "tag": "input",
+            "attributes": [
+              {
+                "kind": "Bound",
+                "name": "popovertarget",
+                "value": {
+                  "code": "target",
+                  "span": {
+                    "start": 921,
+                    "end": 927
+                  },
+                  "refs": [
+                    {
+                      "kind": "Binding",
+                      "binding": "target@330",
+                      "span": {
+                        "start": 921,
+                        "end": 927
+                      }
+                    }
+                  ]
+                },
+                "span": {
+                  "start": 906,
+                  "end": 928
+                }
+              },
+              {
+                "kind": "Static",
+                "name": "aria-label",
+                "value": "bare",
+                "span": {
+                  "start": 929,
+                  "end": 946
+                }
+              }
+            ],
+            "children": [],
+            "span": {
+              "start": 899,
+              "end": 949
+            }
+          },
+          {
+            "kind": "Component",
+            "component": "Opener",
+            "attributes": [
+              {
+                "kind": "Prop",
+                "name": "label",
+                "value": {
+                  "code": "\"Passed\"",
+                  "span": {
+                    "start": 970,
+                    "end": 978
+                  },
+                  "refs": []
+                },
+                "span": {
+                  "start": 964,
+                  "end": 978
+                }
+              },
+              {
+                "kind": "Bound",
+                "name": "popovertarget",
+                "value": {
+                  "code": "target",
+                  "span": {
+                    "start": 994,
+                    "end": 1000
+                  },
+                  "refs": [
+                    {
+                      "kind": "Binding",
+                      "binding": "target@330",
+                      "span": {
+                        "start": 994,
+                        "end": 1000
+                      }
+                    }
+                  ]
+                },
+                "span": {
+                  "start": 979,
+                  "end": 1001
+                }
+              },
+              {
+                "kind": "Static",
+                "name": "popovertargetaction",
+                "value": "show",
+                "span": {
+                  "start": 1002,
+                  "end": 1028
+                }
+              }
+            ],
+            "fills": [],
+            "span": {
+              "start": 956,
+              "end": 1031
+            }
+          },
+          {
+            "kind": "Component",
+            "component": "Opener",
+            "attributes": [
+              {
+                "kind": "Prop",
+                "name": "label",
+                "value": {
+                  "code": "\"Panel\"",
+                  "span": {
+                    "start": 1052,
+                    "end": 1059
+                  },
+                  "refs": []
+                },
+                "span": {
+                  "start": 1046,
+                  "end": 1059
+                }
+              },
+              {
+                "kind": "Bound",
+                "name": "popover",
+                "value": {
+                  "code": "mode",
+                  "span": {
+                    "start": 1069,
+                    "end": 1073
+                  },
+                  "refs": [
+                    {
+                      "kind": "Binding",
+                      "binding": "mode@324",
+                      "span": {
+                        "start": 1069,
+                        "end": 1073
+                      }
+                    }
+                  ]
+                },
+                "span": {
+                  "start": 1060,
+                  "end": 1074
+                }
+              }
+            ],
+            "fills": [],
+            "span": {
+              "start": 1038,
+              "end": 1077
+            }
+          },
+          {
+            "kind": "Element",
+            "tag": "div",
+            "attributes": [
+              {
+                "kind": "Static",
+                "name": "popover",
+                "value": "manual",
+                "span": {
+                  "start": 1089,
+                  "end": 1105
+                }
+              }
+            ],
+            "children": [
+              {
+                "kind": "Text",
+                "value": "Bare",
+                "span": {
+                  "start": 1106,
+                  "end": 1110
+                }
+              }
+            ],
+            "span": {
+              "start": 1084,
+              "end": 1116
+            }
+          },
+          {
+            "kind": "Component",
+            "component": "Panel",
+            "attributes": [
+              {
+                "kind": "Prop",
+                "name": "label",
+                "value": {
+                  "code": "\"Rest\"",
+                  "span": {
+                    "start": 1136,
+                    "end": 1142
+                  },
+                  "refs": []
+                },
+                "span": {
+                  "start": 1130,
+                  "end": 1142
+                }
+              },
+              {
+                "kind": "Static",
+                "name": "id",
+                "value": "rest",
+                "span": {
+                  "start": 1143,
+                  "end": 1152
+                }
+              },
+              {
+                "kind": "Static",
+                "name": "title",
+                "value": "From the consumer",
+                "span": {
+                  "start": 1153,
+                  "end": 1178
+                }
+              }
+            ],
+            "fills": [],
+            "span": {
+              "start": 1123,
+              "end": 1181
+            }
+          },
+          {
+            "kind": "Component",
+            "component": "Panel",
+            "attributes": [
+              {
+                "kind": "Prop",
+                "name": "label",
+                "value": {
+                  "code": "\"Manual\"",
+                  "span": {
+                    "start": 1201,
+                    "end": 1209
+                  },
+                  "refs": []
+                },
+                "span": {
+                  "start": 1195,
+                  "end": 1209
+                }
+              },
+              {
+                "kind": "Static",
+                "name": "popover",
+                "value": "manual",
+                "span": {
+                  "start": 1210,
+                  "end": 1226
+                }
+              }
+            ],
+            "fills": [],
+            "span": {
+              "start": 1188,
+              "end": 1229
+            }
+          },
+          {
+            "kind": "Component",
+            "component": "LateRoot",
+            "attributes": [
+              {
+                "kind": "Prop",
+                "name": "name",
+                "value": {
+                  "code": "\"Late\"",
+                  "span": {
+                    "start": 1251,
+                    "end": 1257
+                  },
+                  "refs": []
+                },
+                "span": {
+                  "start": 1246,
+                  "end": 1257
+                }
+              },
+              {
+                "kind": "Prop",
+                "name": "link",
+                "value": {
+                  "code": "true",
+                  "span": {
+                    "start": 1264,
+                    "end": 1268
+                  },
+                  "refs": []
+                },
+                "span": {
+                  "start": 1258,
+                  "end": 1269
+                }
+              },
+              {
+                "kind": "Static",
+                "name": "id",
+                "value": "late",
+                "span": {
+                  "start": 1270,
+                  "end": 1279
+                }
+              },
+              {
+                "kind": "Static",
+                "name": "title",
+                "value": "From the consumer",
+                "span": {
+                  "start": 1280,
+                  "end": 1305
+                }
+              }
+            ],
+            "fills": [],
+            "span": {
+              "start": 1236,
+              "end": 1308
+            }
+          },
+          {
+            "kind": "Component",
+            "component": "LateField",
+            "attributes": [
+              {
+                "kind": "Static",
+                "name": "id",
+                "value": "field",
+                "span": {
+                  "start": 1326,
+                  "end": 1336
+                }
+              },
+              {
+                "kind": "Static",
+                "name": "aria-label",
+                "value": "Late field",
+                "span": {
+                  "start": 1337,
+                  "end": 1360
+                }
+              }
+            ],
+            "fills": [],
+            "span": {
+              "start": 1315,
+              "end": 1363
+            }
+          },
+          {
+            "kind": "Element",
+            "tag": "div",
+            "attributes": [
+              {
+                "kind": "Static",
+                "name": "id",
+                "value": "news",
+                "span": {
+                  "start": 1375,
+                  "end": 1384
+                }
+              },
+              {
+                "kind": "Bound",
+                "name": "popover",
+                "value": {
+                  "code": "mode",
+                  "span": {
+                    "start": 1394,
+                    "end": 1398
+                  },
+                  "refs": [
+                    {
+                      "kind": "Binding",
+                      "binding": "mode@324",
+                      "span": {
+                        "start": 1394,
+                        "end": 1398
+                      }
+                    }
+                  ]
+                },
+                "span": {
+                  "start": 1385,
+                  "end": 1399
+                }
+              }
+            ],
+            "children": [
+              {
+                "kind": "Text",
+                "value": "News",
+                "span": {
+                  "start": 1400,
+                  "end": 1420
+                }
+              }
+            ],
+            "span": {
+              "start": 1370,
+              "end": 1426
+            }
+          }
+        ],
+        "span": {
+          "start": 383,
+          "end": 1437
+        }
+      }
+    }
+  ],
+  "exports": [
+    {
+      "kind": "default",
+      "name": "default",
+      "local": "PopoverMenu",
+      "span": {
+        "start": 286,
+        "end": 1444
+      }
+    }
+  ],
+  "types": [
+    {
+      "name": "PopoverMenuProps",
+      "exported": true,
+      "code": "interface PopoverMenuProps {\n  mode?: \"auto\" | \"manual\";\n  target?: string;\n  action?: \"toggle\" | \"show\" | \"hide\";\n}",
+      "span": {
+        "start": 168,
+        "end": 284
+      }
+    }
+  ],
+  "imports": [
+    {
+      "specifier": "./LateField.uf.tsx",
+      "file": "LateField.uf.tsx",
+      "api": {
+        "file": "LateField.uf.tsx",
+        "components": [
+          {
+            "name": "LateField",
+            "export": "default",
+            "props": [
+              {
+                "name": "hint",
+                "optional": true,
+                "type": "string",
+                "held": true
+              }
+            ],
+            "events": [],
+            "models": [],
+            "slots": [],
+            "exposes": [],
+            "inheritAttrs": true,
+            "root": "component",
+            "fallthroughTag": "input",
+            "fallthroughOwn": {
+              "attributes": [
+                {
+                  "name": "type",
+                  "value": "button"
+                },
+                {
+                  "name": "value"
+                }
+              ],
+              "listeners": []
+            },
+            "refTag": "input",
+            "refFallthrough": true,
+            "forwards": {
+              "props": [
+                {
+                  "name": "hint",
+                  "optional": false,
+                  "type": "string",
+                  "held": true
+                }
+              ],
+              "models": [],
+              "events": []
+            }
+          }
+        ],
+        "keys": []
+      },
+      "names": [
+        {
+          "kind": "Component",
+          "imported": "default",
+          "local": "LateField",
+          "span": {
+            "start": 7,
+            "end": 16
+          }
+        }
+      ],
+      "span": {
+        "start": 0,
+        "end": 43
+      }
+    },
+    {
+      "specifier": "./LateRoot.uf.tsx",
+      "file": "LateRoot.uf.tsx",
+      "api": {
+        "file": "LateRoot.uf.tsx",
+        "components": [
+          {
+            "name": "LateRoot",
+            "export": "default",
+            "props": [
+              {
+                "name": "name",
+                "optional": false,
+                "type": "string"
+              },
+              {
+                "name": "link",
+                "optional": true,
+                "type": "boolean"
+              }
+            ],
+            "events": [],
+            "models": [],
+            "slots": [],
+            "exposes": [],
+            "inheritAttrs": true,
+            "root": "component",
+            "rootTags": [
+              "a",
+              "button"
+            ],
+            "fallthroughOwn": {
+              "attributes": [],
+              "listeners": []
+            },
+            "refTags": [
+              "a",
+              "button"
+            ],
+            "forwards": {
+              "props": [
+                {
+                  "name": "link",
+                  "optional": true,
+                  "type": "boolean"
+                }
+              ],
+              "models": [],
+              "events": []
+            }
+          }
+        ],
+        "keys": []
+      },
+      "names": [
+        {
+          "kind": "Component",
+          "imported": "default",
+          "local": "LateRoot",
+          "span": {
+            "start": 51,
+            "end": 59
+          }
+        }
+      ],
+      "span": {
+        "start": 44,
+        "end": 85
+      }
+    },
+    {
+      "specifier": "./Opener.uf.tsx",
+      "file": "Opener.uf.tsx",
+      "api": {
+        "file": "Opener.uf.tsx",
+        "components": [
+          {
+            "name": "Opener",
+            "export": "default",
+            "props": [
+              {
+                "name": "label",
+                "optional": false,
+                "type": "string"
+              }
+            ],
+            "events": [],
+            "models": [],
+            "slots": [],
+            "exposes": [],
+            "inheritAttrs": true,
+            "root": "element",
+            "rootTag": "button",
+            "fallthroughTag": "button",
+            "fallthroughOwn": {
+              "attributes": [
+                {
+                  "name": "type",
+                  "value": "button"
+                }
+              ],
+              "listeners": []
+            },
+            "refTag": "button",
+            "refFallthrough": true
+          }
+        ],
+        "keys": []
+      },
+      "names": [
+        {
+          "kind": "Component",
+          "imported": "default",
+          "local": "Opener",
+          "span": {
+            "start": 93,
+            "end": 99
+          }
+        }
+      ],
+      "span": {
+        "start": 86,
+        "end": 123
+      }
+    },
+    {
+      "specifier": "./Panel.uf.tsx",
+      "file": "Panel.uf.tsx",
+      "api": {
+        "file": "Panel.uf.tsx",
+        "components": [
+          {
+            "name": "Panel",
+            "export": "default",
+            "props": [
+              {
+                "name": "label",
+                "optional": false,
+                "type": "string"
+              }
+            ],
+            "events": [],
+            "models": [],
+            "slots": [],
+            "exposes": [],
+            "inheritAttrs": false,
+            "root": "element",
+            "rootTag": "div",
+            "fallthroughTag": "div",
+            "fallthroughOwn": {
+              "attributes": [
+                {
+                  "name": "popover",
+                  "value": "auto"
+                }
+              ],
+              "listeners": []
+            },
+            "refTag": "div",
+            "refFallthrough": true
+          }
+        ],
+        "keys": []
+      },
+      "names": [
+        {
+          "kind": "Component",
+          "imported": "default",
+          "local": "Panel",
+          "span": {
+            "start": 131,
+            "end": 136
+          }
+        }
+      ],
+      "span": {
+        "start": 124,
+        "end": 159
+      }
+    }
+  ]
+}

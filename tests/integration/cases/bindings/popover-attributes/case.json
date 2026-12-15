@@ -1,0 +1,12 @@
+{
+	"description": "`popover`, `popovertarget` and `popovertargetaction`, static and bound, on elements, on components that pass them to their root, beside the props' rest and on async roots. Vue's types lack them, so Vue writes them as an object binding (ADR-0147).",
+	"main": "PopoverMenu.uf.tsx",
+	"ssr": {
+		"open-menu": {
+			"props": { "mode": "auto", "target": "news", "action": "show" }
+		},
+		"unset": {
+			"props": {}
+		}
+	}
+}
