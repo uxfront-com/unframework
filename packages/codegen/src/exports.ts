@@ -1,7 +1,7 @@
 import type * as AST from "@oxc-project/types";
 import type { Span, TypeDeclaration, UfComponent, UfExport, UfModule } from "@unframework.dev/ir";
 
-import { keyOwner } from "./imports.ts";
+import { importedSpecifier, keyOwner } from "./imports.ts";
 import type { ImportSet } from "./imports.ts";
 import { exportDefault, exportList, exportNamed, variableDeclaration } from "./js/builders.ts";
 import { parseStatementsSource } from "./parse.ts";
@@ -76,9 +76,10 @@ export function typeDeclarationCode(declaration: TypeDeclaration): string {
  * The specifier an output imports a module's types from (ADR-0067): a `.uf.tsx` module's are
  * exported by the output of its main component (`keyOwner` of the API the module's import
  * records, a type-only one included), `file(name)` naming a component's output file as for
- * `childImports`; any other specifier, a `.ts` module's or a package's, is kept as written,
- * since every output tree holds the `.ts` modules unchanged (ADR-0070). A `.uf.tsx` module with
- * no API here was not resolved, which fails the compile before any output.
+ * `childImports`, or the package the import maps to (ADR-0145); any other specifier, a `.ts`
+ * module's or a package's, is kept as written, since every output tree holds the `.ts` modules
+ * unchanged (ADR-0070). A `.uf.tsx` module with no API here was not resolved, which fails the
+ * compile before any output.
  */
 export function typeSpecifier(
 	specifier: string,
@@ -93,11 +94,7 @@ export function typeSpecifier(
 	if (!entry || owner === undefined) {
 		return specifier;
 	}
-	const directory = entry.file.includes("/")
-		? entry.file.slice(0, entry.file.lastIndexOf("/") + 1)
-		: "";
-	const path = `${directory}${file(owner)}`;
-	return path.startsWith("../") ? path : `./${path}`;
+	return importedSpecifier(entry, file(owner));
 }
 
 /**

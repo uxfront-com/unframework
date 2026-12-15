@@ -78,6 +78,14 @@ export interface UnframeworkConfig {
 	strict?: boolean;
 	package?: PackageConfig;
 	/**
+	 * Child components each output imports from a package in place of their own outputs
+	 * (ADR-0145): by a glob of the `.uf.tsx` modules, relative to `srcDir`, the package's specifier,
+	 * in which `{target}` is the target's id, like `{ "headless/*.uf.tsx": "@inkline/{target}" }`.
+	 * The first glob that matches a module maps it. The build leaves out the outputs of the modules
+	 * it maps, which the package ships.
+	 */
+	imports?: Readonly<Record<string, string>>;
+	/**
 	 * The project's Vite config for the servers `unframework test`, `visual` and `preview` start,
 	 * such as the plugin of a styling engine that serves `virtual:` modules (ADR-0064). Each server
 	 * calls it with its target and kind, for a fresh set of plugins, since a plugin may hold one

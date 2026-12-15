@@ -70,7 +70,10 @@ export function childTags(
 			tags.set(child.local, "Astro.self");
 			continue;
 		}
-		const local = imports.addDefault(child.specifier, child.local, { exact: true });
+		// A package exports the child by its name (ADR-0145).
+		const local = child.package
+			? imports.add(child.specifier, child.name, { local: child.local, exact: true })
+			: imports.addDefault(child.specifier, child.local, { exact: true });
 		if (local !== child.local) {
 			tags.set(child.local, local);
 		}

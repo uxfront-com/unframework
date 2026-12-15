@@ -31,6 +31,8 @@ const EXAMPLE = ".example.uf.tsx";
 const NO_SPAN: Span = { start: 0, end: 0 };
 /** Each target's barrel, at the top of its tree. */
 const BARREL = "index.ts";
+/** Where a package specifier in the config's `imports` names the target (ADR-0145). */
+const TARGET_PLACEHOLDER = "{target}";
 /** A component in one of these files is the file's default export, whatever the source calls it. */
 const SINGLE_FILE_COMPONENT = /\.(vue|svelte|astro)$/;
 
@@ -82,19 +84,20 @@ function within(directory: string, path: string): boolean {
 }
 
 /**
- * Loads the config from the working directory, then compiles every source through the project
- * graph (ADR-0071). Source maps are on for `check` too, because a map that can't follow formatting
- * is an error (UF9002) that `build` would fail on.
+ * Loads the config from the working directory, or `configFile` relative to it, then compiles every
+ * source through the project graph (ADR-0071). Source maps are on for `check` too, because a map
+ * that can't follow formatting is an error (UF9002) that `build` would fail on.
  */
 export async function compileSources(
 	io: Io,
 	oracle: string | undefined,
 	alsoCleans: ReadonlyArray<string> = [],
+	configFile?: string,
 ): Promise<Compilation> {
 	if (oracle !== undefined && !TYPE_ORACLES.has(oracle)) {
 		throw new Error(`--type-oracle takes syntactic or tsgo, not "${oracle}".`);
 	}
-	const loaded = await loadConfig(io.cwd);
+	const loaded = await loadConfig(io.cwd, configFile);
 	const root = loaded.directory ?? io.cwd;
 	const finish = async (
 		status: number,
@@ -166,6 +169,11 @@ export async function compileSources(
 		(oracle ?? config.typeOracle) === "tsgo"
 			? (await import("@unframework.dev/type-oracle-tsgo")).createTsgoOracle({ root })
 			: createSyntacticOracle({ root, readFile: read });
+	const srcDir = named(config.srcDir);
+	const mapping = Object.entries(config.imports ?? {});
+	/** The package a module is imported from, by the first glob that matches it (ADR-0145). */
+	const packageOf = (file: string) =>
+		mapping.find(([glob]) => posix.matchesGlob(posix.relative(srcDir, file), glob))?.[1];
 	const compiled: Array<Compiled> = [];
 	try {
 		const project = createProject({
@@ -176,9 +184,14 @@ export async function compileSources(
 			targetOptions: config.targetOptions,
 			sourceMap: true,
 			// One `_unframework/` per tree, at its root, which mirrors srcDir (ADR-0121).
-			helperRoot: named(config.srcDir),
+			helperRoot: srcDir,
+			...(mapping.length
+				? {
+						childPackage: (file: string, target: string) =>
+							packageOf(file)?.replaceAll(TARGET_PLACEHOLDER, target),
+					}
+				: {}),
 		});
-		const srcDir = named(config.srcDir);
 		for (const file of files) {
 			const result = await project.compile(file);
 			const directory = posix.relative(srcDir, posix.dirname(file));
@@ -214,11 +227,15 @@ export async function compileSources(
 	}
 
 	// Each tree mirrors srcDir and holds only what the glob found, so an output's import of anything
-	// else breaks, and a copy above srcDir leaves its tree.
+	// else breaks, and a copy above srcDir leaves its tree. A child a package ships is imported from
+	// it, so the tree leaves it out (ADR-0145).
 	for (const { file, directory, result, copies } of compiled) {
 		const child = (result.ir?.imports ?? [])
 			.map((each) => each.file)
-			.find((path) => !files.includes(posix.join(posix.dirname(file), path)));
+			.find((path) => {
+				const joined = posix.join(posix.dirname(file), path);
+				return !files.includes(joined) && packageOf(joined) === undefined;
+			});
 		const copy = copies
 			.map((each) => each.path)
 			.find((path) => posix.join(directory, path).startsWith("../"));
@@ -231,8 +248,9 @@ export async function compileSources(
 
 	const trees = new Map<string, Array<OutputFile>>();
 	const helpers = new Map<string, ReadonlySet<string>>();
+	const built = compiled.filter(({ file }) => packageOf(file) === undefined);
 	for (const target of config.targets) {
-		const tree = assembleTree(target, compiled, diagnostics);
+		const tree = assembleTree(target, built, diagnostics);
 		trees.set(target, tree.files);
 		helpers.set(target, tree.helpers);
 	}

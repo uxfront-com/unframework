@@ -1115,6 +1115,11 @@ class ScriptWriter {
 	#imports(): void {
 		const component = this.#component;
 		for (const child of childImports(component, this.#module, (name) => `${name}.svelte`)) {
+			// A package exports the child by its name (ADR-0145).
+			if (child.package) {
+				this.#names.importNamed(child.specifier, child.name, child.local);
+				continue;
+			}
 			const local = this.#names.importDefault(child.specifier, child.local);
 			if (local !== child.local) {
 				this.#componentTags.set(child.local, local);

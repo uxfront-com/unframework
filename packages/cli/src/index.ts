@@ -18,7 +18,7 @@ const COMMANDS: ReadonlyMap<string, Command> = new Map([
 	[
 		"build",
 		{
-			usage: "build [--package] [--type-oracle syntactic|tsgo]",
+			usage: "build [--package] [--config <file>] [--type-oracle syntactic|tsgo]",
 			summary: "Compile srcDir into outDir/<target>, and with --package into outDir/package.",
 			load: () => import("./build.ts"),
 		},

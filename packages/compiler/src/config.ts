@@ -27,6 +27,8 @@ export interface ResolvedConfig {
 	typeOracle: "syntactic" | "tsgo";
 	strict: boolean;
 	package?: ResolvedPackageConfig;
+	/** The packages child components are imported from, by glob, in the config's order (ADR-0145). */
+	imports?: Readonly<Record<string, string>>;
 	/** The project's Vite config, as a function each server calls (ADR-0104). */
 	vite?: UnframeworkConfig["vite"];
 	/** The font families that may draw text when pixels compare live, besides Inter (ADR-0105). */
@@ -80,6 +82,7 @@ const FIELDS = [
 	"typeOracle",
 	"strict",
 	"package",
+	"imports",
 	"vite",
 	"liveFonts",
 ];
@@ -193,6 +196,7 @@ async function checkConfig(
 	}
 	const packaging =
 		raw.package === undefined ? undefined : resolvePackage(raw.package, targets, directory, report);
+	const imports = raw.imports === undefined ? undefined : importMap(raw.imports, report);
 	// A config object would be one set of plugins that every server shares (ADR-0104).
 	if (raw.vite !== undefined && typeof raw.vite !== "function") {
 		report(
@@ -211,6 +215,7 @@ async function checkConfig(
 		typeOracle: (raw.typeOracle as ResolvedConfig["typeOracle"] | undefined) ?? "syntactic",
 		strict: (raw.strict as boolean | undefined) ?? false,
 		...(packaging ? { package: packaging } : {}),
+		...(imports ? { imports } : {}),
 		...(raw.vite === undefined ? {} : { vite: raw.vite as NonNullable<ResolvedConfig["vite"]> }),
 		liveFonts,
 	};
@@ -243,6 +248,47 @@ function fontList(value: unknown, report: Report): Array<string> {
 		}
 	}
 	return names;
+}
+
+/**
+ * The packages child components are imported from (ADR-0145): a glob that matches no `.uf.tsx`
+ * module, or a specifier that isn't a package's, would map nothing, or break every output.
+ */
+function importMap(value: unknown, report: Report): Record<string, string> {
+	if (!isRecord(value)) {
+		report(
+			"UF7002",
+			"/imports",
+			'must be an object of package specifiers by glob, like `{ "headless/*.uf.tsx": "@inkline/{target}" }`.',
+		);
+		return {};
+	}
+	const imports: Record<string, string> = {};
+	for (const [glob, specifier] of Object.entries(value)) {
+		const pointer = `/imports${segment(glob)}`;
+		// A module is matched by its path relative to srcDir, which never starts with `./` or `/`.
+		if (!glob.endsWith(".uf.tsx") || glob.startsWith("/") || glob.startsWith("./")) {
+			report(
+				"UF7002",
+				pointer,
+				"is not a glob of components: it must be relative to srcDir, with no leading `./` or `/`, and end in `.uf.tsx`.",
+			);
+		} else if (
+			typeof specifier !== "string" ||
+			!specifier ||
+			specifier.startsWith(".") ||
+			specifier.startsWith("/")
+		) {
+			report(
+				"UF7002",
+				pointer,
+				"must be a package's specifier, like `@inkline/{target}`, not a path.",
+			);
+		} else {
+			imports[glob] = specifier;
+		}
+	}
+	return imports;
 }
 
 /** Reports a problem with the field at a JSON pointer; `problem` finishes the sentence. */
