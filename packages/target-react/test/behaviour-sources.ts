@@ -5,6 +5,9 @@
 // timing, previous values and cleanups, lifecycle hooks, listener options and DOM semantics,
 // deferred reads of props and listeners, `nextTick`, and StrictMode.
 
+/** The delay of `ModelTimer`'s timer, in milliseconds: longer than its test takes to render twice. */
+export const MODEL_TIMER_DELAY = 60_000;
+
 /** Component name → source. */
 export const BEHAVIOUR_SOURCES: Readonly<Record<string, string>> = {
 	// A directive (ADR-0099), whose hooks report each call on the document: \`useDirective\`'s ref
@@ -349,6 +352,55 @@ export default function Deferred({ label }: DeferredProps) {
       <button type="button" onClick={finish}>Finish</button>
     </div>
   );
+}
+`,
+
+	ModelListener: `import { defineModel } from "@uxfront/unframework";
+
+export default function ModelListener() {
+  const on = defineModel<boolean>("on", { default: false });
+
+  return <input type="checkbox" aria-label="On" onChange={() => { on.value = !on.value; }} />;
+}
+`,
+
+	ModelAwait: `import { defineModel } from "@uxfront/unframework";
+
+export default function ModelAwait() {
+  const on = defineModel<boolean>("on", { default: false });
+  let release: ((value: boolean) => void) | undefined;
+
+  async function start() {
+    on.value = await new Promise<boolean>((resolve) => {
+      release = resolve;
+    });
+  }
+
+  function finish() {
+    release?.(true);
+  }
+
+  return (
+    <div>
+      <button type="button" onClick={start}>Start</button>
+      <button type="button" onClick={finish}>Finish</button>
+    </div>
+  );
+}
+`,
+
+	ModelTimer: `import { defineModel, onMounted } from "@uxfront/unframework";
+
+export default function ModelTimer() {
+  const on = defineModel<boolean>("on", { default: false });
+
+  onMounted(() => {
+    setTimeout(() => {
+      on.value = !on.value;
+    }, ${MODEL_TIMER_DELAY});
+  });
+
+  return <p>{on.value ? "on" : "off"}</p>;
 }
 `,
 

@@ -171,7 +171,7 @@ export function reactCode(plan: ReactPlan): ReactCode {
 			const sets = model
 				? [
 						...(model.local ? [`${model.local.setter}({ value: ${mirror} })`] : []),
-						`${model.eventLocal}?.(${mirror})`,
+						`${model.eventMirror ? `${model.eventMirror}.current` : model.eventLocal}?.(${mirror})`,
 					]
 				: [`${plan.state.get(binding.id)!.setter!}(${mirror})`];
 			expansions.set(marker, {

@@ -578,6 +578,39 @@ export default function Kinds() {
     </button>
   );
 }`,
+	// Models that deferred code writes, whose change callback it calls through a mirror: a native
+	// listener, after an `await`, a watcher's cleanup, a timer and a function passed to one.
+	deferredModels: `import { defineModel, onMounted, ref, watch } from "@uxfront/unframework";
+export function Saver(props: { label: string }) {
+  const draft = defineModel<string>("draft", { required: true });
+  const saved = defineModel<boolean>("saved", { default: false });
+  async function save() {
+    draft.value = await Promise.resolve(props.label);
+    saved.value = true;
+  }
+  return <button type="button" onClick={save}>{saved.value ? "Saved" : draft.value}</button>;
+}
+export default function Player({ delay }: { delay: number }) {
+  const on = defineModel<boolean>("on", { default: false });
+  const ticks = defineModel<number>("ticks", { default: 0 });
+  const runs = ref(0);
+  function tick() {
+    ticks.value += 1;
+  }
+  watch(runs, (value, previous, onCleanup) => {
+    onCleanup(() => { ticks.value = value - previous; });
+  });
+  onMounted(() => {
+    setTimeout(tick, delay);
+    setTimeout(() => { on.value = true; }, delay);
+  });
+  return (
+    <div>
+      <button type="button" onClick={() => runs.value++}>{ticks.value}</button>
+      <input type="checkbox" aria-label="On" onChange={() => { on.value = !on.value; }} />
+    </div>
+  );
+}`,
 	// What falls through (ADR-0118) to roots that already hold what it adds: a template ref and a
 	// native listener beside a synthetic one, a declared prop and event named like an attribute
 	// and a DOM event, a `v-model`, and a props object.
@@ -928,6 +961,19 @@ describe("react composition beyond the corpus", () => {
 		);
 		expect(reads).not.toContain("onInput");
 		expect(reads).toContain('seenRef.current = "city:" + cityRef.current;');
+	});
+
+	it("calls the change callback of a model deferred code writes through its mirror", () => {
+		const player = emitted.get("deferredModels")!.get("Player")!;
+		expect(player).toContain("onOnChangeRef.current = onOnChange;");
+		expect(player.match(/onOnChangeRef\.current\?\.\(/g)).toHaveLength(2);
+		expect(player.match(/onTicksChangeRef\.current\?\.\(/g)).toHaveLength(2);
+		expect(player).not.toMatch(/\bon(?:On|Ticks)Change\?\.\(/);
+		const saver = emitted.get("deferredModels")!.get("Saver")!;
+		expect(saver).toContain("const onDraftChangeRef = useRef(props.onDraftChange);");
+		expect(saver).toMatch(
+			/draftRef\.current = await [^;]+;\n[^;]+;\n\s*onDraftChangeRef\.current\?\.\(draftRef\.current\);/,
+		);
 	});
 
 	it("types a required model by its prop, an untyped one unknown, and a handle by methods", () => {

@@ -9,9 +9,10 @@ These are the hard cells (plan §6). Each one has, or will have, its own `semant
 
 The body re-runs on every render, but the source's setup runs once (R1): a setup `const` that reads
 the component is a `useState` snapshot, client code reads and writes written state through mirror
-refs, deferred code reads props through mirrors synced in `useLayoutEffect`, a function passed as a
-value is `useState(() => fn)`, and watchers are effects running effect events, the post ones and
-`watchEffect` gated until what pre watchers wrote has rendered. React prop names (`className`,
+refs, deferred code reads props, and calls events and models' change callbacks, through mirrors
+synced in `useLayoutEffect`, a function passed as a value is `useState(() => fn)`, and watchers are
+effects running effect events, the post ones and `watchEffect` gated until what pre watchers wrote
+has rendered. React prop names (`className`,
 `onKeyDown`). Where its synthetic events differ from the DOM's, it listens natively
 (`event-semantics`, emulated by `listen`); `once` and `nextTick` are emulated too (`useOnce`,
 `useNextTick`), and `class-binding` (`cx`). Branches that can render one tag at their top are keyed.

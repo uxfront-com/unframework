@@ -65,6 +65,8 @@ export interface ModelPlan {
 	event: string;
 	/** How code calls it. */
 	eventLocal: string;
+	/** The mirror the component's code calls it through, where deferred code writes the model. */
+	eventMirror?: string;
 	/** Whether a write calls it: code writes the model, or a `v-model` binds it. */
 	calls: boolean;
 	/**

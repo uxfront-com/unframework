@@ -12,6 +12,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { userEvent } from "vitest/browser";
 
 import { mount } from "../src/toolchain/client.ts";
+import { MODEL_TIMER_DELAY } from "./behaviour-sources.ts";
 
 /** A behaviour component, as the browser project serves it (test/behaviour-modules.ts). */
 async function component(name: string): Promise<ComponentType<Record<string, unknown>>> {
@@ -285,6 +286,50 @@ describe("react output in the browser", () => {
 		await act(() => userEvent.click(button("Finish")));
 		await vi.waitFor(() => expect(second).toHaveBeenCalledWith("B"));
 		expect(first).not.toHaveBeenCalled();
+	});
+
+	it("calls the model callback of the latest render from a native listener", async () => {
+		const first = vi.fn();
+		const second = vi.fn();
+		mounted = await mount(await component("ModelListener"), container, {
+			props: { onOnChange: first },
+		});
+		await mounted.rerender({ onOnChange: second });
+		await act(() => userEvent.click(container.querySelector("input")!));
+		expect(second.mock.calls).toEqual([[true]]);
+		expect(first).not.toHaveBeenCalled();
+	});
+
+	it("calls the model callback of the latest render after the await of the value it writes", async () => {
+		const first = vi.fn();
+		const second = vi.fn();
+		mounted = await mount(await component("ModelAwait"), container, {
+			props: { onOnChange: first },
+		});
+		await act(() => userEvent.click(button("Start")));
+		await mounted.rerender({ onOnChange: second });
+		await act(() => userEvent.click(button("Finish")));
+		await vi.waitFor(() => expect(second.mock.calls).toEqual([[true]]));
+		expect(first).not.toHaveBeenCalled();
+	});
+
+	it("calls the model callback of the latest render from a timer", async () => {
+		const first = vi.fn();
+		const second = vi.fn();
+		// The clock still runs, for the adapter's own timers: the component's fires when it is moved.
+		vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"], shouldAdvanceTime: true });
+		try {
+			mounted = await mount(await component("ModelTimer"), container, {
+				props: { onOnChange: first },
+			});
+			await mounted.rerender({ onOnChange: second });
+			await act(async () => void vi.advanceTimersByTime(MODEL_TIMER_DELAY));
+		} finally {
+			vi.useRealTimers();
+		}
+		expect(second.mock.calls).toEqual([[true]]);
+		expect(first).not.toHaveBeenCalled();
+		expect(container.querySelector("p")!.textContent).toBe("on");
 	});
 
 	it("resolves nextTick once React has rendered and the watchers have run", async () => {

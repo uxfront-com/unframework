@@ -446,7 +446,7 @@ export function planComponent(
 
 	// Deferred reads (ADR-0046): code that runs after an `await`, inside a function written in client
 	// code (a timer's callback, a cleanup), in a function passed as a value, or called from there,
-	// reads props and event props through mirrors, never a render's snapshot.
+	// reads props, event props and models' change callbacks through mirrors, never a render's snapshot.
 	const deferred = new Set<FunctionCode>();
 	for (const [id, summary] of summaries) {
 		if (summary.escapes) {
@@ -478,6 +478,7 @@ export function planComponent(
 	}
 	const mirroredProps = new Set<BindingId>();
 	const mirroredEvents = new Set<string>();
+	const mirroredModels = new Set<BindingId>();
 	const ranges = new Map<FunctionCode, ReadonlyArray<Span>>();
 	for (let grew = true; grew;) {
 		grew = false;
@@ -489,7 +490,12 @@ export function planComponent(
 			}
 			const whole = deferred.has(fn);
 			for (const reference of fn.body.refs) {
-				if (!whole && !spans.some((span) => inside(reference.span, span))) {
+				// A write calls the model's change callback at its end, after an `await` in its value.
+				const at =
+					reference.kind === "Write"
+						? { start: reference.span.end, end: reference.span.end }
+						: reference.span;
+				if (!whole && !spans.some((span) => inside(at, span))) {
 					continue;
 				}
 				switch (reference.kind) {
@@ -546,9 +552,14 @@ export function planComponent(
 					case "Emit":
 						mirroredEvents.add(reference.event);
 						break;
+					// A write of a model calls its change callback, as an emit calls its event's.
+					case "Write":
+						if (kindOf(reference.binding) === "model") {
+							mirroredModels.add(reference.binding);
+						}
+						break;
 					case "Global":
 					case "Import":
-					case "Write":
 					case "Api":
 					case "Event":
 					case "Slot":
@@ -809,6 +820,11 @@ export function planComponent(
 	for (const [name, event] of events) {
 		if (mirroredEvents.has(name)) {
 			event.mirror = names.claim(`${event.prop}Ref`);
+		}
+	}
+	for (const [id, model] of composition.models) {
+		if (mirroredModels.has(id)) {
+			model.eventMirror = names.claim(`${model.event}Ref`);
 		}
 	}
 
