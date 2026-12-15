@@ -27,6 +27,11 @@ root is a `<component is>`, whose `$el` changes with its tag (ADR-0122), L4 sets
 `vTextCaret`, that puts its caret after its text once mounted (ADR-0095), and an injection key is a
 `Symbol` in a `<script lang="ts">` block beside `<script setup>`.
 
+Attributes Vue's types lack: `popover`, `popovertarget` and `popovertargetaction` are one object
+binding (`VUE_UNTYPED_ATTRIBUTES` in `packages/codegen/src/markup/vue.ts`, ADR-0147), `v-bind.attr`
+beside another one, so `v-bind="$attrs"` stays as written. After a Vue bump,
+`test/untyped-attributes.test.ts` fails for each name Vue now declares: take it out of the table.
+
 Styles: `<style src="./Card.uf.tsx.css">`, without `scoped`, which plugin-vue loads through the
 unplugin. A `style` bound to a value is `:style` and a class collection `:class`, both Vue's own,
 and a vendor-prefixed key keeps its kebab case.
