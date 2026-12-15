@@ -31,7 +31,7 @@ export default function NullText() {
 				Clear
 			</button>
 			<p role="status">
-				{[note.value, memo.value, draft.value, refused.value].map((text) => String(text)).join(",")}
+				{[note.value, memo.value, draft.value, refused.value].map(String).join(",")}
 			</p>
 		</div>
 	);

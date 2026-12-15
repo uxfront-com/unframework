@@ -35,7 +35,7 @@ export const SearchField = component$<
     <input
       type="search"
       aria-label="Search"
-      value={currentQuery}
+      value={currentQuery ?? ""}
       onInput$={[$((_, element) => setQuery(element.value)), onInput$]}
       class={className}
       style={style}
