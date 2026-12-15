@@ -217,6 +217,14 @@ describe("solid2 output where Solid needs a rewrite (src/render.ts, src/attribut
 		"UnmatchedSelect",
 		"ListedSelect",
 		"TickChild",
+		"BoundListeners",
+		"BoundLazyRoot",
+		"BoundTextRoot",
+		"BoundPairRoot",
+		"BoundEarlyRoot",
+		"BoundRest",
+		"BoundEmitRoot",
+		"PairRoot",
 	])("is test/fixtures/%s.tsx, which the browser test mounts", async (name) => {
 		expect(await emitSource(SOURCES[name]!)).toBe(
 			readFileSync(new URL(`./fixtures/${name}.tsx`, import.meta.url), "utf8"),

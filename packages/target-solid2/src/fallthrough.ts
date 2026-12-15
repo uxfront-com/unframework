@@ -30,12 +30,11 @@ import type {
 	DynamicNode,
 	ElementNode,
 	EventAttribute,
-	ModelAttribute,
 	UfComponent,
 	UfModule,
 } from "@unframework.dev/ir";
 
-import { SOLID_EVENT_PROPS, eventProps } from "./listeners.ts";
+import { SOLID_EVENT_PROPS, addedEvents, eventProps, modelProp } from "./listeners.ts";
 import { eventProp } from "./props.ts";
 
 /** The listener props Solid's element types declare (`onClick`, `onKeyDown`). */
@@ -59,6 +58,11 @@ export interface FallthroughPlan {
 	composed: ReadonlyMap<EventAttribute, string>;
 	/** The event props of the target's `v-model` that call the consumer's after them. */
 	models: ReadonlySet<string>;
+	/**
+	 * The consumer's listeners the target's `ref` calls after the ones it adds, each event's prop:
+	 * the target's spread would attach them first (ADR-0146).
+	 */
+	added: ReadonlyMap<string, string>;
 	/**
 	 * Whether the target's spread leaves out the styled parents' scope attributes, which stay on a
 	 * root of their own (`omit` by rule).
@@ -166,8 +170,9 @@ export function planFallthrough(
 		const target = root;
 		const merged = mergedNames(target);
 		const composed = composedListeners(target, component, declared);
-		const models = modelEvents(target, declared);
-		const handlers = [...new Set([...composed.values(), ...models])];
+		const models = modelEvents(target, component, declared);
+		const added = addedListeners(target, component, declared);
+		const handlers = [...new Set([...composed.values(), ...models, ...added.values()])];
 		// An element's `class` is a string and its `style` an object, which the root merges, as
 		// Solid's props type a root component's already.
 		const element = target.kind !== "Component";
@@ -217,6 +222,7 @@ export function planFallthrough(
 				],
 				composed,
 				models: new Set(models),
+				added,
 				unscoped: false,
 				...(ownRef || dynamicRef ? { root: target } : {}),
 				rootScope: false,
@@ -246,6 +252,7 @@ export function planFallthrough(
 				],
 				composed,
 				models: new Set(),
+				added: new Map(),
 				unscoped: true,
 				root,
 				rootScope: true,
@@ -268,6 +275,7 @@ export function planFallthrough(
 				split: [],
 				composed: new Map(),
 				models: new Set(),
+				added: new Map(),
 				unscoped: false,
 				root: ref,
 				rootScope: false,
@@ -276,8 +284,9 @@ export function planFallthrough(
 	}
 	const base = `${names.componentProps()}<${JSON.stringify(element.tag)}>`;
 	const composed = composedListeners(element, component, declared);
-	const models = modelEvents(element, declared);
-	const handlers = [...new Set([...composed.values(), ...models])];
+	const models = modelEvents(element, component, declared);
+	const added = addedListeners(element, component, declared);
+	const handlers = [...new Set([...composed.values(), ...models, ...added.values()])];
 	const atRoot = root === element;
 	// Where the rest's element is not the root, the root takes the consumer's `ref`.
 	const splitRef = exposes || (!atRoot && ref !== undefined);
@@ -307,6 +316,7 @@ export function planFallthrough(
 			],
 			composed,
 			models: new Set(models),
+			added,
 			unscoped: !atRoot,
 			...(atRoot || !root ? {} : { root }),
 			rootScope: !atRoot && root !== undefined,
@@ -462,23 +472,30 @@ function composedListeners(
 /** The event props a target's `v-model` writes (src/models.ts), which the consumer's would replace. */
 function modelEvents(
 	target: ElementNode | ComponentNode | DynamicNode,
+	component: UfComponent,
 	declared: ReadonlyArray<string>,
 ): Array<string> {
-	if (target.kind !== "Element") {
-		return [];
-	}
-	return target.attributes.flatMap((attribute) => {
-		const prop = attribute.kind === "Model" ? modelEvent(attribute) : undefined;
-		return prop === undefined || declared.includes(prop) ? [] : [prop];
-	});
+	const prop = target.kind === "Element" ? modelProp(target, component) : undefined;
+	return prop === undefined || declared.includes(prop) ? [] : [prop];
 }
 
-/** The event prop a `v-model` listens with, or none where its helper listens from its `ref`. */
-function modelEvent(attribute: ModelAttribute): string | undefined {
-	if (attribute.trim || attribute.lazy || attribute.number || attribute.control === "number") {
-		return undefined;
-	}
-	return attribute.control === "text" || attribute.control === "textarea" ? "onInput" : "onChange";
+/**
+ * The consumer's listeners the target's `ref` calls after its own, each event's prop: Solid 2
+ * applies the whole spread before the `ref`, so a native one left in the others would run before
+ * every listener the `ref` adds (ADR-0146). A delegated one runs after them in any case.
+ */
+function addedListeners(
+	target: ElementNode | ComponentNode | DynamicNode,
+	component: UfComponent,
+	declared: ReadonlyArray<string>,
+): Map<string, string> {
+	const events = target.kind === "Element" ? addedEvents(target, component) : [];
+	return new Map(
+		events.flatMap((event) => {
+			const prop = SOLID_EVENT_PROPS.get(event);
+			return prop === undefined || declared.includes(prop) ? [] : [[event, prop] as const];
+		}),
+	);
 }
 
 /**

@@ -1,0 +1,75 @@
+<section aria-label="Membership">
+  <label>
+    <input type="checkbox" uf:checked="true" uf:focused="" uf:indeterminate="false">
+    "Agree"
+  </label>
+  <label>
+    <input name="plan" type="radio" uf:checked="true" value="monthly">
+    "Monthly"
+  </label>
+  <label>
+    <input name="plan" type="radio" uf:checked="false" value="yearly">
+    "Yearly"
+  </label>
+  <label>
+    "Size"
+    <select>
+      <option uf:selected="true" value="s">
+        "Small"
+      </option>
+      <option uf:selected="false" value="l">
+        "Large"
+      </option>
+    </select>
+  </label>
+  <label>
+    "Name"
+    <input type="text" uf:value="">
+  </label>
+  <label>
+    "Notes"
+    <textarea uf:value=""></textarea>
+  </label>
+  <label>
+    "Seats"
+    <input type="text" uf:value="1">
+  </label>
+  <label>
+    "Code"
+    <input type="text" uf:value="">
+  </label>
+  <label>
+    <input type="checkbox" uf:checked="false" uf:indeterminate="false">
+    "Alerts"
+  </label>
+  <input aria-label="Pledge" type="checkbox" uf:checked="false" uf:indeterminate="false">
+  <input aria-label="Remind me" type="checkbox" uf:checked="false" uf:indeterminate="false">
+  <fieldset>
+    <legend>
+      "Filters"
+    </legend>
+    <label>
+      <input type="checkbox" uf:checked="false" uf:indeterminate="false">
+      "Muted"
+    </label>
+    <label>
+      "Query"
+      <input type="text" uf:value="">
+    </label>
+    <label>
+      "Alias"
+      <input type="text" uf:value="">
+    </label>
+    <p>
+      "false, ,"
+    </p>
+  </fieldset>
+  <output>
+    "true, monthly, s, , , 1, , false"
+  </output>
+  <ol aria-label="Log">
+    <li>
+      "agree true"
+    </li>
+  </ol>
+</section>

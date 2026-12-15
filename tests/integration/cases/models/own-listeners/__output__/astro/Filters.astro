@@ -1,0 +1,22 @@
+---
+import type { HTMLAttributes } from "astro/types";
+
+interface Props extends HTMLAttributes<"fieldset"> {
+  class?: string;
+  style?: Record<string, string | number | undefined>;
+}
+
+const { class: className, style, ...attrs } = Astro.props;
+
+const muted = false as boolean;
+const query = "" as string;
+const alias = "" as string;
+---
+
+<fieldset class:list={[className]} style={style} {...attrs}>
+  <legend>Filters</legend>
+  <label><input type="checkbox" checked={muted} />Muted</label>
+  <label>Query<input type="text" value={query} /></label>
+  <label>Alias<input type="text" value={alias} /></label>
+  <p>{String(muted)}, {query}, {alias}</p>
+</fieldset>

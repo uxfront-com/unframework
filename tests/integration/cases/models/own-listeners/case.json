@@ -1,0 +1,4 @@
+{
+	"description": "A control with a `v-model` and listeners of its own of the same event: the model is written first, once, so each listener reads the new value, and a consumer's listener runs after them.",
+	"main": "Membership.uf.tsx"
+}

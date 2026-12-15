@@ -24,6 +24,11 @@ hands it the element from a `ref` callback, where Solid 2 refuses `onCleanup`. W
 keys: a primitive the client creates and the server doesn't (`createReaction`) shifts them, so it
 lives in a detached root.
 
+A `v-model` is its element's first listener of its event, in one event prop with the element's one
+plain listener, or from the `ref` before any others (ADR-0146). Solid 2 applies the spread before the
+`ref`, so on the element that takes what falls through, the `ref` also calls the consumer's listener
+of a native event it adds bubble listeners of, last.
+
 ## Change what Solid 2 emits
 
 1. Edit `packages/target-solid2/src`.

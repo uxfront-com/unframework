@@ -1,0 +1,213 @@
+{
+  "irVersion": 1,
+  "file": "models/own-listeners/Pledge.uf.tsx",
+  "components": [
+    {
+      "name": "Pledge",
+      "span": {
+        "start": 230,
+        "end": 526
+      },
+      "props": [],
+      "types": [],
+      "emits": {
+        "binding": "emit@273",
+        "type": {
+          "code": "{ heard: [line: string] }",
+          "span": {
+            "start": 292,
+            "end": 317
+          }
+        },
+        "events": [
+          {
+            "name": "heard",
+            "parameters": [
+              {
+                "name": "line",
+                "type": {
+                  "code": "string",
+                  "span": {
+                    "start": 308,
+                    "end": 314
+                  }
+                },
+                "span": {
+                  "start": 302,
+                  "end": 314
+                }
+              }
+            ],
+            "span": {
+              "start": 294,
+              "end": 315
+            }
+          }
+        ],
+        "span": {
+          "start": 267,
+          "end": 321
+        }
+      },
+      "bindings": [
+        {
+          "id": "emit@273",
+          "name": "emit",
+          "kind": "emit",
+          "span": {
+            "start": 273,
+            "end": 277
+          }
+        },
+        {
+          "id": "pledged@330",
+          "name": "pledged",
+          "kind": "state",
+          "span": {
+            "start": 330,
+            "end": 337
+          }
+        }
+      ],
+      "setup": [
+        {
+          "kind": "State",
+          "binding": "pledged@330",
+          "initial": {
+            "code": "false",
+            "span": {
+              "start": 344,
+              "end": 349
+            },
+            "refs": []
+          },
+          "span": {
+            "start": 324,
+            "end": 351
+          }
+        }
+      ],
+      "render": {
+        "kind": "Element",
+        "tag": "input",
+        "attributes": [
+          {
+            "kind": "Static",
+            "name": "type",
+            "value": "checkbox",
+            "span": {
+              "start": 380,
+              "end": 395
+            }
+          },
+          {
+            "kind": "Static",
+            "name": "aria-label",
+            "value": "Pledge",
+            "span": {
+              "start": 402,
+              "end": 421
+            }
+          },
+          {
+            "kind": "Model",
+            "value": {
+              "code": "pledged.value",
+              "span": {
+                "start": 437,
+                "end": 450
+              },
+              "refs": [
+                {
+                  "kind": "Binding",
+                  "binding": "pledged@330",
+                  "span": {
+                    "start": 437,
+                    "end": 450
+                  }
+                }
+              ]
+            },
+            "control": "checkbox",
+            "span": {
+              "start": 428,
+              "end": 451
+            }
+          },
+          {
+            "kind": "Event",
+            "event": "change",
+            "handler": {
+              "kind": "Inline",
+              "function": {
+                "parameters": [],
+                "body": {
+                  "code": "emit(\"heard\", `own ${pledged.value}`)",
+                  "span": {
+                    "start": 474,
+                    "end": 511
+                  },
+                  "refs": [
+                    {
+                      "kind": "Emit",
+                      "binding": "emit@273",
+                      "event": "heard",
+                      "span": {
+                        "start": 474,
+                        "end": 511
+                      },
+                      "arguments": [
+                        {
+                          "start": 488,
+                          "end": 510
+                        }
+                      ]
+                    },
+                    {
+                      "kind": "Binding",
+                      "binding": "pledged@330",
+                      "span": {
+                        "start": 495,
+                        "end": 508
+                      }
+                    }
+                  ]
+                },
+                "expression": true,
+                "span": {
+                  "start": 468,
+                  "end": 511
+                }
+              },
+              "span": {
+                "start": 468,
+                "end": 511
+              }
+            },
+            "span": {
+              "start": 458,
+              "end": 512
+            }
+          }
+        ],
+        "children": [],
+        "span": {
+          "start": 367,
+          "end": 519
+        }
+      }
+    }
+  ],
+  "exports": [
+    {
+      "kind": "default",
+      "name": "default",
+      "local": "Pledge",
+      "span": {
+        "start": 230,
+        "end": 526
+      }
+    }
+  ],
+  "types": []
+}
