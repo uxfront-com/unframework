@@ -6048,6 +6048,43 @@
         }
       }
     },
+    "models/own-listeners": {
+      "time": 32.39,
+      "sizes": {
+        "react": {
+          "raw": 12601,
+          "gzip": 5791
+        },
+        "vue": {
+          "raw": 4959,
+          "gzip": 2363
+        },
+        "svelte": {
+          "raw": 7551,
+          "gzip": 3505
+        },
+        "solid": {
+          "raw": 6732,
+          "gzip": 3191
+        },
+        "solid2": {
+          "raw": 7358,
+          "gzip": 3544
+        },
+        "angular": {
+          "raw": 16106,
+          "gzip": 6243
+        },
+        "qwik": {
+          "raw": 12190,
+          "gzip": 8343
+        },
+        "astro": {
+          "raw": 3059,
+          "gzip": 1676
+        }
+      }
+    },
     "models/radio": {
       "time": 2.98,
       "sizes": {

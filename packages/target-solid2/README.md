@@ -107,6 +107,15 @@ Everything in `@unframework.dev/target-solid`'s README holds here, except what S
   `clearedRef`. `modelText` and `selectOptions` are factories that return the callback, and an
   element with several of them is `ref={[…]}`.
 
+  A `v-model` counts as its element's first listener of its event (ADR-0146). One event prop holds
+  the write and the element's one plain listener. Beside a `once` listener or several of them, the
+  `ref` adds the write, then each listener. `modelText` comes before the callback that adds the
+  element's native listeners of its events.
+
+  Solid 2 applies the whole spread of what falls through before the `ref`. So where the `ref` adds
+  bubble listeners of a native event, like `change`, `omit` takes the consumer's listener of it out
+  of the spread and the `ref` calls it last.
+
   A directive's factory runs on the server too. There its primitives only take their hydration
   keys.
 

@@ -21,11 +21,14 @@
 //   the options change, where the browser would select the first.
 // - A helper that needs the element (`modelText`, `selectOptions`) is called from the element's
 //   own `ref` callback where it has one (a template ref, an added listener): one `ref` an element.
-import { js, jsxBinding, jsxExpression } from "@unframework.dev/codegen";
+// - An element's own listener of the event its `v-model` listens to runs after the write, in the
+//   same event prop or from the `ref` callback (ADR-0146, src/listeners.ts).
+import { expressionCode, js, jsxBinding, jsxExpression } from "@unframework.dev/codegen";
 import type { ImportSet, JsxContext } from "@unframework.dev/codegen";
-import type { ElementNode, ModelAttribute, UfComponent } from "@unframework.dev/ir";
+import type { ElementNode, Expression, ModelAttribute, UfComponent } from "@unframework.dev/ir";
 
 import { genericModelType } from "./generics.ts";
+import { modelEvent } from "./listeners.ts";
 import { unmarkedOptions } from "./render.ts";
 import type { SolidCode } from "./setup.ts";
 import { printHelper } from "./shared-names.ts";
@@ -129,7 +132,70 @@ export class ModelHelpers {
 	}
 }
 
-/** An element's `v-model`: see the module comment. */
+/** What a `v-model`'s listener writes, where `modelText` does not listen for it. */
+export interface ModelWrite {
+	/** The event it listens to. */
+	event: "input" | "change";
+	/** The write, given how it reads the control: `setAgreed(event.currentTarget.checked)`. */
+	code(control: string): string;
+	/** Whether it reads the control: a radio's writes the radio's own value. */
+	readsControl: boolean;
+	/** The control's bound `value`, where the write reads it. */
+	value: Expression | undefined;
+}
+
+/** The write of an element's `v-model`, or none where it has none, or `modelText` does it. */
+export function modelWrite(
+	element: ElementNode,
+	context: JsxContext,
+	code: SolidCode,
+	helpers: ModelHelpers,
+): ModelWrite | undefined {
+	const attribute = element.attributes.find(
+		(each): each is ModelAttribute => each.kind === "Model",
+	);
+	const [ref] = attribute?.value.refs ?? [];
+	const event = attribute && modelEvent(attribute);
+	if (!event || ref?.kind !== "Binding") {
+		return undefined;
+	}
+	const { control, value } = attribute;
+	const setter = code.setter(ref.binding)!;
+	const writes = (written: (control: string) => string, readsControl = true): ModelWrite => ({
+		event,
+		code: (read) => `${setter}(${written(read)})`,
+		readsControl,
+		value: control === "radio" || control === "checkbox-group" ? boundValue(element) : undefined,
+	});
+	switch (control) {
+		case "text":
+		case "textarea":
+			return writes((read) => `${read}.value`);
+		case "select": {
+			// A model of a generic component's type parameter (`defineModel<T>`) takes the chosen
+			// option's value as `T`: it is one of the options, which the consumer's `T` types (ADR-0068).
+			const generic = genericModelType(context.component, ref.binding);
+			return writes((read) => `${read}.value${generic ? ` as ${generic}` : ""}`);
+		}
+		case "checkbox":
+			return writes((read) => `${read}.checked`);
+		case "radio":
+			return writes(() => ownCode(element, context), false);
+		case "checkbox-group":
+			return writes(
+				(read) =>
+					`${helpers.toggle()}(${expressionCode(value, context)}, ${ownCode(element, context)}, ${read}.checked)`,
+			);
+		case "select-multiple":
+			return writes((read) => `${helpers.selectedValues()}(${read})`);
+		case "number":
+			throw new Error("A number control prints through modelText.");
+		default:
+			return control satisfies never;
+	}
+}
+
+/** An element's `v-model`: see the module comment. `listen` prints the event prop of its write. */
 export function modelAttribute(
 	attribute: ModelAttribute,
 	element: ElementNode,
@@ -137,6 +203,7 @@ export function modelAttribute(
 	code: SolidCode,
 	helpers: ModelHelpers,
 	carried: boolean,
+	listen: (write: ModelWrite) => Array<JsxAttributeItem>,
 ): Array<JsxAttributeItem> {
 	const [ref] = attribute.value.refs;
 	if (ref?.kind !== "Binding") {
@@ -145,11 +212,6 @@ export function modelAttribute(
 	const binding = jsxBinding(ref.binding, context);
 	const setter = code.setter(ref.binding)!;
 	const value = () => jsxExpression(attribute.value, context, "operand");
-	const event = helpers.event();
-	const target = (property: string) =>
-		js.memberExpression(js.memberExpression(js.identifier(event), "currentTarget"), property);
-	const set = (argument: AstExpression) => js.callExpression(js.identifier(setter), [argument]);
-	const listener = (body: AstExpression) => js.arrowFunction([js.bindingIdentifier(event)], body);
 	const number = attribute.number || attribute.control === "number";
 	// A value that may be `null` or `undefined` shows as no text, as Vue's `vModelText` writes it.
 	const nullish = mayBeNullish(context.component, ref.binding);
@@ -192,33 +254,27 @@ export function modelAttribute(
 			prop("ref", context.placeholders.expression(`${helpers.selectOptions()}(${binding.name})`)),
 		];
 	};
+	const listener = listen(modelWrite(element, context, code, helpers)!);
 	switch (attribute.control) {
 		case "text":
-			return [prop("value", text(value())), prop("onInput", listener(set(target("value"))))];
+			return [prop("value", text(value())), ...listener];
 		case "textarea":
 			return [
 				...textarea(value),
-				prop("onInput", listener(set(target("value")))),
+				...listener,
 				// A hydrated field keeps the server's text, with the caret before it (ADR-0095).
 				...(carried ? [] : [prop("ref", js.identifier(helpers.textCaret()))]),
 			];
-		case "select": {
+		case "select":
 			// Each option is `selected` where it holds the state's value (src/render.ts): Solid's
-			// server writes a `<select>`'s `value` as an attribute. A model of a generic component's
-			// type parameter (`defineModel<T>`) takes the chosen option's value as `T`: it is one of
-			// the options, which the consumer's `T` types (ADR-0068).
-			const generic = genericModelType(context.component, ref.binding);
-			const chosen = generic
-				? js.asExpression(target("value"), context.placeholders.type(generic))
-				: target("value");
-			return [prop("onChange", listener(set(chosen))), ...selection()];
-		}
+			// server writes a `<select>`'s `value` as an attribute.
+			return [...listener, ...selection()];
 		case "checkbox":
-			return [prop("checked", value()), prop("onChange", listener(set(target("checked"))))];
+			return [prop("checked", value()), ...listener];
 		case "radio":
 			return [
 				prop("checked", js.binaryExpression("===", value(), own(element, context))),
-				prop("onChange", js.arrowFunction([], set(own(element, context)))),
+				...listener,
 			];
 		case "checkbox-group":
 			return [
@@ -226,33 +282,10 @@ export function modelAttribute(
 					"checked",
 					js.callExpression(js.memberExpression(value(), "includes"), [own(element, context)]),
 				),
-				prop(
-					"onChange",
-					listener(
-						set(
-							js.callExpression(js.identifier(helpers.toggle()), [
-								value(),
-								own(element, context),
-								target("checked"),
-							]),
-						),
-					),
-				),
+				...listener,
 			];
 		case "select-multiple":
-			return [
-				...selection(),
-				prop(
-					"onChange",
-					listener(
-						set(
-							js.callExpression(js.identifier(helpers.selectedValues()), [
-								js.memberExpression(js.identifier(event), "currentTarget"),
-							]),
-						),
-					),
-				),
-			];
+			return [...selection(), ...listener];
 		case "number":
 			throw new Error("A number control prints through modelText.");
 		default:
@@ -356,15 +389,28 @@ function prop(name: string, expression: AstExpression): JsxAttribute {
 
 /** A checkbox's or a radio's own value: its `value` attribute, or `"on"`, as the DOM's. */
 function own(element: ElementNode, context: JsxContext): AstExpression {
-	for (const attribute of element.attributes) {
-		if (attribute.kind === "Static" && attribute.name === "value") {
-			return js.stringLiteral(attribute.value === true ? "" : attribute.value);
-		}
-		if (attribute.kind === "Bound" && attribute.name === "value") {
-			return jsxExpression(attribute.value, context, "operand");
-		}
+	return context.placeholders.expression(ownCode(element, context), "operand");
+}
+
+/** {@link own} as code. */
+function ownCode(element: ElementNode, context: JsxContext): string {
+	const bound = boundValue(element);
+	if (bound) {
+		return expressionCode(bound, context);
 	}
-	return js.stringLiteral("on");
+	const written = element.attributes.find(
+		(attribute) => attribute.kind === "Static" && attribute.name === "value",
+	);
+	const value = written?.kind === "Static" ? written.value : "on";
+	return JSON.stringify(value === true ? "" : value);
+}
+
+/** The expression a control's `value` is bound to, or none. */
+function boundValue(element: ElementNode): Expression | undefined {
+	const bound = element.attributes.find(
+		(attribute) => attribute.kind === "Bound" && attribute.name === "value",
+	);
+	return bound?.kind === "Bound" ? bound.value : undefined;
 }
 
 /**

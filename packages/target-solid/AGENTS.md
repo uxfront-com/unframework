@@ -32,6 +32,10 @@ writes `value` as an attribute, and takes a `textCaret` ref that puts its caret 
 (ADR-0095); expose is `props.ref?.(api)` in `untrack`; context is `createContext` with the provider
 around the template, a ref provided as a `value` getter; `<component is>` is `<Dynamic>`.
 
+Listeners: Solid takes one prop per event, so a `v-model` is its element's first listener of its
+event, in one event prop with the element's one plain listener, or from the `ref` callback before
+any others (ADR-0146). Never print a second prop of an event: Solid drops one of them, with no error.
+
 Styles: the output imports its sheet after its other imports. A `style` bound to a value goes
 through `styleProperties`, which writes kebab-case keys, `cx` reads an array's entries where a class
 part may be a collection, and a vendor-prefixed key is `-webkit-x`.

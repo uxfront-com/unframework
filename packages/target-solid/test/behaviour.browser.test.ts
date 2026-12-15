@@ -7,7 +7,7 @@
 // template refs emptied with their element, options as native listeners.
 import type { MountedComponent } from "@unframework.dev/codegen";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { userEvent } from "vitest/browser";
+import { page, userEvent } from "vitest/browser";
 
 import { mount } from "../src/toolchain/client.ts";
 
@@ -427,5 +427,75 @@ it("runs lifecycle hooks in the browser, empties a template ref with its element
 		setTimeout(resolve, 100);
 	});
 	expect(events).toEqual([]);
+	expect(logged).toEqual([]);
+});
+
+it("writes a `v-model` before its element's own listeners of the event, and loses neither", async () => {
+	mounted = await mount(await fixture("BoundListeners"), container, { on: listeners("heard") });
+	const labelled = (name: string) => page.elementLocator(container).getByLabelText(name);
+	/** What the listeners heard of one user action. */
+	const heard = async (act: () => Promise<void>) => {
+		await act();
+		await mounted!.settle();
+		return drain().map(([, line]) => line);
+	};
+	const typed = (name: string, text: string) => async () => {
+		await userEvent.fill(labelled(name), text);
+		await userEvent.tab();
+	};
+	const clicked = (name: string) => () => userEvent.click(labelled(name));
+	// `modelText` writes a lazy field from the `ref`, alone and beside a template ref.
+	expect(await heard(typed("City", "Porto"))).toEqual(["city Porto"]);
+	expect(await heard(typed("Street", "Rua"))).toEqual(["street Rua Rua"]);
+	// On `change`, a number field shows its number before its own listener reads the field.
+	expect(await heard(typed("Amount", "4kg"))).toEqual(["amount 4 4"]);
+	// Each value once, though the listener has locals named as the output's `event` and `toggle`.
+	expect(await heard(clicked("Tea"))).toEqual(["drinks tea"]);
+	expect(await heard(() => userEvent.selectOptions(labelled("Sizes"), ["s", "l"]))).toEqual([
+		"sizes s+l",
+	]);
+	// At the target, a capture listener runs first, as on Vue.
+	expect(await heard(clicked("Agree"))).toEqual(["capture false", "agreed true"]);
+	// A local named as the constant the radio's `value` reads leaves the write its constant.
+	expect(await heard(clicked("Yearly"))).toEqual(["plan yearly shadowed"]);
+	expect(logged).toEqual([]);
+});
+
+it.each([
+	["BoundLazyRoot", "onChange", ["own a", "consumer"]],
+	["BoundTextRoot", "onInput", ["own a", "consumer"]],
+	["BoundPairRoot", "onChange", ["own true", "once true", "consumer"]],
+	["BoundEarlyRoot", "onChange", ["own true", "consumer"]],
+	["BoundRest", "onChange", ["own true", "consumer"]],
+	["PairRoot", "onChange", ["own", "once", "consumer"]],
+])("runs %s's own listeners, then its consumer's, once each", async (name, prop, lines) => {
+	const heard: Array<string> = [];
+	const component = (await fixture(name)) as (props: Record<string, unknown>) => unknown;
+	// A parent passes plain props, where the adapter's are signals the rest's split would read.
+	const parent = () =>
+		component({
+			label: "Field",
+			onHeard: (line: string) => void heard.push(line),
+			[prop]: () => void heard.push("consumer"),
+		});
+	mounted = await mount(parent, container, {});
+	const field = container.querySelector("input")!;
+	if (field.type === "checkbox") {
+		await userEvent.click(field);
+	} else {
+		await userEvent.fill(field, "a");
+		await userEvent.tab();
+	}
+	await mounted.settle();
+	expect(heard).toEqual(lines);
+	expect(logged).toEqual([]);
+});
+
+it("calls a consumer's listener of a `change` the component declares once, with its payload", async () => {
+	mounted = await mount(await fixture("BoundEmitRoot"), container, { on: listeners("change") });
+	await userEvent.fill(container.querySelector("input")!, "a");
+	await userEvent.tab();
+	await mounted.settle();
+	expect(drain()).toEqual([["change", "a"]]);
 	expect(logged).toEqual([]);
 });
