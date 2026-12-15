@@ -1,18 +1,9 @@
 import seoData from "#seo-data";
 import { SITE_URL } from "~/data/site";
-import { breadcrumbList, homeGraph, techArticle } from "~/lib/structured-data";
+import { rewriteJsonLd } from "~/lib/structured-data";
 
 // Marks the meta tags this plugin fills in from the page's own tags.
 const INFER = "data-seo-infer";
-
-// The payload key that carries a docs page's og:image to the client.
-const IMAGE = "seo-head:image";
-
-/** A docs page's canonical URL and its og:image, as the server rendered them. */
-interface PageImage {
-	url: string;
-	image: string;
-}
 
 interface Tag {
 	tag: string;
@@ -26,45 +17,18 @@ interface Tag {
  *
  * - `twitter:title` and `twitter:description` from the Open Graph tags, and an
  *   `og:image:alt` for an image that has none (the docs' generated cards).
- * - The homepage's Organization becomes its graph, and the docs' Article a
+ * - The homepage's Organization becomes its graph, and the docs' article a
  *   TechArticle whose breadcrumbs link pages (app/lib/structured-data.ts).
  *
  * An Unhead hook rather than copies of Docus's page and `useSeo`, which would
  * drift with every Docus update: this reads the tags they write, whatever their
  * code, and `check:seo` fails if their shape changes under it. It runs on the
- * server and the client alike, so hydration and client-side navigation keep
- * the same tags.
+ * server and the client alike, so hydration keeps the same tags. Docus renders
+ * its JSON-LD on the server only, so after a client-side navigation that stays
+ * the first page's.
  */
-export default defineNuxtPlugin((nuxtApp) => {
+export default defineNuxtPlugin(() => {
 	const head = injectHead();
-
-	// nuxt-og-image sets og:image on the server only: Docus defines it once, as
-	// its page hydrates, and its client code skips hydration. So the server puts
-	// each docs page's image in the page's payload, which the client loads as it
-	// hydrates or navigates to the page, and the TechArticle takes it from there.
-	// The client's JSON-LD must match the server's to the byte, or Unhead keeps
-	// the server's block and adds a second one. Images seen on the client stay
-	// here, keyed by page URL, so Back finds them too.
-	const images = new Map<string, string>();
-	let rendered: PageImage | undefined;
-	if (import.meta.server) {
-		// The payload is serialised after `app:rendered` and the head only after
-		// that, so resolve the head here to read the page's og:image.
-		nuxtApp.hook("app:rendered", () => {
-			head.render();
-			if (rendered) {
-				nuxtApp.payload.data[IMAGE] = rendered;
-			}
-		});
-	}
-	const loaded = (url: string) => {
-		for (const entry of [nuxtApp.payload.data[IMAGE], nuxtApp.static.data[IMAGE]]) {
-			if (isPageImage(entry)) {
-				images.set(entry.url, entry.image);
-			}
-		}
-		return images.get(url);
-	};
 
 	// Low priority, so a page's own tag wins. A placeholder left empty isn't
 	// rendered (Unhead drops a meta tag without content).
@@ -97,7 +61,9 @@ export default defineNuxtPlugin((nuxtApp) => {
 				}
 			},
 
-			"tags:resolve": ({ tags }: { tags: Array<Tag> }) => {
+			// nuxt-schema-org writes Docus's graph during `tags:resolve`, so this runs after it,
+			// whichever plugin registers first.
+			"tags:afterResolve": ({ tags }: { tags: Array<Tag> }) => {
 				// nuxt-og-image makes the URL absolute only as the tags render.
 				const og = tags.find((tag) => tag.tag === "meta" && metaKey(tag) === "og:image")?.props
 					.content as string | undefined;
@@ -108,44 +74,15 @@ export default defineNuxtPlugin((nuxtApp) => {
 						continue;
 					}
 					const block = parse(tag.innerHTML);
-					if (!block) {
-						continue;
-					}
-
-					let rewritten: Record<string, unknown> | undefined;
-					if (block["@type"] === "Organization") {
-						rewritten = homeGraph(typeof block.description === "string" ? block.description : "");
-					} else if (block["@type"] === "Article") {
-						const url = typeof block.url === "string" ? block.url : "";
-						if (import.meta.server && image) {
-							rendered = { url, image };
-						}
-						rewritten = techArticle(block, {
-							dateModified: seoData.lastmod[url.slice(SITE_URL.length) || "/"],
-							image: image ?? (import.meta.client ? loaded(url) : undefined),
-						});
-					} else if (block["@type"] === "BreadcrumbList") {
-						rewritten = breadcrumbList(block, seoData.sections);
-					}
-					if (rewritten) {
-						tag.innerHTML = JSON.stringify(rewritten);
+					if (block) {
+						const { lastmod, sections } = seoData;
+						tag.innerHTML = JSON.stringify(rewriteJsonLd(block, { image, lastmod, sections }));
 					}
 				}
 			},
 		},
 	});
 });
-
-function isPageImage(value: unknown): value is PageImage {
-	return (
-		typeof value === "object" &&
-		value !== null &&
-		"url" in value &&
-		typeof value.url === "string" &&
-		"image" in value &&
-		typeof value.image === "string"
-	);
-}
 
 function metaKey(tag: Tag) {
 	return (tag.props.property ?? tag.props.name) as string | undefined;

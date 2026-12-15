@@ -26,7 +26,7 @@ import {
 } from "@unframework.dev/diagnostics";
 import type { Diagnostic } from "@unframework.dev/diagnostics";
 import { createUnplugin } from "unplugin";
-import type { TransformResult, UnpluginFactory, UnpluginInstance, UnpluginOptions } from "unplugin";
+import type { UnpluginFactory, UnpluginInstance, UnpluginOptions } from "unplugin";
 import type {
 	DevEnvironment,
 	Environment,
@@ -1652,7 +1652,9 @@ const factory: UnpluginFactory<UnframeworkOptions | undefined, true> = (options 
 	};
 
 	/** A module the guard failed, as the code that replaces it. */
-	const failing = (failure: FailedModule | undefined): TransformResult =>
+	const failing = (
+		failure: FailedModule | undefined,
+	): { code: string; map: { mappings: "" } } | null =>
 		failure ? { code: failingModule(failure), map: { mappings: "" } } : null;
 
 	const post: UnpluginOptions = {

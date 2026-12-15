@@ -5,8 +5,6 @@
 
 import { defineConfig } from "@uxfront/site-checks";
 
-import { payload } from "./payload.ts";
-
 export default defineConfig({
 	site: "https://unframework.dev",
 	parse: {
@@ -75,5 +73,4 @@ export default defineConfig({
 			patterns: ["https://www.unframework.dev/*", "https://:version.:subdomain.workers.dev/*"],
 		},
 	},
-	extraRules: [payload],
 });

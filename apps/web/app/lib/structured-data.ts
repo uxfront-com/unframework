@@ -1,8 +1,9 @@
 // The site's JSON-LD (audit findings S1, S2 and S3). The head emits it from two
 // places outside the app: `useUxHead` (@uxfront/layer-ui) gives the homepage an
-// Organization named after the product, and Docus's `useSeo` gives docs pages an
-// Article and breadcrumbs that link sections with no page. The head plugin
-// (app/plugins/seo-head.ts) rewrites their blocks with these functions.
+// Organization named after the product, and Docus gives docs pages a graph
+// (nuxt-schema-org), whose article has no date and whose breadcrumbs link sections
+// with no page. The head plugin (app/plugins/seo-head.ts) rewrites their blocks
+// with `rewriteJsonLd`.
 
 import { GITHUB_URL, NPM_URL, SITE_URL, UXFRONT_URL } from "../data/site.ts";
 
@@ -104,4 +105,45 @@ export function breadcrumbList(list: Node, sections: Record<string, string>): No
 		...list,
 		itemListElement: kept.map((entry, index) => ({ ...entry, position: index + 1 })),
 	};
+}
+
+export interface PageData {
+	/** The page's Open Graph image. */
+	image?: string;
+	/** Each page's last commit date, by its path. */
+	lastmod: Record<string, string>;
+	/** Each docs section's first page, by the section's path. */
+	sections: Record<string, string>;
+}
+
+/**
+ * One of the head's JSON-LD blocks, a node or a graph of them, in the same
+ * shape. The kit's Organization, always a block of its own, becomes the
+ * homepage's graph. One inside a graph stays, so `homeGraph`'s own output does too.
+ */
+export function rewriteJsonLd(block: Node, { image, lastmod, sections }: PageData): Node {
+	if (hasType(block, "Organization")) {
+		return homeGraph(typeof block.description === "string" ? block.description : "");
+	}
+	const graph = Array.isArray(block["@graph"]) ? (block["@graph"] as Array<Node>) : undefined;
+	// The graph's article has no `url`: its page's node does.
+	const pageUrl = graph?.find((node) => hasType(node, "WebPage"))?.url;
+
+	const rewrite = (node: Node): Node => {
+		if (hasType(node, "Article")) {
+			const url = node.url ?? pageUrl;
+			if (typeof url !== "string") {
+				return techArticle(node, { image });
+			}
+			const dateModified = lastmod[url.slice(SITE_URL.length) || "/"];
+			return techArticle({ ...node, url }, { dateModified, image });
+		}
+		return hasType(node, "BreadcrumbList") ? breadcrumbList(node, sections) : node;
+	};
+	return graph ? { ...block, "@graph": graph.map(rewrite) } : rewrite(block);
+}
+
+/** Whether a node is of a type, which it names alone or in a list. */
+function hasType(node: Node, type: string): boolean {
+	return [node["@type"]].flat().includes(type);
 }
