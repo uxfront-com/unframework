@@ -97,6 +97,8 @@ function nameTable(file: string, table: string): ReadonlyMap<string, string> {
 
 const REACT_NAMES = nameTable("packages/target-react/src/props.ts", "REACT_PROP_NAMES");
 const QWIK_NAMES = nameTable("packages/target-qwik/src/attributes.ts", "QWIK_ATTRIBUTE_NAMES");
+/** The attributes Vue's output binds past Vue's types, by the elements they are on (ADR-0147). */
+const VUE_UNTYPED = nameTable("packages/codegen/src/markup/vue.ts", "VUE_UNTYPED_ATTRIBUTES");
 
 interface Library {
 	readonly name: string;
@@ -357,6 +359,12 @@ function vueAllowedAttributes(): Array<RegExp> {
 	);
 }
 
+/** Whether the Vue target writes an attribute past Vue's types, as an object binding (ADR-0147). */
+function boundPastVue({ namespace, tag, name }: Pair): boolean {
+	const elements = VUE_UNTYPED.get(name)?.split(" ") ?? [];
+	return namespace === "html" && (elements.includes("*") || elements.includes(tag));
+}
+
 const where = (pair: Pair): string => `${pair.namespace} <${pair.tag}> ${pair.name}`;
 
 /** The kinds of value probed without literals: the analyser accepts them by kind. */
@@ -522,7 +530,9 @@ describe("bound values against the targets' element types", () => {
 	});
 	// TSX checks the attributes a JSX element is given, but those whose name has a hyphen, and
 	// Vue's strict templates check every one, but those its toolchain allows (`dataAttributes`);
-	// svelte-check checks every one too. Angular's `[attr.x]` checks none.
+	// svelte-check checks every one too. Angular's `[attr.x]` checks none. Vue's types lack the
+	// names the Vue target binds as an object, which the authoring types declare themselves
+	// (ADR-0147): the target's own tests check that Vue still lacks each.
 	it("accepts by name only what the authoring types, React's and Vue's declare, and ARIA's that Svelte's do", () => {
 		const allowed = vueAllowedAttributes();
 		const undeclared = new Set<string>();
@@ -533,7 +543,7 @@ describe("bound values against the targets' element types", () => {
 					library.name === "Authoring" || library.name === "React"
 						? !key.includes("-")
 						: library.name === "Vue"
-							? !allowed.some((pattern) => pattern.test(key))
+							? !allowed.some((pattern) => pattern.test(key)) && !boundPastVue(pair)
 							: library.name === "Svelte" && pair.name.startsWith("aria-");
 				if (checked && verdictFor(pair, "string", library.name) === "missing") {
 					undeclared.add(`${library.name}: ${where(pair)}`);

@@ -62,6 +62,12 @@ export function Consumers() {
 				/>
 			))}
 
+			{/* The popover attributes fall through too (ADR-0147). */}
+			<Counter popover="auto" />
+			<Button popovertarget={value.value} popovertargetaction="toggle">
+				Menu
+			</Button>
+
 			{/* What falls through to the root (ADR-0118): global and native attributes, a DOM listener. */}
 			{items.value.map((item) => (
 				<Counter

@@ -55,6 +55,13 @@ export function Elements({ href, active }: { href?: string; active: boolean }) {
       <dialog onClose={(event) => event.type} onCancel={(event) => event.preventDefault()}>
         <div onCommand={(event) => event.type} onCloseCapture={() => {}} />
       </dialog>
+      {/* The popover attributes, which the package types itself (ADR-0147). */}
+      <button type="button" popovertarget="tips" popovertargetaction="toggle" />
+      <input type="button" popovertarget={href} popovertargetaction={active ? "show" : "hide"} />
+      <dialog id="tips" popover="auto" />
+      <div popover={active ? "manual" : undefined} />
+      <my-element popover="auto" />
+      <component is={href ? "a" : "button"} popover="manual" popovertarget="tips" />
       <svg viewBox="0 0 10 10">
         <defs>
           <linearGradient id="fill" x1="0" x2="1">
