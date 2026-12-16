@@ -15,31 +15,38 @@ import {
 	scriptHarness,
 } from "./measure-script.ts";
 
+/**
+ * How long a command sleeps to be sampled twice, which `otherCpuCores` needs. The second sample
+ * starts 1 second after the first one ends, and on a busy Mac `top` alone takes 1.5 seconds.
+ */
+const TWO_SAMPLES_S = 6;
+
 describe("the script", () => {
 	const { label, reportFile, measure } = scriptHarness("unit-test-report");
 	const { env, declare, holds } = declaredRss();
 
 	// Through the real `ps`, which proves what the fake cannot: that the script reads the live sampler.
 	it("forwards stdout and the exit status, and writes the report", () => {
-		const { status, out, report } = measure(["sh", "-c", "sleep 2.2; echo measured; exit 3"]);
+		const command = ["sh", "-c", `sleep ${TWO_SAMPLES_S}; echo measured; exit 3`];
+		const { status, out, report } = measure(command);
 		expect(out).toContain("measured");
 		expect(status).toBe(3);
 		expect(report).toMatchObject({
 			label,
-			command: ["sh", "-c", "sleep 2.2; echo measured; exit 3"],
+			command,
 			outcome: "completed",
 			exitStatus: 3,
 			maxRssGib: 32,
 			leftover: 0,
 		});
-		expect(report!.wallSeconds).toBeGreaterThanOrEqual(2.2);
+		expect(report!.wallSeconds).toBeGreaterThanOrEqual(TWO_SAMPLES_S);
 		expect(report!.wallSeconds).toBeLessThan(30);
 		expect(report!.samples).toBeGreaterThanOrEqual(2);
 		expect(report!.peakRssGib).toBeGreaterThan(0);
 	});
 
 	it("reports the footprint and the Chromium processes on macOS, where the system reads them", () => {
-		const { report } = measure(["sh", "-c", "sleep 2.2"]);
+		const { report } = measure(["sh", "-c", `sleep ${TWO_SAMPLES_S}`]);
 		const macos = process.platform === "darwin";
 		expect({
 			footprint: macos ? report!.peakFootprintGib! > 0 : report!.peakFootprintGib,
