@@ -10,12 +10,13 @@ export interface AliasModels {
 
 export default function Alias(
   props: AliasModels &
-    Omit<ComponentProps<"input">, "value" | "class" | "style"> & {
+    Omit<ComponentProps<"input">, "value" | "class" | "style" | "onChange"> & {
       class?: string;
       style?: JSX.CSSProperties;
+      onChange?: Extract<ComponentProps<"input">["onChange"], (event: never) => void>;
     },
 ) {
-  const others = omit(props, "value", "onValueChange");
+  const others = omit(props, "value", "onValueChange", "onChange");
 
   const [localValue, setLocalValue] = createState<string>("");
   const value = () => (props.value === undefined ? localValue() : props.value);
@@ -29,7 +30,13 @@ export default function Alias(
     <input
       type="text"
       {...(isServer ? { value: untrack(value) } : {})}
-      ref={modelText(value, setValue, { lazy: true })}
+      ref={[
+        modelText(value, setValue, { lazy: true }),
+        (element) =>
+          element.addEventListener("change", (event) =>
+            props.onChange?.(event as Parameters<NonNullable<typeof props.onChange>>[0]),
+          ),
+      ]}
       {...others}
     />
   );

@@ -35,7 +35,7 @@ export default function Town(
       Town
       <input
         type="text"
-        value={untrack(town)}
+        value={/* @static */ untrack(town)}
         ref={[
           modelText(town, setTown, { lazy: true }),
           (element) => element.addEventListener("change", () => props.onHeard?.(`town ${town()}`)),

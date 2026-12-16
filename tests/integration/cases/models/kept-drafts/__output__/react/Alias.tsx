@@ -16,7 +16,7 @@ export default function Alias({
   onValueChange,
   className,
   style,
-  onChange,
+  onInput,
   onFocus,
   onBlur,
   ...attributes
@@ -37,9 +37,9 @@ export default function Alias({
     <input
       type="text"
       value={valueField.value}
-      onChange={(event) => {
+      onInput={(event) => {
         valueField.onChange(event);
-        onChange?.(event);
+        onInput?.(event);
       }}
       onFocus={(event) => {
         valueField.onFocus();

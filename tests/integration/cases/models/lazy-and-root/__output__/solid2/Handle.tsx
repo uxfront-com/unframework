@@ -1,6 +1,6 @@
 import { createState } from "./_unframework/createState";
 import { modelText } from "./_unframework/modelText";
-import type { ComponentProps, JSX } from "@solidjs/web";
+import { type ComponentProps, type JSX, isServer } from "@solidjs/web";
 import { omit, untrack } from "solid-js";
 
 export interface HandleModels {
@@ -30,7 +30,7 @@ export default function Handle(
     <input
       type="text"
       aria-label="Handle"
-      value={untrack(handle)}
+      {...(isServer ? { value: untrack(handle) } : {})}
       ref={[
         modelText(handle, setHandle, { trim: true }),
         (element) =>

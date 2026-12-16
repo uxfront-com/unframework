@@ -31,7 +31,7 @@ export default function Trip(
         City
         <input
           type="text"
-          value={untrack(city)}
+          value={/* @static */ untrack(city)}
           ref={[
             modelText(city, setCity, { lazy: true }),
             (element) => element.addEventListener("change", () => record(`city ${city()}`)),
@@ -42,7 +42,7 @@ export default function Trip(
         Code
         <input
           type="text"
-          value={untrack(code)}
+          value={/* @static */ untrack(code)}
           ref={[
             modelText(code, setCode, { lazy: true }),
             (element) =>
@@ -55,7 +55,7 @@ export default function Trip(
       <label>
         About
         <textarea
-          value={untrack(about)}
+          value={/* @static */ untrack(about)}
           ref={[
             modelText(about, setAbout, { lazy: true }),
             textCaret,
@@ -72,7 +72,7 @@ export default function Trip(
         Seats
         <input
           type="number"
-          value={untrack(seats)}
+          value={/* @static */ untrack(seats)}
           ref={[
             modelText(seats, setSeats, { lazy: true, number: true }),
             (element) => element.addEventListener("change", () => record(`seats ${seats() + 1}`)),
