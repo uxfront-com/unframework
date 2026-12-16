@@ -2,10 +2,10 @@
 // slot fills as props (a scoped one a render prop), a slot where the component renders it, a
 // `v-model` as a control's state and its `onChange` (a text field with modifiers, and a number or
 // a range input, through the `modelText` hook; `onInput` on the text field that takes what falls
-// through, and a lazy field's own `change` listener where it has one, ADR-0149), a component's `v-model:<name>` as its prop and
-// its change callback, `<component is>` as the `const` the body declares, and what a consumer
-// passes that the component does not declare as the props' rest, spread on its fallthrough node
-// after the node's own attributes (ADR-0118).
+// through, and a lazy field's own `change` listener where it has one, ADR-0149), a component's
+// `v-model:<name>` as its prop and its change callback, `<component is>` as the `const` the body
+// declares, and what a consumer passes that the component does not declare as the props' rest,
+// spread on its fallthrough node after the node's own attributes (ADR-0118).
 import {
 	expressionCode,
 	handlerText,
