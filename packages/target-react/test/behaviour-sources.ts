@@ -494,6 +494,16 @@ export default function TrimRoot() {
 }
 `,
 
+	// A root that cuts its own model back, under a parent that may apply it late or never.
+	CutRoot: `import { defineModel } from "@uxfront/unframework";
+
+export default function CutRoot() {
+  const text = defineModel<string>("text", { default: "" });
+
+  return <input v-model_trim={text.value} onInput={() => { text.value = text.value.slice(0, 2); }} />;
+}
+`,
+
 	ModelAwait: `import { defineModel } from "@uxfront/unframework";
 
 export default function ModelAwait() {

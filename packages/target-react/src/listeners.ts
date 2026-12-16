@@ -113,6 +113,19 @@ export class ReactListeners {
 		return heads;
 	}
 
+	/**
+	 * The model a handler of `prop` shows again once its listeners have run, where the element's
+	 * `v-model` commits there and the component's own code writes it (`ModelParts.shows`).
+	 */
+	#shows(element: ElementNode, prop: string, context: JsxContext): string | undefined {
+		const model = element.attributes.find((attribute) => attribute.kind === "Model");
+		const shows =
+			model?.kind === "Model"
+				? this.#composer!.modelParts(model, element, context).shows
+				: undefined;
+		return shows?.prop === prop ? shows.model : undefined;
+	}
+
 	/** The `listen` helper's name, claimed once a native listener needs it. */
 	get #listen(): string {
 		return (this.#plan.helpers.listen ??= this.#plan.names.claim("listen"));
@@ -277,6 +290,7 @@ export class ReactListeners {
 			element,
 			this.modelHeads(element, context).get(prop),
 			consumer,
+			this.#shows(element, prop, context),
 		);
 		return [
 			js.jsxAttribute(prop, js.jsxExpressionContainer(context.placeholders.expression(handler))),
@@ -364,19 +378,30 @@ export class ReactListeners {
 	/**
 	 * The handler of one synthetic prop: its listeners, guarded, in attribute order, after what a
 	 * `v-model` on the element writes there (`model`), and before the consumer's listener of the
-	 * prop, its local `consumer`, where the element is the fallthrough node (ADR-0118).
+	 * prop, its local `consumer`, where the element is the fallthrough node (ADR-0118). Where the
+	 * listeners may write the model back, the handler ends by showing it, `shows` (ADR-0150).
 	 */
 	#synthetic(
 		group: Array<EventAttribute>,
 		element: ElementNode,
 		model?: (event: string) => Array<string>,
 		consumer?: string,
+		shows?: string,
 	): string {
 		const [first] = group;
 		const guarded = targetGuarded(first!, element);
 		if (group.length === 1 && !first!.once && !guarded && !model && consumer === undefined) {
 			return this.#handler(first!, "synthetic");
 		}
+		const { show } = locals(
+			[
+				...group.map((listener) => this.#text(listener)),
+				...(model ? model("") : []),
+				consumer ?? "",
+				shows ?? "",
+			],
+			["show"],
+		);
 		// A listener of an event that does not bubble runs, as in the DOM, only at its target.
 		return this.#wrapped(
 			group,
@@ -384,11 +409,14 @@ export class ReactListeners {
 			(event) => {
 				const lines = [
 					...(guarded ? [`if (${event}.target !== ${event}.currentTarget) return;`] : []),
-					...(model ? model(event).map((line) => `${line};`) : []),
+					...(model
+						? model(event).map((line) => `${shows === undefined ? "" : `const ${show} = `}${line};`)
+						: []),
 				];
 				return lines.length ? lines.join("\n") : undefined;
 			},
 			consumer,
+			shows === undefined ? undefined : `${show}(${shows});`,
 		);
 	}
 
@@ -398,13 +426,14 @@ export class ReactListeners {
 	 * the others: one that is async, or returns early other than through guards at its top level,
 	 * is a local function the handler calls, so every listener after it starts as the DOM runs
 	 * them, in the dispatch, and none is skipped by its `return`. `consumer` is the prop of the
-	 * consumer's listener it calls last (ADR-0118).
+	 * consumer's listener it calls after them (ADR-0118), and `tail` the statement that ends it.
 	 */
 	#wrapped(
 		group: Array<EventAttribute>,
 		mode: ListenerMode,
 		head: (event: string) => string | undefined,
 		consumer?: string,
+		tail?: string,
 	): string {
 		// The listeners' own code: only the handler's parameter is printed with a type, so only its
 		// annotation is React's, whose import an unprinted one would leave unused (L5).
@@ -419,18 +448,17 @@ export class ReactListeners {
 		const handlers = group.map((listener) => this.#text(listener));
 		const event =
 			named?.name ??
-			locals(
-				[...handlers, head("") ?? "", ...(consumer === undefined ? [] : [consumer])],
-				["event"],
-			).event;
-		// A consumer's listener runs last, so no early return of the node's own may skip it.
-		const single = group.length === 1 && consumer === undefined;
+			locals([...handlers, head("") ?? "", consumer ?? "", tail ?? ""], ["event"]).event;
+		// A consumer's listener and the tail run last, so no early return of the node's own may skip
+		// them.
+		const after = [consumer, tail].filter((code) => code !== undefined);
+		const single = group.length === 1 && !after.length;
 		const lines = [head(event)].filter((line) => line !== undefined);
 		const taken = [...handlers, event];
 		let awaits = false;
 		for (const [index, listener] of group.entries()) {
 			const fn = own[index];
-			const later = [...handlers.slice(index + 1), ...(consumer === undefined ? [] : [consumer])];
+			const later = [...handlers.slice(index + 1), ...after];
 			const statements =
 				single && fn
 					? this.#body(fn)
@@ -447,6 +475,9 @@ export class ReactListeners {
 		}
 		if (consumer !== undefined) {
 			lines.push(`${consumer}?.(${event});`);
+		}
+		if (tail !== undefined) {
+			lines.push(tail);
 		}
 		const async = awaits ? "async " : "";
 		// A handler whose code never reads its event takes none (an unused parameter fails L5).

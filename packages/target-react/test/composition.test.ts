@@ -563,6 +563,38 @@ export default function Reads() {
     </form>
   );
 }`,
+	// Text fields whose own listeners may write the model back (ADR-0150), where what shows it again
+	// must run last and under a free name: a listener with a `show` of its own that returns early
+	// from a loop, an async one beside one that runs once, a list of two on blur, and a root's consumer.
+	modelShown: `import { ref } from "@uxfront/unframework";
+function Root({ label }: { label: string }) {
+  const code = ref("");
+  return <input aria-label={label} v-model_trim={code.value} onInput={() => { code.value = code.value.slice(0, 2); }} />;
+}
+export default function Shown() {
+  const name = ref("");
+  const tag = ref("");
+  const city = ref("");
+  const other = ref("");
+  function strip() {
+    for (const bad of ["x", "y"]) {
+      if (tag.value.endsWith(bad)) {
+        tag.value = tag.value.slice(0, -1);
+        return;
+      }
+    }
+  }
+  return (
+    <form>
+      <input aria-label="Name" v-model_trim={name.value} onInput={() => { const show = tag.value; for (const bad of ["x", show]) { if (name.value === bad) { name.value = ""; return; } } }} />
+      <input aria-label="Tag" v-model_trim={tag.value} onInputOnce={strip} onInput={async () => { await Promise.resolve(); tag.value = tag.value.trim(); }} />
+      <input aria-label="City" v-model_lazy={city.value} onBlur={() => { city.value = ""; }} onBlurOnce={() => { name.value = ""; }} />
+      <input aria-label="Other" v-model_trim={other.value} onInput={() => { name.value = ""; }} />
+      <Root label="Code" onInput={() => { name.value = ""; }} />
+      <output>{name.value}{tag.value}{city.value}{other.value}</output>
+    </form>
+  );
+}`,
 	// A required model and an untyped one, written; an exposed function with a default.
 	modelKinds: `import { defineExpose, defineModel } from "@uxfront/unframework";
 export default function Kinds() {
@@ -961,6 +993,21 @@ describe("react composition beyond the corpus", () => {
 		);
 		expect(reads).not.toContain("onInput");
 		expect(reads).toContain('seenRef.current = "city:" + cityRef.current;');
+	});
+
+	it("shows the model a text field's own listeners left, last in the handler that commits it", () => {
+		const root = emitted.get("modelShown")!.get("Root")!;
+		expect(root).toMatch(
+			/const show = codeField\.onChange\(event\);[\s\S]*onInput\?\.\(event\);\n\s*show\(codeRef\.current\);\n\s*\}\}/,
+		);
+		const shown = emitted.get("modelShown")!.get("Shown")!;
+		expect(shown).toMatch(/const show_1 = nameField\.onChange\(event\);/);
+		expect(shown).toMatch(/inputListener\(\);\n\s*show_1\(nameRef\.current\);\n\s*\}\}/);
+		expect(shown).toMatch(/void inputListener\(\);\n\s*show\(tagRef\.current\);\n\s*\}\}/);
+		expect(shown).toMatch(/= cityField\.onBlur\(\);/);
+		expect(shown).toMatch(/\(cityRef\.current\);\n\s*\}\}/);
+		// Nothing writes this one but its `v-model`, so its text is never stale.
+		expect(shown).toMatch(/\n\s*otherField\.onChange\(event\);/);
 	});
 
 	it("calls the change callback of a model deferred code writes through its mirror", () => {

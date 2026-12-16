@@ -171,6 +171,8 @@ export interface ReactPlan {
 	readonly bindings: ReadonlyMap<BindingId, Binding>;
 	readonly summaries: ReadonlyMap<BindingId, FunctionSummary>;
 	readonly state: ReadonlyMap<BindingId, StatePlan>;
+	/** The state and the models the component's own code writes, beside a `v-model` that binds them. */
+	readonly codeWrites: ReadonlySet<BindingId>;
 	readonly derived: ReadonlyMap<BindingId, DerivedPlan>;
 	/** The `localConst` and `localFn` bindings printed at module scope. */
 	readonly hoisted: ReadonlySet<BindingId>;
@@ -1025,6 +1027,7 @@ export function planComponent(
 		nativeElements,
 		carets,
 		drafts,
+		codeWrites: new Set([...written, ...writtenModels]),
 		refInterfaces: refInterfaces(component),
 		narrowedReads,
 		eventModes,

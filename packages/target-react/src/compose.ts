@@ -60,6 +60,11 @@ export interface ModelParts {
 	handlers: Map<string, ModelHandler>;
 	/** The `modelText` or `modelDraft` field, whose props spread where no listener shares one. */
 	field?: string;
+	/**
+	 * Where the component's own code writes the model of a `modelText` field: the prop whose handler
+	 * commits the text, and the model it shows again once its listeners have run (ADR-0150).
+	 */
+	shows?: { prop: string; model: string };
 }
 
 /** Prints the composition of a planned component's template. */
@@ -473,6 +478,14 @@ export class ReactComposer {
 					["onBlur", { code: `${field}.onBlur`, statements: () => [`${field}.onBlur()`] }],
 				]),
 				field,
+				...(this.#plan.codeWrites.has(binding)
+					? {
+							shows: {
+								prop: attribute.lazy ? "onBlur" : prop,
+								model: this.#clientRead(attribute.value),
+							},
+						}
+					: {}),
 			};
 		} else {
 			const current = this.#clientRead(attribute.value);

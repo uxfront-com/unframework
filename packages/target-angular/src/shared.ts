@@ -46,6 +46,7 @@ function sibling(imports: ImportSet, name: string): string {
 const DEPENDENCIES: Readonly<Record<string, ReadonlyArray<string>>> = {
 	modelText: ["looseToNumber"],
 	writeModelText: ["looseToNumber"],
+	showModelText: ["modelText"],
 	Fallthrough: ["Listeners"],
 };
 
@@ -72,6 +73,11 @@ const SHARED_HELPERS: Readonly<Record<string, ModuleCode>> = {
 		exported(
 			modelHelperCode("modelText", "modelText", sibling(imports, "looseToNumber")),
 			"modelText",
+		),
+	showModelText: (imports) =>
+		exported(
+			modelHelperCode("showModelText", "showModelText", sibling(imports, "modelText")),
+			"showModelText",
 		),
 	// Both event maps' types, so the module's text is one wherever it is shared (R1).
 	Listeners: () =>

@@ -468,7 +468,7 @@ function emitComponent(component: UfComponent, context: EmitContext): OutputFile
 	const rootElement = planRootElement(component, module);
 	const forwards =
 		fallthrough?.passes && fallthrough.target.kind === "Component" ? fallthrough.target : undefined;
-	const listeners = planListeners(plan, nextTick, models.writes, forwards);
+	const listeners = planListeners(plan, nextTick, models, forwards);
 	const reads = templateReads(plan, listeners);
 	const templateBindings = [...reads.read, ...reads.keyed, ...listeners.members].map((id) =>
 		bindingById(plan, id),

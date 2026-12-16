@@ -27,7 +27,8 @@ order, with react-dom's stale `checked`), and a bound `<textarea>`'s ref callbac
 after its text on mount, unless its native listeners read a list row or a narrowed value (ADR-0060);
 modifiers and number inputs go through the `useModelText` hook, which writes a `lazy` field as it
 loses focus where it is without a `change` listener of its own, and a `lazy` field with one writes
-first in that native listener, with `useModelDraft`; a text field that takes what falls through
+first in that native listener, with `useModelDraft`, and a field whose model the component's own code
+writes shows it again at the end of its handler (ADR-0150); a text field that takes what falls through
 writes in `onInput`, before its own listener and the consumer's (ADR-0149); every component with an
 element or component root takes `className`, `style` and the rest of what its consumer passes, typed
 as the root element's props but the declared ones (`type

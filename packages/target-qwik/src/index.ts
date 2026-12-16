@@ -1653,7 +1653,13 @@ function helpers(
 		if (shared) {
 			shared.set("modelText", names.once("modelText"));
 		} else {
-			found.push(modelTextHelper(names.once("modelText"), names.once("TextModifiers")));
+			found.push(
+				modelTextHelper(
+					names.once("modelText"),
+					names.once("TextModifiers"),
+					names.once("committed"),
+				),
+			);
 		}
 	}
 	return found;

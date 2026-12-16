@@ -340,6 +340,11 @@ parent, so the composable's effects stay the component's view effects.
   there, a `once` or `passive` one included (a capture listener runs before the bubble phase at its
   target, on Vue too, and keeps its directive).
 
+  Where the component's own code writes a text field's model, that template listener ends with
+  `showModelText`. It sets the field where its text differs from the model's, since Angular sets
+  nothing when a listener leaves the value it bound last (ADR-0150). On a lazy field's `blur` and
+  `focusout` it takes `left: true`, and leaves a field that is still the active element alone.
+
 - **Fallthrough.** A component whose root is an element, a component or a `<component is>` over tags
   (ADR-0119, in each `@case`), and that doesn't set `inheritAttrs: false`, declares `class` and
   `style` inputs and merges them into its root. The class goes among its parts, and the style in one
@@ -514,8 +519,8 @@ and a root teleport takes its parents' scope attributes off the host.
 
 The shared helpers are separate modules in the tree's `_unframework/` (ADR-0121). They go through
 `EmitContext.helper`, and `src/shared.ts` prints them: `ScopeAttributes.ts`, `TextCaret.ts`,
-`TrustedHtmlPipe.ts`, `styleObject.ts`, `modelText.ts`, `writeModelText.ts`, `looseToNumber.ts`,
-`queueHook.ts`, `Fallthrough.ts`, `Listeners.ts` and one module for each event and option a listener
+`TrustedHtmlPipe.ts`, `styleObject.ts`, `modelText.ts`, `writeModelText.ts`, `showModelText.ts`,
+`looseToNumber.ts`, `queueHook.ts`, `Fallthrough.ts`, `Listeners.ts` and one module for each event and option a listener
 uses, such as `ClickCapture.ts`. Each imports Angular by its own names, so its text depends only on
 the helper. A helper that calls another imports it as its sibling (`./looseToNumber`).
 
