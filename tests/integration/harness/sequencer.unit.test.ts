@@ -6,7 +6,7 @@ import type { TestSpecification, Vitest } from "vitest/node";
 
 import { listCases } from "./cases.ts";
 import { CASES_DIR, ROOT } from "./paths.ts";
-import { harnessSequencer, lastSpecs, runLast } from "./sequencer.ts";
+import { asyncRuntimeSpecs, harnessSequencer, lastSpecs, runLast } from "./sequencer.ts";
 
 const LEAKING = join(CASES_DIR, "sourcemaps/mounted-throws/mounted-throws.test.ts");
 const spec = (area: string): string => join(CASES_DIR, `${area}/${area.split("/")[1]}.test.ts`);
@@ -35,7 +35,7 @@ const names = (
 
 describe("the harness's sequencer (ADR-0106)", () => {
 	it("runs Vue's leaking spec last in its hydrate project, and moves nothing else", () => {
-		const last = new Map([["hydrate:vue", LEAKING]]);
+		const last = new Map([["hydrate:vue", new Set([LEAKING])]]);
 		const sorted = runLast(
 			[
 				fake("hydrate:vue", spec("events/guard-controls"), 4),
@@ -58,7 +58,7 @@ describe("the harness's sequencer (ADR-0106)", () => {
 	});
 
 	it("keeps the leaking spec in place when its project runs nothing else or it is already last", () => {
-		const last = new Map([["hydrate:vue", LEAKING]]);
+		const last = new Map([["hydrate:vue", new Set([LEAKING])]]);
 		const alone = [fake("browser:vue", spec("state/counter"), 1), fake("hydrate:vue", LEAKING, 4)];
 		expect(runLast(alone, last)).toEqual(alone);
 		const already = [
@@ -101,8 +101,75 @@ describe("the harness's sequencer (ADR-0106)", () => {
 		]);
 	});
 
+	it("runs Svelte's async-runtime specs last in its page projects, in their own order (ADR-0151)", async () => {
+		const Sequencer = harnessSequencer(listCases());
+		const areas = [
+			"async-setup/rows",
+			"effects/pre-and-post",
+			"async-setup/chained",
+			"state/counter",
+		];
+		const projects: Array<[string, number]> = [
+			["browser:react", 2],
+			["browser:svelte", 2],
+			["hydrate:svelte", 4],
+			["hydrate:vue", 4],
+		];
+		const files = projects.flatMap(([project, group]) =>
+			areas.map((area) => fake(project, spec(area), group)),
+		) as unknown as Array<TestSpecification>;
+		files.push(fake("hydrate:vue", LEAKING, 4) as unknown as TestSpecification);
+		files.unshift(files.pop()!);
+		const base = await new BaseSequencer(ctx).sort(files);
+		const sorted = await new Sequencer(ctx).sort(files);
+		const of = (specs: Array<TestSpecification>, project: string): Array<string> =>
+			names(specs.filter((each) => each.project.name === project)).map(
+				(name) => name.split("/")[1]!,
+			);
+		// The base order starts with an async-runtime spec, as a run's cached durations can.
+		expect(of(base, "hydrate:svelte")).toEqual(["rows", "pre-and-post", "chained", "counter"]);
+		for (const project of ["browser:svelte", "hydrate:svelte"]) {
+			expect(of(sorted, project)).toEqual(["pre-and-post", "counter", "rows", "chained"]);
+		}
+		expect(of(sorted, "browser:react")).toEqual(of(base, "browser:react"));
+		expect(of(sorted, "hydrate:vue")).toEqual([
+			"rows",
+			"pre-and-post",
+			"chained",
+			"counter",
+			"mounted-throws",
+		]);
+	});
+
+	it("finds the cases whose Svelte output awaits at its top, and no other", async () => {
+		const cases = listCases();
+		const found = await asyncRuntimeSpecs(cases);
+		expect(
+			cases.filter((info) => info.spec && found.has(info.spec)).map((info) => info.id),
+		).toEqual([
+			"async-setup/chained",
+			"async-setup/nested",
+			"async-setup/props",
+			"async-setup/provide",
+			"async-setup/rerun",
+			"async-setup/resolved",
+			"async-setup/rows",
+			"bindings/popover-attributes",
+			"context/siblings",
+		]);
+	});
+
+	it("finds no async-runtime spec in a case with no Svelte output or no spec", async () => {
+		const dir = join(CASES_DIR, "async-setup/resolved");
+		expect(await asyncRuntimeSpecs([{ dir, spec: undefined }])).toEqual(new Set());
+		const absent = join(CASES_DIR, "async-setup/no-such-case");
+		expect(await asyncRuntimeSpecs([{ dir: absent, spec: join(absent, "x.test.ts") }])).toEqual(
+			new Set(),
+		);
+	});
+
 	it("finds each listed case's spec in the corpus, and refuses one that has none", () => {
-		expect(lastSpecs(listCases())).toEqual(new Map([["hydrate:vue", LEAKING]]));
+		expect(lastSpecs(listCases())).toEqual(new Map([["hydrate:vue", new Set([LEAKING])]]));
 		expect(() => lastSpecs(listCases(), { vue: { case: "sourcemaps/no-such-case" } })).toThrow(
 			/sourcemaps\/no-such-case for vue, which is not a case with a spec/,
 		);

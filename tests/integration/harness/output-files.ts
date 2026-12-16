@@ -15,7 +15,7 @@ import { caseOracle, caseResolver } from "./sources.ts";
 import { toolchainFiles } from "./toolchain-results.ts";
 
 /** A case's committed output files for a target, without its scoped sheets (`toolchainFiles`). */
-export function committedOutputFiles(info: CaseInfo, target: string): Array<string> {
+export function committedOutputFiles(info: Pick<CaseInfo, "dir">, target: string): Array<string> {
 	const directory = join(info.dir, "__output__", target);
 	return toolchainFiles(existsSync(directory) ? listFiles(directory) : []);
 }

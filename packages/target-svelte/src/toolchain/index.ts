@@ -10,6 +10,8 @@ import { componentOptions } from "./async.ts";
 import { frameworkCompile, frameworkEmit } from "./framework-compile.ts";
 import { typecheck } from "./typecheck.ts";
 
+export { awaitsAtTop } from "./async.ts";
+
 /**
  * The Svelte target's toolchain, for tests and tooling: @sveltejs/vite-plugin-svelte in Vite,
  * Svelte's own compiler for L3, svelte-check for L4, oxlint and eslint-plugin-svelte for L5, and
