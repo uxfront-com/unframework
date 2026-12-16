@@ -437,7 +437,9 @@ describe("react output in the browser", () => {
 			}
 			expect(texts).toEqual(shown);
 			// The late parent's last change leaves the field as it is.
-			await new Promise((resolve) => setTimeout(resolve, 2 * PARENT_DELAY));
+			await new Promise((resolve) => {
+				setTimeout(resolve, 2 * PARENT_DELAY);
+			});
 			expect(field().value).toBe(shown.at(-1));
 		},
 	);
