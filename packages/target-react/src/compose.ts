@@ -560,7 +560,9 @@ export class ReactComposer {
 		if (item && "type" in item && item.type) {
 			return item.type.code.split("|").some((member) => member.trim() === "string");
 		}
-		return item?.kind === "Model" || (item?.kind === "State" && /^["'`]/.test(item.initial?.code ?? ""));
+		return (
+			item?.kind === "Model" || (item?.kind === "State" && /^["'`]/.test(item.initial?.code ?? ""))
+		);
 	}
 
 	/**

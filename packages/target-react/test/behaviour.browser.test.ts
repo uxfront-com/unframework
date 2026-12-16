@@ -372,24 +372,27 @@ describe("react output in the browser", () => {
 		["TextRoot", "a", ["write a", "own a", "consumer input", "consumer change"]],
 		["NumberRoot", "4", ["write 4", "own 5 input", "consumer input", "consumer change"]],
 		["TrimRoot", "a", ["write a", "consumer input", "consumer change"]],
-	])("writes %s's model, then runs its own listener, then its consumer's", async (name, text, lines) => {
-		const heard: Array<string> = [];
-		const consumer = (event: Event) => void heard.push(`consumer ${event.type}`);
-		// `TrimRoot` has no listener of its own, so it declares no event to hear.
-		const own = name === "TrimRoot" ? {} : { onHeard: (line: string) => void heard.push(line) };
-		mounted = await mount(await component(name), container, {
-			props: {
-				onTextChange: (value: unknown) => void heard.push(`write ${String(value)}`),
-				...own,
-				onInput: consumer,
-				onChange: consumer,
-			},
-		});
-		await act(() => userEvent.fill(field(), text));
-		expect(heard).toEqual(lines);
-		expect(field().value).toBe(text);
-		expect(logged).toEqual([]);
-	});
+	])(
+		"writes %s's model, then runs its own listener, then its consumer's",
+		async (name, text, lines) => {
+			const heard: Array<string> = [];
+			const consumer = (event: Event) => void heard.push(`consumer ${event.type}`);
+			// `TrimRoot` has no listener of its own, so it declares no event to hear.
+			const own = name === "TrimRoot" ? {} : { onHeard: (line: string) => void heard.push(line) };
+			mounted = await mount(await component(name), container, {
+				props: {
+					onTextChange: (value: unknown) => void heard.push(`write ${String(value)}`),
+					...own,
+					onInput: consumer,
+					onChange: consumer,
+				},
+			});
+			await act(() => userEvent.fill(field(), text));
+			expect(heard).toEqual(lines);
+			expect(field().value).toBe(text);
+			expect(logged).toEqual([]);
+		},
+	);
 
 	it("calls the model callback of the latest render after the await of the value it writes", async () => {
 		const first = vi.fn();

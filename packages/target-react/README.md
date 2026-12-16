@@ -148,8 +148,8 @@ The capabilities: `interactivity`, `event-capture`, `event-passive`, `conditiona
 
 Of composition's cells, `model-array` (`toggle`), `model-modifiers` (`modelText`) and
 `reactive-context` (`refObject`) are emulated, and the others native. `useModelText` and
-`useModelDraft` are shared, and `toggle` and `refObject`, short and in few files, stay inline. Of the styles' cells,
-`child-root-scope` is emulated (`scopeAttributes`), and the others native.
+`useModelDraft` are shared, and `toggle` and `refObject`, short and in few files, stay inline. Of
+the styles' cells, `child-root-scope` is emulated (`scopeAttributes`), and the others native.
 
 Of M5's cells, `composable-effect-order` is unsupported (UF4005, info). A composable is a custom
 hook, and its effects keep React's order, not the caller's (ADR-0069). `generic-components`,
@@ -213,8 +213,8 @@ no mismatch reported (the cell's note).
 The shared helpers are separate modules in the tree's `_unframework/` (ADR-0121). They go through
 `EmitContext.helper`, and `src/shared.ts` prints them: `cx.ts`, `styleObject.ts`, `listen.ts`,
 `useOnce.ts`, `useNextTick.ts`, `useModelText.ts`, `useModelDraft.ts`, `scopeAttributes.ts`,
-`useDirective.ts`, `useElementDirective.ts`, `queueHook.ts`, `mergeRefs.ts`, `SetupPending.ts`, `teleport.ts`,
-`subscribeNothing.ts` and `Transition.tsx`.
+`useDirective.ts`, `useElementDirective.ts`, `queueHook.ts`, `mergeRefs.ts`,
+`SetupPending.ts`, `teleport.ts`, `subscribeNothing.ts` and `Transition.tsx`.
 
 Each imports React by its own names, so its text depends only on the helper. A helper that calls
 another imports it as its sibling (`./queueHook`). A component imports each without the extension,

@@ -419,8 +419,10 @@ export class ReactListeners {
 		const handlers = group.map((listener) => this.#text(listener));
 		const event =
 			named?.name ??
-			locals([...handlers, head("") ?? "", ...(consumer === undefined ? [] : [consumer])], ["event"])
-				.event;
+			locals(
+				[...handlers, head("") ?? "", ...(consumer === undefined ? [] : [consumer])],
+				["event"],
+			).event;
 		// A consumer's listener runs last, so no early return of the node's own may skip it.
 		const single = group.length === 1 && consumer === undefined;
 		const lines = [head(event)].filter((line) => line !== undefined);
@@ -585,8 +587,7 @@ export class ReactListeners {
 			return this.#handler(first!, "native");
 		}
 		return this.#wrapped(group, "native", (event) =>
-			write
-				?.(event)
+			write?.(event)
 				.map((line) => `${line};`)
 				.join("\n"),
 		);

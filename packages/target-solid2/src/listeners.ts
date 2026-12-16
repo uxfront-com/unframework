@@ -349,8 +349,7 @@ export function solidListeners(
 		const consumers = consumerListeners(element);
 		// The consumer's listeners run after the helper's too, whoever else listens (ADR-0149).
 		const helperFirst =
-			planOf(element).helperFirst ||
-			helpedEvents(element).some((event) => consumers.has(event));
+			planOf(element).helperFirst || helpedEvents(element).some((event) => consumers.has(event));
 		const ref = element.attributes.find((attribute) => attribute.kind === "Ref");
 		const refName = ref
 			? code.component.bindings.find((binding) => binding.id === ref.binding)!.name
