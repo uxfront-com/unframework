@@ -260,7 +260,9 @@ the mapping):
 
 The `useModelText` hook keeps what the person typed in its own state, so a controlled field shows it
 while the model holds the trimmed or cast value, as Vue's `vModelText` does. It writes on every
-edit. A `lazy` field without a `change` listener of its own writes as it loses focus, so Enter in it
+edit. `onChange` and `onBlur` return a function that takes the model and shows it. Where the
+component's own code writes that model, the field's handler calls it last, so the field shows what its
+listeners left even if no render brings a new value (ADR-0150). A `lazy` field without a `change` listener of its own writes as it loses focus, so Enter in it
 writes nothing, and a `change` listener around it reads the value from before the write.
 
 A `lazy` field with a `change` listener of its own writes in that native listener, before the
