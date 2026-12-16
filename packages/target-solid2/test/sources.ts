@@ -1921,6 +1921,11 @@ export default function BoundListeners() {
 export default function TypedDrafts() {
   const keys = ref(0);
   const due = ref("");
+  const site = ref("");
+  const start = ref("");
+  const month = ref("");
+  const week = ref("");
+  const slot = ref("");
   const email = ref("");
   const balance = ref<number | string>("");
   const tag = ref("");
@@ -1931,6 +1936,11 @@ export default function TypedDrafts() {
   return (
     <form>
       <input aria-label="Due" type="date" v-model={due.value} data-keys={keys.value} onKeyup={count} />
+      <input aria-label="Site" type="url" v-model={site.value} data-keys={keys.value} onKeyup={count} />
+      <input aria-label="Start" type="time" v-model={start.value} data-keys={keys.value} onKeyup={count} />
+      <input aria-label="Month" type="month" v-model={month.value} data-keys={keys.value} onKeyup={count} />
+      <input aria-label="Week" type="week" v-model={week.value} data-keys={keys.value} onKeyup={count} />
+      <input aria-label="Slot" type="datetime-local" v-model={slot.value} data-keys={keys.value} onKeyup={count} />
       <input aria-label="Email" type="email" v-model={email.value} data-keys={keys.value} onKeyup={count} />
       <input aria-label="Balance" type="number" v-model={balance.value} data-keys={keys.value} onKeyup={count} />
       <input

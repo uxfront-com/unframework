@@ -9,6 +9,11 @@ export default function TypedDrafts(
 ) {
   const [keys, setKeys] = createState(0);
   const [due, setDue] = createState("");
+  const [site, setSite] = createState("");
+  const [start, setStart] = createState("");
+  const [month, setMonth] = createState("");
+  const [week, setWeek] = createState("");
+  const [slot, setSlot] = createState("");
   const [email, setEmail] = createState("");
   const [balance, setBalance] = createState<number | string>("");
   const [tag, setTag] = createState("");
@@ -25,6 +30,46 @@ export default function TypedDrafts(
         type="date"
         value={/* @static */ untrack(due)}
         ref={modelText(due, setDue, {})}
+        data-keys={keys()}
+        onKeyUp={count}
+      />
+      <input
+        aria-label="Site"
+        type="url"
+        value={/* @static */ untrack(site)}
+        ref={modelText(site, setSite, {})}
+        data-keys={keys()}
+        onKeyUp={count}
+      />
+      <input
+        aria-label="Start"
+        type="time"
+        value={/* @static */ untrack(start)}
+        ref={modelText(start, setStart, {})}
+        data-keys={keys()}
+        onKeyUp={count}
+      />
+      <input
+        aria-label="Month"
+        type="month"
+        value={/* @static */ untrack(month)}
+        ref={modelText(month, setMonth, {})}
+        data-keys={keys()}
+        onKeyUp={count}
+      />
+      <input
+        aria-label="Week"
+        type="week"
+        value={/* @static */ untrack(week)}
+        ref={modelText(week, setWeek, {})}
+        data-keys={keys()}
+        onKeyUp={count}
+      />
+      <input
+        aria-label="Slot"
+        type="datetime-local"
+        value={/* @static */ untrack(slot)}
+        ref={modelText(slot, setSlot, {})}
         data-keys={keys()}
         onKeyUp={count}
       />
