@@ -112,6 +112,21 @@ Everything in `@unframework.dev/target-solid`'s README holds here, except what S
   `ref` adds the write, then each listener. `modelText` comes before the callback that adds the
   element's native listeners of its events.
 
+  Solid 2 writes an element's `value` again each time another of its attributes changes, over the
+  text someone is typing. So a field that goes through `modelText` writes its first value once, in
+  one of three forms (ADR-0148):
+
+  - `value={/* @static */ untrack(city)}`, which Solid's compiler leaves out of the element's
+    updates.
+  - `{...(isServer ? { value: untrack(city) } : {})}` on an element with a spread, since Solid
+    applies a spread element's static props again too. In the browser, `modelText` shows the value.
+  - `value={untrack(level)}` on a range input. Solid writes a static value before a bound `max`,
+    and the browser would clamp it.
+
+  A field without a modifier goes through `modelText` in two cases: its `type` is a date, a time,
+  `email` or `url`, or it has its own `onInput` and the component's code writes its model. The
+  others keep `value` and `onInput`. A field whose `type` is bound keeps them too.
+
   Solid 2 applies the whole spread of what falls through before the `ref`. So where the `ref` adds
   bubble listeners of a native event, like `change`, `omit` takes the consumer's listener of it out
   of the spread and the `ref` calls it last.

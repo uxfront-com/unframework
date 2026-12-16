@@ -1,4 +1,4 @@
-import type { ComponentProps, JSX } from "@solidjs/web";
+import { type ComponentProps, type JSX, isServer } from "@solidjs/web";
 import { createRenderEffect, createSignal, getObserver, untrack } from "solid-js";
 
 export default function NumberText(
@@ -12,7 +12,7 @@ export default function NumberText(
   return (
     <input
       aria-label="Weight"
-      value={untrack(weight)}
+      {...(isServer ? { value: untrack(weight) } : {})}
       ref={modelText(weight, setWeight, { number: true })}
       {...props}
     />
@@ -45,6 +45,7 @@ function modelText<T extends string | number | null | undefined>(
   );
   return (field) => {
     bound = field;
+    if (!field.isConnected) field.value = String(value() ?? "");
     field.addEventListener(modifiers.lazy ? "change" : "input", () => {
       const text = modifiers.trim ? field.value.trim() : field.value;
       setValue((modifiers.number ? cast(text) : text) as T);

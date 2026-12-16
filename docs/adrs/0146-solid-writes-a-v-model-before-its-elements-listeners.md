@@ -1,6 +1,6 @@
 # ADR-0146: Solid writes a `v-model` before its element's own listeners
 
-- **Status:** Accepted
+- **Status:** Accepted, amended by ADR-0148
 - **Date:** 2026-12-15
 - **Plan:** §4.3 (Events, Two-way binding), §6, §9 M2 and M3; G2, P1, P2, P4, P6; ADR-0047,
   ADR-0054, ADR-0102, ADR-0118; amends ADR-0047 (an element's listeners of one event on Solid),

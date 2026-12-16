@@ -6,6 +6,7 @@
 // watcher helper's previous value and cleanups, `createWatchEffect`, `onSettled` and the cleanup it
 // returns, template refs emptied with their element, options as native listeners.
 import type { MountedComponent } from "@unframework.dev/codegen";
+import { createSignal } from "solid-js";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
 
@@ -510,5 +511,52 @@ it("calls a consumer's listener of a `change` the component declares once, with 
 	await userEvent.tab();
 	await mounted.settle();
 	expect(drain()).toEqual([["change", "a"]]);
+	expect(logged).toEqual([]);
+});
+
+it.each([
+	["Due", ["0", "2", "0", "2", "2", "0", "2", "4"], "2024-02-02"],
+	["Email", ["a", " ", "b"], "a b"],
+	["Balance", ["-", "5"], "-5"],
+	["Code", ["1", "2"], "uf12"],
+	["Tag", ["a", "b"], ""],
+	["Note", ["a", "b"], ""],
+])("shows what the user types in %s, with no warning", async (name, keys, text) => {
+	mounted = await mount(
+		await fixture(name === "Code" ? "TypedBranch" : "TypedDrafts"),
+		container,
+		{},
+	);
+	const field = container.querySelector<HTMLInputElement>(`[aria-label="${name}"]`)!;
+	field.focus();
+	await userEvent.keyboard("{End}");
+	for (const key of keys) {
+		await userEvent.keyboard(key);
+		await mounted.settle();
+	}
+	expect(field.value).toBe(text);
+	expect(logged).toEqual([]);
+});
+
+it("shows a root's first value, and keeps what the user types over it", async () => {
+	const component = (await fixture("TypedRoot")) as (props: Record<string, unknown>) => unknown;
+	const [keys, setKeys] = createSignal(0);
+	const parent = () =>
+		component({
+			get "data-keys"() {
+				return keys();
+			},
+			onKeyUp: () => setKeys((count) => count + 1),
+		});
+	mounted = await mount(parent, container, {});
+	const field = container.querySelector("input")!;
+	expect(field.value).toBe("2024-02-05");
+	field.focus();
+	for (const key of "03032025") {
+		await userEvent.keyboard(key);
+		await mounted.settle();
+	}
+	expect(field.value).toBe("2025-03-03");
+	expect(keys()).toBe(8);
 	expect(logged).toEqual([]);
 });
