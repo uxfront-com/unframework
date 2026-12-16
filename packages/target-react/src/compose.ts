@@ -1,7 +1,8 @@
 // How React prints composition in a template (ADR-0054): a component's events as its `on…` props,
 // slot fills as props (a scoped one a render prop), a slot where the component renders it, a
 // `v-model` as a control's state and its `onChange` (a text field with modifiers, and a number or
-// a range input, through the `modelText` hook), a component's `v-model:<name>` as its prop and
+// a range input, through the `modelText` hook; `onInput` on the text field that takes what falls
+// through, and a lazy field's own `change` listener where it has one, ADR-0148), a component's `v-model:<name>` as its prop and
 // its change callback, `<component is>` as the `const` the body declares, and what a consumer
 // passes that the component does not declare as the props' rest, spread on its fallthrough node
 // after the node's own attributes (ADR-0118).
@@ -57,7 +58,7 @@ export interface ModelHandler {
 export interface ModelParts {
 	state: Array<[string, string]>;
 	handlers: Map<string, ModelHandler>;
-	/** The `modelText` field, whose props spread where no listener shares one. */
+	/** The `modelText` or `modelDraft` field, whose props spread where no listener shares one. */
 	field?: string;
 }
 
@@ -71,6 +72,8 @@ export class ReactComposer {
 	readonly fallthroughStyles: WeakSet<StyleAttribute> = new WeakSet();
 	/** The `modelText` fields, in render order. */
 	readonly fields: Array<string> = [];
+	/** The `modelDraft` fields, in render order. */
+	readonly drafts: Array<string> = [];
 	readonly #parts = new WeakMap<ModelAttribute, ModelParts>();
 	#listeners: ReactListeners | undefined;
 	/** The root nodes still to spread the scope attributes on, by span. */
@@ -152,6 +155,16 @@ export class ReactComposer {
 			this.consumerListeners.set(prop, local);
 		}
 		return local;
+	}
+
+	/**
+	 * The React prop a text field's `v-model` writes in: `onChange`, React's event for every edit,
+	 * or `onInput` on the node that takes what falls through (ADR-0148). React dispatches `onInput`
+	 * first, so a consumer's there would run before an `onChange` write.
+	 */
+	modelProp(element: ElementNode): "onInput" | "onChange" {
+		const target = this.#plan.composition.passing?.target;
+		return target && spanKey(target.span) === spanKey(element.span) ? "onInput" : "onChange";
 	}
 
 	/**
@@ -361,8 +374,9 @@ export class ReactComposer {
 
 	/**
 	 * A form control's `v-model` (ADR-0054): the control's state and the `onChange` that writes it
-	 * back, React's event for every edit of a text field. A field with modifiers, and a number or a
-	 * range input, binds through `modelText`, which follows Vue's `vModelText`.
+	 * back, React's event for every edit of a text field, or its `onInput` (`modelProp`). A field
+	 * with modifiers, and a number or a range input, binds through `modelText`, which follows Vue's
+	 * `vModelText`.
 	 */
 	modelAttribute(
 		attribute: ModelAttribute,
@@ -384,6 +398,7 @@ export class ReactComposer {
 		);
 		if (
 			parts.field &&
+			parts.handlers.has("onChange") &&
 			!consumer.size &&
 			![...parts.handlers.keys()].some((prop) => merged.has(prop))
 		) {
@@ -425,8 +440,20 @@ export class ReactComposer {
 		const read = expressionCode(attribute.value, context);
 		const binding = this.#bound(attribute.value);
 		const { control } = attribute;
+		const prop = this.modelProp(element);
+		const draft = this.#plan.drafts.get(attribute);
 		let parts: ModelParts;
-		if (control === "number" || attribute.trim || attribute.lazy || attribute.number) {
+		if (draft) {
+			// The element's own `change` listener writes it (`draftWrite`): the field only shows it.
+			const { field, setter } = draft;
+			const helper = (this.#plan.helpers.modelDraft ??= this.#plan.names.claim("useModelDraft"));
+			this.drafts.push(`const [${field}, ${setter}] = ${helper}(${read});`);
+			parts = {
+				state: [["value", `${field}.value`]],
+				handlers: new Map([[prop, fieldChange(field)]]),
+				field,
+			};
+		} else if (control === "number" || attribute.trim || attribute.lazy || attribute.number) {
 			const options = [
 				...(attribute.lazy ? ["lazy: true"] : []),
 				...(attribute.trim ? ["trim: true"] : []),
@@ -441,10 +468,7 @@ export class ReactComposer {
 			parts = {
 				state: [["value", `${field}.value`]],
 				handlers: new Map<string, ModelHandler>([
-					[
-						"onChange",
-						{ code: `${field}.onChange`, statements: (event) => [`${field}.onChange(${event})`] },
-					],
+					[prop, fieldChange(field)],
 					["onFocus", { code: `${field}.onFocus`, statements: () => [`${field}.onFocus()`] }],
 					["onBlur", { code: `${field}.onBlur`, statements: () => [`${field}.onBlur()`] }],
 				]),
@@ -457,6 +481,7 @@ export class ReactComposer {
 			const shown = this.#nullish(binding) ? `${read} ?? ""` : read;
 			let state: [string, string];
 			let written: string;
+			let writes: string = "onChange";
 			switch (control) {
 				case "checkbox":
 					state = ["checked", read];
@@ -478,6 +503,11 @@ export class ReactComposer {
 					break;
 				case "text":
 				case "textarea":
+					state = ["value", shown];
+					writes = prop;
+					// React types an `onInput` event's `target` as any `EventTarget`.
+					written = `EVENT.${prop === "onInput" ? "currentTarget" : "target"}.value${this.#cast(binding, read)}`;
+					break;
 				case "select":
 					state = ["value", shown];
 					written = `EVENT.target.value${this.#cast(binding, read)}`;
@@ -494,11 +524,41 @@ export class ReactComposer {
 			const code = `(${written.includes("EVENT") ? event : ""}) => ${body}`;
 			parts = {
 				state: [state],
-				handlers: new Map<string, ModelHandler>([["onChange", { code, statements }]]),
+				handlers: new Map<string, ModelHandler>([[writes, { code, statements }]]),
 			};
 		}
 		this.#parts.set(attribute, parts);
 		return parts;
+	}
+
+	/**
+	 * What the `change` handler of a lazy field's own listener runs first (`Draft`, ADR-0148): the
+	 * statements that write the model from the field, trimmed and cast to a number as asked, and
+	 * clear the draft. The handler is native, so its event's `currentTarget` has no type of its own.
+	 */
+	draftWrite(attribute: ModelAttribute, element: ElementNode, event: string): Array<string> {
+		const binding = this.#bound(attribute.value);
+		const { name } = this.#plan.bindings.get(binding)!;
+		const text = `(${event}.currentTarget as ${elementInterface(element.tag)}).value${attribute.trim ? ".trim()" : ""}`;
+		const number = attribute.number || attribute.control === "number";
+		const cast = () => (this.#plan.helpers.looseToNumber ??= this.#plan.names.claim("looseToNumber"));
+		const typed = number || !this.#takesText(binding) ? ` as typeof ${name}` : "";
+		const value = `${number ? `${cast()}(${text})` : text}${typed}`;
+		return [
+			...this.#assign(binding, value, true),
+			`${this.#plan.drafts.get(attribute)!.setter}(null)`,
+		];
+	}
+
+	/** Whether a state or a model takes any text, as far as its declaration says. */
+	#takesText(binding: BindingId): boolean {
+		const item = this.#plan.owner.setup.find(
+			(entry) => (entry.kind === "State" || entry.kind === "Model") && entry.binding === binding,
+		);
+		if (item && "type" in item && item.type) {
+			return item.type.code.split("|").some((member) => member.trim() === "string");
+		}
+		return item?.kind === "Model" || (item?.kind === "State" && /^["'`]/.test(item.initial?.code ?? ""));
 	}
 
 	/**
@@ -612,9 +672,10 @@ export class ReactComposer {
 
 	/**
 	 * The statements that write `value` to a state or a model: the mirror first where client code
-	 * reads it, then the setter; a model's local state and its change callback (ADR-0054).
+	 * reads it, then the setter; a model's local state and its change callback (ADR-0054), which a
+	 * native listener, declared once, calls through its mirror.
 	 */
-	#assign(binding: BindingId, value: string): Array<string> {
+	#assign(binding: BindingId, value: string, native = false): Array<string> {
 		const state = this.#plan.state.get(binding);
 		if (state) {
 			if (!state.mirror) {
@@ -633,9 +694,16 @@ export class ReactComposer {
 		if (model.local) {
 			statements.push(`${model.local.setter}({ value: ${written} })`);
 		}
-		statements.push(`${model.eventLocal}?.(${written})`);
+		const callback =
+			native && model.eventMirror ? `${model.eventMirror}.current` : model.eventLocal;
+		statements.push(`${callback}?.(${written})`);
 		return statements;
 	}
+}
+
+/** The handler a `modelText` or a `modelDraft` field gives back. */
+function fieldChange(field: string): ModelHandler {
+	return { code: `${field}.onChange`, statements: (event) => [`${field}.onChange(${event})`] };
 }
 
 /** A checkbox's or a radio's `value`, as code: its static text, or its bound expression. */

@@ -1,20 +1,29 @@
 import type { ComponentProps, JSX } from "@solidjs/web";
-import { createRenderEffect, createSignal, getObserver, untrack } from "solid-js";
+import { createRenderEffect, createSignal, getObserver, omit, untrack } from "solid-js";
 
 export default function NumberText(
-  props: Omit<ComponentProps<"input">, "class" | "style"> & {
+  props: Omit<ComponentProps<"input">, "class" | "style" | "onChange"> & {
     class?: string;
     style?: JSX.CSSProperties;
+    onChange?: Extract<ComponentProps<"input">["onChange"], (event: never) => void>;
   },
 ) {
+  const others = omit(props, "onChange");
+
   const [weight, setWeight] = createState(1);
 
   return (
     <input
       aria-label="Weight"
       value={untrack(weight)}
-      ref={modelText(weight, setWeight, { number: true })}
-      {...props}
+      ref={[
+        modelText(weight, setWeight, { number: true }),
+        (element) =>
+          element.addEventListener("change", (event) =>
+            props.onChange?.(event as Parameters<NonNullable<typeof props.onChange>>[0]),
+          ),
+      ]}
+      {...others}
     />
   );
 }

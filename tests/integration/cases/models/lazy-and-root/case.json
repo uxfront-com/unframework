@@ -1,0 +1,4 @@
+{
+	"description": "A lazy field with a `change` listener of its own, and a component whose root is a bound text field: the model is written before every listener, the component's own run before its consumer's, and each runs once.",
+	"main": "Trip.uf.tsx"
+}

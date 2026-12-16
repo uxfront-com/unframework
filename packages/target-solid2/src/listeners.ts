@@ -21,7 +21,8 @@
 //   the `ref` callback adds the write, then each of them. Where `modelText` listens from the `ref`
 //   (src/models.ts), the native listeners of its events are added after it.
 //   Solid 2 applies the whole spread of what falls through before the `ref`, so where the `ref`
-//   adds bubble listeners of a native event there, it calls the consumer's of that event last.
+//   adds bubble listeners of a native event there, its `v-model`'s `modelText` included, it calls
+//   the consumer's of that event last (ADR-0148).
 // - A template ref is a `let` the element's `ref` callback sets, and clears when the element is
 //   removed, through an inline helper, `clearedRef`, that registers the cleanup as the `ref` is
 //   evaluated in the element's branch, since Solid 2 refuses `onCleanup` in a `ref` callback:
@@ -237,6 +238,11 @@ export interface SolidListeners {
 	 */
 	carries(element: ElementNode): boolean;
 	/**
+	 * The `ref` of an element that carries none, where its `v-model`'s `modelText` listens to an
+	 * event a consumer's listener falls through to (ADR-0148): the helper, then that listener.
+	 */
+	passedRef(element: ElementNode, context: JsxContext): JsxAttributeItem | undefined;
+	/**
 	 * A listener of a child's event, `onClear={clear}`: the handler takes its payload. `chained`,
 	 * on the root component, calls the consumer's listener of an event the component passes on
 	 * after it (ADR-0130): `passed` reads it, with the payload's names.
@@ -339,7 +345,12 @@ export function solidListeners(
 	const refCallback = (element: ElementNode, context: JsxContext): JsxAttributeItem => {
 		parameter ??= imports.claim("element");
 		const entries: Array<string> = [];
-		const { added: listeners, helperFirst, write: writes } = planOf(element);
+		const { added: listeners, write: writes } = planOf(element);
+		const consumers = consumerListeners(element);
+		// The consumer's listeners run after the helper's too, whoever else listens (ADR-0148).
+		const helperFirst =
+			planOf(element).helperFirst ||
+			helpedEvents(element).some((event) => consumers.has(event));
 		const ref = element.attributes.find((attribute) => attribute.kind === "Ref");
 		const refName = ref
 			? code.component.bindings.find((binding) => binding.id === ref.binding)!.name
@@ -380,7 +391,7 @@ export function solidListeners(
 				`${parameter}.addEventListener(${JSON.stringify(added.event)}, ${handler(added)}${option ? `, { ${option} }` : ""});`,
 			);
 		}
-		for (const [event, passed] of consumerListeners(element)) {
+		for (const [event, passed] of consumers) {
 			const name = eventName([passed]);
 			statements.push(
 				`${parameter}.addEventListener(${JSON.stringify(event)}, (${name}) => ${passed}?.(${name} as Parameters<NonNullable<typeof ${passed}>>[0]));`,
@@ -454,6 +465,10 @@ export function solidListeners(
 			return [refCallback(element, context)];
 		},
 		carries: (element) => planOf(element).carrier !== undefined,
+		passedRef: (element, context) =>
+			planOf(element).carrier === undefined && consumerListeners(element).size
+				? refCallback(element, context)
+				: undefined,
 		componentEvent(attribute, chained) {
 			const value = chained ? composedHandler(attribute.handler, chained) : handler(attribute);
 			return [js.jsxAttribute(eventProp(attribute.event), expression(value))];
@@ -655,11 +670,16 @@ export function eventProps(element: ElementNode, component: UfComponent): Array<
 	);
 }
 
-/** The events an element's `ref` adds bubble listeners of that Solid listens to natively. */
+/**
+ * The events an element's `ref` adds bubble listeners of that Solid listens to natively: its own,
+ * and those `modelText` listens to for its `v-model`.
+ */
 export function addedEvents(element: ElementNode, component: UfComponent): Array<string> {
 	const { added } = elementPlan(element, component, nativeEvents(component));
-	const bubble = added.filter(({ capture, event }) => !capture && !DELEGATED_EVENTS.has(event));
-	return [...new Set(bubble.map(({ event }) => event))];
+	const events = added.filter(({ capture }) => !capture).map(({ event }) => event);
+	return [...new Set([...events, ...helpedEvents(element)])].filter(
+		(event) => !DELEGATED_EVENTS.has(event),
+	);
 }
 
 /**
@@ -744,7 +764,7 @@ function elementPlan(
 		(attribute): attribute is ModelAttribute => attribute.kind === "Model",
 	);
 	const written = model && modelEvent(model);
-	const helped = model && !written ? modelTextEvents(model) : [];
+	const helped = helpedEvents(element);
 	let merged: EventAttribute | undefined;
 	let write = false;
 	let helperFirst = false;
@@ -810,9 +830,15 @@ export function modelEvent(attribute: ModelAttribute): "input" | "change" | unde
 	return attribute.control === "text" || attribute.control === "textarea" ? "input" : "change";
 }
 
-/** The events `modelText` listens to natively for a `v-model` (src/models.ts). */
-function modelTextEvents(attribute: ModelAttribute): ReadonlyArray<string> {
-	return attribute.lazy ? ["change"] : ["input", "change"];
+/** The events `modelText` listens to natively for an element's `v-model` (src/models.ts). */
+function helpedEvents(element: ElementNode): ReadonlyArray<string> {
+	const model = element.attributes.find(
+		(attribute): attribute is ModelAttribute => attribute.kind === "Model",
+	);
+	if (!model || modelEvent(model)) {
+		return [];
+	}
+	return model.lazy ? ["change"] : ["input", "change"];
 }
 
 /**

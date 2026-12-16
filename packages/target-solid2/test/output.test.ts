@@ -219,6 +219,8 @@ describe("solid2 output where Solid needs a rewrite (src/render.ts, src/attribut
 		"TickChild",
 		"BoundListeners",
 		"BoundLazyRoot",
+		"BoundQuietRoot",
+		"BoundHeldRoot",
 		"BoundTextRoot",
 		"BoundPairRoot",
 		"BoundEarlyRoot",

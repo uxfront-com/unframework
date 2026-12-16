@@ -364,6 +364,99 @@ export default function ModelListener() {
 }
 `,
 
+	// A lazy field with a `change` listener of its own, whose ref callback is declared once.
+	LazyModel: `import { defineEmits, defineModel } from "@uxfront/unframework";
+
+export default function LazyModel() {
+  const emit = defineEmits<{ heard: [line: string] }>();
+  const city = defineModel<string>("city", { default: "" });
+
+  return <input aria-label="City" v-model_lazy={city.value} onChange={() => emit("heard", \`city \${city.value}\`)} />;
+}
+`,
+
+	// Lazy fields whose own `change` listener writes the model back: the fields show the model.
+	LazyWriteBack: `import { ref } from "@uxfront/unframework";
+
+export default function LazyWriteBack() {
+  const code = ref("");
+  const tag = ref("");
+  const tags = ref<string[]>([]);
+
+  return (
+    <div>
+      <input
+        aria-label="Code"
+        v-model_lazy={code.value}
+        onChange={() => { code.value = code.value.toUpperCase(); }}
+        onKeydown={(event: KeyboardEvent) => {
+          if (event.key === "Escape") (event.currentTarget as HTMLInputElement).blur();
+        }}
+      />
+      <input
+        aria-label="Tag"
+        v-model_lazy={tag.value}
+        onChange={() => {
+          tags.value = [...tags.value, tag.value];
+          tag.value = "";
+        }}
+      />
+      <output>{code.value}|{tag.value}|{tags.value.join("+")}</output>
+    </div>
+  );
+}
+`,
+
+	// Bound fields that are their component's root, which a consumer's listeners fall through to.
+	LazyRoot: `import { defineEmits, ref } from "@uxfront/unframework";
+
+export default function LazyRoot() {
+  const emit = defineEmits<{ heard: [line: string] }>();
+  const text = ref("");
+
+  return (
+    <input
+      v-model_lazy={text.value}
+      onBlur={() => emit("heard", \`blur \${text.value}\`)}
+      onChange={() => emit("heard", \`own \${text.value}\`)}
+    />
+  );
+}
+`,
+
+	TextRoot: `import { defineEmits, defineModel } from "@uxfront/unframework";
+
+export default function TextRoot() {
+  const emit = defineEmits<{ heard: [line: string] }>();
+  const text = defineModel<string>("text", { default: "" });
+
+  return <input v-model={text.value} onInput={() => emit("heard", \`own \${text.value}\`)} />;
+}
+`,
+
+	NumberRoot: `import { defineEmits, defineModel } from "@uxfront/unframework";
+
+export default function NumberRoot() {
+  const emit = defineEmits<{ heard: [line: string] }>();
+  const text = defineModel<number>("text", { default: 1 });
+
+  function own(event: InputEvent) {
+    emit("heard", \`own \${text.value + 1} \${event.type}\`);
+  }
+
+  return <input type="number" v-model={text.value} onInput={own} />;
+}
+`,
+
+	TrimRoot: `import { defineModel } from "@uxfront/unframework";
+
+export default function TrimRoot() {
+  const text = defineModel<string>("text", { default: "" });
+
+  return <input v-model_trim={text.value} />;
+}
+`,
+
 	ModelAwait: `import { defineModel } from "@uxfront/unframework";
 
 export default function ModelAwait() {

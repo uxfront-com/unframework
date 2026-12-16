@@ -143,6 +143,19 @@ export interface Caret {
 	callback?: string;
 }
 
+/**
+ * A `v-model_lazy` whose element has a bubble `change` listener of its own, which React's output
+ * adds natively: the handler writes the model before the listener runs, as Vue does, and clears
+ * the field's draft, so the field shows the model again (ADR-0148). Every other lazy field writes
+ * as it loses focus, through `modelText`.
+ */
+export interface Draft {
+	/** The field's props, `cityField`. */
+	field: string;
+	/** What clears the draft, `setCityDraft`. */
+	setter: string;
+}
+
 /** The analysis of one component, or of one composable's hook, for the React target. */
 export interface ReactPlan {
 	/**
@@ -184,6 +197,8 @@ export interface ReactPlan {
 	readonly nativeElements: ReadonlyMap<ElementNode, NativeElement>;
 	/** The `<textarea>` models whose ref callback places the caret, in render order. */
 	readonly carets: ReadonlyMap<ModelAttribute, Caret>;
+	/** The lazy models an own `change` listener's handler writes. */
+	readonly drafts: ReadonlyMap<ModelAttribute, Draft>;
 	/** The DOM interface of the element each template ref attribute is on (`HTMLInputElement`). */
 	readonly refInterfaces: ReadonlyMap<RefAttribute, string>;
 	/**
@@ -206,6 +221,8 @@ export interface ReactPlan {
 		refObject?: string;
 		toggle?: string;
 		modelText?: string;
+		looseToNumber?: string;
+		modelDraft?: string;
 		/**
 		 * The portal helper, the store subscription it passes `useSyncExternalStore`, and the local
 		 * that says the component has mounted, where the template holds a `<Teleport>` (ADR-0098).
@@ -455,9 +472,15 @@ export function planComponent(
 	}
 	// A ref callback declared once keeps the first render's listeners: they read what changes
 	// through mirrors, as a function passed as a value does.
-	for (const { groups } of nativeElements.values()) {
+	const mirroredModels = new Set<BindingId>();
+	for (const [element, { groups }] of nativeElements) {
 		if (!stable(groups)) {
 			continue;
+		}
+		// So does the write of a lazy model it runs before them, which calls the change callback.
+		const [written] = draftModel(element, groups)?.value.refs ?? [];
+		if (written?.kind === "Binding" && kindOf(written.binding) === "model") {
+			mirroredModels.add(written.binding);
 		}
 		for (const listener of groups.flat()) {
 			const fn =
@@ -478,7 +501,6 @@ export function planComponent(
 	}
 	const mirroredProps = new Set<BindingId>();
 	const mirroredEvents = new Set<string>();
-	const mirroredModels = new Set<BindingId>();
 	const ranges = new Map<FunctionCode, ReadonlyArray<Span>>();
 	for (let grew = true; grew;) {
 		grew = false;
@@ -853,6 +875,18 @@ export function planComponent(
 			native.callback = names.claim(`${callbackBase(element, bindings)}Listeners`);
 		}
 	}
+	const drafts = new Map<ModelAttribute, Draft>();
+	for (const [element, { groups }] of nativeElements) {
+		const model = draftModel(element, groups);
+		const [bound] = model?.value.refs ?? [];
+		if (model && bound?.kind === "Binding") {
+			const { name } = bindings.get(bound.binding)!;
+			drafts.set(model, {
+				field: names.claim(`${name}Field`),
+				setter: names.claim(`set${pascalCase(name)}Draft`),
+			});
+		}
+	}
 	const carets = new Map<ModelAttribute, Caret>();
 	walk(component.render, {
 		enter(node) {
@@ -990,6 +1024,7 @@ export function planComponent(
 		onceGuards,
 		nativeElements,
 		carets,
+		drafts,
 		refInterfaces: refInterfaces(component),
 		narrowedReads,
 		eventModes,
@@ -1134,6 +1169,7 @@ const HELPER_NAMES = [
 	"toggle",
 	"useModelText",
 	"looseToNumber",
+	"useModelDraft",
 	"scopeAttributes",
 	"restAttributes",
 	"useDirective",
@@ -1368,6 +1404,23 @@ function nativeElementsOf(
 		}
 	}
 	return found;
+}
+
+/** The element's lazy `v-model` that its own native bubble `change` listener writes (`Draft`). */
+function draftModel(
+	element: ElementNode,
+	groups: ReadonlyArray<ReadonlyArray<EventAttribute>>,
+): ModelAttribute | undefined {
+	return groups.some(commits)
+		? element.attributes.find(
+				(attribute): attribute is ModelAttribute => attribute.kind === "Model" && !!attribute.lazy,
+			)
+		: undefined;
+}
+
+/** Whether a group of native listeners is of the bubble `change`, where a lazy field commits. */
+export function commits([first]: ReadonlyArray<EventAttribute>): boolean {
+	return first!.event === "change" && !first!.capture;
 }
 
 /**

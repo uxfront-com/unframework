@@ -1929,6 +1929,24 @@ export default function BoundLazyRoot() {
   );
 }
 `,
+	// With no listener of its own, the write still comes first (the `title` shows it), alone and
+	// beside a template ref.
+	BoundQuietRoot: `import { ref } from "@uxfront/unframework";
+
+export default function BoundQuietRoot() {
+  const text = ref("");
+  return <input aria-label="Field" v-model_lazy={text.value} title={text.value} />;
+}
+`,
+	BoundHeldRoot: `import { onMounted, ref, useTemplateRef } from "@uxfront/unframework";
+
+export default function BoundHeldRoot() {
+  const text = ref("");
+  const field = useTemplateRef<HTMLInputElement>();
+  onMounted(() => field.value?.focus());
+  return <input ref={field} aria-label="Field" v-model_lazy={text.value} title={text.value} />;
+}
+`,
 	BoundTextRoot: `import { defineEmits, ref } from "@uxfront/unframework";
 
 export default function BoundTextRoot() {

@@ -504,6 +504,28 @@ it.each([
 	expect(logged).toEqual([]);
 });
 
+it.each(["BoundQuietRoot", "BoundHeldRoot"])(
+	"writes %s's lazy model before its consumer's listener, which runs once",
+	async (name) => {
+		const heard: Array<string> = [];
+		let held: HTMLInputElement | undefined;
+		const component = (await fixture(name)) as (props: Record<string, unknown>) => unknown;
+		const parent = () =>
+			component({
+				ref: (element: HTMLInputElement) => void (held = element),
+				onChange: (event: Event) => void heard.push((event.currentTarget as HTMLElement).title),
+			});
+		mounted = await mount(parent, container, {});
+		const field = container.querySelector("input")!;
+		await userEvent.fill(field, "a");
+		await userEvent.tab();
+		await mounted.settle();
+		expect(heard).toEqual(["a"]);
+		expect(held).toBe(field);
+		expect(logged).toEqual([]);
+	},
+);
+
 it("calls a consumer's listener of a `change` the component declares once, with its payload", async () => {
 	mounted = await mount(await fixture("BoundEmitRoot"), container, { on: listeners("change") });
 	await userEvent.fill(container.querySelector("input")!, "a");

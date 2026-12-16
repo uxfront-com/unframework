@@ -12,7 +12,8 @@
 // or a value its branch narrows, is written in place, and so is one beside a directive whose value
 // reads the row or a scoped fill's props: that directive's callback is made as the row renders,
 // `withTrace(item.label)`, and joins the element's others through the inline `mergeRefs`
-// (ADR-0108).
+// (ADR-0108). Beside a lazy `v-model`, the handler of the element's own `change` listeners writes
+// the model before it runs them (ADR-0148).
 import {
 	expressionCode,
 	handlerText,
@@ -38,6 +39,7 @@ import type { ReactComposer } from "./compose.ts";
 import { componentFallthroughTag } from "./composition.ts";
 import { reactProp, targetGuarded } from "./events.ts";
 import { listenHelper, onceHelper } from "./helpers.ts";
+import { commits } from "./plan.ts";
 import type { ListenerMode, ReactPlan } from "./plan.ts";
 import type { ReactCode } from "./rules.ts";
 import { locals, templateRefType, withEventTypes } from "./setup.ts";
@@ -57,6 +59,8 @@ interface ElementListeners {
 	callback?: string;
 	/** Whether the callback puts a `<textarea>`'s caret after its text (`Caret`, ADR-0060). */
 	caret?: boolean;
+	/** What its first bubble `change` handler runs first: its lazy `v-model`'s write (`Draft`). */
+	write?: (event: string) => Array<string>;
 	/** The directives it applies, in attribute order (ADR-0099), each by its ref callback. */
 	directives: Array<{ attribute: DirectiveAttribute; ref: string }>;
 }
@@ -135,7 +139,7 @@ export class ReactListeners {
 				if (this.#plan.listeners.get(attribute)!.mode === "native") {
 					found.refAt ??= attribute;
 				} else {
-					const prop = propOf(attribute, element);
+					const prop = this.#propOf(attribute, element);
 					const group = found.props.get(prop);
 					if (group) {
 						group.push(attribute);
@@ -155,6 +159,12 @@ export class ReactListeners {
 			if (callback) {
 				found.callback ??= callback;
 			}
+		}
+		const lazy = element.attributes.find(
+			(attribute) => attribute.kind === "Model" && this.#plan.drafts.has(attribute),
+		);
+		if (lazy?.kind === "Model") {
+			found.write = (event) => this.#composer!.draftWrite(lazy, element, event);
 		}
 		// Each directive's ref callback, which the element's own callback calls where it has one.
 		for (const attribute of element.attributes) {
@@ -255,7 +265,7 @@ export class ReactListeners {
 		if (this.#plan.listeners.get(attribute)!.mode === "native") {
 			return listeners.refAt === attribute ? [this.#refAttribute(listeners, context)] : [];
 		}
-		const prop = propOf(attribute, element);
+		const prop = this.#propOf(attribute, element);
 		const group = listeners.props.get(prop)!;
 		if (group[0] !== attribute) {
 			return [];
@@ -409,7 +419,8 @@ export class ReactListeners {
 		const handlers = group.map((listener) => this.#text(listener));
 		const event =
 			named?.name ??
-			locals(consumer === undefined ? handlers : [...handlers, consumer], ["event"]).event;
+			locals([...handlers, head("") ?? "", ...(consumer === undefined ? [] : [consumer])], ["event"])
+				.event;
 		// A consumer's listener runs last, so no early return of the node's own may skip it.
 		const single = group.length === 1 && consumer === undefined;
 		const lines = [head(event)].filter((line) => line !== undefined);
@@ -503,7 +514,10 @@ export class ReactListeners {
 	#callback(listeners: ElementListeners, type?: string): string {
 		// A `<textarea>`'s caret alone needs no `listen`: the helper is claimed where it is called.
 		const listen = listeners.native.length ? this.#listen : "";
-		const handlers = listeners.native.map((group) => this.#nativeHandler(group));
+		const committed = listeners.native.find(commits);
+		const handlers = listeners.native.map((group) =>
+			this.#nativeHandler(group, group === committed ? listeners.write : undefined),
+		);
 		const ref = listeners.ref && this.#plan.bindings.get(listeners.ref.binding)!.name;
 		const local = locals(
 			[...handlers, listen, ref ?? ""],
@@ -561,13 +575,38 @@ export class ReactListeners {
 		return `${parameter} => {\n${lines.join("\n")}\n${stop}}`;
 	}
 
-	/** The handler of one native event and phase: its listeners in attribute order, guarded. */
-	#nativeHandler(group: Array<EventAttribute>): string {
+	/**
+	 * The handler of one native event and phase: its listeners in attribute order, guarded, after
+	 * the write of a lazy `v-model` on the element (`write`).
+	 */
+	#nativeHandler(group: Array<EventAttribute>, write?: (event: string) => Array<string>): string {
 		const [first] = group;
-		if (group.length === 1 && !first!.once) {
+		if (group.length === 1 && !first!.once && !write) {
 			return this.#handler(first!, "native");
 		}
-		return this.#wrapped(group, "native", () => undefined);
+		return this.#wrapped(group, "native", (event) =>
+			write
+				?.(event)
+				.map((line) => `${line};`)
+				.join("\n"),
+		);
+	}
+
+	/**
+	 * The React prop a synthetic listener is printed under. Beside a text field's `v-model`, an
+	 * `input` listener joins the prop that writes it (`modelProp`): it runs after the model's write,
+	 * as on Vue, where React would run `onInput` before an `onChange`.
+	 */
+	#propOf(attribute: EventAttribute, element: ElementNode): string {
+		const prop = reactProp(attribute);
+		const text =
+			prop === "onInput" &&
+			element.attributes.some(
+				(other) =>
+					other.kind === "Model" &&
+					(other.control === "text" || other.control === "textarea" || other.control === "number"),
+			);
+		return text ? this.#composer!.modelProp(element) : prop;
 	}
 
 	/** A listener's handler as code: the function it names, or the one it writes. */
@@ -613,24 +652,6 @@ export class ReactListeners {
 	#once(listener: EventAttribute): string {
 		return this.#plan.onceGuards.get(listener)!;
 	}
-}
-
-/**
- * The React prop a synthetic listener is printed under. Beside a text field's \`v-model\`, whose
- * \`onChange\` fires on \`input\` too, an \`input\` listener joins it: it runs after the model's write,
- * as on Vue, where React would run \`onInput\` first.
- */
-function propOf(attribute: EventAttribute, element: ElementNode): string {
-	const prop = reactProp(attribute);
-	if (prop !== "onInput") {
-		return prop;
-	}
-	const text = element.attributes.some(
-		(other) =>
-			other.kind === "Model" &&
-			(other.control === "text" || other.control === "textarea" || other.control === "number"),
-	);
-	return text ? "onChange" : prop;
 }
 
 /** A parameter without its annotation, which the prop's own type gives it: `event?`. */
