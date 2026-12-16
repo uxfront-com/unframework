@@ -29,6 +29,14 @@ plain listener, or from the `ref` before any others (ADR-0146). Solid 2 applies 
 `ref`, so on the element that takes what falls through, the `ref` also calls the consumer's listener
 of a native event it adds bubble listeners of, last.
 
+Solid 2 writes a bound `value` again whenever another attribute of its element changes, over what the
+user is typing, and warns `UNCOMMITTED_INPUT_OVERWRITTEN` (ADR-0148). So a `modelText` field's first
+value is written once: `/* @static */`, or only on the server where the element prints a spread, with
+`modelText` showing it in the browser. A range input keeps the bound form, since a static value is
+written before a bound `max`. `modelEvent` in `src/listeners.ts` decides which plain fields use
+`modelText`: those of a date, time, `email` or `url` type, and those whose own `onInput` may write the
+model back.
+
 ## Change what Solid 2 emits
 
 1. Edit `packages/target-solid2/src`.

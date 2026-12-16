@@ -199,3 +199,35 @@ describe("solid2 listeners (src/listeners.ts)", () => {
 		);
 	});
 });
+
+describe("solid2's plain text fields", () => {
+	const field = (attributes: string) =>
+		emitSource(`import { ref } from "@uxfront/unframework";
+
+export default function Probe() {
+  const text = ref("");
+  const seen = ref("");
+  return <p><input ${attributes} />{seen.value}</p>;
+}
+`);
+
+	it("binds a field through `modelText` where its own bubble `input` listener may write the model", async () => {
+		const written = "v-model={text.value}";
+		const bubble = component(await field(`${written} onInput={() => (text.value = "")}`));
+		expect(bubble).toContain("ref={modelText(text, setText, {})}");
+		// A capture listener runs before the write, so it has nothing of the field's to write back.
+		const capture = component(await field(`${written} onInputCapture={() => (text.value = "")}`));
+		expect(capture).toContain("value={text()}");
+		expect(capture).not.toContain("modelText(");
+	});
+
+	it("keeps a plain field's own `change` listener as its prop: `modelText` takes only `input`", async () => {
+		const attributes = "onChange={() => (seen.value = text.value)}";
+		const plain = component(await field(`type="date" v-model={text.value} ${attributes}`));
+		expect(plain).toContain("ref={modelText(text, setText, {})}");
+		expect(plain).toContain("onChange={() => setSeen(text())}");
+		// With a modifier, `modelText` takes `change` too, so the `ref` adds the listener after it.
+		const trimmed = component(await field(`v-model_trim={text.value} ${attributes}`));
+		expect(trimmed).toContain('addEventListener("change", () => setSeen(text()))');
+	});
+});

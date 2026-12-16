@@ -1,0 +1,4 @@
+{
+	"description": "A field whose `v-model` has a modifier keeps the text the user is typing while another attribute of it changes at each key, on an element and on a component's root.",
+	"main": "Booking.uf.tsx"
+}

@@ -113,7 +113,7 @@ export default function Membership(
         Seats
         <input
           type="text"
-          value={untrack(seats)}
+          value={/* @static */ untrack(seats)}
           ref={modelText(seats, setSeats, { number: true })}
           onInput={() => record(`seats ${typeof seats()} ${seats()}`)}
         />
@@ -122,7 +122,7 @@ export default function Membership(
         Code
         <input
           type="text"
-          value={untrack(code)}
+          value={/* @static */ untrack(code)}
           ref={modelText(code, setCode, { trim: true })}
           onInput={() => record(`code [${code()}]`)}
         />

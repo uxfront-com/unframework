@@ -55,7 +55,7 @@ export default function Filters(
         Alias
         <input
           type="text"
-          value={untrack(alias)}
+          value={/* @static */ untrack(alias)}
           ref={[
             modelText(alias, setAlias, { trim: true }),
             (element) =>

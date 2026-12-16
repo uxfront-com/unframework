@@ -1,0 +1,13 @@
+- form "Booking":
+  - text: City
+  - textbox "City"
+  - text: Notes
+  - textbox "Notes"
+  - text: Guest
+  - textbox "Guest"
+  - text: Nights
+  - textbox "Nights": "1."
+  - textbox "Alias"
+  - textbox "Team": Core
+  - button "Suggest"
+  - status: "[] [] [] [1] [] 4"

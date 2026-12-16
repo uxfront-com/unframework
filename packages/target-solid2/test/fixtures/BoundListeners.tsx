@@ -26,7 +26,7 @@ export default function BoundListeners(
     <form {...others}>
       <input
         aria-label="City"
-        value={untrack(city)}
+        value={/* @static */ untrack(city)}
         ref={[
           modelText(city, setCity, { lazy: true }),
           (element) => element.addEventListener("change", () => props.onHeard?.(`city ${city()}`)),
@@ -49,11 +49,11 @@ export default function BoundListeners(
             ),
         ]}
         aria-label="Street"
-        value={untrack(street)}
+        value={/* @static */ untrack(street)}
       />
       <input
         aria-label="Amount"
-        value={untrack(amount)}
+        value={/* @static */ untrack(amount)}
         ref={[
           modelText(amount, setAmount, { number: true }),
           (element) =>
@@ -147,6 +147,7 @@ function modelText<T extends string | number | null | undefined>(
   );
   return (field) => {
     bound = field;
+    if (!field.isConnected) field.value = String(value() ?? "");
     field.addEventListener(modifiers.lazy ? "change" : "input", () => {
       const text = modifiers.trim ? field.value.trim() : field.value;
       setValue((modifiers.number ? cast(text) : text) as T);

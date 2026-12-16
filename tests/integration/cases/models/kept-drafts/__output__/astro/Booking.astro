@@ -1,0 +1,35 @@
+---
+import Alias from "./Alias.astro";
+import type { HTMLAttributes } from "astro/types";
+
+interface Props extends HTMLAttributes<"form"> {
+  class?: string;
+  style?: Record<string, string | number | undefined>;
+}
+
+const { class: className, style, "aria-label": ariaLabel, ...attrs } = Astro.props;
+
+const keys = 0 as number;
+const city = "" as string;
+const notes = "" as string;
+const guest = "" as string;
+const nights = 0 as number;
+const alias = "" as string;
+const team = "Core" as string;
+---
+
+<form
+  aria-label={"aria-label" in Astro.props ? ariaLabel : "Booking"}
+  class:list={[className]}
+  style={style}
+  {...attrs}
+>
+  <label>City <input type="text" value={city} data-keys={keys} /></label>
+  <label>Notes <textarea data-keys={keys}>{notes}</textarea></label>
+  <label>Guest <input type="text" value={guest} data-keys={keys} /></label>
+  <label>Nights <input type="text" value={nights} data-keys={keys} /></label>
+  <Alias aria-label="Alias" value={alias} data-keys={keys} />
+  <Alias aria-label="Team" value={team} data-keys={keys} />
+  <button type="button">Suggest</button>
+  <output>[{city}] [{notes}] [{guest}] [{nights}] [{alias}] {keys}</output>
+</form>

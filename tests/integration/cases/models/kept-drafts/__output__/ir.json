@@ -1,0 +1,1326 @@
+{
+  "irVersion": 1,
+  "file": "models/kept-drafts/Booking.uf.tsx",
+  "components": [
+    {
+      "name": "Booking",
+      "span": {
+        "start": 184,
+        "end": 1828
+      },
+      "props": [],
+      "types": [],
+      "bindings": [
+        {
+          "id": "keys@228",
+          "name": "keys",
+          "kind": "state",
+          "span": {
+            "start": 228,
+            "end": 232
+          }
+        },
+        {
+          "id": "city@251",
+          "name": "city",
+          "kind": "state",
+          "span": {
+            "start": 251,
+            "end": 255
+          }
+        },
+        {
+          "id": "notes@275",
+          "name": "notes",
+          "kind": "state",
+          "span": {
+            "start": 275,
+            "end": 280
+          }
+        },
+        {
+          "id": "guest@300",
+          "name": "guest",
+          "kind": "state",
+          "span": {
+            "start": 300,
+            "end": 305
+          }
+        },
+        {
+          "id": "nights@325",
+          "name": "nights",
+          "kind": "state",
+          "span": {
+            "start": 325,
+            "end": 331
+          }
+        },
+        {
+          "id": "alias@350",
+          "name": "alias",
+          "kind": "state",
+          "span": {
+            "start": 350,
+            "end": 355
+          }
+        },
+        {
+          "id": "team@375",
+          "name": "team",
+          "kind": "state",
+          "span": {
+            "start": 375,
+            "end": 379
+          }
+        }
+      ],
+      "setup": [
+        {
+          "kind": "State",
+          "binding": "keys@228",
+          "initial": {
+            "code": "0",
+            "span": {
+              "start": 239,
+              "end": 240
+            },
+            "refs": []
+          },
+          "span": {
+            "start": 222,
+            "end": 242
+          }
+        },
+        {
+          "kind": "State",
+          "binding": "city@251",
+          "initial": {
+            "code": "\"\"",
+            "span": {
+              "start": 262,
+              "end": 264
+            },
+            "refs": []
+          },
+          "span": {
+            "start": 245,
+            "end": 266
+          }
+        },
+        {
+          "kind": "State",
+          "binding": "notes@275",
+          "initial": {
+            "code": "\"\"",
+            "span": {
+              "start": 287,
+              "end": 289
+            },
+            "refs": []
+          },
+          "span": {
+            "start": 269,
+            "end": 291
+          }
+        },
+        {
+          "kind": "State",
+          "binding": "guest@300",
+          "initial": {
+            "code": "\"\"",
+            "span": {
+              "start": 312,
+              "end": 314
+            },
+            "refs": []
+          },
+          "span": {
+            "start": 294,
+            "end": 316
+          }
+        },
+        {
+          "kind": "State",
+          "binding": "nights@325",
+          "initial": {
+            "code": "0",
+            "span": {
+              "start": 338,
+              "end": 339
+            },
+            "refs": []
+          },
+          "span": {
+            "start": 319,
+            "end": 341
+          }
+        },
+        {
+          "kind": "State",
+          "binding": "alias@350",
+          "initial": {
+            "code": "\"\"",
+            "span": {
+              "start": 362,
+              "end": 364
+            },
+            "refs": []
+          },
+          "span": {
+            "start": 344,
+            "end": 366
+          }
+        },
+        {
+          "kind": "State",
+          "binding": "team@375",
+          "initial": {
+            "code": "\"Core\"",
+            "span": {
+              "start": 386,
+              "end": 392
+            },
+            "refs": []
+          },
+          "span": {
+            "start": 369,
+            "end": 394
+          }
+        }
+      ],
+      "render": {
+        "kind": "Element",
+        "tag": "form",
+        "attributes": [
+          {
+            "kind": "Static",
+            "name": "aria-label",
+            "value": "Booking",
+            "span": {
+              "start": 416,
+              "end": 436
+            }
+          }
+        ],
+        "children": [
+          {
+            "kind": "Element",
+            "tag": "label",
+            "attributes": [],
+            "children": [
+              {
+                "kind": "Text",
+                "value": "City ",
+                "span": {
+                  "start": 451,
+                  "end": 469
+                }
+              },
+              {
+                "kind": "Element",
+                "tag": "input",
+                "attributes": [
+                  {
+                    "kind": "Static",
+                    "name": "type",
+                    "value": "text",
+                    "span": {
+                      "start": 495,
+                      "end": 506
+                    }
+                  },
+                  {
+                    "kind": "Model",
+                    "value": {
+                      "code": "city.value",
+                      "span": {
+                        "start": 531,
+                        "end": 541
+                      },
+                      "refs": [
+                        {
+                          "kind": "Binding",
+                          "binding": "city@251",
+                          "span": {
+                            "start": 531,
+                            "end": 541
+                          }
+                        }
+                      ]
+                    },
+                    "control": "text",
+                    "lazy": true,
+                    "span": {
+                      "start": 517,
+                      "end": 542
+                    }
+                  },
+                  {
+                    "kind": "Bound",
+                    "name": "data-keys",
+                    "value": {
+                      "code": "keys.value",
+                      "span": {
+                        "start": 564,
+                        "end": 574
+                      },
+                      "refs": [
+                        {
+                          "kind": "Binding",
+                          "binding": "keys@228",
+                          "span": {
+                            "start": 564,
+                            "end": 574
+                          }
+                        }
+                      ]
+                    },
+                    "span": {
+                      "start": 553,
+                      "end": 575
+                    }
+                  },
+                  {
+                    "kind": "Event",
+                    "event": "keyup",
+                    "handler": {
+                      "kind": "Inline",
+                      "function": {
+                        "parameters": [],
+                        "body": {
+                          "code": "(keys.value += 1)",
+                          "span": {
+                            "start": 601,
+                            "end": 618
+                          },
+                          "refs": [
+                            {
+                              "kind": "Write",
+                              "binding": "keys@228",
+                              "operator": "+=",
+                              "span": {
+                                "start": 601,
+                                "end": 618
+                              },
+                              "target": {
+                                "start": 602,
+                                "end": 612
+                              },
+                              "value": {
+                                "start": 616,
+                                "end": 617
+                              },
+                              "arrowBody": true
+                            }
+                          ]
+                        },
+                        "expression": true,
+                        "span": {
+                          "start": 595,
+                          "end": 618
+                        }
+                      },
+                      "span": {
+                        "start": 595,
+                        "end": 618
+                      }
+                    },
+                    "span": {
+                      "start": 586,
+                      "end": 619
+                    }
+                  }
+                ],
+                "children": [],
+                "span": {
+                  "start": 478,
+                  "end": 630
+                }
+              }
+            ],
+            "span": {
+              "start": 444,
+              "end": 645
+            }
+          },
+          {
+            "kind": "Element",
+            "tag": "label",
+            "attributes": [],
+            "children": [
+              {
+                "kind": "Text",
+                "value": "Notes ",
+                "span": {
+                  "start": 659,
+                  "end": 678
+                }
+              },
+              {
+                "kind": "Element",
+                "tag": "textarea",
+                "attributes": [
+                  {
+                    "kind": "Model",
+                    "value": {
+                      "code": "notes.value",
+                      "span": {
+                        "start": 721,
+                        "end": 732
+                      },
+                      "refs": [
+                        {
+                          "kind": "Binding",
+                          "binding": "notes@275",
+                          "span": {
+                            "start": 721,
+                            "end": 732
+                          }
+                        }
+                      ]
+                    },
+                    "control": "textarea",
+                    "lazy": true,
+                    "span": {
+                      "start": 707,
+                      "end": 733
+                    }
+                  },
+                  {
+                    "kind": "Bound",
+                    "name": "data-keys",
+                    "value": {
+                      "code": "keys.value",
+                      "span": {
+                        "start": 755,
+                        "end": 765
+                      },
+                      "refs": [
+                        {
+                          "kind": "Binding",
+                          "binding": "keys@228",
+                          "span": {
+                            "start": 755,
+                            "end": 765
+                          }
+                        }
+                      ]
+                    },
+                    "span": {
+                      "start": 744,
+                      "end": 766
+                    }
+                  },
+                  {
+                    "kind": "Event",
+                    "event": "keyup",
+                    "handler": {
+                      "kind": "Inline",
+                      "function": {
+                        "parameters": [],
+                        "body": {
+                          "code": "(keys.value += 1)",
+                          "span": {
+                            "start": 792,
+                            "end": 809
+                          },
+                          "refs": [
+                            {
+                              "kind": "Write",
+                              "binding": "keys@228",
+                              "operator": "+=",
+                              "span": {
+                                "start": 792,
+                                "end": 809
+                              },
+                              "target": {
+                                "start": 793,
+                                "end": 803
+                              },
+                              "value": {
+                                "start": 807,
+                                "end": 808
+                              },
+                              "arrowBody": true
+                            }
+                          ]
+                        },
+                        "expression": true,
+                        "span": {
+                          "start": 786,
+                          "end": 809
+                        }
+                      },
+                      "span": {
+                        "start": 786,
+                        "end": 809
+                      }
+                    },
+                    "span": {
+                      "start": 777,
+                      "end": 810
+                    }
+                  }
+                ],
+                "children": [],
+                "span": {
+                  "start": 687,
+                  "end": 821
+                }
+              }
+            ],
+            "span": {
+              "start": 652,
+              "end": 836
+            }
+          },
+          {
+            "kind": "Element",
+            "tag": "label",
+            "attributes": [],
+            "children": [
+              {
+                "kind": "Text",
+                "value": "Guest ",
+                "span": {
+                  "start": 850,
+                  "end": 869
+                }
+              },
+              {
+                "kind": "Element",
+                "tag": "input",
+                "attributes": [
+                  {
+                    "kind": "Static",
+                    "name": "type",
+                    "value": "text",
+                    "span": {
+                      "start": 895,
+                      "end": 906
+                    }
+                  },
+                  {
+                    "kind": "Model",
+                    "value": {
+                      "code": "guest.value",
+                      "span": {
+                        "start": 931,
+                        "end": 942
+                      },
+                      "refs": [
+                        {
+                          "kind": "Binding",
+                          "binding": "guest@300",
+                          "span": {
+                            "start": 931,
+                            "end": 942
+                          }
+                        }
+                      ]
+                    },
+                    "control": "text",
+                    "trim": true,
+                    "span": {
+                      "start": 917,
+                      "end": 943
+                    }
+                  },
+                  {
+                    "kind": "Bound",
+                    "name": "data-keys",
+                    "value": {
+                      "code": "keys.value",
+                      "span": {
+                        "start": 965,
+                        "end": 975
+                      },
+                      "refs": [
+                        {
+                          "kind": "Binding",
+                          "binding": "keys@228",
+                          "span": {
+                            "start": 965,
+                            "end": 975
+                          }
+                        }
+                      ]
+                    },
+                    "span": {
+                      "start": 954,
+                      "end": 976
+                    }
+                  },
+                  {
+                    "kind": "Event",
+                    "event": "keyup",
+                    "handler": {
+                      "kind": "Inline",
+                      "function": {
+                        "parameters": [],
+                        "body": {
+                          "code": "(keys.value += 1)",
+                          "span": {
+                            "start": 1002,
+                            "end": 1019
+                          },
+                          "refs": [
+                            {
+                              "kind": "Write",
+                              "binding": "keys@228",
+                              "operator": "+=",
+                              "span": {
+                                "start": 1002,
+                                "end": 1019
+                              },
+                              "target": {
+                                "start": 1003,
+                                "end": 1013
+                              },
+                              "value": {
+                                "start": 1017,
+                                "end": 1018
+                              },
+                              "arrowBody": true
+                            }
+                          ]
+                        },
+                        "expression": true,
+                        "span": {
+                          "start": 996,
+                          "end": 1019
+                        }
+                      },
+                      "span": {
+                        "start": 996,
+                        "end": 1019
+                      }
+                    },
+                    "span": {
+                      "start": 987,
+                      "end": 1020
+                    }
+                  }
+                ],
+                "children": [],
+                "span": {
+                  "start": 878,
+                  "end": 1031
+                }
+              }
+            ],
+            "span": {
+              "start": 843,
+              "end": 1046
+            }
+          },
+          {
+            "kind": "Element",
+            "tag": "label",
+            "attributes": [],
+            "children": [
+              {
+                "kind": "Text",
+                "value": "Nights ",
+                "span": {
+                  "start": 1060,
+                  "end": 1080
+                }
+              },
+              {
+                "kind": "Element",
+                "tag": "input",
+                "attributes": [
+                  {
+                    "kind": "Static",
+                    "name": "type",
+                    "value": "text",
+                    "span": {
+                      "start": 1106,
+                      "end": 1117
+                    }
+                  },
+                  {
+                    "kind": "Model",
+                    "value": {
+                      "code": "nights.value",
+                      "span": {
+                        "start": 1144,
+                        "end": 1156
+                      },
+                      "refs": [
+                        {
+                          "kind": "Binding",
+                          "binding": "nights@325",
+                          "span": {
+                            "start": 1144,
+                            "end": 1156
+                          }
+                        }
+                      ]
+                    },
+                    "control": "text",
+                    "number": true,
+                    "span": {
+                      "start": 1128,
+                      "end": 1157
+                    }
+                  },
+                  {
+                    "kind": "Bound",
+                    "name": "data-keys",
+                    "value": {
+                      "code": "keys.value",
+                      "span": {
+                        "start": 1179,
+                        "end": 1189
+                      },
+                      "refs": [
+                        {
+                          "kind": "Binding",
+                          "binding": "keys@228",
+                          "span": {
+                            "start": 1179,
+                            "end": 1189
+                          }
+                        }
+                      ]
+                    },
+                    "span": {
+                      "start": 1168,
+                      "end": 1190
+                    }
+                  },
+                  {
+                    "kind": "Event",
+                    "event": "keyup",
+                    "handler": {
+                      "kind": "Inline",
+                      "function": {
+                        "parameters": [],
+                        "body": {
+                          "code": "(keys.value += 1)",
+                          "span": {
+                            "start": 1216,
+                            "end": 1233
+                          },
+                          "refs": [
+                            {
+                              "kind": "Write",
+                              "binding": "keys@228",
+                              "operator": "+=",
+                              "span": {
+                                "start": 1216,
+                                "end": 1233
+                              },
+                              "target": {
+                                "start": 1217,
+                                "end": 1227
+                              },
+                              "value": {
+                                "start": 1231,
+                                "end": 1232
+                              },
+                              "arrowBody": true
+                            }
+                          ]
+                        },
+                        "expression": true,
+                        "span": {
+                          "start": 1210,
+                          "end": 1233
+                        }
+                      },
+                      "span": {
+                        "start": 1210,
+                        "end": 1233
+                      }
+                    },
+                    "span": {
+                      "start": 1201,
+                      "end": 1234
+                    }
+                  }
+                ],
+                "children": [],
+                "span": {
+                  "start": 1089,
+                  "end": 1245
+                }
+              }
+            ],
+            "span": {
+              "start": 1053,
+              "end": 1260
+            }
+          },
+          {
+            "kind": "Component",
+            "component": "Alias",
+            "attributes": [
+              {
+                "kind": "Static",
+                "name": "aria-label",
+                "value": "Alias",
+                "span": {
+                  "start": 1282,
+                  "end": 1300
+                }
+              },
+              {
+                "kind": "ModelBinding",
+                "model": "value",
+                "value": {
+                  "code": "alias.value",
+                  "span": {
+                    "start": 1324,
+                    "end": 1335
+                  },
+                  "refs": [
+                    {
+                      "kind": "Binding",
+                      "binding": "alias@350",
+                      "span": {
+                        "start": 1324,
+                        "end": 1335
+                      }
+                    }
+                  ]
+                },
+                "span": {
+                  "start": 1309,
+                  "end": 1336
+                }
+              },
+              {
+                "kind": "Bound",
+                "name": "data-keys",
+                "value": {
+                  "code": "keys.value",
+                  "span": {
+                    "start": 1356,
+                    "end": 1366
+                  },
+                  "refs": [
+                    {
+                      "kind": "Binding",
+                      "binding": "keys@228",
+                      "span": {
+                        "start": 1356,
+                        "end": 1366
+                      }
+                    }
+                  ]
+                },
+                "span": {
+                  "start": 1345,
+                  "end": 1367
+                }
+              },
+              {
+                "kind": "Event",
+                "event": "keyup",
+                "handler": {
+                  "kind": "Inline",
+                  "function": {
+                    "parameters": [],
+                    "body": {
+                      "code": "(keys.value += 1)",
+                      "span": {
+                        "start": 1391,
+                        "end": 1408
+                      },
+                      "refs": [
+                        {
+                          "kind": "Write",
+                          "binding": "keys@228",
+                          "operator": "+=",
+                          "span": {
+                            "start": 1391,
+                            "end": 1408
+                          },
+                          "target": {
+                            "start": 1392,
+                            "end": 1402
+                          },
+                          "value": {
+                            "start": 1406,
+                            "end": 1407
+                          },
+                          "arrowBody": true
+                        }
+                      ]
+                    },
+                    "expression": true,
+                    "span": {
+                      "start": 1385,
+                      "end": 1408
+                    }
+                  },
+                  "span": {
+                    "start": 1385,
+                    "end": 1408
+                  }
+                },
+                "span": {
+                  "start": 1376,
+                  "end": 1409
+                }
+              }
+            ],
+            "fills": [],
+            "span": {
+              "start": 1267,
+              "end": 1418
+            }
+          },
+          {
+            "kind": "Component",
+            "component": "Alias",
+            "attributes": [
+              {
+                "kind": "Static",
+                "name": "aria-label",
+                "value": "Team",
+                "span": {
+                  "start": 1432,
+                  "end": 1449
+                }
+              },
+              {
+                "kind": "ModelBinding",
+                "model": "value",
+                "value": {
+                  "code": "team.value",
+                  "span": {
+                    "start": 1465,
+                    "end": 1475
+                  },
+                  "refs": [
+                    {
+                      "kind": "Binding",
+                      "binding": "team@375",
+                      "span": {
+                        "start": 1465,
+                        "end": 1475
+                      }
+                    }
+                  ]
+                },
+                "span": {
+                  "start": 1450,
+                  "end": 1476
+                }
+              },
+              {
+                "kind": "Bound",
+                "name": "data-keys",
+                "value": {
+                  "code": "keys.value",
+                  "span": {
+                    "start": 1488,
+                    "end": 1498
+                  },
+                  "refs": [
+                    {
+                      "kind": "Binding",
+                      "binding": "keys@228",
+                      "span": {
+                        "start": 1488,
+                        "end": 1498
+                      }
+                    }
+                  ]
+                },
+                "span": {
+                  "start": 1477,
+                  "end": 1499
+                }
+              }
+            ],
+            "fills": [],
+            "span": {
+              "start": 1425,
+              "end": 1502
+            }
+          },
+          {
+            "kind": "Element",
+            "tag": "button",
+            "attributes": [
+              {
+                "kind": "Static",
+                "name": "type",
+                "value": "button",
+                "span": {
+                  "start": 1525,
+                  "end": 1538
+                }
+              },
+              {
+                "kind": "Event",
+                "event": "click",
+                "handler": {
+                  "kind": "Inline",
+                  "function": {
+                    "parameters": [],
+                    "body": {
+                      "code": "{\n          city.value = \"Porto\";\n          alias.value = \"Ada\";\n        }",
+                      "span": {
+                        "start": 1562,
+                        "end": 1636
+                      },
+                      "refs": [
+                        {
+                          "kind": "Write",
+                          "binding": "city@251",
+                          "operator": "=",
+                          "span": {
+                            "start": 1574,
+                            "end": 1594
+                          },
+                          "target": {
+                            "start": 1574,
+                            "end": 1584
+                          },
+                          "value": {
+                            "start": 1587,
+                            "end": 1594
+                          }
+                        },
+                        {
+                          "kind": "Write",
+                          "binding": "alias@350",
+                          "operator": "=",
+                          "span": {
+                            "start": 1606,
+                            "end": 1625
+                          },
+                          "target": {
+                            "start": 1606,
+                            "end": 1617
+                          },
+                          "value": {
+                            "start": 1620,
+                            "end": 1625
+                          }
+                        }
+                      ]
+                    },
+                    "span": {
+                      "start": 1556,
+                      "end": 1636
+                    }
+                  },
+                  "span": {
+                    "start": 1556,
+                    "end": 1636
+                  }
+                },
+                "span": {
+                  "start": 1547,
+                  "end": 1637
+                }
+              }
+            ],
+            "children": [
+              {
+                "kind": "Text",
+                "value": "Suggest",
+                "span": {
+                  "start": 1645,
+                  "end": 1668
+                }
+              }
+            ],
+            "span": {
+              "start": 1509,
+              "end": 1677
+            }
+          },
+          {
+            "kind": "Element",
+            "tag": "output",
+            "attributes": [],
+            "children": [
+              {
+                "kind": "Text",
+                "value": "[",
+                "span": {
+                  "start": 1692,
+                  "end": 1702
+                }
+              },
+              {
+                "kind": "Interpolation",
+                "value": {
+                  "code": "city.value",
+                  "span": {
+                    "start": 1703,
+                    "end": 1713
+                  },
+                  "refs": [
+                    {
+                      "kind": "Binding",
+                      "binding": "city@251",
+                      "span": {
+                        "start": 1703,
+                        "end": 1713
+                      }
+                    }
+                  ]
+                },
+                "span": {
+                  "start": 1702,
+                  "end": 1714
+                }
+              },
+              {
+                "kind": "Text",
+                "value": "] [",
+                "span": {
+                  "start": 1714,
+                  "end": 1717
+                }
+              },
+              {
+                "kind": "Interpolation",
+                "value": {
+                  "code": "notes.value",
+                  "span": {
+                    "start": 1718,
+                    "end": 1729
+                  },
+                  "refs": [
+                    {
+                      "kind": "Binding",
+                      "binding": "notes@275",
+                      "span": {
+                        "start": 1718,
+                        "end": 1729
+                      }
+                    }
+                  ]
+                },
+                "span": {
+                  "start": 1717,
+                  "end": 1730
+                }
+              },
+              {
+                "kind": "Text",
+                "value": "] [",
+                "span": {
+                  "start": 1730,
+                  "end": 1733
+                }
+              },
+              {
+                "kind": "Interpolation",
+                "value": {
+                  "code": "guest.value",
+                  "span": {
+                    "start": 1734,
+                    "end": 1745
+                  },
+                  "refs": [
+                    {
+                      "kind": "Binding",
+                      "binding": "guest@300",
+                      "span": {
+                        "start": 1734,
+                        "end": 1745
+                      }
+                    }
+                  ]
+                },
+                "span": {
+                  "start": 1733,
+                  "end": 1746
+                }
+              },
+              {
+                "kind": "Text",
+                "value": "] [",
+                "span": {
+                  "start": 1746,
+                  "end": 1749
+                }
+              },
+              {
+                "kind": "Interpolation",
+                "value": {
+                  "code": "nights.value",
+                  "span": {
+                    "start": 1750,
+                    "end": 1762
+                  },
+                  "refs": [
+                    {
+                      "kind": "Binding",
+                      "binding": "nights@325",
+                      "span": {
+                        "start": 1750,
+                        "end": 1762
+                      }
+                    }
+                  ]
+                },
+                "span": {
+                  "start": 1749,
+                  "end": 1763
+                }
+              },
+              {
+                "kind": "Text",
+                "value": "] [",
+                "span": {
+                  "start": 1763,
+                  "end": 1766
+                }
+              },
+              {
+                "kind": "Interpolation",
+                "value": {
+                  "code": "alias.value",
+                  "span": {
+                    "start": 1767,
+                    "end": 1778
+                  },
+                  "refs": [
+                    {
+                      "kind": "Binding",
+                      "binding": "alias@350",
+                      "span": {
+                        "start": 1767,
+                        "end": 1778
+                      }
+                    }
+                  ]
+                },
+                "span": {
+                  "start": 1766,
+                  "end": 1779
+                }
+              },
+              {
+                "kind": "Text",
+                "value": "] ",
+                "span": {
+                  "start": 1779,
+                  "end": 1781
+                }
+              },
+              {
+                "kind": "Interpolation",
+                "value": {
+                  "code": "keys.value",
+                  "span": {
+                    "start": 1782,
+                    "end": 1792
+                  },
+                  "refs": [
+                    {
+                      "kind": "Binding",
+                      "binding": "keys@228",
+                      "span": {
+                        "start": 1782,
+                        "end": 1792
+                      }
+                    }
+                  ]
+                },
+                "span": {
+                  "start": 1781,
+                  "end": 1793
+                }
+              }
+            ],
+            "span": {
+              "start": 1684,
+              "end": 1809
+            }
+          }
+        ],
+        "span": {
+          "start": 410,
+          "end": 1821
+        }
+      }
+    }
+  ],
+  "exports": [
+    {
+      "kind": "default",
+      "name": "default",
+      "local": "Booking",
+      "span": {
+        "start": 184,
+        "end": 1828
+      }
+    }
+  ],
+  "types": [],
+  "imports": [
+    {
+      "specifier": "./Alias.uf.tsx",
+      "file": "Alias.uf.tsx",
+      "api": {
+        "file": "Alias.uf.tsx",
+        "components": [
+          {
+            "name": "Alias",
+            "export": "default",
+            "props": [],
+            "events": [],
+            "models": [
+              {
+                "name": "value",
+                "optional": true,
+                "type": "string",
+                "default": "\"\""
+              }
+            ],
+            "slots": [],
+            "exposes": [],
+            "inheritAttrs": true,
+            "root": "element",
+            "rootTag": "input",
+            "fallthroughTag": "input",
+            "fallthroughOwn": {
+              "attributes": [
+                {
+                  "name": "type",
+                  "value": "text"
+                },
+                {
+                  "name": "v-model_lazy"
+                }
+              ],
+              "listeners": []
+            },
+            "refTag": "input",
+            "refFallthrough": true
+          }
+        ],
+        "keys": []
+      },
+      "names": [
+        {
+          "kind": "Component",
+          "imported": "default",
+          "local": "Alias",
+          "span": {
+            "start": 52,
+            "end": 57
+          }
+        }
+      ],
+      "span": {
+        "start": 45,
+        "end": 80
+      }
+    }
+  ]
+}

@@ -1914,6 +1914,83 @@ export default function BoundListeners() {
   );
 }
 `,
+	// Fields whose text is not their model's while the user types, as another attribute changes at
+	// each key, and two whose own listener writes the model back.
+	TypedDrafts: `import { ref } from "@uxfront/unframework";
+
+export default function TypedDrafts() {
+  const keys = ref(0);
+  const due = ref("");
+  const site = ref("");
+  const start = ref("");
+  const month = ref("");
+  const week = ref("");
+  const slot = ref("");
+  const email = ref("");
+  const balance = ref<number | string>("");
+  const tag = ref("");
+  const note = ref<string | null>(null);
+  function count() {
+    keys.value += 1;
+  }
+  return (
+    <form>
+      <input aria-label="Due" type="date" v-model={due.value} data-keys={keys.value} onKeyup={count} />
+      <input aria-label="Site" type="url" v-model={site.value} data-keys={keys.value} onKeyup={count} />
+      <input aria-label="Start" type="time" v-model={start.value} data-keys={keys.value} onKeyup={count} />
+      <input aria-label="Month" type="month" v-model={month.value} data-keys={keys.value} onKeyup={count} />
+      <input aria-label="Week" type="week" v-model={week.value} data-keys={keys.value} onKeyup={count} />
+      <input aria-label="Slot" type="datetime-local" v-model={slot.value} data-keys={keys.value} onKeyup={count} />
+      <input aria-label="Email" type="email" v-model={email.value} data-keys={keys.value} onKeyup={count} />
+      <input aria-label="Balance" type="number" v-model={balance.value} data-keys={keys.value} onKeyup={count} />
+      <input
+        aria-label="Tag"
+        v-model={tag.value}
+        onInput={() => {
+          tag.value = "";
+        }}
+      />
+      <textarea
+        aria-label="Note"
+        v-model={note.value}
+        onInput={() => {
+          note.value = null;
+        }}
+      />
+    </form>
+  );
+}
+`,
+	// A branch's root, which spreads the scope attributes its styled parents pass.
+	TypedBranch: `import { ref } from "@uxfront/unframework";
+
+export default function TypedBranch({ locked }: { locked?: boolean }) {
+  const keys = ref(0);
+  const code = ref("uf");
+  return (
+    <>
+      {locked ? (
+        <p>{code.value}</p>
+      ) : (
+        <input
+          aria-label="Code"
+          v-model_lazy={code.value}
+          data-keys={keys.value}
+          onKeyup={() => (keys.value += 1)}
+        />
+      )}
+    </>
+  );
+}
+`,
+	// The same on the component's root, where the consumer's attributes are spread.
+	TypedRoot: `import { defineModel } from "@uxfront/unframework";
+
+export default function TypedRoot() {
+  const value = defineModel<string>("value", { default: "2024-02-05" });
+  return <input aria-label="Field" type="date" v-model={value.value} />;
+}
+`,
 	// The same on the component's root, where the consumer's listener comes last.
 	BoundLazyRoot: `import { defineEmits, ref } from "@uxfront/unframework";
 
