@@ -496,6 +496,38 @@ describe("composition (ADR-0054)", () => {
 		expect(status()).toBe("a,ab,true");
 	});
 
+	it("empties a text field whose model becomes `null` or `undefined`", async () => {
+		await start("NullText");
+		const values = () =>
+			[
+				...container.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>("input, textarea"),
+			].map((field) => field.value);
+		const type = (name: string) =>
+			act(() => userEvent.type(page.getByRole("textbox", { name }), "a"));
+		expect(values()).toEqual(["", "", "Plan", ""]);
+		// Twice: the second time, the field was emptied before.
+		for (const draft of ["Plana", "a"]) {
+			await type("Note");
+			await type("Memo");
+			await type("Draft");
+			expect(values()).toEqual(["a", "a", draft, ""]);
+			expect(status()).toBe(`a,a,${draft},null`);
+			await click("Clear");
+			expect(status()).toBe("null,undefined,null,null");
+			expect(values()).toEqual(["", "", "", ""]);
+		}
+	});
+
+	it("empties a text field whose own listener writes `null`", async () => {
+		await start("NullText");
+		const field = () => container.querySelector<HTMLInputElement>("[aria-label=Refused]")!.value;
+		for (let typed = 0; typed < 2; typed++) {
+			await act(() => userEvent.type(page.getByRole("textbox", { name: "Refused" }), "a"));
+			expect(status()).toBe("null,undefined,Plan,null");
+			expect(field()).toBe("");
+		}
+	});
+
 	it("runs a fill's listeners and models in a list, and in a component in a list", async () => {
 		await start("FillLists");
 		await click("Pick Bo");

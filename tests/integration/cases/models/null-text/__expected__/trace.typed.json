@@ -1,0 +1,26 @@
+{
+  "version": 1,
+  "steps": [
+    {
+      "action": "type getByRole('textbox', { name: 'Text' }) \"a\"",
+      "dom": [
+        "<section aria-label=\"Sticky note\">",
+        "  <input aria-label=\"Text\" type=\"text\" uf:focused=\"\" uf:value=\"a\">",
+        "  <output>",
+        "    \"Note: a\"",
+        "  </output>",
+        "  <button type=\"button\">",
+        "    \"Clear\"",
+        "  </button>",
+        "</section>"
+      ],
+      "aria": [
+        "- region \"Sticky note\":",
+        "  - textbox \"Text\": a",
+        "  - status: \"Note: a\"",
+        "  - button \"Clear\""
+      ],
+      "events": {}
+    }
+  ]
+}

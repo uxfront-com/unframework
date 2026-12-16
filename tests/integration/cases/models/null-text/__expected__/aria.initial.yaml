@@ -1,0 +1,4 @@
+- region "Sticky note":
+  - textbox "Text"
+  - status: "Note:"
+  - button "Clear"

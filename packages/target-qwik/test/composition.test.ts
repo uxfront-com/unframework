@@ -573,6 +573,47 @@ export default function Search() {
 		);
 		expect(contents).toContain("(weight.value = modelText.read(element, { number: true }))");
 	});
+
+	// Qwik leaves a field's text where its `value` becomes `null`: `value={currentText ?? ""}`.
+	it.each([
+		["ref<string | null>(null)", true],
+		["ref<string | undefined>()", true],
+		["ref<string>()", true],
+		["ref<Draft>(null)", true],
+		["ref<Written>(null)", true],
+		["ref(null)", true],
+		["ref(draft)", true],
+		["ref(label.length ? label : null)", true],
+		['ref("" as string | null)', true],
+		['defineModel<string | null>("text", { default: "" })', true],
+		['defineModel<string>("text")', true],
+		['ref("")', false],
+		["ref(`Dear ${label}`)", false],
+		["ref(label)", false],
+		['ref<string>("")', false],
+		['ref<Tone>("info")', false],
+		['ref("info" as Tone)', false],
+		['defineModel<string>("text", { default: "" })', false],
+		['defineModel<string>("text", { required: true })', false],
+	])(
+		"guards a text field's value where its model may be `null`: %s (%s)",
+		async (model, guarded) => {
+			const api = model.startsWith("ref") ? "ref" : "defineModel";
+			const contents = await emitSource(
+				`import { ${api} } from "@uxfront/unframework";
+import type { Written } from "./written.ts";
+
+type Draft = string | null;
+export type Tone = "info" | "warn";
+
+export default function Field({ label, draft }: { label: string; draft: Draft }) {
+  const text = ${model};
+  return <p title={label}><input v-model={text.value} />{draft}</p>;
+}`,
+			);
+			expect(contents).toContain(guarded ? 'value={currentText ?? ""}' : "value={currentText}");
+		},
+	);
 });
 
 describe("qwik target: replaced nodes", () => {

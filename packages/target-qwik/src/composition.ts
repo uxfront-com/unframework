@@ -56,7 +56,7 @@ import { unreachable } from "./plan.ts";
 import type { OutputNames, SetupPlan } from "./plan.ts";
 import { clientStatements, handlerStatements, printFunction } from "./setup.ts";
 import { optionSource } from "./title.ts";
-import { isAlwaysNullish, nullishness } from "./values.ts";
+import { isAlwaysNullish, mayHoldNullish, nullishness } from "./values.ts";
 
 // The ESTree node types, named through codegen's builders: a target imports only ir and codegen.
 type AstExpression = Parameters<typeof js.conditionalExpression>[0];
@@ -825,7 +825,11 @@ export function modelAttribute(
 		case "textarea": {
 			const options = modelTextOptions(attribute);
 			if (!options) {
-				return [prop("value", current), ...listener];
+				// Qwik removes the attribute for `null` and leaves the property, so the field would keep
+				// its text: such a model shows as no text, as Vue's `vModelText` writes it.
+				const reference = attribute.value.refs.find((each) => each.kind === "Binding");
+				const nullish = reference && mayHoldNullish(reference.binding, plan.component, plan.module);
+				return [prop("value", nullish ? `${current} ?? ""` : current), ...listener];
 			}
 			const modelText = plan.names.once("modelText");
 			const ref = controlRef(element, plan, locals, modelBindingName(attribute.value, plan));
