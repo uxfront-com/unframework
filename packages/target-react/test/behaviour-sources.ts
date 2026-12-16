@@ -382,6 +382,7 @@ export default function LazyWriteBack() {
   const code = ref("");
   const tag = ref("");
   const tags = ref<string[]>([]);
+  const seats = ref(1);
 
   return (
     <div>
@@ -401,7 +402,13 @@ export default function LazyWriteBack() {
           tag.value = "";
         }}
       />
-      <output>{code.value}|{tag.value}|{tags.value.join("+")}</output>
+      <input
+        type="number"
+        aria-label="Seats"
+        v-model_lazy={seats.value}
+        onChange={() => { seats.value = Math.min(seats.value, 9); }}
+      />
+      <output>{code.value}|{tag.value}|{tags.value.join("+")}|{seats.value + 1}</output>
     </div>
   );
 }

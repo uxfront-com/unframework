@@ -533,17 +533,19 @@ export class ReactComposer {
 
 	/**
 	 * What the `change` handler of a lazy field's own listener runs first (`Draft`, ADR-0148): the
-	 * statements that write the model from the field, trimmed and cast to a number as asked, and
-	 * clear the draft. The handler is native, so its event's `currentTarget` has no type of its own.
+	 * statements that write the model from the field, as a number from a number control, and clear
+	 * the draft. `v-model` takes one modifier, so there is nothing else to do to the text. The
+	 * handler is native, so its event's `currentTarget` has no type of its own.
 	 */
 	draftWrite(attribute: ModelAttribute, element: ElementNode, event: string): Array<string> {
 		const binding = this.#bound(attribute.value);
 		const { name } = this.#plan.bindings.get(binding)!;
-		const text = `(${event}.currentTarget as ${elementInterface(element.tag)}).value${attribute.trim ? ".trim()" : ""}`;
-		const number = attribute.number || attribute.control === "number";
-		const cast = () => (this.#plan.helpers.looseToNumber ??= this.#plan.names.claim("looseToNumber"));
+		const text = `(${event}.currentTarget as ${elementInterface(element.tag)}).value`;
+		const number = attribute.control === "number";
 		const typed = number || !this.#takesText(binding) ? ` as typeof ${name}` : "";
-		const value = `${number ? `${cast()}(${text})` : text}${typed}`;
+		const value = number
+			? `${(this.#plan.helpers.looseToNumber ??= this.#plan.names.claim("looseToNumber"))}(${text})${typed}`
+			: `${text}${typed}`;
 		return [
 			...this.#assign(binding, value, true),
 			`${this.#plan.drafts.get(attribute)!.setter}(null)`,

@@ -337,7 +337,9 @@ describe("react output in the browser", () => {
 				expect(field("Code").value).toBe("AB");
 				await commit("Tag", "a");
 				expect(field("Tag").value).toBe("");
-				expect(output()).toBe(`AB||${tags}`);
+				await commit("Seats", "12");
+				expect(field("Seats").value).toBe("9");
+				expect(output()).toBe(`AB||${tags}|10`);
 			}
 			expect(logged).toEqual([]);
 		},
@@ -348,7 +350,7 @@ describe("react output in the browser", () => {
 		await act(() => userEvent.fill(field("Code"), "ab"));
 		await act(() => userEvent.keyboard("{Escape}"));
 		expect(field("Code").value).toBe("AB");
-		expect(container.querySelector("output")!.textContent).toBe("AB||");
+		expect(container.querySelector("output")!.textContent).toBe("AB|||2");
 	});
 
 	it("runs a lazy root's own listeners after its write, then its consumer's", async () => {
