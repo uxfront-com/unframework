@@ -1,0 +1,46 @@
+---
+import type { HTMLAttributes } from "astro/types";
+
+interface Props extends HTMLAttributes<"section"> {
+  class?: string;
+  style?: Record<string, string | number | undefined>;
+}
+
+const { class: className, style, "aria-label": ariaLabel, ...attrs } = Astro.props;
+
+const alias = "" as string;
+const seats = "" as number | string;
+const label = "" as string;
+const code = "" as string;
+const limit = 1 as number;
+const owner = "" as string;
+const edits = 0 as number;
+---
+
+<section
+  aria-label={"aria-label" in Astro.props ? ariaLabel : "Tag editor"}
+  class:list={[className]}
+  style={style}
+  {...attrs}
+>
+  <div>
+    <label>Alias<input type="text" value={alias} /></label>
+  </div>
+  <div>
+    <label>Seats<input type="number" value={seats} /></label>
+  </div>
+  <div>
+    <label>Label<input type="text" value={label} /></label>
+  </div>
+  <div>
+    <label>Code<input type="text" value={code} /></label>
+  </div>
+  <div>
+    <label>Limit<input type="number" value={limit} /></label>
+  </div>
+  <div>
+    <label>Owner<input type="text" value={owner} /></label>
+  </div>
+  <output>[{alias}] [{seats}] [{label}] [{code}] [{limit}] [{owner}]</output>
+  <p>Edits: {edits}</p>
+</section>

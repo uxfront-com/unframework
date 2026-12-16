@@ -22,6 +22,9 @@ async function component(name: string): Promise<ComponentType<Record<string, unk
 	return module.default;
 }
 
+/** How long a parent that applies a model's change late waits, in milliseconds. */
+const PARENT_DELAY = 100;
+
 const logged: Array<Array<unknown>> = [];
 let container: HTMLElement;
 let mounted: MountedComponent | undefined;
@@ -407,6 +410,35 @@ describe("react output in the browser", () => {
 			expect(heard).toEqual(lines);
 			expect(field().value).toBe(text);
 			expect(logged).toEqual([]);
+		},
+	);
+
+	it.each([
+		["TrimRoot", "ignores", ["a", "ab", "abc"]],
+		["TrimRoot", "applies late", ["a", "ab", "abc"]],
+		["CutRoot", "ignores", ["a", "ab", "ab"]],
+		["CutRoot", "applies late", ["a", "ab", "ab"]],
+	])(
+		"shows what is typed in %s, or its own correction, where the parent %s the change",
+		async (name, parent, shown) => {
+			const onTextChange = (text: unknown) => {
+				if (parent === "applies late") {
+					setTimeout(() => void mounted?.rerender({ text, onTextChange }), PARENT_DELAY);
+				}
+			};
+			mounted = await mount(await component(name), container, {
+				props: { text: "", onTextChange },
+			});
+			await act(() => userEvent.click(field()));
+			const texts: Array<string> = [];
+			for (const key of "abc") {
+				await act(() => userEvent.keyboard(key));
+				texts.push(field().value);
+			}
+			expect(texts).toEqual(shown);
+			// The late parent's last change leaves the field as it is.
+			await new Promise((resolve) => setTimeout(resolve, 2 * PARENT_DELAY));
+			expect(field().value).toBe(shown.at(-1));
 		},
 	);
 

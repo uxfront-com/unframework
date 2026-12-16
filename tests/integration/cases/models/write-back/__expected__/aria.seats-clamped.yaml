@@ -1,0 +1,15 @@
+- region "Tag editor":
+  - text: Alias
+  - textbox "Alias"
+  - text: Seats
+  - spinbutton "Seats": "10"
+  - text: Label
+  - textbox "Label"
+  - text: Code
+  - textbox "Code"
+  - text: Limit
+  - spinbutton "Limit": "1"
+  - text: Owner
+  - textbox "Owner"
+  - status: "[] [10] [] [] [1] []"
+  - paragraph: "Edits: 0"

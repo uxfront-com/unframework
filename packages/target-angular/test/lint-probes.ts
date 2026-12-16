@@ -1444,4 +1444,38 @@ export default async function AsyncTeardown({ id }: { id: string }) {
   );
 }
 `,
+	// Fields whose own listener writes the model back to the value Angular bound last (ADR-0150): the
+	// model's text shows again, but for a draft the person has not committed.
+	"WriteBack.uf.tsx": `import { ref } from "@uxfront/unframework";
+
+export default function WriteBack() {
+  const tag = ref("");
+  const note = ref<string | null>(null);
+  const code = ref("");
+  const owner = ref("");
+  const alias = ref("");
+  const edits = ref(0);
+
+  return (
+    <form>
+      <input type="text" aria-label="Tag" v-model={tag.value} onInput={() => { tag.value = ""; }} />
+      <textarea aria-label="Note" v-model={note.value} onInput={() => { note.value = null; }} />
+      <input
+        type="text"
+        aria-label="Code"
+        v-model={code.value}
+        onInputOnce={() => { edits.value = 10; }}
+        onInput={() => {
+          edits.value++;
+          if (code.value.length < 3) return;
+          code.value = code.value.slice(0, 2);
+        }}
+      />
+      <input type="text" aria-label="Owner" v-model_lazy={owner.value} onBlur={() => { owner.value = ""; }} />
+      <input type="text" aria-label="Alias" v-model_lazy={alias.value} onFocusout={() => { alias.value = ""; }} />
+      <output>[{tag.value}] [{note.value}] [{code.value}] [{owner.value}] [{alias.value}] {edits.value}</output>
+    </form>
+  );
+}
+`,
 };

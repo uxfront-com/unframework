@@ -19,6 +19,7 @@ import Deleting from "virtual:uf-angular/probe/Deleting";
 import ListenerOrder from "virtual:uf-angular/probe/ListenerOrder";
 import ListenerPairs from "virtual:uf-angular/probe/ListenerPairs";
 import Returns from "virtual:uf-angular/probe/Returns";
+import WriteBack from "virtual:uf-angular/probe/WriteBack";
 import SearchToggle from "virtual:uf-angular/refs/focus";
 import TagForm from "virtual:uf-angular/semantics/prevent-default";
 import TaskList from "virtual:uf-angular/state/array-replacement";
@@ -28,6 +29,7 @@ import TaskList from "virtual:uf-angular/state/array-replacement";
 // `stopPropagation()` during dispatch; a handler's value never preventing the event (Angular
 // prevents it for `false`); template refs and ids.
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { userEvent } from "vitest/browser";
 
 import { cleanup, render } from "./browser.ts";
 
@@ -329,6 +331,46 @@ describe("listeners of one event that read what the template types and narrows",
 		await view.click("button", "Tag");
 		expect(view.get("p").textContent).toBe("x new");
 	});
+});
+
+describe("a text field whose own listener writes its model back", () => {
+	it.each([
+		["Tag", ["", ""]],
+		["Note", ["", ""]],
+		["Code", ["a", "ab", "ab", "ab"]],
+	])("shows the model after each edit of %s", async (name, shown) => {
+		const view = await render(WriteBack, []);
+		const field = view.get<HTMLInputElement>(`[aria-label="${name}"]`);
+		await userEvent.click(field);
+		const texts: Array<string> = [];
+		for (const key of "abcd".slice(0, shown.length)) {
+			await userEvent.keyboard(key);
+			await view.mounted.settle();
+			texts.push(field.value);
+		}
+		expect(texts).toEqual(shown);
+	});
+
+	it.each([
+		["Owner", "blur"],
+		["Alias", "focusout"],
+	])(
+		"shows the model of %s once the field loses focus, not where its window does",
+		async (name, type) => {
+			const view = await render(WriteBack, []);
+			const selector = `[aria-label="${name}"]`;
+			const field = view.get<HTMLInputElement>(selector);
+			await userEvent.click(field);
+			await userEvent.keyboard("ab");
+			// A window that loses focus fires the event with no `change`, and the field stays active.
+			await view.dispatch(selector, new FocusEvent(type));
+			expect(field.value).toBe("ab");
+			await userEvent.tab();
+			await view.mounted.settle();
+			expect(field.value).toBe("");
+			expect(view.get("output").textContent).toBe("[] [] [] [] [] 0");
+		},
+	);
 });
 
 describe("a called function's value", () => {
