@@ -75,14 +75,7 @@ peerDependencyRules:
     "@typescript-eslint/type-utils>typescript": "7.1.0-beta"
     "ts-api-utils>typescript": "7.1.0-beta"
 minimumReleaseAgeExclude:
-  - "@uxfront/layer-app@0.1.1"
-  - "@uxfront/layer-docs@0.13.0"
-  - "@uxfront/layer-ui@0.2.3"
-  - "@uxfront/oxlint-config@0.2.0"
-  - "@uxfront/scene@0.8.1"
-  - "@uxfront/site-checks@0.1.2"
-  - "@uxfront/typescript-config@0.2.2"
-  - "@uxfront/ui@0.10.4"
+  - "@uxfront/layer-app@0.1.2"
 # The version baseline (plan, Appendix C). Every package takes its tooling from
 # here, so one line moves a version for the whole repo. Compiler dependencies
 # that shape the output (oxc, oxfmt) are exact: the same input and the same
