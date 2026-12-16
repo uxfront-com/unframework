@@ -414,6 +414,36 @@ export default function LazyWriteBack() {
 }
 `,
 
+	// A lazy field with only a capture listener, which runs before the write as on Vue, and one whose
+	// other listener writes the model while the person types.
+	LazyOther: `import { ref } from "@uxfront/unframework";
+
+export default function LazyOther() {
+  const city = ref("");
+  const code = ref("");
+  const log = ref<string[]>([]);
+
+  return (
+    <div>
+      <input
+        aria-label="City"
+        v-model_lazy={city.value}
+        onChangeCapture={() => { log.value = [...log.value, \`capture [\${city.value}]\`]; }}
+      />
+      <input
+        aria-label="Code"
+        v-model_lazy={code.value}
+        onChange={() => { log.value = [...log.value, \`code \${code.value}\`]; }}
+        onKeydown={(event: KeyboardEvent) => {
+          if (event.key === "Escape") code.value = "none";
+        }}
+      />
+      <output>{city.value}|{code.value}|{log.value.join("+")}</output>
+    </div>
+  );
+}
+`,
+
 	// Bound fields that are their component's root, which a consumer's listeners fall through to.
 	LazyRoot: `import { defineEmits, ref } from "@uxfront/unframework";
 

@@ -1,5 +1,7 @@
 import { createState } from "./_unframework/createState";
+import { modelText } from "./_unframework/modelText";
 import type { ComponentProps, JSX } from "@solidjs/web";
+import { untrack } from "solid-js";
 
 export default function ContactForm(
   props: Omit<ComponentProps<"form">, "class" | "style"> & {
@@ -19,8 +21,8 @@ export default function ContactForm(
         Email{" "}
         <input
           type="email"
-          value={email()}
-          onInput={(event) => setEmail(event.currentTarget.value)}
+          value={/* @static */ untrack(email)}
+          ref={modelText(email, setEmail, {})}
         />
       </label>
       <output>

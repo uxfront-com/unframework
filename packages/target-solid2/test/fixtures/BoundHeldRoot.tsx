@@ -1,4 +1,4 @@
-import type { ComponentProps, JSX } from "@solidjs/web";
+import { type ComponentProps, type JSX, isServer } from "@solidjs/web";
 import {
   createRenderEffect,
   createSignal,
@@ -43,7 +43,7 @@ export default function BoundHeldRoot(
           ),
       ]}
       aria-label="Field"
-      value={untrack(text)}
+      {...(isServer ? { value: untrack(text) } : {})}
       title={text()}
       {...others}
     />
@@ -76,6 +76,7 @@ function modelText<T extends string | number | null | undefined>(
   );
   return (field) => {
     bound = field;
+    if (!field.isConnected) field.value = String(value() ?? "");
     field.addEventListener(modifiers.lazy ? "change" : "input", () => {
       const text = modifiers.trim ? field.value.trim() : field.value;
       setValue((modifiers.number ? cast(text) : text) as T);

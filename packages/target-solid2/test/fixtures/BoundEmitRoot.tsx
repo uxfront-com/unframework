@@ -1,4 +1,4 @@
-import type { ComponentProps, JSX } from "@solidjs/web";
+import { type ComponentProps, type JSX, isServer } from "@solidjs/web";
 import { createRenderEffect, createSignal, getObserver, omit, untrack } from "solid-js";
 
 export interface BoundEmitRootEvents {
@@ -19,7 +19,7 @@ export default function BoundEmitRoot(
   return (
     <input
       aria-label="Field"
-      value={untrack(text)}
+      {...(isServer ? { value: untrack(text) } : {})}
       ref={[
         modelText(text, setText, { lazy: true }),
         (element) => element.addEventListener("change", () => props.onChange?.(text())),
@@ -55,6 +55,7 @@ function modelText<T extends string | number | null | undefined>(
   );
   return (field) => {
     bound = field;
+    if (!field.isConnected) field.value = String(value() ?? "");
     field.addEventListener(modifiers.lazy ? "change" : "input", () => {
       const text = modifiers.trim ? field.value.trim() : field.value;
       setValue((modifiers.number ? cast(text) : text) as T);

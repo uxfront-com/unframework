@@ -12,7 +12,15 @@
 //   (src/render.ts), and `onChange` writes `selectedValues(select)` (`model-array`, emulated).
 // - A number or range input, and the `trim`, `lazy` and `number` modifiers: the initial value, and
 //   `ref={modelText(…)}`, which reproduces Vue's `vModelText`, its focus rules included
-//   (`model-modifiers`, emulated).
+//   (`model-modifiers`, emulated). A plain text field whose text may differ from its model prints
+//   the same (`modelEvent`, src/listeners.ts).
+// - That initial value is written once (ADR-0148), since Solid 2 writes a `value` prop again
+//   whenever another attribute of the element changes, over what the user is typing:
+//   `value={/* @static */ untrack(name)}`, which Solid's compiler takes out of the element's
+//   effect. An element with a spread applies even a static prop again, so there only the server
+//   writes it, `{...(isServer ? { value: untrack(name) } : {})}`, and `modelText` shows it in the
+//   browser. A range input keeps `value={untrack(level)}`: a static one is written before a bound
+//   `max`, which would clamp it.
 // - A value that may be `null` or `undefined` shows as no text: `value={name() ?? ""}`.
 // - Options another component renders, which the `<select>` cannot mark, are selected by an
 //   `selectOptions` helper from the `ref`: once they are rendered, as the state changes, and as
@@ -28,7 +36,7 @@ import type { ImportSet, JsxContext } from "@unframework.dev/codegen";
 import type { ElementNode, Expression, ModelAttribute, UfComponent } from "@unframework.dev/ir";
 
 import { genericModelType } from "./generics.ts";
-import { modelEvent } from "./listeners.ts";
+import { modelEvent, staticType } from "./listeners.ts";
 import { unmarkedOptions } from "./render.ts";
 import type { SolidCode } from "./setup.ts";
 import { printHelper } from "./shared-names.ts";
@@ -155,7 +163,7 @@ export function modelWrite(
 		(each): each is ModelAttribute => each.kind === "Model",
 	);
 	const [ref] = attribute?.value.refs ?? [];
-	const event = attribute && modelEvent(attribute);
+	const event = attribute && modelEvent(attribute, element, context.component);
 	if (!event || ref?.kind !== "Binding") {
 		return undefined;
 	}
@@ -195,7 +203,11 @@ export function modelWrite(
 	}
 }
 
-/** An element's `v-model`: see the module comment. `listen` prints the event prop of its write. */
+/**
+ * An element's `v-model`: see the module comment. `carried` where the element's own `ref` callback
+ * calls the helpers, and `spreads` where the element prints a spread of what its consumer passes.
+ * `listen` prints the event prop of its write.
+ */
 export function modelAttribute(
 	attribute: ModelAttribute,
 	element: ElementNode,
@@ -203,6 +215,7 @@ export function modelAttribute(
 	code: SolidCode,
 	helpers: ModelHelpers,
 	carried: boolean,
+	spreads: boolean,
 	listen: (write: ModelWrite) => Array<JsxAttributeItem>,
 ): Array<JsxAttributeItem> {
 	const [ref] = attribute.value.refs;
@@ -212,18 +225,14 @@ export function modelAttribute(
 	const binding = jsxBinding(ref.binding, context);
 	const setter = code.setter(ref.binding)!;
 	const value = () => jsxExpression(attribute.value, context, "operand");
-	const number = attribute.number || attribute.control === "number";
 	// A value that may be `null` or `undefined` shows as no text, as Vue's `vModelText` writes it.
 	const nullish = mayBeNullish(context.component, ref.binding);
 	const text = (expression: AstExpression) =>
 		nullish ? js.logicalExpression("??", expression, js.stringLiteral("")) : expression;
-	// Solid 2's server writes a `<textarea>`'s `value` as its text, as Vue renders it, and the
-	// browser sets its value.
-	const textarea = (shown: () => AstExpression) => [prop("value", text(shown()))];
-	if (attribute.trim || attribute.lazy || number) {
+	if (!modelEvent(attribute, element, context.component)) {
 		// The field's initial value, which the server renders; `modelText` keeps it in step after.
-		const initial = () =>
-			js.callExpression(js.identifier(helpers.solid("untrack")), [js.identifier(binding.name)]);
+		const initial = `${helpers.solid("untrack")}(${binding.name})${nullish ? ' ?? ""' : ""}`;
+		const shown = initialValue(initial, staticType(element) === "range", spreads, context, helpers);
 		// The element's own `ref` callback calls the helper's where it has one (src/listeners.ts).
 		const call = modelTextCall(attribute, binding.name, setter, helpers);
 		const bound = carried
@@ -236,9 +245,7 @@ export function modelAttribute(
 						),
 					),
 				];
-		return attribute.control === "textarea"
-			? [...textarea(initial), ...bound]
-			: [prop("value", text(initial())), ...bound];
+		return [shown, ...bound];
 	}
 	// Options another component, a slot or a row renders are not marked: the browser selects them
 	// (`selectOptions`), from the element's own `ref` callback where it has one. A single
@@ -260,7 +267,9 @@ export function modelAttribute(
 			return [prop("value", text(value())), ...listener];
 		case "textarea":
 			return [
-				...textarea(value),
+				// Solid 2's server writes a `<textarea>`'s `value` as its text, as Vue renders it, and the
+				// browser sets its value.
+				prop("value", text(value())),
 				...listener,
 				// A hydrated field keeps the server's text, with the caret before it (ADR-0095).
 				...(carried ? [] : [prop("ref", js.identifier(helpers.textCaret()))]),
@@ -293,6 +302,25 @@ export function modelAttribute(
 	}
 }
 
+/** A `modelText` field's initial value, written once (ADR-0148): see the module comment. */
+function initialValue(
+	initial: string,
+	range: boolean,
+	spreads: boolean,
+	context: JsxContext,
+	helpers: ModelHelpers,
+): JsxAttributeItem {
+	if (range) {
+		return prop("value", context.placeholders.expression(initial));
+	}
+	if (spreads) {
+		return js.jsxSpreadAttribute(
+			context.placeholders.expression(`${helpers.isServer()} ? { value: ${initial} } : {}`),
+		);
+	}
+	return prop("value", context.placeholders.expression(`/* @static */ ${initial}`));
+}
+
 /**
  * What a `v-model` puts in its element's `ref` (src/listeners.ts), where the element has a `ref`
  * of its own: `modelText`'s binding, the caret of a `<textarea>`, or `selectOptions`' selection,
@@ -313,7 +341,7 @@ export function modelRef(
 	}
 	const { name } = jsxBinding(ref.binding, context);
 	const caret = attribute.control === "textarea" ? [helpers.textCaret()] : [];
-	if (attribute.trim || attribute.lazy || attribute.number || attribute.control === "number") {
+	if (!modelEvent(attribute, element, context.component)) {
 		return [modelTextCall(attribute, name, code.setter(ref.binding)!, helpers), ...caret];
 	}
 	if (caret.length) {
@@ -333,7 +361,7 @@ export function modelRef(
  * hydrated, the field keeps the server's text with the caret before it, where a client render
  * sets the text of an empty field and leaves the caret after it. It empties the field and sets
  * its text again, as ADR-0060 has React do, which fires no event (`setSelectionRange` would fire
- * `select`). In a client render the field is still empty when Solid calls it.
+ * `select`). In a client render the caret is there already.
  */
 function textCaretHelperCode(name: string): string {
 	return `/** Puts a field's caret after its text, as setting the text of an empty field leaves it. */
@@ -415,12 +443,13 @@ function boundValue(element: ElementNode): Expression | undefined {
 
 /**
  * The `modelText` helper, shared in `_unframework/` (ADR-0121) or inline (emulated
- * `model-modifiers`, ADR-0054): Vue's `vModelText`, as a field's `ref`. The field's initial value
- * is its `value` prop, which the server renders; the helper writes what the user types, trimmed or
- * cast as Vue's `looseToNumber` casts it, on `input` or, when lazy, on `change`, and a trimmed or
- * number field shows that text, trimmed or cast, once it changes; it shows each new value of the
- * state (no text for `null` or `undefined`), except where the text already reads as it, or while
- * the user is typing in a trimmed field what it reads as trimmed.
+ * `model-modifiers`, ADR-0054): Vue's `vModelText`, as a field's `ref`. The server renders the
+ * field's initial value, and the helper shows it in a field the browser renders: a hydrated one is
+ * in the page already, and keeps its text (ADR-0148). The helper writes what the user types,
+ * trimmed or cast as Vue's `looseToNumber` casts it, on `input` or, when lazy, on `change`, and a
+ * trimmed or number field shows that text, trimmed or cast, once it changes; it shows each new
+ * value of the state (no text for `null` or `undefined`), except where the text already reads as
+ * it, or while the user is typing in a trimmed field what it reads as trimmed.
  */
 export function modelTextHelperCode(name: string, createRenderEffect: string): string {
 	return `/** Binds a text field to a signal as Vue's \`vModelText\` does: see its modifiers. */
@@ -450,6 +479,7 @@ function ${name}<T extends string | number | null | undefined>(
   );
   return (field) => {
     bound = field;
+    if (!field.isConnected) field.value = String(value() ?? "");
     field.addEventListener(modifiers.lazy ? "change" : "input", () => {
       const text = modifiers.trim ? field.value.trim() : field.value;
       setValue((modifiers.number ? cast(text) : text) as T);

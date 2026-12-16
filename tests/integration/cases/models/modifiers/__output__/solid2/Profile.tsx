@@ -16,14 +16,19 @@ export default function Profile(
   return (
     <form aria-label="Profile" {...props}>
       <label>
-        Name <input value={untrack(name)} ref={modelText(name, setName, { trim: true })} />
+        Name{" "}
+        <input value={/* @static */ untrack(name)} ref={modelText(name, setName, { trim: true })} />
       </label>
       <label>
-        City <input value={untrack(city)} ref={modelText(city, setCity, { lazy: true })} />
+        City{" "}
+        <input value={/* @static */ untrack(city)} ref={modelText(city, setCity, { lazy: true })} />
       </label>
       <label>
         Weight{" "}
-        <input value={untrack(weight)} ref={modelText(weight, setWeight, { number: true })} />
+        <input
+          value={/* @static */ untrack(weight)}
+          ref={modelText(weight, setWeight, { number: true })}
+        />
       </label>
       <output>
         [{name()}] from {city()}, {weight() + 1}

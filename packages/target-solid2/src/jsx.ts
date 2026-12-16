@@ -170,6 +170,9 @@ export function solidJsx(
 			? isSpan((plan.onComponent ? plan.root : plan.target)?.span, element.span)
 			: isSpan(root, element.span);
 	const isTarget = (element: ElementNode) => isSpan(plan?.target?.span, element.span);
+	/** Whether the element prints a spread: of what falls through, or of the scope attributes. */
+	const spreads = (element: ElementNode) =>
+		isTarget(element) || composition.scopeRoots.has(`${element.span.start}:${element.span.end}`);
 	/** Whether the spread and the root's `ref` are printed already. */
 	const spreaded = { target: false, root: false };
 	/** The spread of what falls through: the others, without the scope attributes off the root. */
@@ -442,6 +445,7 @@ export function solidJsx(
 				code,
 				models,
 				listeners.carries(element) || ref !== undefined,
+				spreads(element),
 				(write) => {
 					const [prop] = isTarget(element) ? plan!.models : [];
 					const passed = prop && `${object!}.${prop}`;

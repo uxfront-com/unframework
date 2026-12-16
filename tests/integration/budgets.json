@@ -6011,6 +6011,43 @@
         }
       }
     },
+    "models/kept-drafts": {
+      "time": 9.95,
+      "sizes": {
+        "react": {
+          "raw": 5597,
+          "gzip": 2542
+        },
+        "vue": {
+          "raw": 2261,
+          "gzip": 1050
+        },
+        "svelte": {
+          "raw": 3734,
+          "gzip": 1719
+        },
+        "solid": {
+          "raw": 3112,
+          "gzip": 1555
+        },
+        "solid2": {
+          "raw": 3313,
+          "gzip": 1655
+        },
+        "angular": {
+          "raw": 8497,
+          "gzip": 3127
+        },
+        "qwik": {
+          "raw": 5740,
+          "gzip": 3875
+        },
+        "astro": {
+          "raw": 1459,
+          "gzip": 798
+        }
+      }
+    },
     "models/lazy-and-root": {
       "time": 18.69,
       "sizes": {
@@ -6382,7 +6419,7 @@
       }
     },
     "models/text-field": {
-      "time": 3.1,
+      "time": 2.9,
       "sizes": {
         "react": {
           "raw": 1373,
@@ -6401,8 +6438,8 @@
           "gzip": 438
         },
         "solid2": {
-          "raw": 994,
-          "gzip": 582
+          "raw": 1553,
+          "gzip": 840
         },
         "angular": {
           "raw": 3793,

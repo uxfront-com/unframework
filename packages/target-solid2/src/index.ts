@@ -155,7 +155,7 @@ export const solid2: Target = defineTarget({
 		"model-modifiers": {
 			support: "emulated",
 			helper: "modelText",
-			note: "A `v-model`'s modifiers and a number control's cast follow Vue's `vModelText` through a shared helper, `modelText` (ADR-0054).",
+			note: "A `v-model`'s modifiers and a number control's cast follow Vue's `vModelText` through a shared helper, `modelText`, which also binds a date, a time, an email or a URL field, and a field whose own `onInput` may write its model back (ADR-0054, ADR-0148).",
 		},
 		// Solid 2's `omit` leaves what a component declares out of its props, and its root spreads
 		// the others after its own attributes, its own listeners calling the consumer's (ADR-0118,

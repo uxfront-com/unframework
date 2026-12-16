@@ -353,6 +353,22 @@ describe("react output in the browser", () => {
 		expect(container.querySelector("output")!.textContent).toBe("AB|||2");
 	});
 
+	it("runs a lazy field's capture listener before its write", async () => {
+		await start(await component("LazyOther"), []);
+		await act(() => userEvent.fill(field("City"), "a"));
+		await act(() => userEvent.tab());
+		expect(container.querySelector("output")!.textContent).toBe("a||capture []");
+	});
+
+	it("shows a state written while the person types in a lazy field, in place of the draft", async () => {
+		await start(await component("LazyOther"), []);
+		await act(() => userEvent.fill(field("Code"), "a"));
+		expect(field("Code").value).toBe("a");
+		await act(() => userEvent.keyboard("{Escape}"));
+		expect(field("Code").value).toBe("none");
+		expect(container.querySelector("output")!.textContent).toBe("|none|");
+	});
+
 	it("runs a lazy root's own listeners after its write, then its consumer's", async () => {
 		const heard: Array<string> = [];
 		mounted = await mount(await component("LazyRoot"), container, {

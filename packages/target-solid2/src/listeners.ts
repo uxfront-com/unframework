@@ -23,6 +23,9 @@
 //   Solid 2 applies the whole spread of what falls through before the `ref`, so where the `ref`
 //   adds bubble listeners of a native event there, its `v-model`'s `modelText` included, it calls
 //   the consumer's of that event last (ADR-0149).
+// - `modelText` binds each field with a modifier or a number, and a plain one whose text a `value`
+//   prop would lose or warn about: of a type whose text `value` doesn't hold, or whose own `input`
+//   listener may write the model back (ADR-0148, `modelEvent`).
 // - A template ref is a `let` the element's `ref` callback sets, and clears when the element is
 //   removed, through an inline helper, `clearedRef`, that registers the cleanup as the `ref` is
 //   evaluated in the element's branch, since Solid 2 refuses `onCleanup` in a `ref` callback:
@@ -49,7 +52,7 @@ import type {
 	RefAttribute,
 	UfComponent,
 } from "@unframework.dev/ir";
-import { walk } from "@unframework.dev/ir";
+import { codeOf, walk } from "@unframework.dev/ir";
 
 import type { ModelWrite } from "./models.ts";
 import type { Narrowings } from "./narrowing.ts";
@@ -349,7 +352,8 @@ export function solidListeners(
 		const consumers = consumerListeners(element);
 		// The consumer's listeners run after the helper's too, whoever else listens (ADR-0149).
 		const helperFirst =
-			planOf(element).helperFirst || helpedEvents(element).some((event) => consumers.has(event));
+			planOf(element).helperFirst ||
+			helpedEvents(element, code.component).some((event) => consumers.has(event));
 		const ref = element.attributes.find((attribute) => attribute.kind === "Ref");
 		const refName = ref
 			? code.component.bindings.find((binding) => binding.id === ref.binding)!.name
@@ -676,7 +680,7 @@ export function eventProps(element: ElementNode, component: UfComponent): Array<
 export function addedEvents(element: ElementNode, component: UfComponent): Array<string> {
 	const { added } = elementPlan(element, component, nativeEvents(component));
 	const events = added.filter(({ capture }) => !capture).map(({ event }) => event);
-	return [...new Set([...events, ...helpedEvents(element)])].filter(
+	return [...new Set([...events, ...helpedEvents(element, component)])].filter(
 		(event) => !DELEGATED_EVENTS.has(event),
 	);
 }
@@ -762,8 +766,8 @@ function elementPlan(
 	const model = element.attributes.find(
 		(attribute): attribute is ModelAttribute => attribute.kind === "Model",
 	);
-	const written = model && modelEvent(model);
-	const helped = helpedEvents(element);
+	const written = model && modelEvent(model, element, component);
+	const helped = helpedEvents(element, component);
 	let merged: EventAttribute | undefined;
 	let write = false;
 	let helperFirst = false;
@@ -821,23 +825,86 @@ function elementPlan(
 	};
 }
 
-/** The event a `v-model`'s event prop listens to, or none where `modelText` listens from the `ref`. */
-export function modelEvent(attribute: ModelAttribute): "input" | "change" | undefined {
+/**
+ * The types of a text field that shows text its `value` doesn't hold while the user types: part of
+ * a date or a time, whose `value` is empty, and a space the browser strips from an address.
+ */
+const PARTIAL_TEXT_TYPES: ReadonlySet<string> = new Set([
+	"date",
+	"datetime-local",
+	"email",
+	"month",
+	"time",
+	"url",
+	"week",
+]);
+
+/**
+ * The event a `v-model`'s event prop listens to, or none where `modelText` listens from the `ref`.
+ * Solid 2 writes a `value` prop again whenever another attribute of the element changes, so
+ * `modelText` also binds a plain text field whose text may differ from its model (ADR-0148).
+ */
+export function modelEvent(
+	attribute: ModelAttribute,
+	element: ElementNode,
+	component: UfComponent,
+): "input" | "change" | undefined {
 	if (attribute.trim || attribute.lazy || attribute.number || attribute.control === "number") {
 		return undefined;
 	}
-	return attribute.control === "text" || attribute.control === "textarea" ? "input" : "change";
+	if (attribute.control !== "text" && attribute.control !== "textarea") {
+		return "change";
+	}
+	return PARTIAL_TEXT_TYPES.has(staticType(element) ?? "") ||
+		writesBack(attribute, element, component)
+		? undefined
+		: "input";
+}
+
+/** An element's `type` as the source writes it, none where it is bound or absent. */
+export function staticType(element: ElementNode): string | undefined {
+	const type = element.attributes.find(
+		(attribute) => attribute.kind === "Static" && attribute.name === "type",
+	);
+	return type?.kind === "Static" && typeof type.value === "string" ? type.value : undefined;
+}
+
+/**
+ * Whether a field's own `input` listener may write its model back, like one that clears the field:
+ * it has a bubble one, and the component's client code writes the model. The listener may call a
+ * function that does, so any write counts.
+ */
+function writesBack(
+	attribute: ModelAttribute,
+	element: ElementNode,
+	component: UfComponent,
+): boolean {
+	const [model] = attribute.value.refs;
+	return (
+		model?.kind === "Binding" &&
+		element.attributes.some(
+			(each) => each.kind === "Event" && each.event === "input" && !each.capture,
+		) &&
+		codeOf(component).some(
+			({ code, context }) =>
+				context === "client" &&
+				code.refs.some((ref) => ref.kind === "Write" && ref.binding === model.binding),
+		)
+	);
 }
 
 /** The events `modelText` listens to natively for an element's `v-model` (src/models.ts). */
-function helpedEvents(element: ElementNode): ReadonlyArray<string> {
+function helpedEvents(element: ElementNode, component: UfComponent): ReadonlyArray<string> {
 	const model = element.attributes.find(
 		(attribute): attribute is ModelAttribute => attribute.kind === "Model",
 	);
-	if (!model || modelEvent(model)) {
+	if (!model || modelEvent(model, element, component)) {
 		return [];
 	}
-	return model.lazy ? ["change"] : ["input", "change"];
+	if (model.lazy) {
+		return ["change"];
+	}
+	return model.trim || model.number || model.control === "number" ? ["input", "change"] : ["input"];
 }
 
 /**
@@ -848,7 +915,7 @@ export function modelProp(element: ElementNode, component: UfComponent): string 
 	const model = element.attributes.find(
 		(attribute): attribute is ModelAttribute => attribute.kind === "Model",
 	);
-	const event = model && modelEvent(model);
+	const event = model && modelEvent(model, element, component);
 	return event && !elementPlan(element, component, nativeEvents(component)).write
 		? SOLID_EVENT_PROPS.get(event)
 		: undefined;
