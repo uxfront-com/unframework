@@ -201,7 +201,7 @@ export interface ModelTextNames extends ModelDraftNames {
  * step, ADR-0058). It writes on every edit, or as the field loses focus for `lazy` (where a
  * text field's `change` fires), trims there too, and shows a new state unless the focused field already means it.
  * Its `onChange` takes the event of either prop it is called from: a root's `onInput` too, whose
- * `target` React types as any `EventTarget` (ADR-0148).
+ * `target` React types as any `EventTarget` (ADR-0149).
  */
 export function modelTextHelper(name: string, names: ModelTextNames): string {
 	return `/**
@@ -263,7 +263,7 @@ function ${name}(text: string): number | string {
 
 /**
  * `model-modifiers`: what a lazy field shows where its own `change` listener writes the model
- * first (ADR-0148). The field keeps what the person types as a draft, and shows its state once
+ * first (ADR-0149). The field keeps what the person types as a draft, and shows its state once
  * the listener clears the draft, whatever the component's own listeners wrote to the state: the
  * cleared draft renders the field even where the state ends as it was, as Vue sets a field's value
  * after each commit.

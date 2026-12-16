@@ -146,7 +146,7 @@ export interface Caret {
 /**
  * A `v-model_lazy` whose element has a bubble `change` listener of its own, which React's output
  * adds natively: the handler writes the model before the listener runs, as Vue does, and clears
- * the field's draft, so the field shows the model again (ADR-0148). Every other lazy field writes
+ * the field's draft, so the field shows the model again (ADR-0149). Every other lazy field writes
  * as it loses focus, through `modelText`.
  */
 export interface Draft {

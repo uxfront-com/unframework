@@ -27,7 +27,7 @@ lives in a detached root.
 A `v-model` is its element's first listener of its event, in one event prop with the element's one
 plain listener, or from the `ref` before any others (ADR-0146). Solid 2 applies the spread before the
 `ref`, so on the element that takes what falls through, the `ref` also calls the consumer's listener
-of a native event it adds bubble listeners of, last.
+of a native event it adds bubble listeners of, `modelText`'s included, last (ADR-0149).
 
 ## Change what Solid 2 emits
 

@@ -2,7 +2,7 @@
 // slot fills as props (a scoped one a render prop), a slot where the component renders it, a
 // `v-model` as a control's state and its `onChange` (a text field with modifiers, and a number or
 // a range input, through the `modelText` hook; `onInput` on the text field that takes what falls
-// through, and a lazy field's own `change` listener where it has one, ADR-0148), a component's `v-model:<name>` as its prop and
+// through, and a lazy field's own `change` listener where it has one, ADR-0149), a component's `v-model:<name>` as its prop and
 // its change callback, `<component is>` as the `const` the body declares, and what a consumer
 // passes that the component does not declare as the props' rest, spread on its fallthrough node
 // after the node's own attributes (ADR-0118).
@@ -159,7 +159,7 @@ export class ReactComposer {
 
 	/**
 	 * The React prop a text field's `v-model` writes in: `onChange`, React's event for every edit,
-	 * or `onInput` on the node that takes what falls through (ADR-0148). React dispatches `onInput`
+	 * or `onInput` on the node that takes what falls through (ADR-0149). React dispatches `onInput`
 	 * first, so a consumer's there would run before an `onChange` write.
 	 */
 	modelProp(element: ElementNode): "onInput" | "onChange" {
@@ -532,7 +532,7 @@ export class ReactComposer {
 	}
 
 	/**
-	 * What the `change` handler of a lazy field's own listener runs first (`Draft`, ADR-0148): the
+	 * What the `change` handler of a lazy field's own listener runs first (`Draft`, ADR-0149): the
 	 * statements that write the model from the field, as a number from a number control, and clear
 	 * the draft. `v-model` takes one modifier, so there is nothing else to do to the text. The
 	 * handler is native, so its event's `currentTarget` has no type of its own.

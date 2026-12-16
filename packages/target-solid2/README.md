@@ -114,7 +114,9 @@ Everything in `@unframework.dev/target-solid`'s README holds here, except what S
 
   Solid 2 applies the whole spread of what falls through before the `ref`. So where the `ref` adds
   bubble listeners of a native event, like `change`, `omit` takes the consumer's listener of it out
-  of the spread and the `ref` calls it last.
+  of the spread and the `ref` calls it last. That counts the native events `modelText` listens to,
+  so a `v-model_lazy` root with no listener of its own writes before its consumer's `change`
+  (ADR-0149).
 
   A directive's factory runs on the server too. There its primitives only take their hydration
   keys.

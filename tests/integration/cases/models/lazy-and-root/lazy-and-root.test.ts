@@ -1,5 +1,5 @@
 // models/lazy-and-root: the listeners of a lazy field, and of a bound text field that is its
-// component's root (ADR-0146). The model is written first, as Vue writes it, so each listener
+// component's root (ADR-0149). The model is written first, as Vue writes it, so each listener
 // reads the new value, the component's own before its consumer's, and each runs once.
 import { describeTargets, it, mount } from "@unframework.dev/testing";
 import type { View } from "@unframework.dev/testing";

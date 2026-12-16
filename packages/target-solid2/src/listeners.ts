@@ -22,7 +22,7 @@
 //   (src/models.ts), the native listeners of its events are added after it.
 //   Solid 2 applies the whole spread of what falls through before the `ref`, so where the `ref`
 //   adds bubble listeners of a native event there, its `v-model`'s `modelText` included, it calls
-//   the consumer's of that event last (ADR-0148).
+//   the consumer's of that event last (ADR-0149).
 // - A template ref is a `let` the element's `ref` callback sets, and clears when the element is
 //   removed, through an inline helper, `clearedRef`, that registers the cleanup as the `ref` is
 //   evaluated in the element's branch, since Solid 2 refuses `onCleanup` in a `ref` callback:
@@ -239,7 +239,7 @@ export interface SolidListeners {
 	carries(element: ElementNode): boolean;
 	/**
 	 * The `ref` of an element that carries none, where its `v-model`'s `modelText` listens to an
-	 * event a consumer's listener falls through to (ADR-0148): the helper, then that listener.
+	 * event a consumer's listener falls through to (ADR-0149): the helper, then that listener.
 	 */
 	passedRef(element: ElementNode, context: JsxContext): JsxAttributeItem | undefined;
 	/**
@@ -347,7 +347,7 @@ export function solidListeners(
 		const entries: Array<string> = [];
 		const { added: listeners, write: writes } = planOf(element);
 		const consumers = consumerListeners(element);
-		// The consumer's listeners run after the helper's too, whoever else listens (ADR-0148).
+		// The consumer's listeners run after the helper's too, whoever else listens (ADR-0149).
 		const helperFirst =
 			planOf(element).helperFirst ||
 			helpedEvents(element).some((event) => consumers.has(event));

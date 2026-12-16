@@ -13,7 +13,7 @@
 // reads the row or a scoped fill's props: that directive's callback is made as the row renders,
 // `withTrace(item.label)`, and joins the element's others through the inline `mergeRefs`
 // (ADR-0108). Beside a lazy `v-model`, the handler of the element's own `change` listeners writes
-// the model before it runs them (ADR-0148).
+// the model before it runs them (ADR-0149).
 import {
 	expressionCode,
 	handlerText,
