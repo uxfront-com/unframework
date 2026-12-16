@@ -1,0 +1,17 @@
+---
+import type { HTMLAttributes } from "astro/types";
+
+interface Props extends Omit<HTMLAttributes<"label">, "town"> {
+  town?: string;
+  class?: string;
+  style?: Record<string, string | number | undefined>;
+}
+
+const { town = "", class: className, style, ...attrs } = Astro.props;
+---
+
+<label
+  class:list={[className]}
+  style={style}
+  {...attrs}
+>Town<input type="text" value={town} /></label>

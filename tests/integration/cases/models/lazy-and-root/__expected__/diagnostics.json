@@ -1,0 +1,70 @@
+[
+  {
+    "code": "UF4001",
+    "severity": "info",
+    "message": "The astro target does not support interactivity: Astro components render on the server only, and each render is a new instance: event handlers, template refs, watchers and lifecycle hooks never run, and state keeps its initial value.",
+    "file": "models/lazy-and-root/Handle.uf.tsx",
+    "start": {
+      "line": 6,
+      "column": 49,
+      "offset": 281
+    },
+    "end": {
+      "line": 6,
+      "column": 76,
+      "offset": 308
+    },
+    "target": "astro"
+  },
+  {
+    "code": "UF4001",
+    "severity": "info",
+    "message": "The astro target does not support interactivity: Astro components render on the server only, and each render is a new instance: event handlers, template refs, watchers and lifecycle hooks never run, and state keeps its initial value.",
+    "file": "models/lazy-and-root/Nickname.uf.tsx",
+    "start": {
+      "line": 12,
+      "column": 7,
+      "offset": 422
+    },
+    "end": {
+      "line": 12,
+      "column": 31,
+      "offset": 446
+    },
+    "target": "astro"
+  },
+  {
+    "code": "UF4001",
+    "severity": "info",
+    "message": "The astro target does not support interactivity: Astro components render on the server only, and each render is a new instance: event handlers, template refs, watchers and lifecycle hooks never run, and state keeps its initial value.",
+    "file": "models/lazy-and-root/Town.uf.tsx",
+    "start": {
+      "line": 12,
+      "column": 9,
+      "offset": 395
+    },
+    "end": {
+      "line": 12,
+      "column": 34,
+      "offset": 420
+    },
+    "target": "astro"
+  },
+  {
+    "code": "UF4001",
+    "severity": "info",
+    "message": "The astro target does not support interactivity: Astro components render on the server only, and each render is a new instance: event handlers, template refs, watchers and lifecycle hooks never run, and state keeps its initial value.",
+    "file": "models/lazy-and-root/Trip.uf.tsx",
+    "start": {
+      "line": 28,
+      "column": 11,
+      "offset": 742
+    },
+    "end": {
+      "line": 28,
+      "column": 36,
+      "offset": 767
+    },
+    "target": "astro"
+  }
+]

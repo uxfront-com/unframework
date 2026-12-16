@@ -1,0 +1,61 @@
+{
+  "version": 1,
+  "steps": [
+    {
+      "action": "fill getByRole('textbox', { name: 'Handle' }) \"b\"",
+      "dom": [
+        "<section aria-label=\"Trip\">",
+        "  <label>",
+        "    \"City\"",
+        "    <input type=\"text\" uf:value=\"\">",
+        "  </label>",
+        "  <label>",
+        "    \"Code\"",
+        "    <input type=\"text\" uf:value=\"\">",
+        "  </label>",
+        "  <label>",
+        "    \"About\"",
+        "    <textarea uf:value=\"\"></textarea>",
+        "  </label>",
+        "  <label>",
+        "    \"Seats\"",
+        "    <input type=\"number\" uf:value=\"1\">",
+        "  </label>",
+        "  <label>",
+        "    \"Town\"",
+        "    <input type=\"text\" uf:value=\"\">",
+        "  </label>",
+        "  <input aria-label=\"Nickname\" type=\"text\" uf:value=\"\">",
+        "  <input aria-label=\"Handle\" type=\"text\" uf:focused=\"\" uf:value=\"b\">",
+        "  <output>",
+        "    \", , , 1, , b\"",
+        "  </output>",
+        "  <ol aria-label=\"Log\">",
+        "    <li>",
+        "      \"handle b\"",
+        "    </li>",
+        "  </ol>",
+        "</section>"
+      ],
+      "aria": [
+        "- region \"Trip\":",
+        "  - text: City",
+        "  - textbox \"City\"",
+        "  - text: Code",
+        "  - textbox \"Code\"",
+        "  - text: About",
+        "  - textbox \"About\"",
+        "  - text: Seats",
+        "  - spinbutton \"Seats\": \"1\"",
+        "  - text: Town",
+        "  - textbox \"Town\"",
+        "  - textbox \"Nickname\"",
+        "  - textbox \"Handle\": b",
+        "  - status: \", , , 1, , b\"",
+        "  - list \"Log\":",
+        "    - listitem: handle b"
+      ],
+      "events": {}
+    }
+  ]
+}

@@ -1,0 +1,1523 @@
+{
+  "irVersion": 1,
+  "file": "models/lazy-and-root/Trip.uf.tsx",
+  "components": [
+    {
+      "name": "Trip",
+      "span": {
+        "start": 334,
+        "end": 1999
+      },
+      "props": [],
+      "types": [],
+      "bindings": [
+        {
+          "id": "city@375",
+          "name": "city",
+          "kind": "state",
+          "span": {
+            "start": 375,
+            "end": 379
+          }
+        },
+        {
+          "id": "code@399",
+          "name": "code",
+          "kind": "state",
+          "span": {
+            "start": 399,
+            "end": 403
+          }
+        },
+        {
+          "id": "about@423",
+          "name": "about",
+          "kind": "state",
+          "span": {
+            "start": 423,
+            "end": 428
+          }
+        },
+        {
+          "id": "seats@448",
+          "name": "seats",
+          "kind": "state",
+          "span": {
+            "start": 448,
+            "end": 453
+          }
+        },
+        {
+          "id": "town@472",
+          "name": "town",
+          "kind": "state",
+          "span": {
+            "start": 472,
+            "end": 476
+          }
+        },
+        {
+          "id": "handle@496",
+          "name": "handle",
+          "kind": "state",
+          "span": {
+            "start": 496,
+            "end": 502
+          }
+        },
+        {
+          "id": "log@522",
+          "name": "log",
+          "kind": "state",
+          "span": {
+            "start": 522,
+            "end": 525
+          }
+        },
+        {
+          "id": "record@559",
+          "name": "record",
+          "kind": "localFn",
+          "span": {
+            "start": 559,
+            "end": 565
+          }
+        },
+        {
+          "id": "line@1898",
+          "name": "line",
+          "kind": "loopVar",
+          "span": {
+            "start": 1898,
+            "end": 1902
+          }
+        },
+        {
+          "id": "index@1904",
+          "name": "index",
+          "kind": "loopVar",
+          "span": {
+            "start": 1904,
+            "end": 1909
+          }
+        }
+      ],
+      "setup": [
+        {
+          "kind": "State",
+          "binding": "city@375",
+          "initial": {
+            "code": "\"\"",
+            "span": {
+              "start": 386,
+              "end": 388
+            },
+            "refs": []
+          },
+          "span": {
+            "start": 369,
+            "end": 390
+          }
+        },
+        {
+          "kind": "State",
+          "binding": "code@399",
+          "initial": {
+            "code": "\"\"",
+            "span": {
+              "start": 410,
+              "end": 412
+            },
+            "refs": []
+          },
+          "span": {
+            "start": 393,
+            "end": 414
+          }
+        },
+        {
+          "kind": "State",
+          "binding": "about@423",
+          "initial": {
+            "code": "\"\"",
+            "span": {
+              "start": 435,
+              "end": 437
+            },
+            "refs": []
+          },
+          "span": {
+            "start": 417,
+            "end": 439
+          }
+        },
+        {
+          "kind": "State",
+          "binding": "seats@448",
+          "initial": {
+            "code": "1",
+            "span": {
+              "start": 460,
+              "end": 461
+            },
+            "refs": []
+          },
+          "span": {
+            "start": 442,
+            "end": 463
+          }
+        },
+        {
+          "kind": "State",
+          "binding": "town@472",
+          "initial": {
+            "code": "\"\"",
+            "span": {
+              "start": 483,
+              "end": 485
+            },
+            "refs": []
+          },
+          "span": {
+            "start": 466,
+            "end": 487
+          }
+        },
+        {
+          "kind": "State",
+          "binding": "handle@496",
+          "initial": {
+            "code": "\"\"",
+            "span": {
+              "start": 509,
+              "end": 511
+            },
+            "refs": []
+          },
+          "span": {
+            "start": 490,
+            "end": 513
+          }
+        },
+        {
+          "kind": "State",
+          "binding": "log@522",
+          "type": {
+            "code": "string[]",
+            "span": {
+              "start": 532,
+              "end": 540
+            }
+          },
+          "initial": {
+            "code": "[]",
+            "span": {
+              "start": 542,
+              "end": 544
+            },
+            "refs": []
+          },
+          "span": {
+            "start": 516,
+            "end": 546
+          }
+        },
+        {
+          "kind": "Function",
+          "binding": "record@559",
+          "form": "declaration",
+          "function": {
+            "parameters": [
+              {
+                "name": "line",
+                "type": {
+                  "code": "string",
+                  "span": {
+                    "start": 572,
+                    "end": 578
+                  }
+                },
+                "span": {
+                  "start": 566,
+                  "end": 578
+                }
+              }
+            ],
+            "body": {
+              "code": "{\n    log.value = [...log.value, line];\n  }",
+              "span": {
+                "start": 580,
+                "end": 623
+              },
+              "refs": [
+                {
+                  "kind": "Write",
+                  "binding": "log@522",
+                  "operator": "=",
+                  "span": {
+                    "start": 586,
+                    "end": 618
+                  },
+                  "target": {
+                    "start": 586,
+                    "end": 595
+                  },
+                  "value": {
+                    "start": 598,
+                    "end": 618
+                  }
+                },
+                {
+                  "kind": "Binding",
+                  "binding": "log@522",
+                  "span": {
+                    "start": 602,
+                    "end": 611
+                  }
+                }
+              ]
+            },
+            "span": {
+              "start": 565,
+              "end": 623
+            }
+          },
+          "span": {
+            "start": 550,
+            "end": 623
+          }
+        }
+      ],
+      "render": {
+        "kind": "Element",
+        "tag": "section",
+        "attributes": [
+          {
+            "kind": "Static",
+            "name": "aria-label",
+            "value": "Trip",
+            "span": {
+              "start": 649,
+              "end": 666
+            }
+          }
+        ],
+        "children": [
+          {
+            "kind": "Element",
+            "tag": "label",
+            "attributes": [],
+            "children": [
+              {
+                "kind": "Text",
+                "value": "City",
+                "span": {
+                  "start": 681,
+                  "end": 703
+                }
+              },
+              {
+                "kind": "Element",
+                "tag": "input",
+                "attributes": [
+                  {
+                    "kind": "Static",
+                    "name": "type",
+                    "value": "text",
+                    "span": {
+                      "start": 720,
+                      "end": 731
+                    }
+                  },
+                  {
+                    "kind": "Model",
+                    "value": {
+                      "code": "city.value",
+                      "span": {
+                        "start": 756,
+                        "end": 766
+                      },
+                      "refs": [
+                        {
+                          "kind": "Binding",
+                          "binding": "city@375",
+                          "span": {
+                            "start": 756,
+                            "end": 766
+                          }
+                        }
+                      ]
+                    },
+                    "control": "text",
+                    "lazy": true,
+                    "span": {
+                      "start": 742,
+                      "end": 767
+                    }
+                  },
+                  {
+                    "kind": "Event",
+                    "event": "change",
+                    "handler": {
+                      "kind": "Inline",
+                      "function": {
+                        "parameters": [],
+                        "body": {
+                          "code": "record(`city ${city.value}`)",
+                          "span": {
+                            "start": 794,
+                            "end": 822
+                          },
+                          "refs": [
+                            {
+                              "kind": "Binding",
+                              "binding": "record@559",
+                              "span": {
+                                "start": 794,
+                                "end": 800
+                              },
+                              "call": true
+                            },
+                            {
+                              "kind": "Binding",
+                              "binding": "city@375",
+                              "span": {
+                                "start": 809,
+                                "end": 819
+                              }
+                            }
+                          ]
+                        },
+                        "expression": true,
+                        "span": {
+                          "start": 788,
+                          "end": 822
+                        }
+                      },
+                      "span": {
+                        "start": 788,
+                        "end": 822
+                      }
+                    },
+                    "span": {
+                      "start": 778,
+                      "end": 823
+                    }
+                  }
+                ],
+                "children": [],
+                "span": {
+                  "start": 703,
+                  "end": 834
+                }
+              }
+            ],
+            "span": {
+              "start": 674,
+              "end": 849
+            }
+          },
+          {
+            "kind": "Element",
+            "tag": "label",
+            "attributes": [],
+            "children": [
+              {
+                "kind": "Text",
+                "value": "Code",
+                "span": {
+                  "start": 863,
+                  "end": 885
+                }
+              },
+              {
+                "kind": "Element",
+                "tag": "input",
+                "attributes": [
+                  {
+                    "kind": "Static",
+                    "name": "type",
+                    "value": "text",
+                    "span": {
+                      "start": 902,
+                      "end": 913
+                    }
+                  },
+                  {
+                    "kind": "Model",
+                    "value": {
+                      "code": "code.value",
+                      "span": {
+                        "start": 938,
+                        "end": 948
+                      },
+                      "refs": [
+                        {
+                          "kind": "Binding",
+                          "binding": "code@399",
+                          "span": {
+                            "start": 938,
+                            "end": 948
+                          }
+                        }
+                      ]
+                    },
+                    "control": "text",
+                    "lazy": true,
+                    "span": {
+                      "start": 924,
+                      "end": 949
+                    }
+                  },
+                  {
+                    "kind": "Event",
+                    "event": "change",
+                    "handler": {
+                      "kind": "Inline",
+                      "function": {
+                        "parameters": [],
+                        "body": {
+                          "code": "{\n            code.value = code.value.toUpperCase();\n          }",
+                          "span": {
+                            "start": 976,
+                            "end": 1040
+                          },
+                          "refs": [
+                            {
+                              "kind": "Write",
+                              "binding": "code@399",
+                              "operator": "=",
+                              "span": {
+                                "start": 990,
+                                "end": 1027
+                              },
+                              "target": {
+                                "start": 990,
+                                "end": 1000
+                              },
+                              "value": {
+                                "start": 1003,
+                                "end": 1027
+                              }
+                            },
+                            {
+                              "kind": "Binding",
+                              "binding": "code@399",
+                              "span": {
+                                "start": 1003,
+                                "end": 1013
+                              }
+                            }
+                          ]
+                        },
+                        "span": {
+                          "start": 970,
+                          "end": 1040
+                        }
+                      },
+                      "span": {
+                        "start": 970,
+                        "end": 1040
+                      }
+                    },
+                    "span": {
+                      "start": 960,
+                      "end": 1041
+                    }
+                  }
+                ],
+                "children": [],
+                "span": {
+                  "start": 885,
+                  "end": 1052
+                }
+              }
+            ],
+            "span": {
+              "start": 856,
+              "end": 1067
+            }
+          },
+          {
+            "kind": "Element",
+            "tag": "label",
+            "attributes": [],
+            "children": [
+              {
+                "kind": "Text",
+                "value": "About",
+                "span": {
+                  "start": 1081,
+                  "end": 1104
+                }
+              },
+              {
+                "kind": "Element",
+                "tag": "textarea",
+                "attributes": [
+                  {
+                    "kind": "Model",
+                    "value": {
+                      "code": "about.value",
+                      "span": {
+                        "start": 1138,
+                        "end": 1149
+                      },
+                      "refs": [
+                        {
+                          "kind": "Binding",
+                          "binding": "about@423",
+                          "span": {
+                            "start": 1138,
+                            "end": 1149
+                          }
+                        }
+                      ]
+                    },
+                    "control": "textarea",
+                    "lazy": true,
+                    "span": {
+                      "start": 1124,
+                      "end": 1150
+                    }
+                  },
+                  {
+                    "kind": "Event",
+                    "event": "change",
+                    "once": true,
+                    "handler": {
+                      "kind": "Inline",
+                      "function": {
+                        "parameters": [],
+                        "body": {
+                          "code": "record(`first about ${about.value}`)",
+                          "span": {
+                            "start": 1181,
+                            "end": 1217
+                          },
+                          "refs": [
+                            {
+                              "kind": "Binding",
+                              "binding": "record@559",
+                              "span": {
+                                "start": 1181,
+                                "end": 1187
+                              },
+                              "call": true
+                            },
+                            {
+                              "kind": "Binding",
+                              "binding": "about@423",
+                              "span": {
+                                "start": 1203,
+                                "end": 1214
+                              }
+                            }
+                          ]
+                        },
+                        "expression": true,
+                        "span": {
+                          "start": 1175,
+                          "end": 1217
+                        }
+                      },
+                      "span": {
+                        "start": 1175,
+                        "end": 1217
+                      }
+                    },
+                    "span": {
+                      "start": 1161,
+                      "end": 1218
+                    }
+                  },
+                  {
+                    "kind": "Event",
+                    "event": "change",
+                    "handler": {
+                      "kind": "Inline",
+                      "function": {
+                        "parameters": [],
+                        "body": {
+                          "code": "record(`about ${about.value}`)",
+                          "span": {
+                            "start": 1245,
+                            "end": 1275
+                          },
+                          "refs": [
+                            {
+                              "kind": "Binding",
+                              "binding": "record@559",
+                              "span": {
+                                "start": 1245,
+                                "end": 1251
+                              },
+                              "call": true
+                            },
+                            {
+                              "kind": "Binding",
+                              "binding": "about@423",
+                              "span": {
+                                "start": 1261,
+                                "end": 1272
+                              }
+                            }
+                          ]
+                        },
+                        "expression": true,
+                        "span": {
+                          "start": 1239,
+                          "end": 1275
+                        }
+                      },
+                      "span": {
+                        "start": 1239,
+                        "end": 1275
+                      }
+                    },
+                    "span": {
+                      "start": 1229,
+                      "end": 1276
+                    }
+                  }
+                ],
+                "children": [],
+                "span": {
+                  "start": 1104,
+                  "end": 1287
+                }
+              }
+            ],
+            "span": {
+              "start": 1074,
+              "end": 1302
+            }
+          },
+          {
+            "kind": "Element",
+            "tag": "label",
+            "attributes": [],
+            "children": [
+              {
+                "kind": "Text",
+                "value": "Seats",
+                "span": {
+                  "start": 1316,
+                  "end": 1339
+                }
+              },
+              {
+                "kind": "Element",
+                "tag": "input",
+                "attributes": [
+                  {
+                    "kind": "Static",
+                    "name": "type",
+                    "value": "number",
+                    "span": {
+                      "start": 1356,
+                      "end": 1369
+                    }
+                  },
+                  {
+                    "kind": "Model",
+                    "value": {
+                      "code": "seats.value",
+                      "span": {
+                        "start": 1394,
+                        "end": 1405
+                      },
+                      "refs": [
+                        {
+                          "kind": "Binding",
+                          "binding": "seats@448",
+                          "span": {
+                            "start": 1394,
+                            "end": 1405
+                          }
+                        }
+                      ]
+                    },
+                    "control": "number",
+                    "lazy": true,
+                    "span": {
+                      "start": 1380,
+                      "end": 1406
+                    }
+                  },
+                  {
+                    "kind": "Event",
+                    "event": "change",
+                    "handler": {
+                      "kind": "Inline",
+                      "function": {
+                        "parameters": [],
+                        "body": {
+                          "code": "record(`seats ${seats.value + 1}`)",
+                          "span": {
+                            "start": 1433,
+                            "end": 1467
+                          },
+                          "refs": [
+                            {
+                              "kind": "Binding",
+                              "binding": "record@559",
+                              "span": {
+                                "start": 1433,
+                                "end": 1439
+                              },
+                              "call": true
+                            },
+                            {
+                              "kind": "Binding",
+                              "binding": "seats@448",
+                              "span": {
+                                "start": 1449,
+                                "end": 1460
+                              }
+                            }
+                          ]
+                        },
+                        "expression": true,
+                        "span": {
+                          "start": 1427,
+                          "end": 1467
+                        }
+                      },
+                      "span": {
+                        "start": 1427,
+                        "end": 1467
+                      }
+                    },
+                    "span": {
+                      "start": 1417,
+                      "end": 1468
+                    }
+                  }
+                ],
+                "children": [],
+                "span": {
+                  "start": 1339,
+                  "end": 1479
+                }
+              }
+            ],
+            "span": {
+              "start": 1309,
+              "end": 1494
+            }
+          },
+          {
+            "kind": "Component",
+            "component": "Town",
+            "attributes": [
+              {
+                "kind": "ModelBinding",
+                "model": "town",
+                "value": {
+                  "code": "town.value",
+                  "span": {
+                    "start": 1521,
+                    "end": 1531
+                  },
+                  "refs": [
+                    {
+                      "kind": "Binding",
+                      "binding": "town@472",
+                      "span": {
+                        "start": 1521,
+                        "end": 1531
+                      }
+                    }
+                  ]
+                },
+                "span": {
+                  "start": 1507,
+                  "end": 1532
+                }
+              },
+              {
+                "kind": "Listener",
+                "event": "heard",
+                "handler": {
+                  "kind": "Function",
+                  "binding": "record@559",
+                  "span": {
+                    "start": 1542,
+                    "end": 1548
+                  }
+                },
+                "span": {
+                  "start": 1533,
+                  "end": 1549
+                }
+              }
+            ],
+            "fills": [],
+            "span": {
+              "start": 1501,
+              "end": 1552
+            }
+          },
+          {
+            "kind": "Component",
+            "component": "Nickname",
+            "attributes": [
+              {
+                "kind": "Listener",
+                "event": "heard",
+                "handler": {
+                  "kind": "Function",
+                  "binding": "record@559",
+                  "span": {
+                    "start": 1578,
+                    "end": 1584
+                  }
+                },
+                "span": {
+                  "start": 1569,
+                  "end": 1585
+                }
+              },
+              {
+                "kind": "Event",
+                "event": "input",
+                "handler": {
+                  "kind": "Inline",
+                  "function": {
+                    "parameters": [],
+                    "body": {
+                      "code": "record(\"consumer\")",
+                      "span": {
+                        "start": 1601,
+                        "end": 1619
+                      },
+                      "refs": [
+                        {
+                          "kind": "Binding",
+                          "binding": "record@559",
+                          "span": {
+                            "start": 1601,
+                            "end": 1607
+                          },
+                          "call": true
+                        }
+                      ]
+                    },
+                    "expression": true,
+                    "span": {
+                      "start": 1595,
+                      "end": 1619
+                    }
+                  },
+                  "span": {
+                    "start": 1595,
+                    "end": 1619
+                  }
+                },
+                "span": {
+                  "start": 1586,
+                  "end": 1620
+                }
+              }
+            ],
+            "fills": [],
+            "span": {
+              "start": 1559,
+              "end": 1623
+            }
+          },
+          {
+            "kind": "Component",
+            "component": "Handle",
+            "attributes": [
+              {
+                "kind": "ModelBinding",
+                "model": "handle",
+                "value": {
+                  "code": "handle.value",
+                  "span": {
+                    "start": 1654,
+                    "end": 1666
+                  },
+                  "refs": [
+                    {
+                      "kind": "Binding",
+                      "binding": "handle@496",
+                      "span": {
+                        "start": 1654,
+                        "end": 1666
+                      }
+                    }
+                  ]
+                },
+                "span": {
+                  "start": 1638,
+                  "end": 1667
+                }
+              },
+              {
+                "kind": "Event",
+                "event": "input",
+                "handler": {
+                  "kind": "Inline",
+                  "function": {
+                    "parameters": [],
+                    "body": {
+                      "code": "record(`handle ${handle.value}`)",
+                      "span": {
+                        "start": 1683,
+                        "end": 1715
+                      },
+                      "refs": [
+                        {
+                          "kind": "Binding",
+                          "binding": "record@559",
+                          "span": {
+                            "start": 1683,
+                            "end": 1689
+                          },
+                          "call": true
+                        },
+                        {
+                          "kind": "Binding",
+                          "binding": "handle@496",
+                          "span": {
+                            "start": 1700,
+                            "end": 1712
+                          }
+                        }
+                      ]
+                    },
+                    "expression": true,
+                    "span": {
+                      "start": 1677,
+                      "end": 1715
+                    }
+                  },
+                  "span": {
+                    "start": 1677,
+                    "end": 1715
+                  }
+                },
+                "span": {
+                  "start": 1668,
+                  "end": 1716
+                }
+              }
+            ],
+            "fills": [],
+            "span": {
+              "start": 1630,
+              "end": 1719
+            }
+          },
+          {
+            "kind": "Element",
+            "tag": "output",
+            "attributes": [],
+            "children": [
+              {
+                "kind": "Interpolation",
+                "value": {
+                  "code": "city.value",
+                  "span": {
+                    "start": 1744,
+                    "end": 1754
+                  },
+                  "refs": [
+                    {
+                      "kind": "Binding",
+                      "binding": "city@375",
+                      "span": {
+                        "start": 1744,
+                        "end": 1754
+                      }
+                    }
+                  ]
+                },
+                "span": {
+                  "start": 1743,
+                  "end": 1755
+                }
+              },
+              {
+                "kind": "Text",
+                "value": ", ",
+                "span": {
+                  "start": 1755,
+                  "end": 1757
+                }
+              },
+              {
+                "kind": "Interpolation",
+                "value": {
+                  "code": "code.value",
+                  "span": {
+                    "start": 1758,
+                    "end": 1768
+                  },
+                  "refs": [
+                    {
+                      "kind": "Binding",
+                      "binding": "code@399",
+                      "span": {
+                        "start": 1758,
+                        "end": 1768
+                      }
+                    }
+                  ]
+                },
+                "span": {
+                  "start": 1757,
+                  "end": 1769
+                }
+              },
+              {
+                "kind": "Text",
+                "value": ", ",
+                "span": {
+                  "start": 1769,
+                  "end": 1771
+                }
+              },
+              {
+                "kind": "Interpolation",
+                "value": {
+                  "code": "about.value",
+                  "span": {
+                    "start": 1772,
+                    "end": 1783
+                  },
+                  "refs": [
+                    {
+                      "kind": "Binding",
+                      "binding": "about@423",
+                      "span": {
+                        "start": 1772,
+                        "end": 1783
+                      }
+                    }
+                  ]
+                },
+                "span": {
+                  "start": 1771,
+                  "end": 1784
+                }
+              },
+              {
+                "kind": "Text",
+                "value": ", ",
+                "span": {
+                  "start": 1784,
+                  "end": 1786
+                }
+              },
+              {
+                "kind": "Interpolation",
+                "value": {
+                  "code": "seats.value",
+                  "span": {
+                    "start": 1787,
+                    "end": 1798
+                  },
+                  "refs": [
+                    {
+                      "kind": "Binding",
+                      "binding": "seats@448",
+                      "span": {
+                        "start": 1787,
+                        "end": 1798
+                      }
+                    }
+                  ]
+                },
+                "span": {
+                  "start": 1786,
+                  "end": 1799
+                }
+              },
+              {
+                "kind": "Text",
+                "value": ", ",
+                "span": {
+                  "start": 1799,
+                  "end": 1801
+                }
+              },
+              {
+                "kind": "Interpolation",
+                "value": {
+                  "code": "town.value",
+                  "span": {
+                    "start": 1802,
+                    "end": 1812
+                  },
+                  "refs": [
+                    {
+                      "kind": "Binding",
+                      "binding": "town@472",
+                      "span": {
+                        "start": 1802,
+                        "end": 1812
+                      }
+                    }
+                  ]
+                },
+                "span": {
+                  "start": 1801,
+                  "end": 1813
+                }
+              },
+              {
+                "kind": "Text",
+                "value": ", ",
+                "span": {
+                  "start": 1813,
+                  "end": 1815
+                }
+              },
+              {
+                "kind": "Interpolation",
+                "value": {
+                  "code": "handle.value",
+                  "span": {
+                    "start": 1816,
+                    "end": 1828
+                  },
+                  "refs": [
+                    {
+                      "kind": "Binding",
+                      "binding": "handle@496",
+                      "span": {
+                        "start": 1816,
+                        "end": 1828
+                      }
+                    }
+                  ]
+                },
+                "span": {
+                  "start": 1815,
+                  "end": 1829
+                }
+              }
+            ],
+            "span": {
+              "start": 1726,
+              "end": 1845
+            }
+          },
+          {
+            "kind": "Element",
+            "tag": "ol",
+            "attributes": [
+              {
+                "kind": "Static",
+                "name": "aria-label",
+                "value": "Log",
+                "span": {
+                  "start": 1856,
+                  "end": 1872
+                }
+              }
+            ],
+            "children": [
+              {
+                "kind": "For",
+                "source": {
+                  "code": "log.value",
+                  "span": {
+                    "start": 1883,
+                    "end": 1892
+                  },
+                  "refs": [
+                    {
+                      "kind": "Binding",
+                      "binding": "log@522",
+                      "span": {
+                        "start": 1883,
+                        "end": 1892
+                      }
+                    }
+                  ]
+                },
+                "item": "line@1898",
+                "index": "index@1904",
+                "key": {
+                  "code": "index",
+                  "span": {
+                    "start": 1935,
+                    "end": 1940
+                  },
+                  "refs": [
+                    {
+                      "kind": "Binding",
+                      "binding": "index@1904",
+                      "span": {
+                        "start": 1935,
+                        "end": 1940
+                      }
+                    }
+                  ]
+                },
+                "body": {
+                  "kind": "Element",
+                  "tag": "li",
+                  "attributes": [],
+                  "children": [
+                    {
+                      "kind": "Interpolation",
+                      "value": {
+                        "code": "line",
+                        "span": {
+                          "start": 1943,
+                          "end": 1947
+                        },
+                        "refs": [
+                          {
+                            "kind": "Binding",
+                            "binding": "line@1898",
+                            "span": {
+                              "start": 1943,
+                              "end": 1947
+                            }
+                          }
+                        ]
+                      },
+                      "span": {
+                        "start": 1942,
+                        "end": 1948
+                      }
+                    }
+                  ],
+                  "span": {
+                    "start": 1926,
+                    "end": 1953
+                  }
+                },
+                "span": {
+                  "start": 1883,
+                  "end": 1964
+                }
+              }
+            ],
+            "span": {
+              "start": 1852,
+              "end": 1977
+            }
+          }
+        ],
+        "span": {
+          "start": 640,
+          "end": 1992
+        }
+      }
+    }
+  ],
+  "exports": [
+    {
+      "kind": "default",
+      "name": "default",
+      "local": "Trip",
+      "span": {
+        "start": 334,
+        "end": 1999
+      }
+    }
+  ],
+  "types": [],
+  "imports": [
+    {
+      "specifier": "./Handle.uf.tsx",
+      "file": "Handle.uf.tsx",
+      "api": {
+        "file": "Handle.uf.tsx",
+        "components": [
+          {
+            "name": "Handle",
+            "export": "default",
+            "props": [],
+            "events": [],
+            "models": [
+              {
+                "name": "handle",
+                "optional": true,
+                "type": "string",
+                "default": "\"\""
+              }
+            ],
+            "slots": [],
+            "exposes": [],
+            "inheritAttrs": true,
+            "root": "element",
+            "rootTag": "input",
+            "fallthroughTag": "input",
+            "fallthroughOwn": {
+              "attributes": [
+                {
+                  "name": "type",
+                  "value": "text"
+                },
+                {
+                  "name": "aria-label",
+                  "value": "Handle"
+                },
+                {
+                  "name": "v-model_trim"
+                }
+              ],
+              "listeners": []
+            },
+            "refTag": "input",
+            "refFallthrough": true
+          }
+        ],
+        "keys": []
+      },
+      "names": [
+        {
+          "kind": "Component",
+          "imported": "default",
+          "local": "Handle",
+          "span": {
+            "start": 52,
+            "end": 58
+          }
+        }
+      ],
+      "span": {
+        "start": 45,
+        "end": 82
+      }
+    },
+    {
+      "specifier": "./Nickname.uf.tsx",
+      "file": "Nickname.uf.tsx",
+      "api": {
+        "file": "Nickname.uf.tsx",
+        "components": [
+          {
+            "name": "Nickname",
+            "export": "default",
+            "props": [],
+            "events": [
+              {
+                "name": "heard",
+                "parameters": [
+                  {
+                    "name": "line",
+                    "type": "string"
+                  }
+                ]
+              }
+            ],
+            "models": [],
+            "slots": [],
+            "exposes": [],
+            "inheritAttrs": true,
+            "root": "element",
+            "rootTag": "input",
+            "fallthroughTag": "input",
+            "fallthroughOwn": {
+              "attributes": [
+                {
+                  "name": "type",
+                  "value": "text"
+                },
+                {
+                  "name": "aria-label",
+                  "value": "Nickname"
+                },
+                {
+                  "name": "v-model"
+                }
+              ],
+              "listeners": [
+                "input"
+              ]
+            },
+            "refTag": "input",
+            "refFallthrough": true
+          }
+        ],
+        "keys": []
+      },
+      "names": [
+        {
+          "kind": "Component",
+          "imported": "default",
+          "local": "Nickname",
+          "span": {
+            "start": 90,
+            "end": 98
+          }
+        }
+      ],
+      "span": {
+        "start": 83,
+        "end": 124
+      }
+    },
+    {
+      "specifier": "./Town.uf.tsx",
+      "file": "Town.uf.tsx",
+      "api": {
+        "file": "Town.uf.tsx",
+        "components": [
+          {
+            "name": "Town",
+            "export": "default",
+            "props": [],
+            "events": [
+              {
+                "name": "heard",
+                "parameters": [
+                  {
+                    "name": "line",
+                    "type": "string"
+                  }
+                ]
+              }
+            ],
+            "models": [
+              {
+                "name": "town",
+                "optional": true,
+                "type": "string",
+                "default": "\"\""
+              }
+            ],
+            "slots": [],
+            "exposes": [],
+            "inheritAttrs": true,
+            "root": "element",
+            "rootTag": "label",
+            "fallthroughTag": "label",
+            "fallthroughOwn": {
+              "attributes": [],
+              "listeners": []
+            },
+            "refTag": "label",
+            "refFallthrough": true
+          }
+        ],
+        "keys": []
+      },
+      "names": [
+        {
+          "kind": "Component",
+          "imported": "default",
+          "local": "Town",
+          "span": {
+            "start": 132,
+            "end": 136
+          }
+        }
+      ],
+      "span": {
+        "start": 125,
+        "end": 158
+      }
+    }
+  ]
+}
