@@ -182,10 +182,14 @@ function ${name}<T>(values: T[], value: T, checked: boolean): T[] {
 }`;
 }
 
-/** The local names of the React hooks and types the `modelText` helper uses, and of its cast. */
-export interface ModelTextNames {
+/** The local names of the React hook and type the `modelDraft` helper uses. */
+export interface ModelDraftNames {
 	useState: string;
-	ChangeEvent: string;
+	SyntheticEvent: string;
+}
+
+/** The local names the `modelText` helper uses: `modelDraft`'s, and its cast's. */
+export interface ModelTextNames extends ModelDraftNames {
 	looseToNumber: string;
 }
 
@@ -196,6 +200,8 @@ export interface ModelTextNames {
  * its own and gives back the props of a controlled field (React keeps its `value` attribute in
  * step, ADR-0058). It writes on every edit, or as the field loses focus for `lazy` (where a
  * text field's `change` fires), trims there too, and shows a new state unless the focused field already means it.
+ * Its `onChange` takes the event of either prop it is called from: a root's `onInput` too, whose
+ * `target` React types as any `EventTarget` (ADR-0149).
  */
 export function modelTextHelper(name: string, names: ModelTextNames): string {
 	return `/**
@@ -209,7 +215,7 @@ function ${name}<T>(
   options: { lazy?: boolean; trim?: boolean; number?: boolean } = {},
 ): {
   value: string;
-  onChange: (event: ${names.ChangeEvent}<HTMLInputElement | HTMLTextAreaElement>) => void;
+  onChange: (event: ${names.SyntheticEvent}<HTMLInputElement | HTMLTextAreaElement>) => void;
   onFocus: () => void;
   onBlur: () => void;
 } {
@@ -231,9 +237,9 @@ function ${name}<T>(
   }
   return {
     value: text,
-    onChange: (event: ${names.ChangeEvent}<HTMLInputElement | HTMLTextAreaElement>) => {
-      setText(event.target.value);
-      if (!options.lazy) write(read(event.target.value));
+    onChange: (event: ${names.SyntheticEvent}<HTMLInputElement | HTMLTextAreaElement>) => {
+      setText(event.currentTarget.value);
+      if (!options.lazy) write(read(event.currentTarget.value));
     },
     onFocus: () => setFocused(true),
     onBlur: () => {
@@ -243,11 +249,49 @@ function ${name}<T>(
       if (options.lazy) write(read(text));
     },
   };
+}`;
 }
 
-/** Vue's \`looseToNumber\`: the number a text starts with, or the text where it starts with none. */
-function ${names.looseToNumber}(text: string): number | string {
+/** The cast of a number field's text, which `modelText` and a lazy field's own write call. */
+export function looseToNumberHelper(name: string): string {
+	return `/** Vue's \`looseToNumber\`: the number a text starts with, or the text where it starts with none. */
+function ${name}(text: string): number | string {
   const number = Number.parseFloat(text);
   return Number.isNaN(number) ? text : number;
+}`;
+}
+
+/**
+ * `model-modifiers`: what a lazy field shows where its own `change` listener writes the model
+ * first (ADR-0149). The field keeps what the person types as a draft, and shows its state once
+ * the listener clears the draft, whatever the component's own listeners wrote to the state: the
+ * cleared draft renders the field even where the state ends as it was, as Vue sets a field's value
+ * after each commit.
+ */
+export function modelDraftHelper(name: string, names: ModelDraftNames): string {
+	return `/**
+ * What a lazy field shows: what the person types, until its \`change\` listener writes the state and
+ * clears the draft, or the state changes. Gives back the field's props and the draft's setter.
+ */
+function ${name}(value: unknown): [
+  {
+    value: string;
+    onChange: (event: ${names.SyntheticEvent}<HTMLInputElement | HTMLTextAreaElement>) => void;
+  },
+  (draft: null) => void,
+] {
+  const [draft, setDraft] = ${names.useState}<string | null>(null);
+  const [shown, setShown] = ${names.useState}(value);
+  if (!Object.is(shown, value)) {
+    setShown(value);
+    setDraft(null);
+  }
+  return [
+    {
+      value: draft ?? String(value ?? ""),
+      onChange: (event) => setDraft(event.currentTarget.value),
+    },
+    setDraft,
+  ];
 }`;
 }

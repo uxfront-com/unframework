@@ -1,0 +1,232 @@
+{
+  "irVersion": 1,
+  "file": "models/lazy-and-root/Town.uf.tsx",
+  "components": [
+    {
+      "name": "Town",
+      "span": {
+        "start": 169,
+        "end": 510
+      },
+      "props": [],
+      "types": [],
+      "emits": {
+        "binding": "emit@210",
+        "type": {
+          "code": "{ heard: [line: string] }",
+          "span": {
+            "start": 229,
+            "end": 254
+          }
+        },
+        "events": [
+          {
+            "name": "heard",
+            "parameters": [
+              {
+                "name": "line",
+                "type": {
+                  "code": "string",
+                  "span": {
+                    "start": 245,
+                    "end": 251
+                  }
+                },
+                "span": {
+                  "start": 239,
+                  "end": 251
+                }
+              }
+            ],
+            "span": {
+              "start": 231,
+              "end": 252
+            }
+          }
+        ],
+        "span": {
+          "start": 204,
+          "end": 258
+        }
+      },
+      "bindings": [
+        {
+          "id": "emit@210",
+          "name": "emit",
+          "kind": "emit",
+          "span": {
+            "start": 210,
+            "end": 214
+          }
+        },
+        {
+          "id": "town@267",
+          "name": "town",
+          "kind": "model",
+          "span": {
+            "start": 267,
+            "end": 271
+          }
+        }
+      ],
+      "setup": [
+        {
+          "kind": "Model",
+          "binding": "town@267",
+          "name": "town",
+          "type": {
+            "code": "string",
+            "span": {
+              "start": 286,
+              "end": 292
+            }
+          },
+          "default": {
+            "code": "\"\"",
+            "span": {
+              "start": 313,
+              "end": 315
+            },
+            "refs": []
+          },
+          "span": {
+            "start": 261,
+            "end": 319
+          }
+        }
+      ],
+      "render": {
+        "kind": "Element",
+        "tag": "label",
+        "attributes": [],
+        "children": [
+          {
+            "kind": "Text",
+            "value": "Town",
+            "span": {
+              "start": 342,
+              "end": 360
+            }
+          },
+          {
+            "kind": "Element",
+            "tag": "input",
+            "attributes": [
+              {
+                "kind": "Static",
+                "name": "type",
+                "value": "text",
+                "span": {
+                  "start": 375,
+                  "end": 386
+                }
+              },
+              {
+                "kind": "Model",
+                "value": {
+                  "code": "town.value",
+                  "span": {
+                    "start": 409,
+                    "end": 419
+                  },
+                  "refs": [
+                    {
+                      "kind": "Binding",
+                      "binding": "town@267",
+                      "span": {
+                        "start": 409,
+                        "end": 419
+                      }
+                    }
+                  ]
+                },
+                "control": "text",
+                "lazy": true,
+                "span": {
+                  "start": 395,
+                  "end": 420
+                }
+              },
+              {
+                "kind": "Event",
+                "event": "change",
+                "handler": {
+                  "kind": "Inline",
+                  "function": {
+                    "parameters": [],
+                    "body": {
+                      "code": "emit(\"heard\", `town ${town.value}`)",
+                      "span": {
+                        "start": 445,
+                        "end": 480
+                      },
+                      "refs": [
+                        {
+                          "kind": "Emit",
+                          "binding": "emit@210",
+                          "event": "heard",
+                          "span": {
+                            "start": 445,
+                            "end": 480
+                          },
+                          "arguments": [
+                            {
+                              "start": 459,
+                              "end": 479
+                            }
+                          ]
+                        },
+                        {
+                          "kind": "Binding",
+                          "binding": "town@267",
+                          "span": {
+                            "start": 467,
+                            "end": 477
+                          }
+                        }
+                      ]
+                    },
+                    "expression": true,
+                    "span": {
+                      "start": 439,
+                      "end": 480
+                    }
+                  },
+                  "span": {
+                    "start": 439,
+                    "end": 480
+                  }
+                },
+                "span": {
+                  "start": 429,
+                  "end": 481
+                }
+              }
+            ],
+            "children": [],
+            "span": {
+              "start": 360,
+              "end": 490
+            }
+          }
+        ],
+        "span": {
+          "start": 335,
+          "end": 503
+        }
+      }
+    }
+  ],
+  "exports": [
+    {
+      "kind": "default",
+      "name": "default",
+      "local": "Town",
+      "span": {
+        "start": 169,
+        "end": 510
+      }
+    }
+  ],
+  "types": []
+}

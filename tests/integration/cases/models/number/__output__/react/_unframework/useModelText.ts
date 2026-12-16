@@ -1,4 +1,4 @@
-import { type ChangeEvent, useState } from "react";
+import { type SyntheticEvent, useState } from "react";
 
 /**
  * Binds a text field to state as Vue's `v-model` does with its modifiers: it writes on each edit
@@ -11,7 +11,7 @@ export function useModelText<T>(
   options: { lazy?: boolean; trim?: boolean; number?: boolean } = {},
 ): {
   value: string;
-  onChange: (event: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => void;
+  onChange: (event: SyntheticEvent<HTMLInputElement | HTMLTextAreaElement>) => void;
   onFocus: () => void;
   onBlur: () => void;
 } {
@@ -32,9 +32,9 @@ export function useModelText<T>(
   }
   return {
     value: text,
-    onChange: (event: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
-      setText(event.target.value);
-      if (!options.lazy) write(read(event.target.value));
+    onChange: (event: SyntheticEvent<HTMLInputElement | HTMLTextAreaElement>) => {
+      setText(event.currentTarget.value);
+      if (!options.lazy) write(read(event.currentTarget.value));
     },
     onFocus: () => setFocused(true),
     onBlur: () => {
@@ -47,7 +47,7 @@ export function useModelText<T>(
 }
 
 /** Vue's `looseToNumber`: the number a text starts with, or the text where it starts with none. */
-function looseToNumber(text: string): number | string {
+export function looseToNumber(text: string): number | string {
   const number = Number.parseFloat(text);
   return Number.isNaN(number) ? text : number;
 }

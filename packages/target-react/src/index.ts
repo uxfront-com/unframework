@@ -74,6 +74,8 @@ import { emitDirective, hooksCode, mergeRefsHelper, useDirectiveHelper } from ".
 import { elementInterface } from "./elements.ts";
 import { synthetic } from "./events.ts";
 import {
+	looseToNumberHelper,
+	modelDraftHelper,
 	modelTextHelper,
 	nextTickHelper,
 	refObjectHelper,
@@ -348,6 +350,8 @@ export const react: Target = defineTarget({
 				.map(({ node, name }) => `const ${name} = ${expressionCode(node.is, jsx)};`),
 			...composer.fields,
 		].map((text, index) => ({ text, group: -100 - index, compact: true }));
+		// The drafts first: a lazy field's listener names its draft's setter.
+		const drafts = composer.drafts.map((text) => ({ text, group: -175, compact: true }));
 		const handle = exposeHandle(plan);
 		// What passes through, out of the props object (ADR-0118), and the root's own ref joined
 		// with the consumer's, once for each pair, after the callbacks it may name.
@@ -359,6 +363,7 @@ export const react: Target = defineTarget({
 			...setup.body,
 			...hooks,
 			...directives,
+			...drafts,
 			...callbacks,
 			...(merged ? [{ text: merged, group: -50, compact: false }] : []),
 			...rendered,
@@ -967,6 +972,8 @@ function shareHelpers(
 	use("useOnce", helpers.once);
 	use("useNextTick", helpers.nextTick);
 	use("useModelText", helpers.modelText);
+	use("looseToNumber", helpers.looseToNumber);
+	use("useModelDraft", helpers.modelDraft);
 	use("scopeAttributes", plan.composition.scope?.helper);
 	use("useDirective", helpers.directive?.hook);
 	use("useElementDirective", helpers.directive?.each);
@@ -1004,8 +1011,17 @@ function compositionHelpers(plan: ReactPlan): Array<string> {
 			? [
 					modelTextHelper(helpers.modelText, {
 						useState: names.add("react", "useState"),
-						ChangeEvent: names.add("react", "ChangeEvent", { type: true }),
-						looseToNumber: names.claim("looseToNumber"),
+						SyntheticEvent: names.add("react", "SyntheticEvent", { type: true }),
+						looseToNumber: (helpers.looseToNumber ??= names.claim("looseToNumber")),
+					}),
+				]
+			: []),
+		...(helpers.looseToNumber ? [looseToNumberHelper(helpers.looseToNumber)] : []),
+		...(helpers.modelDraft
+			? [
+					modelDraftHelper(helpers.modelDraft, {
+						useState: names.add("react", "useState"),
+						SyntheticEvent: names.add("react", "SyntheticEvent", { type: true }),
 					}),
 				]
 			: []),

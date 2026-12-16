@@ -437,13 +437,14 @@ export function solidJsx(
 		modelAttribute(attribute, element, context) {
 			// The element's `v-model` listens with an event prop the consumer's listener would
 			// replace: it calls the consumer's after its own (ADR-0118).
-			return modelAttribute(
+			const ref = listeners.passedRef(element, context);
+			const printed = modelAttribute(
 				attribute,
 				element,
 				context,
 				code,
 				models,
-				listeners.carries(element),
+				listeners.carries(element) || ref !== undefined,
 				spreads(element),
 				(write) => {
 					const [prop] = isTarget(element) ? plan!.models : [];
@@ -451,6 +452,7 @@ export function solidJsx(
 					return listeners.modelListener(write, element, models.event(), passed);
 				},
 			);
+			return ref ? [...printed, ref] : printed;
 		},
 		modelBinding(attribute, _node, context) {
 			const setter = code.setter(bindingOfValue(attribute.value)!)!;

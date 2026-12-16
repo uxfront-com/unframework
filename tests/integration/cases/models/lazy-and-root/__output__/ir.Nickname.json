@@ -1,0 +1,213 @@
+{
+  "irVersion": 1,
+  "file": "models/lazy-and-root/Nickname.uf.tsx",
+  "components": [
+    {
+      "name": "Nickname",
+      "span": {
+        "start": 226,
+        "end": 521
+      },
+      "props": [],
+      "types": [],
+      "emits": {
+        "binding": "emit@271",
+        "type": {
+          "code": "{ heard: [line: string] }",
+          "span": {
+            "start": 290,
+            "end": 315
+          }
+        },
+        "events": [
+          {
+            "name": "heard",
+            "parameters": [
+              {
+                "name": "line",
+                "type": {
+                  "code": "string",
+                  "span": {
+                    "start": 306,
+                    "end": 312
+                  }
+                },
+                "span": {
+                  "start": 300,
+                  "end": 312
+                }
+              }
+            ],
+            "span": {
+              "start": 292,
+              "end": 313
+            }
+          }
+        ],
+        "span": {
+          "start": 265,
+          "end": 319
+        }
+      },
+      "bindings": [
+        {
+          "id": "emit@271",
+          "name": "emit",
+          "kind": "emit",
+          "span": {
+            "start": 271,
+            "end": 275
+          }
+        },
+        {
+          "id": "nickname@328",
+          "name": "nickname",
+          "kind": "state",
+          "span": {
+            "start": 328,
+            "end": 336
+          }
+        }
+      ],
+      "setup": [
+        {
+          "kind": "State",
+          "binding": "nickname@328",
+          "initial": {
+            "code": "\"\"",
+            "span": {
+              "start": 343,
+              "end": 345
+            },
+            "refs": []
+          },
+          "span": {
+            "start": 322,
+            "end": 347
+          }
+        }
+      ],
+      "render": {
+        "kind": "Element",
+        "tag": "input",
+        "attributes": [
+          {
+            "kind": "Static",
+            "name": "type",
+            "value": "text",
+            "span": {
+              "start": 376,
+              "end": 387
+            }
+          },
+          {
+            "kind": "Static",
+            "name": "aria-label",
+            "value": "Nickname",
+            "span": {
+              "start": 394,
+              "end": 415
+            }
+          },
+          {
+            "kind": "Model",
+            "value": {
+              "code": "nickname.value",
+              "span": {
+                "start": 431,
+                "end": 445
+              },
+              "refs": [
+                {
+                  "kind": "Binding",
+                  "binding": "nickname@328",
+                  "span": {
+                    "start": 431,
+                    "end": 445
+                  }
+                }
+              ]
+            },
+            "control": "text",
+            "span": {
+              "start": 422,
+              "end": 446
+            }
+          },
+          {
+            "kind": "Event",
+            "event": "input",
+            "handler": {
+              "kind": "Inline",
+              "function": {
+                "parameters": [],
+                "body": {
+                  "code": "emit(\"heard\", `own ${nickname.value}`)",
+                  "span": {
+                    "start": 468,
+                    "end": 506
+                  },
+                  "refs": [
+                    {
+                      "kind": "Emit",
+                      "binding": "emit@271",
+                      "event": "heard",
+                      "span": {
+                        "start": 468,
+                        "end": 506
+                      },
+                      "arguments": [
+                        {
+                          "start": 482,
+                          "end": 505
+                        }
+                      ]
+                    },
+                    {
+                      "kind": "Binding",
+                      "binding": "nickname@328",
+                      "span": {
+                        "start": 489,
+                        "end": 503
+                      }
+                    }
+                  ]
+                },
+                "expression": true,
+                "span": {
+                  "start": 462,
+                  "end": 506
+                }
+              },
+              "span": {
+                "start": 462,
+                "end": 506
+              }
+            },
+            "span": {
+              "start": 453,
+              "end": 507
+            }
+          }
+        ],
+        "children": [],
+        "span": {
+          "start": 363,
+          "end": 514
+        }
+      }
+    }
+  ],
+  "exports": [
+    {
+      "kind": "default",
+      "name": "default",
+      "local": "Nickname",
+      "span": {
+        "start": 226,
+        "end": 521
+      }
+    }
+  ],
+  "types": []
+}

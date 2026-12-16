@@ -2006,6 +2006,51 @@ export default function BoundLazyRoot() {
   );
 }
 `,
+	// With no listener of its own, the write still comes first (the `title` shows it), alone and
+	// beside a template ref.
+	BoundQuietRoot: `import { ref } from "@uxfront/unframework";
+
+export default function BoundQuietRoot() {
+  const text = ref("");
+  return <input aria-label="Field" v-model_lazy={text.value} title={text.value} />;
+}
+`,
+	BoundHeldRoot: `import { onMounted, ref, useTemplateRef } from "@uxfront/unframework";
+
+export default function BoundHeldRoot() {
+  const text = ref("");
+  const field = useTemplateRef<HTMLInputElement>();
+  onMounted(() => field.value?.focus());
+  return <input ref={field} aria-label="Field" v-model_lazy={text.value} title={text.value} />;
+}
+`,
+	// Plain text roots `modelText` binds (ADR-0148): one whose own listener writes the model back, and
+	// one of a type whose text its `value` may not hold.
+	BoundBackRoot: `import { defineEmits, ref } from "@uxfront/unframework";
+
+export default function BoundBackRoot() {
+  const emit = defineEmits<{ heard: [line: string] }>();
+  const text = ref("");
+  return (
+    <input
+      aria-label="Field"
+      v-model={text.value}
+      title={text.value}
+      onInput={() => {
+        emit("heard", \`own \${text.value}\`);
+        text.value = text.value.toUpperCase();
+      }}
+    />
+  );
+}
+`,
+	BoundEmailRoot: `import { ref } from "@uxfront/unframework";
+
+export default function BoundEmailRoot() {
+  const text = ref("");
+  return <input type="email" aria-label="Field" v-model={text.value} title={text.value} />;
+}
+`,
 	BoundTextRoot: `import { defineEmits, ref } from "@uxfront/unframework";
 
 export default function BoundTextRoot() {

@@ -1050,7 +1050,7 @@ export default function Pick<T, U extends T = T>({ items, chosen }: { items: T[]
 
 	it("casts a field's value to state whose type a type parameter's value infers", async () => {
 		const pick = (await outputs(PROBES.genericInferred!)).get("Pick")!;
-		expect(pick).toContain("setChosen(event.target.value as typeof chosen)");
+		expect(pick).toContain("setChosen(event.currentTarget.value as typeof chosen)");
 	});
 
 	it("casts a multiple select's values to a model of the type parameter's array", async () => {

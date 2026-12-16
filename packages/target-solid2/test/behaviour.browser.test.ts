@@ -6,7 +6,7 @@
 // watcher helper's previous value and cleanups, `createWatchEffect`, `onSettled` and the cleanup it
 // returns, template refs emptied with their element, options as native listeners.
 import type { MountedComponent } from "@unframework.dev/codegen";
-import { createSignal } from "solid-js";
+import { createSignal, flush } from "solid-js";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
 
@@ -502,6 +502,52 @@ it.each([
 	}
 	await mounted.settle();
 	expect(heard).toEqual(lines);
+	expect(logged).toEqual([]);
+});
+
+it.each(["BoundQuietRoot", "BoundHeldRoot"])(
+	"writes %s's lazy model before its consumer's listener, which runs once",
+	async (name) => {
+		const heard: Array<string> = [];
+		let held: HTMLInputElement | undefined;
+		const component = (await fixture(name)) as (props: Record<string, unknown>) => unknown;
+		const parent = () =>
+			component({
+				ref: (element: HTMLInputElement) => void (held = element),
+				onChange: (event: Event) => void heard.push((event.currentTarget as HTMLElement).title),
+			});
+		mounted = await mount(parent, container, {});
+		const field = container.querySelector("input")!;
+		await userEvent.fill(field, "a");
+		await userEvent.tab();
+		await mounted.settle();
+		expect(heard).toEqual(["a"]);
+		expect(held).toBe(field);
+		expect(logged).toEqual([]);
+	},
+);
+
+it.each([
+	["BoundBackRoot", ["own a", "consumer A"], "A"],
+	["BoundEmailRoot", ["consumer a"], "a"],
+])("writes %s's model before each input listener, which runs once", async (name, lines, shown) => {
+	const heard: Array<string> = [];
+	const component = (await fixture(name)) as (props: Record<string, unknown>) => unknown;
+	const parent = () =>
+		component({
+			...(name === "BoundBackRoot" && { onHeard: (line: string) => void heard.push(line) }),
+			onInput: (event: Event) => {
+				flush();
+				heard.push(`consumer ${(event.currentTarget as HTMLElement).title}`);
+			},
+		});
+	mounted = await mount(parent, container, {});
+	const field = container.querySelector("input")!;
+	await userEvent.fill(field, "a");
+	await mounted.settle();
+	expect(heard).toEqual(lines);
+	expect(field.value).toBe(shown);
+	expect(field.title).toBe(shown);
 	expect(logged).toEqual([]);
 });
 

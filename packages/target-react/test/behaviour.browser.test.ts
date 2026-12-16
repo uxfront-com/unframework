@@ -72,6 +72,10 @@ async function start(
 const button = (name: string) =>
 	[...container.querySelectorAll("button")].find((element) => element.textContent === name)!;
 
+/** The component's field, by its label where it has several. */
+const field = (name?: string) =>
+	container.querySelector<HTMLInputElement>(name ? `input[aria-label="${name}"]` : "input")!;
+
 /**
  * Mounts a component under `<StrictMode>` at the root, inside `act` as the adapter does: React
  * 19 runs each effect, its cleanup and the effect again on mount only for a root's StrictMode, not
@@ -299,6 +303,112 @@ describe("react output in the browser", () => {
 		expect(second.mock.calls).toEqual([[true]]);
 		expect(first).not.toHaveBeenCalled();
 	});
+
+	it("writes a lazy model through the latest render's callback, then runs its change listener", async () => {
+		const first = vi.fn();
+		const heard: Array<string> = [];
+		const onHeard = (line: string) => void heard.push(line);
+		mounted = await mount(await component("LazyModel"), container, {
+			props: { onCityChange: first, onHeard },
+		});
+		await mounted.rerender({
+			onCityChange: (city: string) => void heard.push(`second ${city}`),
+			onHeard,
+		});
+		await act(() => userEvent.fill(field(), "a"));
+		expect(heard).toEqual([]);
+		await act(() => userEvent.tab());
+		expect(heard).toEqual(["second a", "city a"]);
+		expect(first).not.toHaveBeenCalled();
+		expect(logged).toEqual([]);
+	});
+
+	it.each(["Tab", "Enter"])(
+		"shows the model a lazy field's change listener writes back, on each commit with %s",
+		async (key) => {
+			await start(await component("LazyWriteBack"), []);
+			const output = () => container.querySelector("output")!.textContent;
+			const commit = async (name: string, text: string) => {
+				await act(() => userEvent.fill(field(name), text));
+				await act(() => userEvent.keyboard(`{${key}}`));
+			};
+			for (const tags of ["a", "a+a"]) {
+				await commit("Code", "ab");
+				expect(field("Code").value).toBe("AB");
+				await commit("Tag", "a");
+				expect(field("Tag").value).toBe("");
+				await commit("Seats", "12");
+				expect(field("Seats").value).toBe("9");
+				expect(output()).toBe(`AB||${tags}|10`);
+			}
+			expect(logged).toEqual([]);
+		},
+	);
+
+	it("shows the model where the field's own keydown listener blurs it", async () => {
+		await start(await component("LazyWriteBack"), []);
+		await act(() => userEvent.fill(field("Code"), "ab"));
+		await act(() => userEvent.keyboard("{Escape}"));
+		expect(field("Code").value).toBe("AB");
+		expect(container.querySelector("output")!.textContent).toBe("AB|||2");
+	});
+
+	it("runs a lazy field's capture listener before its write", async () => {
+		await start(await component("LazyOther"), []);
+		await act(() => userEvent.fill(field("City"), "a"));
+		await act(() => userEvent.tab());
+		expect(container.querySelector("output")!.textContent).toBe("a||capture []");
+	});
+
+	it("shows a state written while the person types in a lazy field, in place of the draft", async () => {
+		await start(await component("LazyOther"), []);
+		await act(() => userEvent.fill(field("Code"), "a"));
+		expect(field("Code").value).toBe("a");
+		await act(() => userEvent.keyboard("{Escape}"));
+		expect(field("Code").value).toBe("none");
+		expect(container.querySelector("output")!.textContent).toBe("|none|");
+	});
+
+	it("runs a lazy root's own listeners after its write, then its consumer's", async () => {
+		const heard: Array<string> = [];
+		mounted = await mount(await component("LazyRoot"), container, {
+			props: {
+				onHeard: (line: string) => void heard.push(line),
+				onBlur: () => void heard.push("consumer blur"),
+			},
+		});
+		await act(() => userEvent.fill(field(), "a"));
+		await act(() => userEvent.keyboard("{Enter}"));
+		expect(heard).toEqual(["own a"]);
+		await act(() => userEvent.tab());
+		expect(heard).toEqual(["own a", "blur a", "consumer blur"]);
+	});
+
+	it.each([
+		["TextRoot", "a", ["write a", "own a", "consumer input", "consumer change"]],
+		["NumberRoot", "4", ["write 4", "own 5 input", "consumer input", "consumer change"]],
+		["TrimRoot", "a", ["write a", "consumer input", "consumer change"]],
+	])(
+		"writes %s's model, then runs its own listener, then its consumer's",
+		async (name, text, lines) => {
+			const heard: Array<string> = [];
+			const consumer = (event: Event) => void heard.push(`consumer ${event.type}`);
+			// `TrimRoot` has no listener of its own, so it declares no event to hear.
+			const own = name === "TrimRoot" ? {} : { onHeard: (line: string) => void heard.push(line) };
+			mounted = await mount(await component(name), container, {
+				props: {
+					onTextChange: (value: unknown) => void heard.push(`write ${String(value)}`),
+					...own,
+					onInput: consumer,
+					onChange: consumer,
+				},
+			});
+			await act(() => userEvent.fill(field(), text));
+			expect(heard).toEqual(lines);
+			expect(field().value).toBe(text);
+			expect(logged).toEqual([]);
+		},
+	);
 
 	it("calls the model callback of the latest render after the await of the value it writes", async () => {
 		const first = vi.fn();

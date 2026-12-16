@@ -1,0 +1,16 @@
+- region "Trip":
+  - text: City
+  - textbox "City"
+  - text: Code
+  - textbox "Code"
+  - text: About
+  - textbox "About"
+  - text: Seats
+  - spinbutton "Seats": "1"
+  - text: Town
+  - textbox "Town"
+  - textbox "Nickname"
+  - textbox "Handle": b
+  - status: ", , , 1, , b"
+  - list "Log":
+    - listitem: handle b

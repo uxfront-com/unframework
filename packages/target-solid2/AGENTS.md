@@ -27,7 +27,7 @@ lives in a detached root.
 A `v-model` is its element's first listener of its event, in one event prop with the element's one
 plain listener, or from the `ref` before any others (ADR-0146). Solid 2 applies the spread before the
 `ref`, so on the element that takes what falls through, the `ref` also calls the consumer's listener
-of a native event it adds bubble listeners of, last.
+of a native event it adds bubble listeners of, `modelText`'s included, last (ADR-0149).
 
 Solid 2 writes a bound `value` again whenever another attribute of its element changes, over what the
 user is typing, and warns `UNCOMMITTED_INPUT_OVERWRITTEN` (ADR-0148). So a `modelText` field's first

@@ -225,11 +225,10 @@ export function planComposition(
 			: names.claim(prop);
 	};
 
-	// What the template and the setup bind with `v-model`: a state's setter, or a model's. One a
-	// control's `v-model` writes and client code reads gets a mirror: a listener that runs after
-	// the write, beside the control or around it, reads it there (ADR-0046).
+	// What the template and the setup bind with `v-model`: a state's setter, or a model's. One
+	// client code reads gets a mirror: a listener that runs after the write of a control, or of the
+	// child that has the `v-model:<name>`, beside it or around it, reads it there (ADR-0046).
 	const bound = new Set<BindingId>();
-	const controlled = new Set<BindingId>();
 	walk(component.render, {
 		enter(node) {
 			const attributes =
@@ -243,9 +242,6 @@ export function planComposition(
 						continue;
 					}
 					bound.add(reference.binding);
-					if (attribute.kind === "Model") {
-						controlled.add(reference.binding);
-					}
 				}
 			}
 		},
@@ -257,7 +253,7 @@ export function planComposition(
 			continue;
 		}
 		for (const reference of code.refs) {
-			if (reference.kind === "Binding" && controlled.has(reference.binding)) {
+			if (reference.kind === "Binding" && bound.has(reference.binding)) {
 				mirrored.add(reference.binding);
 			}
 		}

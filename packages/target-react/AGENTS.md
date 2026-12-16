@@ -26,8 +26,11 @@ cell takes no note, so ADR-0060 and the targets page declare this `onChange` wri
 order, with react-dom's stale `checked`), and a bound `<textarea>`'s ref callback puts the caret
 after its text on mount, unless its native listeners read a list row or a narrowed value (ADR-0060);
 modifiers and number inputs go through the `useModelText` hook, which writes a `lazy` field as it
-loses focus; every component with an element or component root takes `className`, `style` and the
-rest of what its consumer passes, typed as the root element's props but the declared ones (`type
+loses focus where it is without a `change` listener of its own, and a `lazy` field with one writes
+first in that native listener, with `useModelDraft`; a text field that takes what falls through
+writes in `onInput`, before its own listener and the consumer's (ADR-0149); every component with an
+element or component root takes `className`, `style` and the rest of what its consumer passes, typed
+as the root element's props but the declared ones (`type
 <Name>Attributes = Omit<ComponentPropsWithRef<"button">, "title" | "children">`), or through a root
 component as that component's props but the ones it sets (`ComponentPropsWithRef<typeof Base>`),
 which keep the props, models and events it passes on to that component's declarations, a consumer's

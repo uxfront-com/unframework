@@ -1,0 +1,27 @@
+---
+import type { HTMLAttributes } from "astro/types";
+
+interface Props extends Omit<HTMLAttributes<"input">, "handle"> {
+  handle?: string;
+  class?: string;
+  style?: Record<string, string | number | undefined>;
+}
+
+const {
+  handle = "",
+  class: className,
+  style,
+  type,
+  "aria-label": ariaLabel,
+  ...attrs
+} = Astro.props;
+---
+
+<input
+  type={"type" in Astro.props ? type : "text"}
+  aria-label={"aria-label" in Astro.props ? ariaLabel : "Handle"}
+  value={handle}
+  class:list={[className]}
+  style={style}
+  {...attrs}
+/>
