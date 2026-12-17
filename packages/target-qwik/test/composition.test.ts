@@ -620,6 +620,19 @@ function Child() {
 					child("{[1, 2].map((n) => <p key={n}>{slots.row?.()}</p>)}"),
 				),
 			],
+			[
+				"in a slot that only one of a `<component is>`'s candidates repeats",
+				page(
+					`<component is={size.value > 1 ? Child : Once}>${field}</component>`,
+					`${twice}${once.replace("Child", "Once")}`,
+				),
+			],
+			[
+				"in a `<component is>` over tags, in a list",
+				page(
+					`{["a"].map((row) => <i key={row}><component is={size.value > 1 ? "b" : "u"}>${field}</component></i>)}`,
+				),
+			],
 		])("keeps its copies where no render follows them, %s", async (_, source) => {
 			const contents = await emitSource(source);
 			expect(contents).toContain(
