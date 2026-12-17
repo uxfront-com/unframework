@@ -21,6 +21,7 @@ import type {
 	UfComponent,
 } from "@unframework.dev/ir";
 
+import { NUMBER_TEXT_INPUT } from "./directives.ts";
 import { bindingById } from "./plan.ts";
 import type { Plan } from "./plan.ts";
 import { templateRules } from "./rules.ts";
@@ -215,6 +216,11 @@ export interface Models {
 	 * where the template binds one: it selects each such field by its `[value]` binding.
 	 */
 	textCaret?: string;
+	/**
+	 * The class of the directive that sets a number field only where its text differs from its
+	 * model's (ADR-0152), where the template binds one: it takes the place of `[value]`.
+	 */
+	numberText?: string;
 }
 
 /** Plans every native control's `v-model` of the component's template. */
@@ -267,6 +273,7 @@ export function planModels(plan: Plan): Models {
 	const rules = templateRules(plan);
 	let server: string | undefined;
 	let textCaret: string | undefined;
+	let numberText: string | undefined;
 	const render = mapElements(plan.component.render, (element) => {
 		const model = element.attributes.find(
 			(attribute): attribute is ModelAttribute => attribute.kind === "Model",
@@ -333,7 +340,15 @@ export function planModels(plan: Plan): Models {
 			const options = [...(model.trim ? ["trim: true"] : []), ...(number ? ["number: true"] : [])];
 			const modifiers = `{ ${options.join(", ")} }`;
 			const name = field();
-			bind("[value]", `${helper("modelText")}(${name}, ${signal}(), ${modifiers})`);
+			// Only a number field has text it can't read: a half-typed `-` (ADR-0152).
+			const halfTyped = model.control === "number" && !isRange(element);
+			if (halfTyped) {
+				numberText ??= plan.helper("NumberText");
+			}
+			bind(
+				halfTyped ? `[${NUMBER_TEXT_INPUT}]` : "[value]",
+				`${helper("modelText")}(${name}, ${signal}(), ${modifiers})`,
+			);
 			const write = `${helper("writeModelText")}(${signal}, ${name}, ${modifiers})`;
 			// Vue trims the field's own text once it is committed.
 			const trim = model.trim ? `${name}.value = ${name}.value.trim()` : undefined;
@@ -441,9 +456,18 @@ export function planModels(plan: Plan): Models {
 		...(classNames === undefined ? {} : { classNames }),
 		...(styleObject === undefined ? {} : { styleObject }),
 		...(textCaret === undefined ? {} : { textCaret }),
+		...(numberText === undefined ? {} : { numberText }),
 		helpers: used.filter(([base]) => templated.has(base)).map(([, each]) => each),
 		support: used.filter(([base]) => !templated.has(base)).map(([, each]) => each),
 	};
+}
+
+/** Whether a number control is a slider, `type="range"`, which holds no half-typed text. */
+function isRange(element: ElementNode): boolean {
+	return element.attributes.some(
+		(attribute) =>
+			attribute.kind === "Static" && attribute.name === "type" && attribute.value === "range",
+	);
 }
 
 /**

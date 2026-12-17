@@ -6049,11 +6049,11 @@
       }
     },
     "models/lazy-and-root": {
-      "time": 19.51,
+      "time": 19.78,
       "sizes": {
         "react": {
-          "raw": 8347,
-          "gzip": 4289
+          "raw": 8651,
+          "gzip": 4402
         },
         "vue": {
           "raw": 3368,
@@ -6072,12 +6072,12 @@
           "gzip": 2693
         },
         "angular": {
-          "raw": 12313,
-          "gzip": 5368
+          "raw": 12934,
+          "gzip": 5571
         },
         "qwik": {
-          "raw": 9288,
-          "gzip": 6803
+          "raw": 9480,
+          "gzip": 6916
         },
         "astro": {
           "raw": 2403,
@@ -6183,16 +6183,53 @@
           "gzip": 840
         },
         "angular": {
-          "raw": 4284,
-          "gzip": 1710
+          "raw": 4733,
+          "gzip": 1798
         },
         "qwik": {
-          "raw": 2321,
-          "gzip": 1488
+          "raw": 2360,
+          "gzip": 1507
         },
         "astro": {
           "raw": 664,
           "gzip": 415
+        }
+      }
+    },
+    "models/number-retyped": {
+      "time": 8.89,
+      "sizes": {
+        "react": {
+          "raw": 5137,
+          "gzip": 2486
+        },
+        "vue": {
+          "raw": 1625,
+          "gzip": 903
+        },
+        "svelte": {
+          "raw": 3164,
+          "gzip": 1581
+        },
+        "solid": {
+          "raw": 2473,
+          "gzip": 1320
+        },
+        "solid2": {
+          "raw": 2731,
+          "gzip": 1439
+        },
+        "angular": {
+          "raw": 7560,
+          "gzip": 2959
+        },
+        "qwik": {
+          "raw": 4867,
+          "gzip": 3379
+        },
+        "astro": {
+          "raw": 1335,
+          "gzip": 784
         }
       }
     },
@@ -6530,7 +6567,7 @@
       }
     },
     "models/write-back": {
-      "time": 8.37,
+      "time": 10.21,
       "sizes": {
         "react": {
           "raw": 5762,
@@ -6553,12 +6590,12 @@
           "gzip": 1117
         },
         "angular": {
-          "raw": 6932,
-          "gzip": 2237
+          "raw": 7395,
+          "gzip": 2330
         },
         "qwik": {
-          "raw": 5661,
-          "gzip": 3397
+          "raw": 5700,
+          "gzip": 3412
         },
         "astro": {
           "raw": 940,

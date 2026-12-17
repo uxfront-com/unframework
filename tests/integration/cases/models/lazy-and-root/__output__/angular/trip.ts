@@ -1,5 +1,6 @@
 import { Fallthrough } from "./_unframework/Fallthrough";
 import type { Listeners } from "./_unframework/Listeners";
+import { NumberText } from "./_unframework/NumberText";
 import { ScopeAttributes } from "./_unframework/ScopeAttributes";
 import { TextCaret } from "./_unframework/TextCaret";
 import { modelText } from "./_unframework/modelText";
@@ -12,7 +13,7 @@ import { Component, ElementRef, inject, input, signal, viewChild } from "@angula
 
 @Component({
   selector: "uf-trip",
-  imports: [Town, Nickname, Handle, ScopeAttributes, Fallthrough, TextCaret],
+  imports: [Town, Nickname, Handle, ScopeAttributes, Fallthrough, TextCaret, NumberText],
   host: { "[attr.class]": "null", "[attr.style]": "'display: contents;'" },
   preserveWhitespaces: false,
   template: `
@@ -51,7 +52,7 @@ import { Component, ElementRef, inject, input, signal, viewChild } from "@angula
       <label>Seats<input
         type="number"
         #seatsField
-        [value]="modelText(seatsField, this.seats(), { number: true })"
+        [ufNumberText]="modelText(seatsField, this.seats(), { number: true })"
         (change)="writeModelText(this.seats, seatsField, { number: true }); onChange_3()"
       /></label>
       <uf-town [(town)]="this.town" (heard)="record($event)" />

@@ -340,6 +340,11 @@ parent, so the composable's effects stay the component's view effects.
   there, a `once` or `passive` one included (a capture listener runs before the bubble phase at its
   target, on Vue too, and keeps its directive).
 
+  A number field binds `[ufNumberText]` in place of `[value]`, through the shared directive
+  `NumberText`. The browser reads a half-typed `-` as `""`, so the model is `""` too, and `[value]`
+  would set that and wipe the `-`. The directive sets the field only where its text differs
+  (ADR-0152). A range input and a text field with `v-model_number` keep `[value]`.
+
   Where the component's own code writes a text field's model, that template listener ends with
   `showModelText`. It sets the field where its text differs from the model's, since Angular sets
   nothing when a listener leaves the value it bound last (ADR-0150). On a lazy field's `blur` and
@@ -519,7 +524,7 @@ and a root teleport takes its parents' scope attributes off the host.
 
 The shared helpers are separate modules in the tree's `_unframework/` (ADR-0121). They go through
 `EmitContext.helper`, and `src/shared.ts` prints them: `ScopeAttributes.ts`, `TextCaret.ts`,
-`TrustedHtmlPipe.ts`, `styleObject.ts`, `modelText.ts`, `writeModelText.ts`, `showModelText.ts`,
+`NumberText.ts`, `TrustedHtmlPipe.ts`, `styleObject.ts`, `modelText.ts`, `writeModelText.ts`, `showModelText.ts`,
 `looseToNumber.ts`, `queueHook.ts`, `Fallthrough.ts`, `Listeners.ts` and one module for each event and option a listener
 uses, such as `ClickCapture.ts`. Each imports Angular by its own names, so its text depends only on
 the helper. A helper that calls another imports it as its sibling (`./looseToNumber`).

@@ -1,5 +1,6 @@
 import { Fallthrough } from "./_unframework/Fallthrough";
 import type { Listeners } from "./_unframework/Listeners";
+import { NumberText } from "./_unframework/NumberText";
 import { ScopeAttributes } from "./_unframework/ScopeAttributes";
 import { modelText } from "./_unframework/modelText";
 import { showModelText } from "./_unframework/showModelText";
@@ -8,7 +9,7 @@ import { Component, ElementRef, inject, input, signal, viewChild } from "@angula
 
 @Component({
   selector: "uf-tag-editor",
-  imports: [ScopeAttributes, Fallthrough],
+  imports: [ScopeAttributes, Fallthrough, NumberText],
   host: { "[attr.class]": "null", "[attr.style]": "'display: contents;'" },
   preserveWhitespaces: false,
   template: `
@@ -40,7 +41,7 @@ import { Component, ElementRef, inject, input, signal, viewChild } from "@angula
         <label>Seats<input
           type="number"
           #seatsField
-          [value]="modelText(seatsField, this.seats(), { number: true })"
+          [ufNumberText]="modelText(seatsField, this.seats(), { number: true })"
           (input)="writeModelText(this.seats, seatsField, { number: true }); onInput_1(); showModelText(seatsField, this.seats(), { number: true })"
         /></label>
       </div>
@@ -65,7 +66,7 @@ import { Component, ElementRef, inject, input, signal, viewChild } from "@angula
         <label>Limit<input
           type="number"
           #limitField
-          [value]="modelText(limitField, this.limit(), { number: true })"
+          [ufNumberText]="modelText(limitField, this.limit(), { number: true })"
           (change)="writeModelText(this.limit, limitField, { number: true }); onChange_2(); showModelText(limitField, this.limit(), { number: true })"
         /></label>
       </div>

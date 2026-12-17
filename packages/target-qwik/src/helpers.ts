@@ -57,7 +57,12 @@ export function nextTickHelper(name: string): string {
 	].join("\n");
 }
 
-/** `modelText`: a text control's `v-model` modifiers and cast, as Vue's `vModelText` (ADR-0054). */
+/**
+ * `modelText`: a text control's `v-model` modifiers and cast, as Vue's `vModelText` (ADR-0054).
+ * `shown` gives no value for a field that reads as `""` and is to keep its text (ADR-0152): the
+ * browser reads a half-typed `-` so, and Qwik, which compares with the prop it set last, never with
+ * the field, would set that `""` and wipe the sign.
+ */
 export function modelTextHelper(name: string, modifiers: string, committed: string): string {
 	return [
 		"/** The lazy fields whose text is written to their model, until the next edit: no draft to keep. */",
@@ -67,7 +72,8 @@ export function modelTextHelper(name: string, modifiers: string, committed: stri
 		" * A text control's `v-model` as Vue's `vModelText` runs it: `read` is what the control's text",
 		" * writes, trimmed with `trim` and cast with `number` as `looseToNumber` does; `shown` is the text",
 		" * the control shows for a value, which keeps the person's own text while it is focused and",
-		" * reads as the value (`trim`), holds text not yet written (`lazy`), or casts to it.",
+		" * reads as the value (`trim`), holds text not yet written (`lazy`), or casts to it. It is",
+		' * `undefined`, which leaves the control alone, where that text reads as `""`: a half-typed `-`.',
 		" */",
 		`const ${name} = {`,
 		`  read<T>(element: HTMLInputElement | HTMLTextAreaElement, modifiers: ${modifiers}): T {`,
@@ -87,16 +93,18 @@ export function modelTextHelper(name: string, modifiers: string, committed: stri
 		"    element: HTMLInputElement | HTMLTextAreaElement | undefined,",
 		"    value: unknown,",
 		`    modifiers: ${modifiers},`,
-		"  ): string {",
+		"  ): string | undefined {",
 		'    const text = value == null ? "" : String(value);',
-		"    if (!element || element.value === text) return text;",
+		"    if (!element) return text;",
+		'    const own = element.value === "" ? undefined : element.value;',
+		"    if (element.value === text) return own;",
 		'    if (element === document.activeElement && element.type !== "range") {',
 		`      const draft = modifiers.lazy && !${committed}.has(element);`,
 		"      if (draft || (modifiers.trim && element.value.trim() === text)) {",
-		"        return element.value;",
+		"        return own;",
 		"      }",
 		"    }",
-		"    if (modifiers.number && this.cast(element, modifiers) === value) return element.value;",
+		"    if (modifiers.number && this.cast(element, modifiers) === value) return own;",
 		"    return text;",
 		"  },",
 		"};",

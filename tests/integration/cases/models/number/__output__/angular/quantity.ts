@@ -1,5 +1,6 @@
 import { Fallthrough } from "./_unframework/Fallthrough";
 import type { Listeners } from "./_unframework/Listeners";
+import { NumberText } from "./_unframework/NumberText";
 import { ScopeAttributes } from "./_unframework/ScopeAttributes";
 import { modelText } from "./_unframework/modelText";
 import { writeModelText } from "./_unframework/writeModelText";
@@ -7,7 +8,7 @@ import { Component, ElementRef, inject, input, signal, viewChild } from "@angula
 
 @Component({
   selector: "uf-quantity",
-  imports: [ScopeAttributes, Fallthrough],
+  imports: [ScopeAttributes, Fallthrough, NumberText],
   host: { "[attr.class]": "null", "[attr.style]": "'display: contents;'" },
   preserveWhitespaces: false,
   template: `
@@ -26,7 +27,7 @@ import { Component, ElementRef, inject, input, signal, viewChild } from "@angula
         aria-label="Count"
         min="0"
         #countField
-        [value]="modelText(countField, this.count(), { number: true })"
+        [ufNumberText]="modelText(countField, this.count(), { number: true })"
         (input)="writeModelText(this.count, countField, { number: true })"
       />
       <input
