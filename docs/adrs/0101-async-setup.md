@@ -1,6 +1,6 @@
 # ADR-0101: Async setup
 
-- **Status:** Accepted
+- **Status:** Accepted, amended by ADR-0102 and ADR-0151
 - **Date:** 2026-11-17
 - **Plan:** §4.2, §5.4, §6, §7.2 L1 to L12, §9 M8; P4, P7; ADR-0033, ADR-0045, ADR-0053,
   ADR-0069, ADR-0095, ADR-0106; amends ADR-0095 (the `client agreement` render gives the focus

@@ -1,6 +1,6 @@
 # ADR-0106: The hydrate projects share their pages
 
-- **Status:** Accepted
+- **Status:** Accepted, amended by ADR-0151
 - **Date:** 2026-11-15
 - **Plan:** §7.2 L12, §7.3, P2; ADR-0018, ADR-0078, ADR-0092, ADR-0095; amends ADR-0092 (a
   target's fresh page per spec file applies to its browser project only) and ADR-0095 (the
