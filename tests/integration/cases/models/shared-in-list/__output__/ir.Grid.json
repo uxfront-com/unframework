@@ -1,0 +1,621 @@
+{
+  "irVersion": 1,
+  "file": "models/shared-in-list/Grid.uf.tsx",
+  "components": [
+    {
+      "name": "Grid",
+      "span": {
+        "start": 101,
+        "end": 884
+      },
+      "props": [],
+      "types": [],
+      "bindings": [
+        {
+          "id": "size@142",
+          "name": "size",
+          "kind": "state",
+          "span": {
+            "start": 142,
+            "end": 146
+          }
+        },
+        {
+          "id": "rows@182",
+          "name": "rows",
+          "kind": "state",
+          "span": {
+            "start": 182,
+            "end": 186
+          }
+        },
+        {
+          "id": "columns@214",
+          "name": "columns",
+          "kind": "localConst",
+          "span": {
+            "start": 214,
+            "end": 221
+          }
+        },
+        {
+          "id": "row@302",
+          "name": "row",
+          "kind": "loopVar",
+          "span": {
+            "start": 302,
+            "end": 305
+          }
+        },
+        {
+          "id": "column@358",
+          "name": "column",
+          "kind": "loopVar",
+          "span": {
+            "start": 358,
+            "end": 364
+          }
+        }
+      ],
+      "setup": [
+        {
+          "kind": "State",
+          "binding": "size@142",
+          "type": {
+            "code": "number | string",
+            "span": {
+              "start": 153,
+              "end": 168
+            }
+          },
+          "initial": {
+            "code": "1",
+            "span": {
+              "start": 170,
+              "end": 171
+            },
+            "refs": []
+          },
+          "span": {
+            "start": 136,
+            "end": 173
+          }
+        },
+        {
+          "kind": "State",
+          "binding": "rows@182",
+          "initial": {
+            "code": "[\"a\", \"b\"]",
+            "span": {
+              "start": 193,
+              "end": 203
+            },
+            "refs": []
+          },
+          "span": {
+            "start": 176,
+            "end": 205
+          }
+        },
+        {
+          "kind": "Const",
+          "binding": "columns@214",
+          "value": {
+            "code": "[\"1\", \"2\"]",
+            "span": {
+              "start": 224,
+              "end": 234
+            },
+            "refs": []
+          },
+          "span": {
+            "start": 208,
+            "end": 235
+          }
+        }
+      ],
+      "render": {
+        "kind": "Element",
+        "tag": "section",
+        "attributes": [
+          {
+            "kind": "Static",
+            "name": "aria-label",
+            "value": "Grid",
+            "span": {
+              "start": 260,
+              "end": 277
+            }
+          }
+        ],
+        "children": [
+          {
+            "kind": "For",
+            "source": {
+              "code": "rows.value",
+              "span": {
+                "start": 286,
+                "end": 296
+              },
+              "refs": [
+                {
+                  "kind": "Binding",
+                  "binding": "rows@182",
+                  "span": {
+                    "start": 286,
+                    "end": 296
+                  }
+                }
+              ]
+            },
+            "item": "row@302",
+            "key": {
+              "code": "row",
+              "span": {
+                "start": 328,
+                "end": 331
+              },
+              "refs": [
+                {
+                  "kind": "Binding",
+                  "binding": "row@302",
+                  "span": {
+                    "start": 328,
+                    "end": 331
+                  }
+                }
+              ]
+            },
+            "body": {
+              "kind": "Element",
+              "tag": "p",
+              "attributes": [],
+              "children": [
+                {
+                  "kind": "For",
+                  "source": {
+                    "code": "columns",
+                    "span": {
+                      "start": 345,
+                      "end": 352
+                    },
+                    "refs": [
+                      {
+                        "kind": "Binding",
+                        "binding": "columns@214",
+                        "span": {
+                          "start": 345,
+                          "end": 352
+                        }
+                      }
+                    ]
+                  },
+                  "item": "column@358",
+                  "key": {
+                    "code": "column",
+                    "span": {
+                      "start": 395,
+                      "end": 401
+                    },
+                    "refs": [
+                      {
+                        "kind": "Binding",
+                        "binding": "column@358",
+                        "span": {
+                          "start": 395,
+                          "end": 401
+                        }
+                      }
+                    ]
+                  },
+                  "body": {
+                    "kind": "Element",
+                    "tag": "input",
+                    "attributes": [
+                      {
+                        "kind": "Static",
+                        "name": "type",
+                        "value": "number",
+                        "span": {
+                          "start": 403,
+                          "end": 416
+                        }
+                      },
+                      {
+                        "kind": "Bound",
+                        "name": "aria-label",
+                        "value": {
+                          "code": "`${row}${column}`",
+                          "span": {
+                            "start": 429,
+                            "end": 446
+                          },
+                          "refs": [
+                            {
+                              "kind": "Binding",
+                              "binding": "row@302",
+                              "span": {
+                                "start": 432,
+                                "end": 435
+                              }
+                            },
+                            {
+                              "kind": "Binding",
+                              "binding": "column@358",
+                              "span": {
+                                "start": 438,
+                                "end": 444
+                              }
+                            }
+                          ]
+                        },
+                        "span": {
+                          "start": 417,
+                          "end": 447
+                        }
+                      },
+                      {
+                        "kind": "Model",
+                        "value": {
+                          "code": "size.value",
+                          "span": {
+                            "start": 457,
+                            "end": 467
+                          },
+                          "refs": [
+                            {
+                              "kind": "Binding",
+                              "binding": "size@142",
+                              "span": {
+                                "start": 457,
+                                "end": 467
+                              }
+                            }
+                          ]
+                        },
+                        "control": "number",
+                        "span": {
+                          "start": 448,
+                          "end": 468
+                        }
+                      }
+                    ],
+                    "children": [],
+                    "span": {
+                      "start": 383,
+                      "end": 471
+                    }
+                  },
+                  "span": {
+                    "start": 345,
+                    "end": 484
+                  }
+                }
+              ],
+              "span": {
+                "start": 320,
+                "end": 498
+              }
+            },
+            "span": {
+              "start": 286,
+              "end": 507
+            }
+          },
+          {
+            "kind": "Element",
+            "tag": "button",
+            "attributes": [
+              {
+                "kind": "Static",
+                "name": "type",
+                "value": "button",
+                "span": {
+                  "start": 523,
+                  "end": 536
+                }
+              },
+              {
+                "kind": "Event",
+                "event": "click",
+                "handler": {
+                  "kind": "Inline",
+                  "function": {
+                    "parameters": [],
+                    "body": {
+                      "code": "(rows.value = [...rows.value].reverse())",
+                      "span": {
+                        "start": 552,
+                        "end": 592
+                      },
+                      "refs": [
+                        {
+                          "kind": "Write",
+                          "binding": "rows@182",
+                          "operator": "=",
+                          "span": {
+                            "start": 552,
+                            "end": 592
+                          },
+                          "target": {
+                            "start": 553,
+                            "end": 563
+                          },
+                          "value": {
+                            "start": 566,
+                            "end": 591
+                          },
+                          "arrowBody": true
+                        },
+                        {
+                          "kind": "Binding",
+                          "binding": "rows@182",
+                          "span": {
+                            "start": 570,
+                            "end": 580
+                          }
+                        }
+                      ]
+                    },
+                    "expression": true,
+                    "span": {
+                      "start": 546,
+                      "end": 592
+                    }
+                  },
+                  "span": {
+                    "start": 546,
+                    "end": 592
+                  }
+                },
+                "span": {
+                  "start": 537,
+                  "end": 593
+                }
+              }
+            ],
+            "children": [
+              {
+                "kind": "Text",
+                "value": "Reverse",
+                "span": {
+                  "start": 594,
+                  "end": 617
+                }
+              }
+            ],
+            "span": {
+              "start": 515,
+              "end": 626
+            }
+          },
+          {
+            "kind": "Element",
+            "tag": "button",
+            "attributes": [
+              {
+                "kind": "Static",
+                "name": "type",
+                "value": "button",
+                "span": {
+                  "start": 641,
+                  "end": 654
+                }
+              },
+              {
+                "kind": "Event",
+                "event": "click",
+                "handler": {
+                  "kind": "Inline",
+                  "function": {
+                    "parameters": [],
+                    "body": {
+                      "code": "(rows.value = [\"b\"])",
+                      "span": {
+                        "start": 670,
+                        "end": 690
+                      },
+                      "refs": [
+                        {
+                          "kind": "Write",
+                          "binding": "rows@182",
+                          "operator": "=",
+                          "span": {
+                            "start": 670,
+                            "end": 690
+                          },
+                          "target": {
+                            "start": 671,
+                            "end": 681
+                          },
+                          "value": {
+                            "start": 684,
+                            "end": 689
+                          },
+                          "arrowBody": true
+                        }
+                      ]
+                    },
+                    "expression": true,
+                    "span": {
+                      "start": 664,
+                      "end": 690
+                    }
+                  },
+                  "span": {
+                    "start": 664,
+                    "end": 690
+                  }
+                },
+                "span": {
+                  "start": 655,
+                  "end": 691
+                }
+              }
+            ],
+            "children": [
+              {
+                "kind": "Text",
+                "value": "Drop",
+                "span": {
+                  "start": 692,
+                  "end": 712
+                }
+              }
+            ],
+            "span": {
+              "start": 633,
+              "end": 721
+            }
+          },
+          {
+            "kind": "Element",
+            "tag": "button",
+            "attributes": [
+              {
+                "kind": "Static",
+                "name": "type",
+                "value": "button",
+                "span": {
+                  "start": 736,
+                  "end": 749
+                }
+              },
+              {
+                "kind": "Event",
+                "event": "click",
+                "handler": {
+                  "kind": "Inline",
+                  "function": {
+                    "parameters": [],
+                    "body": {
+                      "code": "(rows.value = [\"a\", \"b\"])",
+                      "span": {
+                        "start": 765,
+                        "end": 790
+                      },
+                      "refs": [
+                        {
+                          "kind": "Write",
+                          "binding": "rows@182",
+                          "operator": "=",
+                          "span": {
+                            "start": 765,
+                            "end": 790
+                          },
+                          "target": {
+                            "start": 766,
+                            "end": 776
+                          },
+                          "value": {
+                            "start": 779,
+                            "end": 789
+                          },
+                          "arrowBody": true
+                        }
+                      ]
+                    },
+                    "expression": true,
+                    "span": {
+                      "start": 759,
+                      "end": 790
+                    }
+                  },
+                  "span": {
+                    "start": 759,
+                    "end": 790
+                  }
+                },
+                "span": {
+                  "start": 750,
+                  "end": 791
+                }
+              }
+            ],
+            "children": [
+              {
+                "kind": "Text",
+                "value": "Restore",
+                "span": {
+                  "start": 792,
+                  "end": 815
+                }
+              }
+            ],
+            "span": {
+              "start": 728,
+              "end": 824
+            }
+          },
+          {
+            "kind": "Element",
+            "tag": "output",
+            "attributes": [],
+            "children": [
+              {
+                "kind": "Text",
+                "value": "[",
+                "span": {
+                  "start": 839,
+                  "end": 840
+                }
+              },
+              {
+                "kind": "Interpolation",
+                "value": {
+                  "code": "size.value",
+                  "span": {
+                    "start": 841,
+                    "end": 851
+                  },
+                  "refs": [
+                    {
+                      "kind": "Binding",
+                      "binding": "size@142",
+                      "span": {
+                        "start": 841,
+                        "end": 851
+                      }
+                    }
+                  ]
+                },
+                "span": {
+                  "start": 840,
+                  "end": 852
+                }
+              },
+              {
+                "kind": "Text",
+                "value": "]",
+                "span": {
+                  "start": 852,
+                  "end": 853
+                }
+              }
+            ],
+            "span": {
+              "start": 831,
+              "end": 862
+            }
+          }
+        ],
+        "span": {
+          "start": 251,
+          "end": 877
+        }
+      }
+    }
+  ],
+  "exports": [
+    {
+      "kind": "default",
+      "name": "default",
+      "local": "Grid",
+      "span": {
+        "start": 101,
+        "end": 884
+      }
+    }
+  ],
+  "types": []
+}

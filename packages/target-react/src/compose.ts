@@ -2,7 +2,7 @@
 // slot fills as props (a scoped one a render prop), a slot where the component renders it, a
 // `v-model` as a control's state and what writes it (a text field's `onInput`, through the
 // `modelText` hook with modifiers and on a number or a range input; a lazy field's native `change`
-// listener; any other control's `onChange`, ADR-0154), a component's `v-model:<name>` as its prop
+// listener; any other control's `onChange`, ADR-0155), a component's `v-model:<name>` as its prop
 // and its change callback, `<component is>` as the `const` the body declares, and what a consumer
 // passes that the component does not declare as the props' rest, spread on its fallthrough node after
 // the node's own attributes (ADR-0118).
@@ -371,7 +371,7 @@ export class ReactComposer {
 	 * A form control's `v-model` (ADR-0054): the control's state and the handler that writes it back,
 	 * a text field's `onInput`, or any other control's `onChange`. React dispatches every `onInput`
 	 * before any `onChange`, so a listener around a text field reads what its `onInput` wrote
-	 * (ADR-0154). A field with modifiers, and a number or a range input, binds through `modelText`,
+	 * (ADR-0155). A field with modifiers, and a number or a range input, binds through `modelText`,
 	 * which follows Vue's `vModelText`.
 	 */
 	modelAttribute(
@@ -449,7 +449,7 @@ export class ReactComposer {
 			};
 		} else if (control === "number" || attribute.trim || attribute.number) {
 			// Only the component writes its own state, so the hook can tell a correction from a parent
-			// that applies a change late, as it can't for a `defineModel` (ADR-0150, ADR-0154).
+			// that applies a change late, as it can't for a `defineModel` (ADR-0150, ADR-0155).
 			const corrected = this.#plan.codeWrites.has(binding);
 			const owned = corrected && this.#plan.state.has(binding);
 			const options = [
@@ -531,7 +531,7 @@ export class ReactComposer {
 	}
 
 	/**
-	 * What a lazy field's native `change` handler runs first (`Draft`, ADR-0154): the statements that
+	 * What a lazy field's native `change` handler runs first (`Draft`, ADR-0155): the statements that
 	 * write the model from the field, as a number from a number control, and clear the draft.
 	 * `v-model` takes one modifier, so there is nothing else to do to the text. The handler is
 	 * native, so its event's `currentTarget` has no type of its own.

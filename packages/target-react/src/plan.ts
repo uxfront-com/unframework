@@ -158,7 +158,7 @@ export interface PlannedListener {
 	/**
 	 * Whether it's a native bubble `change` on an element that may hold a `<select>`, whose
 	 * `v-model` React writes after every native listener: the element then hears the select's
-	 * `change` in an `onChange` beside the native listener (`fromSelect`, ADR-0154).
+	 * `change` in an `onChange` beside the native listener (`fromSelect`, ADR-0155).
 	 */
 	around?: boolean;
 }
@@ -166,7 +166,7 @@ export interface PlannedListener {
 /**
  * A `v-model_lazy`, which the field's native `change` listener writes before the field's own
  * listeners and every one around it, as Vue does. The listener clears the field's draft, so the
- * field shows the model again (ADR-0149, ADR-0154).
+ * field shows the model again (ADR-0149, ADR-0155).
  */
 export interface Draft {
 	element: ElementNode;
@@ -1261,7 +1261,7 @@ function inside(span: Span, outer: Span): boolean {
  * synthetic event differs from the DOM's, and then every listener of that event on an element on
  * the same path, so their order is the DOM's (ADR-0047). A `<select>`'s own bubble `change` stays
  * React's: it runs after the select's `v-model` writes there, and the elements around the select
- * hear it in React's dispatch too (ADR-0154).
+ * hear it in React's dispatch too (ADR-0155).
  */
 function listenerModes(
 	component: UfComponent,

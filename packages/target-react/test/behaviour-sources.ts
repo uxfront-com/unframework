@@ -504,7 +504,7 @@ export default function CutRoot() {
 }
 `,
 
-	// Elements that listen around a field whose model they read, then write back (ADR-0154).
+	// Elements that listen around a field whose model they read, then write back (ADR-0155).
 	LazyAround: `import { ref } from "@uxfront/unframework";
 
 export default function LazyAround() {

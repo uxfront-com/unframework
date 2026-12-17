@@ -1,4 +1,4 @@
-# ADR-0154: React writes a bound field before the listeners around it
+# ADR-0155: React writes a bound field before the listeners around it
 
 - **Status:** Accepted
 - **Date:** 2026-12-17

@@ -1,6 +1,6 @@
 # ADR-0150: A text field shows its model after its own listener
 
-- **Status:** Accepted, amended by ADR-0152, ADR-0153 and ADR-0154
+- **Status:** Accepted, amended by ADR-0152, ADR-0153 and ADR-0155
 - **Date:** 2026-12-16
 - **Plan:** §4.3 (Events, Two-way binding), §6, §9 M2 and M3; G2, P1, P2, P4, P6, P7; ADR-0054,
   ADR-0056, ADR-0060, ADR-0121, ADR-0149; amends ADR-0054 (what a bound text field shows on React,

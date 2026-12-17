@@ -1,0 +1,4 @@
+- main:
+  - region "Rows":
+    - spinbutton "Many a": "-5"
+    - spinbutton "Many b": "-5"

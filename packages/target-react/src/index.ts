@@ -122,7 +122,7 @@ export const react: Target = defineTarget({
 		"event-semantics": {
 			support: "emulated",
 			helper: "listen",
-			note: "Where React's synthetic event differs from the DOM's (change on a text field, a checkbox or a radio, focusin, select, non-passive wheel and touch, events React has no prop for, and focus beside a native focusin), the element's ref callback, declared once, listens natively, and so does a component's for a change its parent passes it on a checkbox or a radio. An element hears the change of a <select> inside it in its own onChange, told apart by a shared helper, `fromSelect` (ADR-0154).",
+			note: "Where React's synthetic event differs from the DOM's (change on a text field, a checkbox or a radio, focusin, select, non-passive wheel and touch, events React has no prop for, and focus beside a native focusin), the element's ref callback, declared once, listens natively, and so does a component's for a change its parent passes it on a checkbox or a radio. An element hears the change of a <select> inside it in its own onChange, told apart by a shared helper, `fromSelect` (ADR-0155).",
 		},
 		// Listeners run their handlers as the event is dispatched, controls and calls included.
 		"conditional-event-control": { support: "native" },

@@ -1,6 +1,6 @@
 # ADR-0149: React and Solid 2 write a `v-model` before every listener
 
-- **Status:** Accepted, amended by ADR-0154
+- **Status:** Accepted, amended by ADR-0155
 - **Date:** 2026-12-16
 - **Plan:** §4.3 (Events, Two-way binding, Composition), §6, §9 M2 and M3; G2, P1, P2, P4, P6;
   ADR-0054, ADR-0060, ADR-0118, ADR-0121, ADR-0146; amends ADR-0054 (where React writes a text

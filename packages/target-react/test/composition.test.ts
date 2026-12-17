@@ -566,7 +566,7 @@ export default function Reads() {
 	// Text fields whose own listeners may write a `defineModel` back (ADR-0150), where what shows it
 	// again must run last and under a free name: a listener with a `show` of its own that returns
 	// early from a loop, an async one beside one that runs once, and a root's consumer. A state needs
-	// no such step (ADR-0154).
+	// no such step (ADR-0155).
 	modelShown: `import { defineModel, ref } from "@uxfront/unframework";
 function Root({ label }: { label: string }) {
   const code = defineModel<string>("code", { default: "" });
@@ -598,7 +598,7 @@ export default function Shown() {
     </form>
   );
 }`,
-	// Elements that listen to `change` around a `<select>` (ADR-0154): a root whose consumer may pass
+	// Elements that listen to `change` around a `<select>` (ADR-0155): a root whose consumer may pass
 	// `onChange`, beside a template ref and a capture listener; a setup function that takes the event,
 	// or none; two listeners, one that runs once; an async one; a list's row; a narrowed value that
 	// the element of the props' rest reads; and a `<component is>`.

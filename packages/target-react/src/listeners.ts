@@ -15,7 +15,7 @@
 // (ADR-0108). A lazy `v-model` writes in its field's native `change` listener, before the field's
 // own listeners run there. A `change` listener around a field hears a `<select>` in an `onChange`
 // beside the native listener, since React writes the select's `v-model` in its own dispatch
-// (`fromSelect`, ADR-0154).
+// (`fromSelect`, ADR-0155).
 import {
 	expressionCode,
 	handlerText,
@@ -332,7 +332,7 @@ export class ReactListeners {
 
 	/**
 	 * The `onChange` in which an element hears a `<select>` inside it, after the select's `v-model`
-	 * writes (ADR-0154). It runs the handlers the native listener runs for every other control, or
+	 * writes (ADR-0155). It runs the handlers the native listener runs for every other control, or
 	 * their own code where a handler reads the row or a narrowed value. The consumer's `onChange`
 	 * runs last, for every event React gives it, where the element is the fallthrough node.
 	 */

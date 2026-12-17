@@ -267,20 +267,20 @@ hook shows the model again in two ways:
 
 - **The component's own `ref`:** it passes `owned: true`. The hook counts the field's write as the
   value it last showed, so the next render differs from it. That covers a listener around the field
-  too (ADR-0154).
+  too (ADR-0155).
 - **A `defineModel`:** `onInput` returns a function that takes the model and shows it. The field's
   handler calls it last, so the field shows what its own listeners left (ADR-0150). A parent may
   apply a change late, so the hook can't count the write there.
 
 Every `lazy` field writes in a native `change` listener, before the field's own listener and those
-around it, and Enter commits it (ADR-0149, ADR-0154). Its hook is `useModelDraft`: it holds what the
+around it, and Enter commits it (ADR-0149, ADR-0155). Its hook is `useModelDraft`: it holds what the
 person types as a draft, and the listener clears the draft once it has written. So the field shows
 what any listener wrote back.
 
 React writes a `<select>` in `onChange`, which it runs at the app's root after every native listener.
 So an element that listens to `change` around its controls does it twice: natively, but for a select,
 and in `onChange`, for a select alone. `fromSelect` tells the two apart. A select that React didn't
-render reaches neither (ADR-0154).
+render reaches neither (ADR-0155).
 
 A `v-model`'s handler that shares a React prop with a listener of the element (a `<select>`'s
 `onChange`, a field's `onBlur` and a text field's `onInput`) runs first in the listener's handler, as

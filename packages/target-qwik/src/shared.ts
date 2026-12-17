@@ -13,6 +13,7 @@ import { hookQueueCode, ImportSet, js, printProgram } from "@unframework.dev/cod
 import type { EmitContext } from "@unframework.dev/codegen";
 
 import {
+	modelCopiesHelper,
 	modelTextHelper,
 	nextTickHelper,
 	passModelHelper,
@@ -76,6 +77,20 @@ export const SHARED_MODULES: Readonly<Record<string, SharedModule>> = {
 				modelTextHelper("modelText", "TextModifiers", "committed"),
 				"modelText",
 				"TextModifiers",
+			),
+	},
+	modelCopies: {
+		file: "modelCopies.ts",
+		exports: ["modelCopies"],
+		siblings: ["modelText"],
+		code: (imports) =>
+			exported(
+				modelCopiesHelper(
+					"modelCopies",
+					imports.add("./modelText", "modelText", { exact: true }),
+					imports.add("./modelText", "TextModifiers", { type: true, exact: true }),
+				),
+				"modelCopies",
 			),
 	},
 	showModel: {

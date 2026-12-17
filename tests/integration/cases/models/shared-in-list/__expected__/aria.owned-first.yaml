@@ -1,0 +1,15 @@
+- main:
+  - region "Owned":
+    - group "Row only":
+      - spinbutton "One": "-5"
+    - group "Twice first":
+      - spinbutton "Both": "-5"
+    - group "Twice second":
+      - spinbutton "Both": "-5"
+    - group "Pages first":
+      - textbox "Story"
+    - group "Pages second":
+      - textbox "Story"
+    - button "Focus"
+    - button "Check"
+    - status: "[-5] [-5] []"

@@ -1,0 +1,225 @@
+{
+  "irVersion": 1,
+  "file": "models/shared-in-list/TwiceSlot.uf.tsx",
+  "components": [
+    {
+      "name": "TwiceSlot",
+      "span": {
+        "start": 149,
+        "end": 502
+      },
+      "props": [
+        {
+          "name": "label",
+          "optional": false,
+          "type": {
+            "code": "string",
+            "span": {
+              "start": 203,
+              "end": 209
+            }
+          },
+          "binding": "label@185",
+          "span": {
+            "start": 196,
+            "end": 209
+          }
+        }
+      ],
+      "propsParameter": {
+        "form": "destructured",
+        "type": {
+          "code": "{ label: string }",
+          "span": {
+            "start": 194,
+            "end": 211
+          }
+        },
+        "span": {
+          "start": 183,
+          "end": 211
+        }
+      },
+      "types": [],
+      "slots": {
+        "binding": "slots@223",
+        "type": {
+          "code": "{ default?(): Element }",
+          "span": {
+            "start": 243,
+            "end": 266
+          }
+        },
+        "slots": [
+          {
+            "name": "default",
+            "optional": true,
+            "repeated": true,
+            "span": {
+              "start": 245,
+              "end": 264
+            }
+          }
+        ],
+        "span": {
+          "start": 217,
+          "end": 270
+        }
+      },
+      "bindings": [
+        {
+          "id": "label@185",
+          "name": "label",
+          "kind": "prop",
+          "span": {
+            "start": 185,
+            "end": 190
+          }
+        },
+        {
+          "id": "slots@223",
+          "name": "slots",
+          "kind": "slots",
+          "span": {
+            "start": 223,
+            "end": 228
+          }
+        }
+      ],
+      "setup": [],
+      "render": {
+        "kind": "Element",
+        "tag": "div",
+        "attributes": [],
+        "children": [
+          {
+            "kind": "Element",
+            "tag": "div",
+            "attributes": [
+              {
+                "kind": "Static",
+                "name": "role",
+                "value": "group",
+                "span": {
+                  "start": 303,
+                  "end": 315
+                }
+              },
+              {
+                "kind": "Bound",
+                "name": "aria-label",
+                "value": {
+                  "code": "`${label} first`",
+                  "span": {
+                    "start": 328,
+                    "end": 344
+                  },
+                  "refs": [
+                    {
+                      "kind": "Binding",
+                      "binding": "label@185",
+                      "span": {
+                        "start": 331,
+                        "end": 336
+                      }
+                    }
+                  ]
+                },
+                "span": {
+                  "start": 316,
+                  "end": 345
+                }
+              }
+            ],
+            "children": [
+              {
+                "kind": "SlotOutlet",
+                "slot": "default",
+                "fallback": [],
+                "span": {
+                  "start": 355,
+                  "end": 374
+                }
+              }
+            ],
+            "span": {
+              "start": 298,
+              "end": 387
+            }
+          },
+          {
+            "kind": "Element",
+            "tag": "div",
+            "attributes": [
+              {
+                "kind": "Static",
+                "name": "role",
+                "value": "group",
+                "span": {
+                  "start": 399,
+                  "end": 411
+                }
+              },
+              {
+                "kind": "Bound",
+                "name": "aria-label",
+                "value": {
+                  "code": "`${label} second`",
+                  "span": {
+                    "start": 424,
+                    "end": 441
+                  },
+                  "refs": [
+                    {
+                      "kind": "Binding",
+                      "binding": "label@185",
+                      "span": {
+                        "start": 427,
+                        "end": 432
+                      }
+                    }
+                  ]
+                },
+                "span": {
+                  "start": 412,
+                  "end": 442
+                }
+              }
+            ],
+            "children": [
+              {
+                "kind": "SlotOutlet",
+                "slot": "default",
+                "fallback": [],
+                "span": {
+                  "start": 452,
+                  "end": 471
+                }
+              }
+            ],
+            "span": {
+              "start": 394,
+              "end": 484
+            }
+          }
+        ],
+        "span": {
+          "start": 286,
+          "end": 495
+        }
+      }
+    }
+  ],
+  "exports": [
+    {
+      "kind": "default",
+      "name": "default",
+      "local": "TwiceSlot",
+      "span": {
+        "start": 149,
+        "end": 502
+      }
+    }
+  ],
+  "types": []
+}

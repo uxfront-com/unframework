@@ -28,7 +28,7 @@ function ${name}<K extends keyof HTMLElementEventMap>(
 
 /**
  * `event-semantics`: which `change` events an element with a bubble `change` listener hears in
- * React's own dispatch (ADR-0154). A `<select>`'s `v-model` writes in its `onChange`, which React
+ * React's own dispatch (ADR-0155). A `<select>`'s `v-model` writes in its `onChange`, which React
  * runs from its root, after every native listener: so an element around one hears it in an
  * `onChange` of its own, and hears every other control natively. React also sends an event through
  * a portal to what renders it, where the DOM doesn't: `contains` leaves that one out.
@@ -220,7 +220,7 @@ export interface ModelTextNames extends ModelDraftNames {
  * a new state unless the focused field already means it. Code that runs after the write may write
  * the model back to the value the last render had, and no render brings the hook a new value then.
  * So for a state the component owns, the hook counts its own write as the value it last showed, and
- * the next render differs (ADR-0154). A parent may apply a `defineModel`'s change late, which looks
+ * the next render differs (ADR-0155). A parent may apply a `defineModel`'s change late, which looks
  * the same, so there `onInput` gives back what shows the model after the field's own listeners
  * (ADR-0150).
  */
@@ -295,7 +295,7 @@ function ${name}(text: string): number | string {
 
 /**
  * `model-modifiers`: what a lazy field shows, whose native `change` listener writes the model
- * first (ADR-0149, ADR-0154). The field keeps what the person types as a draft, and shows its state
+ * first (ADR-0149, ADR-0155). The field keeps what the person types as a draft, and shows its state
  * once the listener clears the draft, whatever the component's own listeners wrote to the state: the
  * cleared draft renders the field even where the state ends as it was, as Vue sets a field's value
  * after each commit.

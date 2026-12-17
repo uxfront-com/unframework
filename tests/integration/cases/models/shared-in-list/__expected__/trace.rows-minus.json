@@ -1,0 +1,23 @@
+{
+  "version": 1,
+  "steps": [
+    {
+      "action": "keyboard \"5\"",
+      "dom": [
+        "<main>",
+        "  <section aria-label=\"Rows\">",
+        "    <input aria-label=\"Many a\" type=\"number\" uf:focused=\"\" uf:value=\"-5\">",
+        "    <input aria-label=\"Many b\" type=\"number\" uf:value=\"-5\">",
+        "  </section>",
+        "</main>"
+      ],
+      "aria": [
+        "- main:",
+        "  - region \"Rows\":",
+        "    - spinbutton \"Many a\": \"-5\"",
+        "    - spinbutton \"Many b\": \"-5\""
+      ],
+      "events": {}
+    }
+  ]
+}

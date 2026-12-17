@@ -1,0 +1,35 @@
+---
+import MovedSlot from "./MovedSlot.astro";
+import OneRowSlot from "./OneRowSlot.astro";
+import TwiceSlot from "./TwiceSlot.astro";
+import type { HTMLAttributes } from "astro/types";
+
+interface Props extends HTMLAttributes<"section"> {
+  class?: string;
+  style?: Record<string, string | number | undefined>;
+}
+
+const { class: className, style, "aria-label": ariaLabel, ...attrs } = Astro.props;
+
+const both = 1 as number | string;
+const one = 1 as number | string;
+const moved = 1 as number | string;
+---
+
+<section
+  aria-label={"aria-label" in Astro.props ? ariaLabel : "Slots"}
+  class:list={[className]}
+  style={style}
+  {...attrs}
+>
+  <TwiceSlot label="Twice">
+    <input type="number" aria-label="Both" value={both} />
+  </TwiceSlot>
+  <OneRowSlot label="Row">
+    <input type="number" aria-label="One" value={one} />
+  </OneRowSlot>
+  <MovedSlot label="Place">
+    <input type="number" aria-label="Moved" value={moved} />
+  </MovedSlot>
+  <output>[{both}] [{one}] [{moved}]</output>
+</section>

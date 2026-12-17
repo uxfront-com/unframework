@@ -574,6 +574,135 @@ export default function Search() {
 		expect(contents).toContain("(weight.value = modelText.read(element, { number: true }))");
 	});
 
+	// One `v-model` printed more than once (ADR-0154): a `ref` signal would render forever.
+	describe("a text control the page may hold more than once", () => {
+		const field = '<input type="number" v-model={size.value} />';
+		const owned = '<input type="number" ref={own} v-model={size.value} />';
+		const page = (
+			render: string,
+			rest = "",
+		) => `import { Transition, defineSlots, ref, useTemplateRef } from "@uxfront/unframework";
+import type { Element } from "@uxfront/unframework";
+
+export default function Page() {
+  const size = ref(1);
+  ${render.includes("ref={own}") ? "const own = useTemplateRef<HTMLInputElement>();" : ""}
+  return <section>${render}</section>;
+}
+${rest}`;
+		const child = (slots: string) => `
+function Child() {
+  const slots = defineSlots<{ default?(): Element; row?(): Element }>();
+  return <div>${slots}</div>;
+}`;
+		const twice = child("<p>{slots.default?.()}</p><p>{slots.default?.()}</p>");
+		const once = child("<p>{slots.default?.()}</p>");
+		const shown = "value={modelCopies.shown(sizeCopies, currentSize, { number: true })}";
+		const ref = "ref={(element) => modelCopies.show(sizeCopies, element, currentSize)}";
+
+		it.each([
+			["in a list", page(`{["a"].map((row) => <p key={row}>${field}</p>)}`)],
+			[
+				"in a list in a list",
+				page(
+					`{["a"].map((row) => <p key={row}>{["b"].map((cell) => <i key={cell}>${field}</i>)}</p>)}`,
+				),
+			],
+			[
+				"in a slot rendered once, in a list",
+				page(`{["a"].map((row) => <Child key={row}>${field}</Child>)}`, once),
+			],
+			["in a repeated slot", page(`<Child>${field}</Child>`, twice)],
+			[
+				"in a repeated named slot",
+				page(
+					`<Child>{{ row: () => ${field} }}</Child>`,
+					child("{[1, 2].map((n) => <p key={n}>{slots.row?.()}</p>)}"),
+				),
+			],
+			[
+				"in a slot that only one of a `<component is>`'s candidates repeats",
+				page(
+					`<component is={size.value > 1 ? Child : Once}>${field}</component>`,
+					`${twice}${once.replace("Child", "Once")}`,
+				),
+			],
+			[
+				"in a `<component is>` over tags, in a list",
+				page(
+					`{["a"].map((row) => <i key={row}><component is={size.value > 1 ? "b" : "u"}>${field}</component></i>)}`,
+				),
+			],
+		])("keeps its copies where no render follows them, %s", async (_, source) => {
+			const contents = await emitSource(source);
+			expect(contents).toContain(
+				"const sizeCopies = useConstant((): Set<HTMLInputElement> => new Set());",
+			);
+			expect(contents).toContain(ref);
+			expect(contents).toContain(shown);
+			expect(contents).not.toContain("sizeInput");
+		});
+
+		it("declares the copies in the component's body for a list in a slot's fallback", async () => {
+			const contents = await emitSource(
+				`import { defineSlots, ref } from "@uxfront/unframework";
+import type { Element } from "@uxfront/unframework";
+
+export default function Page() {
+  const slots = defineSlots<{ default?(): Element }>();
+  const size = ref(1);
+  return <section>{slots.default?.() ?? <p>{["a"].map((row) => <i key={row}>${field}</i>)}</p>}</section>;
+}`,
+			);
+			expect(contents).toContain("<Slot>");
+			expect(contents).toContain("const sizeCopies = useConstant(");
+			expect(contents.indexOf("const sizeCopies = useConstant(")).toBeLessThan(
+				contents.indexOf("return ("),
+			);
+		});
+
+		it("keeps the signal where the slot renders once", async () => {
+			const contents = await emitSource(page(`<Child>${field}</Child>`, once));
+			expect(contents).toContain("ref={sizeInput}");
+			expect(contents).not.toContain("modelCopies");
+		});
+
+		it("leaves a plain text field's template ref alone", async () => {
+			const contents = await emitSource(
+				page("<Child><input ref={own} v-model={name.value} /></Child>", twice).replace(
+					"const size = ref(1);",
+					'const name = ref("");',
+				),
+			);
+			expect(contents).toContain("ref={own}");
+			expect(contents).not.toContain("modelCopies");
+		});
+
+		it("fills the field's own template ref in the same ref", async () => {
+			const contents = await emitSource(page(`<Child>${owned}</Child>`, twice));
+			expect(contents).toMatch(
+				/ref=\{\(element\) => \{\s+own\.value = element;\s+modelCopies\.show\(sizeCopies, element, currentSize\);\s+\}\}/,
+			);
+			expect(contents).not.toContain("ref={own}");
+		});
+
+		it.each([
+			["an element", (each: string) => each],
+			["a condition's branch", (each: string) => `{size.value !== 3 && ${each}}`],
+		])("casts the element a transition's helper hands it, as %s", async (_, wrap) => {
+			const inside = (each: string) =>
+				page(`<Child><Transition name="fade">${wrap(each)}</Transition></Child>`, twice);
+			const bare = await emitSource(inside(field));
+			expect(bare).toContain(
+				"modelCopies.show(sizeCopies, element as HTMLInputElement, currentSize)",
+			);
+			const contents = await emitSource(inside(owned));
+			expect(contents).toContain("own.value = element as HTMLInputElement;");
+			const [input = ""] = contents.match(/<input[^]*?\/>/) ?? [];
+			expect(input.match(/\bref=/g)).toHaveLength(1);
+		});
+	});
+
 	// Qwik leaves a field's text where its `value` becomes `null`: `value={currentText ?? ""}`.
 	it.each([
 		["ref<string | null>(null)", true],

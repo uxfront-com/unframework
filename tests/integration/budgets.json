@@ -6492,6 +6492,43 @@
         }
       }
     },
+    "models/shared-in-list": {
+      "time": 56.18,
+      "sizes": {
+        "react": {
+          "raw": 17998,
+          "gzip": 8918
+        },
+        "vue": {
+          "raw": 8542,
+          "gzip": 4521
+        },
+        "svelte": {
+          "raw": 14396,
+          "gzip": 6900
+        },
+        "solid": {
+          "raw": 12679,
+          "gzip": 6486
+        },
+        "solid2": {
+          "raw": 13402,
+          "gzip": 7045
+        },
+        "angular": {
+          "raw": 36364,
+          "gzip": 14172
+        },
+        "qwik": {
+          "raw": 21386,
+          "gzip": 14540
+        },
+        "astro": {
+          "raw": 7267,
+          "gzip": 4108
+        }
+      }
+    },
     "models/text-field": {
       "time": 2.9,
       "sizes": {

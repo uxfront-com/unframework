@@ -1,0 +1,12 @@
+- main:
+  - region "Grid":
+    - paragraph:
+      - spinbutton "a1": "1"
+      - spinbutton "a2": "1"
+    - paragraph:
+      - spinbutton "b1": "1"
+      - spinbutton "b2": "1"
+    - button "Reverse"
+    - button "Drop"
+    - button "Restore"
+    - status: "[1]"
