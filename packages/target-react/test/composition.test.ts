@@ -646,6 +646,60 @@ export default function Around({ rows }: { rows: string[] }) {
     </section>
   );
 }`,
+	// A control's own listener that types its event shares the handler of the `v-model`'s write,
+	// which reads the control's type from the prop: alone, inside an element that listens to
+	// `change`, and on a root beside the consumer's.
+	modelTyped: `import { defineModel, ref } from "@uxfront/unframework";
+export function SizePicker() {
+  const size = ref("a");
+  const log = ref("");
+  return (
+    <div onChange={() => { log.value = size.value; }}>
+      <select aria-label="Size" v-model={size.value} onChange={(event: Event) => { log.value = event.type; }}>
+        <option value="a">A</option>
+      </select>
+      <output>{log.value}</output>
+    </div>
+  );
+}
+export function Root() {
+  const size = ref("a");
+  const log = ref("");
+  return <select aria-label="Size" title={log.value} v-model={size.value} onChange={(event: Event) => { log.value = (event.currentTarget as HTMLSelectElement).value; }}><option value="a">A</option></select>;
+}
+export default function Typed() {
+  const size = ref("a");
+  const sizes = ref<string[]>([]);
+  const name = ref("");
+  const note = ref("");
+  const tag = ref("");
+  const count = ref<number | string>(0);
+  const city = ref("");
+  const agreed = ref(false);
+  const plan = ref("a");
+  const alias = defineModel<string>("alias", { default: "" });
+  const log = ref("");
+  function record(event: Event) {
+    log.value = event.type + (event.target as HTMLInputElement).value;
+  }
+  return (
+    <section>
+      <select v-model={size.value} onChange={(event: Event) => record(event)}><option value="a">A</option></select>
+      <select v-model={size.value} onChange={async (event: Event) => { const value = (event.target as HTMLSelectElement).value; await Promise.resolve(); log.value = value; }}><option value="a">A</option></select>
+      <select v-model={size.value} onChangeOnce={(event: Event) => record(event)} onChange={(e: Event) => { if (e.defaultPrevented) return; log.value = e.type; }}><option value="a">A</option></select>
+      <select multiple v-model={sizes.value} onChange={(event: Event) => { log.value = event.type; }}><option value="a">A</option></select>
+      <input v-model={name.value} onInput={(event: Event) => { log.value = event.type + (event.currentTarget as HTMLInputElement).value; }} />
+      <textarea v-model={note.value} onInput={(event: Event) => { log.value = event.type; }} />
+      <input v-model_trim={tag.value} onInput={(event: Event) => { log.value = event.type; }} onBlur={(event: FocusEvent) => { log.value = event.type; }} />
+      <input type="number" v-model={count.value} onInput={(event: Event) => record(event)} onFocus={(event: FocusEvent) => { log.value = event.type; }} />
+      <input v-model_trim={alias.value} onInput={(event: Event) => { alias.value = event.type; }} />
+      <input v-model_lazy={city.value} onInput={(event: Event) => { log.value = event.type; }} onChange={(event: Event) => { log.value = event.type; }} />
+      <input type="checkbox" v-model={agreed.value} onChange={(event: Event) => record(event)} />
+      <input type="radio" value="a" v-model={plan.value} onChange={(event: Event) => { log.value = event.type; }} />
+      <output>{log.value}</output>
+    </section>
+  );
+}`,
 	// A required model and an untyped one, written; an exposed function with a default.
 	modelKinds: `import { defineExpose, defineModel } from "@uxfront/unframework";
 export default function Kinds() {
@@ -934,6 +988,11 @@ describe("react composition beyond the corpus", () => {
 		);
 		expect(picker).toContain("{...cityField}");
 		expect(picker).toContain('value={note ?? ""}');
+	});
+
+	it("lets the promise of an async handler around a select float where both events call it", () => {
+		const around = emitted.get("changeAround")!.get("Around")!;
+		expect(around.match(/if \(!?fromSelect\w*\(event\)\) void \w+\(event\);/g)).toHaveLength(2);
 	});
 
 	it("runs a consumer's listener after the root's own of the same prop, and joins their refs", () => {

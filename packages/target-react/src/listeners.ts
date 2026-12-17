@@ -521,7 +521,11 @@ export class ReactListeners {
 				];
 				return lines.length ? lines.join("\n") : undefined;
 			},
-			{ consumer, tail: shows === undefined ? undefined : `${show}(${shows});` },
+			{
+				consumer,
+				tail: shows === undefined ? undefined : `${show}(${shows});`,
+				writes: model !== undefined,
+			},
 		);
 	}
 
@@ -532,7 +536,7 @@ export class ReactListeners {
 	 * is a local function the handler calls, so every listener after it starts as the DOM runs
 	 * them, in the dispatch, and none is skipped by its `return`. `only` is the test the listeners
 	 * run behind (`fromSelect`), `consumer` the prop of the consumer's listener it calls after them
-	 * (ADR-0118), and `tail` the statement that ends it.
+	 * (ADR-0118), and `tail` the statement that ends it. `writes` says that `head` writes a `v-model`.
 	 */
 	#wrapped(
 		group: Array<EventAttribute>,
@@ -542,14 +546,22 @@ export class ReactListeners {
 			only,
 			consumer,
 			tail,
+			writes,
 		}: {
 			only?: (event: string) => string;
 			consumer?: string | undefined;
 			tail?: string | undefined;
+			writes?: boolean;
 		} = {},
 	): string {
 		// A handler of both events is declared apart from the prop and the listener that type it.
 		const declared = modes.size > 1;
+		// The consumer's listener takes the event React gives its prop, which may be narrower than
+		// the source's annotation (`Event` where `onInput` gives an `InputEvent`), and a `v-model`'s
+		// write reads the control the prop's event names (`event.target.value`). There the handler
+		// takes the prop's type, which the source's annotation, a DOM interface the event's extends,
+		// holds.
+		const typedByProp = consumer !== undefined || writes;
 		// The listeners' own code: only the handler's parameter is printed with a type, so only its
 		// annotation is React's, whose import an unprinted one would leave unused (L5).
 		const own = group.map((listener) =>
@@ -558,8 +570,7 @@ export class ReactListeners {
 		const first = own.find((fn) => fn?.parameters[0]?.name);
 		const named =
 			first &&
-			(consumer === undefined ? withEventTypes(this.#plan, first, modes, !declared) : first)
-				.parameters[0];
+			(typedByProp ? first : withEventTypes(this.#plan, first, modes, !declared)).parameters[0];
 		const handlers = group.map((listener) => this.#text(listener));
 		const event =
 			named?.name ??
@@ -605,13 +616,10 @@ export class ReactListeners {
 		const reads = new RegExp(`(?<![\\w$.])${event.replaceAll("$", String.raw`\$`)}(?![\\w$])`).test(
 			lines.join("\n"),
 		);
-		// The consumer's listener takes the event React gives its prop, which may be narrower than
-		// the source's annotation (`Event` where `onInput` gives an `InputEvent`): the handler takes
-		// the prop's type, which the source's annotation, a DOM interface the event's extends, holds.
 		const parameter = named
-			? consumer === undefined
-				? parameterText(named)
-				: untyped(parameterText(named))
+			? typedByProp
+				? untyped(parameterText(named))
+				: parameterText(named)
 			: reads
 				? declared
 					? `${event}: ${eventParameterType(this.#plan, { event: "Event" }, modes)}`

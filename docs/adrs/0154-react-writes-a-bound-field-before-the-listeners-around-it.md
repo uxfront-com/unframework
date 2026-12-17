@@ -86,6 +86,9 @@ const [formListeners] = useState(
   `fireEvent.change` does, no longer writes the model. It needs `input`. One that fires a lone `blur`
   on a lazy field needs `change`.
 - Each lazy field gains a `ref`.
+- A lazy field on a `defineModel` shows the old value after it commits, until a React parent that
+  applies the change late does so. `useModelText` kept the typed text there. A plain text field
+  already does this, as any controlled React input does.
 - An element that listens to `change` gains an `onChange`, whether or not a select is inside it.
 - A `<select>` that React didn't render, like one from `innerHTML` or another library, no longer
   reaches a `change` listener around it. React gives no public way to tell it apart. The semantics
