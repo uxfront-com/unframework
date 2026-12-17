@@ -373,6 +373,10 @@ describe("canaries", () => {
 		// runs the ssr projects whole (ADR-0052), in a run before the browser projects' (ADR-0129),
 		// which adds about 110 s a shard: it runs in four.
 		expect(runs.get("L13-console-warn")).toHaveLength(4);
+		// L6's two canaries, one after the other in one job, took up to all of the 600 s, and GitHub
+		// cancelled a job whose canaries had passed: each runs in a job of its own.
+		const l6 = entries.filter(({ canaries }) => canaries.some(({ layer }) => layer === "L6"));
+		expect(l6.map(({ name }) => name)).toEqual(["L6-wrong-text", "L6-golden-guard"]);
 		// A canary whose specs run, in the browser or the hydrate projects, waits out a timeout at
 		// most of their failures, on every target: one job of the whole corpus outgrew the ten
 		// minutes (ADR-0052, ADR-0115). The golden guard's specs fail to load, so they run no test

@@ -120,7 +120,8 @@ jobs:
           - canaries: L3
           - canaries: L4
           - canaries: L5
-          - canaries: L6
+          - canaries: L6-wrong-text
+          - canaries: L6-golden-guard
           - canaries: L7
             shard: 1/2
           - canaries: L7
