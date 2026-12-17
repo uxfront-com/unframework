@@ -8,10 +8,10 @@ export default function Copies() {
 	const place = ref("Rome");
 	const count = ref<number | string>(1);
 	const size = ref<number | string>(1);
-	const rows = ["a", "b"];
+	const rows = ref(["a", "b"]);
 	return (
 		<section>
-			{rows.map((row) => (
+			{rows.value.map((row) => (
 				<p key={row}>
 					<input aria-label={`Title ${row}`} v-model_trim={title.value} />
 					<input aria-label={`Place ${row}`} v-model_lazy={place.value} />
@@ -24,6 +24,9 @@ export default function Copies() {
 			<output role="status">
 				{title.value},{place.value},{count.value},{size.value}
 			</output>
+			<button type="button" onClick={() => (rows.value = [...rows.value].reverse())}>
+				Reverse
+			</button>
 			<button type="button" onClick={() => (size.value = 4)}>
 				Four
 			</button>

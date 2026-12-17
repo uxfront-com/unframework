@@ -571,6 +571,16 @@ describe("composition (ADR-0054)", () => {
 		expect(values("Count")).toEqual(["2", "2."]);
 		await keys("5");
 		expect(values("Count")).toEqual(["2.5", "2.5"]);
+		// Each row keeps its own field as the rows move.
+		await click("Reverse");
+		await select("Count", 1);
+		await keys("2e");
+		await keys("0");
+		expect(copies("Count").map((copy) => [copy.ariaLabel, copy.value])).toEqual([
+			["Count b", "2"],
+			["Count a", "2e0"],
+		]);
+		await click("Reverse");
 
 		for (const [typed, other] of [
 			[0, 1],
@@ -598,7 +608,7 @@ describe("composition (ADR-0054)", () => {
 		await click("More");
 		await click("More");
 		expect(values("Size")).toEqual(["4", "4", "4"]);
-		expect(status()).toBe("x y,Oslo,2.5,4");
+		expect(status()).toBe("x y,Oslo,2,4");
 	});
 
 	it.each([true, false])(
