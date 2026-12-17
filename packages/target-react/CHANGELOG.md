@@ -1,5 +1,16 @@
 # @unframework.dev/target-react
 
+## 0.8.1
+
+### Patch Changes
+
+- fd6bd83: Write a `v-model` before every listener of its event in three places where a listener still read the old value. On React, a `v-model_lazy` field with its own `onChange` was written as it lost focus, after the listener, and the write replaced what the listener had set. Now the field's `change` listener writes the model first, so it can trim or uppercase the value, and Enter commits the field. On React, a text field that is its component's root now writes in `onInput` in place of `onChange`, so a consumer's `onInput` reads the new value. On Solid 2, a consumer's `onChange` on a component whose root is a `v-model_lazy` field now runs after the write. React's output gets a new helper, `_unframework/useModelDraft.ts`, and `_unframework/useModelText.ts` also exports `looseToNumber` and takes React's `SyntheticEvent` in its `onChange`.
+- f5f5215: Show the model again when a text field's own listener writes it back to the value it had, like a tag field that empties after each tag. The field kept the typed text on React (with `v-model_trim`, `v-model_number`, a number input, or a `v-model_lazy` field's `onBlur`), on Angular (every text field) and on Qwik (a `v-model_lazy` field committed with Enter). Now it shows what the listener left, as on Vue, and still keeps text that's half typed. In React's output, `onChange` and `onBlur` of `_unframework/useModelText.ts` return a function that the field's handler calls last. Angular's output gets a new helper, `_unframework/showModelText.ts`, and Qwik's `_unframework/modelText.ts` has a new `cast` method.
+- 2ed1865: Call a model's change callback, like `onValueChange`, as the parent last passed it when deferred code writes a `defineModel`: a native listener, like a checkbox's `onChange`, a timer, a watcher's cleanup, a function passed as a value, or code after an `await`. The output called the callback of an earlier render there, so one that read its parent's props or state saw old values. The component now keeps the callback in a ref, like `onValueChangeRef`, as it already does for an event that deferred code emits. A component that writes its models only in React's own event props compiles as before.
+- Updated dependencies [9b01bce]
+  - @unframework.dev/ir@0.9.0
+  - @unframework.dev/codegen@0.8.0
+
 ## 0.8.0
 
 ### Minor Changes
