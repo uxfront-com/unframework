@@ -122,21 +122,21 @@ describe("shared helper modules", () => {
 		}
 	});
 
-	it("imports modelText as a sibling in showModelText, and in no file that calls only that", () => {
-		expect(sharedModule("showModelText")).toMatch(
+	it("imports modelText as a sibling in injectShowModel, and in no file that calls only that", () => {
+		expect(sharedModule("injectShowModel")).toMatch(
 			/^import \{ modelText \} from "\.\/modelText";$/m,
 		);
 		const { files, helpers } = emitShared(WRITE_BACK);
 		const tag = fileAt(files, "tag.ts");
-		expect(tag).toContain('import { showModelText } from "./_unframework/showModelText";');
+		expect(tag).toContain('import { injectShowModel } from "./_unframework/injectShowModel";');
 		expect(tag).not.toMatch(/\bmodelText\b/);
 		const paths = helpers.map(({ path }) => path);
-		for (const name of ["showModelText", "modelText", "looseToNumber"]) {
+		for (const name of ["injectShowModel", "modelText", "looseToNumber"]) {
 			expect(paths).toContain(`_unframework/${name}.ts`);
 		}
 	});
 
-	it("declares what showModelText calls inline without helper, under free names", () => {
+	it("declares what injectShowModel calls inline without helper, under free names", () => {
 		const module = lower(WRITE_BACK.replaceAll("tag", "modelText"), "Tag.uf.tsx");
 		const [file] = target.emit(module.components[0]!, {
 			module,
@@ -144,9 +144,9 @@ describe("shared helper modules", () => {
 			report: () => {},
 		});
 		const { contents } = file!;
-		expect(declares(contents, "showModelText")).toBe(true);
+		expect(declares(contents, "injectShowModel")).toBe(true);
 		expect(declares(contents, "modelText_1")).toBe(true);
-		expect(contents).toContain("const text = modelText_1(field, value, modifiers);");
+		expect(contents).toContain("const text = modelText_1(control, value, modifiers);");
 		expect(contents).not.toMatch(/readonly modelText_1\b/);
 	});
 

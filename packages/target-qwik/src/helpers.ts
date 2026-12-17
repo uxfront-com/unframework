@@ -117,3 +117,63 @@ export function modelTextHelper(name: string, modifiers: string, committed: stri
 		"}",
 	].join("\n");
 }
+
+/**
+ * `showModel`: a control whose model the component's own code may write back (ADR-0153). Qwik
+ * compares the new prop with the last one, never with the control, and both writes land before one
+ * render, so a task sets the control on each write.
+ */
+export function showModelHelper(name: string, modelText: string, modifiers: string): string {
+	return `/**
+ * Shows the control the person changed last its model, which other code may have written back to
+ * the value Qwik set last (ADR-0153). Text goes through \`modelText\`.
+ */
+function ${name}(
+  control: HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement | undefined,
+  value: unknown,
+  modifiers: ${modifiers} = {},
+): void {
+  if (!control) return;
+  const values: unknown[] = Array.isArray(value) ? value : [value];
+  const holds = (text: string) => values.some((each) => String(each) === text);
+  if ("options" in control) {
+    for (const option of control.options) {
+      const selected = holds(option.value);
+      if (option.selected !== selected) option.selected = selected;
+    }
+  } else if (control.type === "checkbox") {
+    const box = control as HTMLInputElement;
+    box.checked = Array.isArray(value) ? holds(box.value) : Boolean(value);
+  } else if (control.type === "radio") {
+    const { form, name } = control;
+    const root = form ?? (control.getRootNode() as ParentNode);
+    for (const radio of root.querySelectorAll<HTMLInputElement>('input[type="radio"]')) {
+      const grouped = radio === control || (name && radio.name === name && radio.form === form);
+      if (grouped) radio.checked = holds(radio.value);
+    }
+  } else {
+    const text = ${modelText}.shown(control, value, modifiers);
+    if (text !== undefined && control.value !== text) control.value = text;
+  }
+}`;
+}
+
+/**
+ * `passModel`: a child whose model the parent's own code may write back (ADR-0153). The parent
+ * cannot reach the child's control, so the child takes what it wrote for one render, and then the
+ * model again: two values, where one render of the model would give it the last one twice.
+ */
+export function passModelHelper(name: string, signal: string): string {
+	return `/**
+ * Keeps what a child wrote to its model, which the parent passes it for one render before the model
+ * itself (ADR-0153). Qwik renders in a microtask, so the next task comes after that render.
+ */
+function ${name}<T>(written: ${signal}<{ value: T } | undefined>, value: T): void {
+  const own = { value };
+  written.value = own;
+  setTimeout(() => {
+    // The child may have written again since.
+    if (written.value === own) written.value = undefined;
+  });
+}`;
+}

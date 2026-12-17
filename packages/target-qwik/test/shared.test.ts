@@ -74,6 +74,8 @@ describe("shared helper modules", () => {
 			"styleObject",
 			"nextTick",
 			"modelText",
+			"showModel",
+			"passModel",
 			"queueHook",
 			"teleport",
 			"transition",
@@ -93,9 +95,12 @@ describe("shared helper modules", () => {
 			}
 			const outcome = await formatOutput({ path: file, contents: text });
 			expect(outcome.error).toBeUndefined();
-			// Only the framework.
+			// Only the framework, and another module beside it.
+			const siblings = new Set(Object.keys(SHARED_MODULES).map((each) => `./${each}`));
 			for (const [, specifier] of text.matchAll(/from "([^"]+)"/g)) {
-				expect(specifier).toMatch(/^@qwik\.dev\/core(?:\/build)?$/);
+				if (!siblings.has(specifier!)) {
+					expect(specifier).toMatch(/^@qwik\.dev\/core(?:\/build)?$/);
+				}
 			}
 		},
 	);
@@ -174,7 +179,16 @@ export default function Picker() {
 		const { files, helpers } = emitShared(source);
 		expect(files[0]!.contents).toMatch(/^function toggle\b/m);
 		expect(files[0]!.contents).toMatch(/^function exposeRef\b/m);
-		expect(helpers).toEqual([]);
+		// The exposed `clear` writes the model, which the checkbox then shows again (ADR-0153).
+		const paths = helpers.map(({ path }) => path);
+		expect(paths).toEqual(["_unframework/modelText.ts", "_unframework/showModel.ts"]);
+	});
+
+	it("imports modelText as a sibling in showModel", () => {
+		expect(sharedModule("showModel")).toContain(
+			'import { type TextModifiers, modelText } from "./modelText";',
+		);
+		expect(declares(sharedModule("showModel"), "modelText")).toBe(false);
 	});
 
 	it("shares a composable's nextTick", () => {

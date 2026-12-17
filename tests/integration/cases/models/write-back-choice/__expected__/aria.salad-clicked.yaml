@@ -1,0 +1,9 @@
+- region "Meal":
+  - textbox "Guest"
+  - checkbox "Terms"
+  - radio "Soup" [checked]
+  - radio "Salad"
+  - combobox "Seat":
+    - option "Aisle" [selected]
+    - option "Window"
+  - status: "[] [false] [soup] [aisle]"

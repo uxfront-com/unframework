@@ -91,9 +91,9 @@ import {
 	projectedFill,
 	withForwardedDefaults,
 	modelAttribute,
+	modelBinding,
 	modelCallback,
 	modelOptions,
-	modelWriter,
 	optionSelected,
 	readsRenderLocal,
 	RenderLocals,
@@ -117,7 +117,9 @@ import type { GeneratedInterface } from "./generics.ts";
 import {
 	modelTextHelper,
 	nextTickHelper,
+	passModelHelper,
 	scopeAttributesHelper,
+	showModelHelper,
 	styleObjectHelper,
 } from "./helpers.ts";
 import { Listeners } from "./listeners.ts";
@@ -513,6 +515,7 @@ export const qwik: Target = defineTarget({
 			transitions ? transitions.setup() : "",
 			directives.setup(names),
 			exposeStatement(plan),
+			listeners.shown.statements.join("\n"),
 			locals.statements.join("\n"),
 		]
 			.filter(Boolean)
@@ -1649,6 +1652,27 @@ function helpers(
 			].join("\n"),
 		);
 	}
+	if (names.has("passModel")) {
+		if (shared) {
+			shared.set("passModel", names.once("passModel"));
+		} else {
+			found.push(passModelHelper(names.once("passModel"), names.core("Signal", { type: true })));
+		}
+	}
+	if (names.has("showModel")) {
+		if (shared) {
+			// Its module imports `modelText`, which the component may not call itself.
+			shared.set("showModel", names.once("showModel"));
+		} else {
+			found.push(
+				showModelHelper(
+					names.once("showModel"),
+					names.once("modelText"),
+					names.once("TextModifiers"),
+				),
+			);
+		}
+	}
 	if (names.has("modelText")) {
 		if (shared) {
 			shared.set("modelText", names.once("modelText"));
@@ -1814,22 +1838,18 @@ function qwikDialect(
 				locals,
 				(name) => plan.names.fresh(name),
 			),
-		modelBinding(attribute, _node, context) {
-			return [
-				js.jsxAttribute(
-					attribute.model,
-					js.jsxExpressionContainer(jsxExpression(attribute.value, context)),
-				),
-				js.jsxAttribute(
-					modelCallback(attribute.model),
-					js.jsxExpressionContainer(
-						context.placeholders.expression(modelWriter(attribute.value, plan)),
-					),
-				),
-			];
-		},
+		modelBinding: (attribute, _node, context) =>
+			modelBinding(attribute, context, plan, listeners.shown),
 		modelAttribute: (attribute, element, context) =>
-			modelAttribute(attribute, element, context, plan, locals, listeners.explicit.has(attribute)),
+			modelAttribute(
+				attribute,
+				element,
+				context,
+				plan,
+				locals,
+				listeners.shown,
+				listeners.explicit.has(attribute),
+			),
 		// A `<component is>` that reads a list's item, or sits in a fill, is declared in that
 		// callback.
 		dynamic(node, context) {

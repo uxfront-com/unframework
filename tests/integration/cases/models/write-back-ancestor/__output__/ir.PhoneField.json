@@ -1,0 +1,118 @@
+{
+  "irVersion": 1,
+  "file": "models/write-back-ancestor/PhoneField.uf.tsx",
+  "components": [
+    {
+      "name": "PhoneField",
+      "span": {
+        "start": 133,
+        "end": 312
+      },
+      "props": [],
+      "types": [],
+      "bindings": [
+        {
+          "id": "number@180",
+          "name": "number",
+          "kind": "model",
+          "span": {
+            "start": 180,
+            "end": 186
+          }
+        }
+      ],
+      "setup": [
+        {
+          "kind": "Model",
+          "binding": "number@180",
+          "name": "number",
+          "type": {
+            "code": "string",
+            "span": {
+              "start": 201,
+              "end": 207
+            }
+          },
+          "default": {
+            "code": "\"\"",
+            "span": {
+              "start": 230,
+              "end": 232
+            },
+            "refs": []
+          },
+          "span": {
+            "start": 174,
+            "end": 236
+          }
+        }
+      ],
+      "render": {
+        "kind": "Element",
+        "tag": "input",
+        "attributes": [
+          {
+            "kind": "Static",
+            "name": "type",
+            "value": "text",
+            "span": {
+              "start": 253,
+              "end": 264
+            }
+          },
+          {
+            "kind": "Static",
+            "name": "aria-label",
+            "value": "Phone",
+            "span": {
+              "start": 265,
+              "end": 283
+            }
+          },
+          {
+            "kind": "Model",
+            "value": {
+              "code": "number.value",
+              "span": {
+                "start": 293,
+                "end": 305
+              },
+              "refs": [
+                {
+                  "kind": "Binding",
+                  "binding": "number@180",
+                  "span": {
+                    "start": 293,
+                    "end": 305
+                  }
+                }
+              ]
+            },
+            "control": "text",
+            "span": {
+              "start": 284,
+              "end": 306
+            }
+          }
+        ],
+        "children": [],
+        "span": {
+          "start": 246,
+          "end": 309
+        }
+      }
+    }
+  ],
+  "exports": [
+    {
+      "kind": "default",
+      "name": "default",
+      "local": "PhoneField",
+      "span": {
+        "start": 133,
+        "end": 312
+      }
+    }
+  ],
+  "types": []
+}

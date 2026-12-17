@@ -3,8 +3,8 @@ import type { Listeners } from "./_unframework/Listeners";
 import { NumberText } from "./_unframework/NumberText";
 import { ScopeAttributes } from "./_unframework/ScopeAttributes";
 import { TextCaret } from "./_unframework/TextCaret";
+import { injectShowModel } from "./_unframework/injectShowModel";
 import { modelText } from "./_unframework/modelText";
-import { showModelText } from "./_unframework/showModelText";
 import { writeModelText } from "./_unframework/writeModelText";
 import Handle from "./handle";
 import Nickname from "./nickname";
@@ -42,7 +42,7 @@ import { Component, ElementRef, inject, input, signal, viewChild } from "@angula
         type="text"
         #codeField
         [value]="this.code()"
-        (change)="this.code.set(codeField.value); onChange_1(); showModelText(codeField, this.code())"
+        (change)="this.code.set(codeField.value); showModel(codeField, this.code); onChange_1()"
       /></label>
       <label>About<textarea
         #aboutField
@@ -81,7 +81,7 @@ export default class Trip {
   protected readonly handle = signal("");
   protected readonly log = signal<string[]>([]);
   protected readonly changeOnce = new WeakSet<EventTarget>();
-  protected readonly showModelText = showModelText;
+  protected readonly showModel = injectShowModel();
   protected readonly modelText = modelText;
   protected readonly writeModelText = writeModelText;
 

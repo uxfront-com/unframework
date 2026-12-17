@@ -1,0 +1,1482 @@
+{
+  "irVersion": 1,
+  "file": "models/write-back-watcher/Booking.uf.tsx",
+  "components": [
+    {
+      "name": "Booking",
+      "span": {
+        "start": 242,
+        "end": 2014
+      },
+      "props": [],
+      "types": [],
+      "bindings": [
+        {
+          "id": "note@286",
+          "name": "note",
+          "kind": "state",
+          "span": {
+            "start": 286,
+            "end": 290
+          }
+        },
+        {
+          "id": "voucher@310",
+          "name": "voucher",
+          "kind": "state",
+          "span": {
+            "start": 310,
+            "end": 317
+          }
+        },
+        {
+          "id": "comment@337",
+          "name": "comment",
+          "kind": "state",
+          "span": {
+            "start": 337,
+            "end": 344
+          }
+        },
+        {
+          "id": "code@364",
+          "name": "code",
+          "kind": "state",
+          "span": {
+            "start": 364,
+            "end": 368
+          }
+        },
+        {
+          "id": "seat@388",
+          "name": "seat",
+          "kind": "state",
+          "span": {
+            "start": 388,
+            "end": 392
+          }
+        },
+        {
+          "id": "extras@417",
+          "name": "extras",
+          "kind": "state",
+          "span": {
+            "start": 417,
+            "end": 423
+          }
+        },
+        {
+          "id": "floor@458",
+          "name": "floor",
+          "kind": "state",
+          "span": {
+            "start": 458,
+            "end": 463
+          }
+        },
+        {
+          "id": "tag@500",
+          "name": "tag",
+          "kind": "state",
+          "span": {
+            "start": 500,
+            "end": 503
+          }
+        },
+        {
+          "id": "refuseVoucher@954",
+          "name": "refuseVoucher",
+          "kind": "localFn",
+          "span": {
+            "start": 954,
+            "end": 967
+          }
+        }
+      ],
+      "setup": [
+        {
+          "kind": "State",
+          "binding": "note@286",
+          "initial": {
+            "code": "\"\"",
+            "span": {
+              "start": 297,
+              "end": 299
+            },
+            "refs": []
+          },
+          "span": {
+            "start": 280,
+            "end": 301
+          }
+        },
+        {
+          "kind": "State",
+          "binding": "voucher@310",
+          "initial": {
+            "code": "\"\"",
+            "span": {
+              "start": 324,
+              "end": 326
+            },
+            "refs": []
+          },
+          "span": {
+            "start": 304,
+            "end": 328
+          }
+        },
+        {
+          "kind": "State",
+          "binding": "comment@337",
+          "initial": {
+            "code": "\"\"",
+            "span": {
+              "start": 351,
+              "end": 353
+            },
+            "refs": []
+          },
+          "span": {
+            "start": 331,
+            "end": 355
+          }
+        },
+        {
+          "kind": "State",
+          "binding": "code@364",
+          "initial": {
+            "code": "\"\"",
+            "span": {
+              "start": 375,
+              "end": 377
+            },
+            "refs": []
+          },
+          "span": {
+            "start": 358,
+            "end": 379
+          }
+        },
+        {
+          "kind": "State",
+          "binding": "seat@388",
+          "initial": {
+            "code": "\"aisle\"",
+            "span": {
+              "start": 399,
+              "end": 406
+            },
+            "refs": []
+          },
+          "span": {
+            "start": 382,
+            "end": 408
+          }
+        },
+        {
+          "kind": "State",
+          "binding": "extras@417",
+          "type": {
+            "code": "string[]",
+            "span": {
+              "start": 430,
+              "end": 438
+            }
+          },
+          "initial": {
+            "code": "[\"tea\"]",
+            "span": {
+              "start": 440,
+              "end": 447
+            },
+            "refs": []
+          },
+          "span": {
+            "start": 411,
+            "end": 449
+          }
+        },
+        {
+          "kind": "State",
+          "binding": "floor@458",
+          "type": {
+            "code": "number | string",
+            "span": {
+              "start": 470,
+              "end": 485
+            }
+          },
+          "initial": {
+            "code": "\"\"",
+            "span": {
+              "start": 487,
+              "end": 489
+            },
+            "refs": []
+          },
+          "span": {
+            "start": 452,
+            "end": 491
+          }
+        },
+        {
+          "kind": "State",
+          "binding": "tag@500",
+          "initial": {
+            "code": "\"\"",
+            "span": {
+              "start": 510,
+              "end": 512
+            },
+            "refs": []
+          },
+          "span": {
+            "start": 494,
+            "end": 514
+          }
+        },
+        {
+          "kind": "Watch",
+          "sources": [
+            {
+              "kind": "Ref",
+              "binding": "note@286",
+              "span": {
+                "start": 524,
+                "end": 528
+              }
+            }
+          ],
+          "callback": {
+            "parameters": [],
+            "body": {
+              "code": "{ note.value = \"\"; }",
+              "span": {
+                "start": 536,
+                "end": 556
+              },
+              "refs": [
+                {
+                  "kind": "Write",
+                  "binding": "note@286",
+                  "operator": "=",
+                  "span": {
+                    "start": 538,
+                    "end": 553
+                  },
+                  "target": {
+                    "start": 538,
+                    "end": 548
+                  },
+                  "value": {
+                    "start": 551,
+                    "end": 553
+                  }
+                }
+              ]
+            },
+            "span": {
+              "start": 530,
+              "end": 556
+            }
+          },
+          "span": {
+            "start": 518,
+            "end": 558
+          }
+        },
+        {
+          "kind": "Watch",
+          "sources": [
+            {
+              "kind": "Ref",
+              "binding": "comment@337",
+              "span": {
+                "start": 567,
+                "end": 574
+              }
+            }
+          ],
+          "callback": {
+            "parameters": [],
+            "body": {
+              "code": "{ comment.value = \"\"; }",
+              "span": {
+                "start": 582,
+                "end": 605
+              },
+              "refs": [
+                {
+                  "kind": "Write",
+                  "binding": "comment@337",
+                  "operator": "=",
+                  "span": {
+                    "start": 584,
+                    "end": 602
+                  },
+                  "target": {
+                    "start": 584,
+                    "end": 597
+                  },
+                  "value": {
+                    "start": 600,
+                    "end": 602
+                  }
+                }
+              ]
+            },
+            "span": {
+              "start": 576,
+              "end": 605
+            }
+          },
+          "span": {
+            "start": 561,
+            "end": 607
+          }
+        },
+        {
+          "kind": "Watch",
+          "sources": [
+            {
+              "kind": "Ref",
+              "binding": "code@364",
+              "span": {
+                "start": 616,
+                "end": 620
+              }
+            }
+          ],
+          "callback": {
+            "parameters": [],
+            "body": {
+              "code": "{ code.value = \"\"; }",
+              "span": {
+                "start": 628,
+                "end": 648
+              },
+              "refs": [
+                {
+                  "kind": "Write",
+                  "binding": "code@364",
+                  "operator": "=",
+                  "span": {
+                    "start": 630,
+                    "end": 645
+                  },
+                  "target": {
+                    "start": 630,
+                    "end": 640
+                  },
+                  "value": {
+                    "start": 643,
+                    "end": 645
+                  }
+                }
+              ]
+            },
+            "span": {
+              "start": 622,
+              "end": 648
+            }
+          },
+          "span": {
+            "start": 610,
+            "end": 650
+          }
+        },
+        {
+          "kind": "Watch",
+          "sources": [
+            {
+              "kind": "Ref",
+              "binding": "seat@388",
+              "span": {
+                "start": 659,
+                "end": 663
+              }
+            }
+          ],
+          "callback": {
+            "parameters": [],
+            "body": {
+              "code": "{ seat.value = \"aisle\"; }",
+              "span": {
+                "start": 671,
+                "end": 696
+              },
+              "refs": [
+                {
+                  "kind": "Write",
+                  "binding": "seat@388",
+                  "operator": "=",
+                  "span": {
+                    "start": 673,
+                    "end": 693
+                  },
+                  "target": {
+                    "start": 673,
+                    "end": 683
+                  },
+                  "value": {
+                    "start": 686,
+                    "end": 693
+                  }
+                }
+              ]
+            },
+            "span": {
+              "start": 665,
+              "end": 696
+            }
+          },
+          "span": {
+            "start": 653,
+            "end": 698
+          }
+        },
+        {
+          "kind": "Watch",
+          "sources": [
+            {
+              "kind": "Ref",
+              "binding": "extras@417",
+              "span": {
+                "start": 707,
+                "end": 713
+              }
+            }
+          ],
+          "callback": {
+            "parameters": [],
+            "body": {
+              "code": "{ if (extras.value.length !== 1) { extras.value = [\"tea\"]; } }",
+              "span": {
+                "start": 721,
+                "end": 783
+              },
+              "refs": [
+                {
+                  "kind": "Binding",
+                  "binding": "extras@417",
+                  "span": {
+                    "start": 727,
+                    "end": 739
+                  }
+                },
+                {
+                  "kind": "Write",
+                  "binding": "extras@417",
+                  "operator": "=",
+                  "span": {
+                    "start": 756,
+                    "end": 778
+                  },
+                  "target": {
+                    "start": 756,
+                    "end": 768
+                  },
+                  "value": {
+                    "start": 771,
+                    "end": 778
+                  }
+                }
+              ]
+            },
+            "span": {
+              "start": 715,
+              "end": 783
+            }
+          },
+          "span": {
+            "start": 701,
+            "end": 785
+          }
+        },
+        {
+          "kind": "Watch",
+          "sources": [
+            {
+              "kind": "Ref",
+              "binding": "floor@458",
+              "span": {
+                "start": 794,
+                "end": 799
+              }
+            }
+          ],
+          "callback": {
+            "parameters": [],
+            "body": {
+              "code": "{ if (Number(floor.value) > 10) { floor.value = 10; } }",
+              "span": {
+                "start": 807,
+                "end": 862
+              },
+              "refs": [
+                {
+                  "kind": "Global",
+                  "name": "Number",
+                  "span": {
+                    "start": 813,
+                    "end": 819
+                  }
+                },
+                {
+                  "kind": "Binding",
+                  "binding": "floor@458",
+                  "span": {
+                    "start": 820,
+                    "end": 831
+                  }
+                },
+                {
+                  "kind": "Write",
+                  "binding": "floor@458",
+                  "operator": "=",
+                  "span": {
+                    "start": 841,
+                    "end": 857
+                  },
+                  "target": {
+                    "start": 841,
+                    "end": 852
+                  },
+                  "value": {
+                    "start": 855,
+                    "end": 857
+                  }
+                }
+              ]
+            },
+            "span": {
+              "start": 801,
+              "end": 862
+            }
+          },
+          "span": {
+            "start": 788,
+            "end": 864
+          }
+        },
+        {
+          "kind": "Watch",
+          "sources": [
+            {
+              "kind": "Ref",
+              "binding": "tag@500",
+              "span": {
+                "start": 873,
+                "end": 876
+              }
+            }
+          ],
+          "callback": {
+            "parameters": [],
+            "body": {
+              "code": "{ if (tag.value === \"none\") { tag.value = \"\"; } }",
+              "span": {
+                "start": 884,
+                "end": 933
+              },
+              "refs": [
+                {
+                  "kind": "Binding",
+                  "binding": "tag@500",
+                  "span": {
+                    "start": 890,
+                    "end": 899
+                  }
+                },
+                {
+                  "kind": "Write",
+                  "binding": "tag@500",
+                  "operator": "=",
+                  "span": {
+                    "start": 914,
+                    "end": 928
+                  },
+                  "target": {
+                    "start": 914,
+                    "end": 923
+                  },
+                  "value": {
+                    "start": 926,
+                    "end": 928
+                  }
+                }
+              ]
+            },
+            "span": {
+              "start": 878,
+              "end": 933
+            }
+          },
+          "span": {
+            "start": 867,
+            "end": 935
+          }
+        },
+        {
+          "kind": "Function",
+          "binding": "refuseVoucher@954",
+          "form": "declaration",
+          "function": {
+            "async": true,
+            "parameters": [],
+            "body": {
+              "code": "{\n    await Promise.resolve();\n    voucher.value = \"\";\n  }",
+              "span": {
+                "start": 970,
+                "end": 1028
+              },
+              "refs": [
+                {
+                  "kind": "Global",
+                  "name": "Promise",
+                  "span": {
+                    "start": 982,
+                    "end": 989
+                  }
+                },
+                {
+                  "kind": "Write",
+                  "binding": "voucher@310",
+                  "operator": "=",
+                  "span": {
+                    "start": 1005,
+                    "end": 1023
+                  },
+                  "target": {
+                    "start": 1005,
+                    "end": 1018
+                  },
+                  "value": {
+                    "start": 1021,
+                    "end": 1023
+                  }
+                }
+              ]
+            },
+            "span": {
+              "start": 967,
+              "end": 1028
+            }
+          },
+          "span": {
+            "start": 939,
+            "end": 1028
+          }
+        }
+      ],
+      "render": {
+        "kind": "Element",
+        "tag": "section",
+        "attributes": [
+          {
+            "kind": "Static",
+            "name": "aria-label",
+            "value": "Booking",
+            "span": {
+              "start": 1054,
+              "end": 1074
+            }
+          }
+        ],
+        "children": [
+          {
+            "kind": "Element",
+            "tag": "input",
+            "attributes": [
+              {
+                "kind": "Static",
+                "name": "type",
+                "value": "text",
+                "span": {
+                  "start": 1089,
+                  "end": 1100
+                }
+              },
+              {
+                "kind": "Static",
+                "name": "aria-label",
+                "value": "Note",
+                "span": {
+                  "start": 1101,
+                  "end": 1118
+                }
+              },
+              {
+                "kind": "Model",
+                "value": {
+                  "code": "note.value",
+                  "span": {
+                    "start": 1128,
+                    "end": 1138
+                  },
+                  "refs": [
+                    {
+                      "kind": "Binding",
+                      "binding": "note@286",
+                      "span": {
+                        "start": 1128,
+                        "end": 1138
+                      }
+                    }
+                  ]
+                },
+                "control": "text",
+                "span": {
+                  "start": 1119,
+                  "end": 1139
+                }
+              }
+            ],
+            "children": [],
+            "span": {
+              "start": 1082,
+              "end": 1142
+            }
+          },
+          {
+            "kind": "Element",
+            "tag": "input",
+            "attributes": [
+              {
+                "kind": "Static",
+                "name": "type",
+                "value": "text",
+                "span": {
+                  "start": 1156,
+                  "end": 1167
+                }
+              },
+              {
+                "kind": "Static",
+                "name": "aria-label",
+                "value": "Voucher",
+                "span": {
+                  "start": 1168,
+                  "end": 1188
+                }
+              },
+              {
+                "kind": "Model",
+                "value": {
+                  "code": "voucher.value",
+                  "span": {
+                    "start": 1198,
+                    "end": 1211
+                  },
+                  "refs": [
+                    {
+                      "kind": "Binding",
+                      "binding": "voucher@310",
+                      "span": {
+                        "start": 1198,
+                        "end": 1211
+                      }
+                    }
+                  ]
+                },
+                "control": "text",
+                "span": {
+                  "start": 1189,
+                  "end": 1212
+                }
+              },
+              {
+                "kind": "Event",
+                "event": "input",
+                "handler": {
+                  "kind": "Function",
+                  "binding": "refuseVoucher@954",
+                  "span": {
+                    "start": 1222,
+                    "end": 1235
+                  }
+                },
+                "span": {
+                  "start": 1213,
+                  "end": 1236
+                }
+              }
+            ],
+            "children": [],
+            "span": {
+              "start": 1149,
+              "end": 1239
+            }
+          },
+          {
+            "kind": "Element",
+            "tag": "textarea",
+            "attributes": [
+              {
+                "kind": "Static",
+                "name": "aria-label",
+                "value": "Comment",
+                "span": {
+                  "start": 1256,
+                  "end": 1276
+                }
+              },
+              {
+                "kind": "Model",
+                "value": {
+                  "code": "comment.value",
+                  "span": {
+                    "start": 1286,
+                    "end": 1299
+                  },
+                  "refs": [
+                    {
+                      "kind": "Binding",
+                      "binding": "comment@337",
+                      "span": {
+                        "start": 1286,
+                        "end": 1299
+                      }
+                    }
+                  ]
+                },
+                "control": "textarea",
+                "span": {
+                  "start": 1277,
+                  "end": 1300
+                }
+              }
+            ],
+            "children": [],
+            "span": {
+              "start": 1246,
+              "end": 1303
+            }
+          },
+          {
+            "kind": "Element",
+            "tag": "input",
+            "attributes": [
+              {
+                "kind": "Static",
+                "name": "type",
+                "value": "text",
+                "span": {
+                  "start": 1317,
+                  "end": 1328
+                }
+              },
+              {
+                "kind": "Static",
+                "name": "aria-label",
+                "value": "Code",
+                "span": {
+                  "start": 1329,
+                  "end": 1346
+                }
+              },
+              {
+                "kind": "Model",
+                "value": {
+                  "code": "code.value",
+                  "span": {
+                    "start": 1361,
+                    "end": 1371
+                  },
+                  "refs": [
+                    {
+                      "kind": "Binding",
+                      "binding": "code@364",
+                      "span": {
+                        "start": 1361,
+                        "end": 1371
+                      }
+                    }
+                  ]
+                },
+                "control": "text",
+                "lazy": true,
+                "span": {
+                  "start": 1347,
+                  "end": 1372
+                }
+              }
+            ],
+            "children": [],
+            "span": {
+              "start": 1310,
+              "end": 1375
+            }
+          },
+          {
+            "kind": "Element",
+            "tag": "select",
+            "attributes": [
+              {
+                "kind": "Static",
+                "name": "aria-label",
+                "value": "Seat",
+                "span": {
+                  "start": 1390,
+                  "end": 1407
+                }
+              },
+              {
+                "kind": "Model",
+                "value": {
+                  "code": "seat.value",
+                  "span": {
+                    "start": 1417,
+                    "end": 1427
+                  },
+                  "refs": [
+                    {
+                      "kind": "Binding",
+                      "binding": "seat@388",
+                      "span": {
+                        "start": 1417,
+                        "end": 1427
+                      }
+                    }
+                  ]
+                },
+                "control": "select",
+                "span": {
+                  "start": 1408,
+                  "end": 1428
+                }
+              }
+            ],
+            "children": [
+              {
+                "kind": "Element",
+                "tag": "option",
+                "attributes": [
+                  {
+                    "kind": "Static",
+                    "name": "value",
+                    "value": "aisle",
+                    "span": {
+                      "start": 1446,
+                      "end": 1459
+                    }
+                  }
+                ],
+                "children": [
+                  {
+                    "kind": "Text",
+                    "value": "Aisle",
+                    "span": {
+                      "start": 1460,
+                      "end": 1465
+                    }
+                  }
+                ],
+                "span": {
+                  "start": 1438,
+                  "end": 1474
+                }
+              },
+              {
+                "kind": "Element",
+                "tag": "option",
+                "attributes": [
+                  {
+                    "kind": "Static",
+                    "name": "value",
+                    "value": "window",
+                    "span": {
+                      "start": 1491,
+                      "end": 1505
+                    }
+                  }
+                ],
+                "children": [
+                  {
+                    "kind": "Text",
+                    "value": "Window",
+                    "span": {
+                      "start": 1506,
+                      "end": 1512
+                    }
+                  }
+                ],
+                "span": {
+                  "start": 1483,
+                  "end": 1521
+                }
+              }
+            ],
+            "span": {
+              "start": 1382,
+              "end": 1537
+            }
+          },
+          {
+            "kind": "Element",
+            "tag": "input",
+            "attributes": [
+              {
+                "kind": "Static",
+                "name": "type",
+                "value": "checkbox",
+                "span": {
+                  "start": 1551,
+                  "end": 1566
+                }
+              },
+              {
+                "kind": "Static",
+                "name": "value",
+                "value": "tea",
+                "span": {
+                  "start": 1567,
+                  "end": 1578
+                }
+              },
+              {
+                "kind": "Static",
+                "name": "aria-label",
+                "value": "Tea",
+                "span": {
+                  "start": 1579,
+                  "end": 1595
+                }
+              },
+              {
+                "kind": "Model",
+                "value": {
+                  "code": "extras.value",
+                  "span": {
+                    "start": 1605,
+                    "end": 1617
+                  },
+                  "refs": [
+                    {
+                      "kind": "Binding",
+                      "binding": "extras@417",
+                      "span": {
+                        "start": 1605,
+                        "end": 1617
+                      }
+                    }
+                  ]
+                },
+                "control": "checkbox-group",
+                "span": {
+                  "start": 1596,
+                  "end": 1618
+                }
+              }
+            ],
+            "children": [],
+            "span": {
+              "start": 1544,
+              "end": 1621
+            }
+          },
+          {
+            "kind": "Element",
+            "tag": "input",
+            "attributes": [
+              {
+                "kind": "Static",
+                "name": "type",
+                "value": "checkbox",
+                "span": {
+                  "start": 1635,
+                  "end": 1650
+                }
+              },
+              {
+                "kind": "Static",
+                "name": "value",
+                "value": "cake",
+                "span": {
+                  "start": 1651,
+                  "end": 1663
+                }
+              },
+              {
+                "kind": "Static",
+                "name": "aria-label",
+                "value": "Cake",
+                "span": {
+                  "start": 1664,
+                  "end": 1681
+                }
+              },
+              {
+                "kind": "Model",
+                "value": {
+                  "code": "extras.value",
+                  "span": {
+                    "start": 1691,
+                    "end": 1703
+                  },
+                  "refs": [
+                    {
+                      "kind": "Binding",
+                      "binding": "extras@417",
+                      "span": {
+                        "start": 1691,
+                        "end": 1703
+                      }
+                    }
+                  ]
+                },
+                "control": "checkbox-group",
+                "span": {
+                  "start": 1682,
+                  "end": 1704
+                }
+              }
+            ],
+            "children": [],
+            "span": {
+              "start": 1628,
+              "end": 1707
+            }
+          },
+          {
+            "kind": "Element",
+            "tag": "input",
+            "attributes": [
+              {
+                "kind": "Static",
+                "name": "type",
+                "value": "number",
+                "span": {
+                  "start": 1721,
+                  "end": 1734
+                }
+              },
+              {
+                "kind": "Static",
+                "name": "aria-label",
+                "value": "Floor",
+                "span": {
+                  "start": 1735,
+                  "end": 1753
+                }
+              },
+              {
+                "kind": "Model",
+                "value": {
+                  "code": "floor.value",
+                  "span": {
+                    "start": 1763,
+                    "end": 1774
+                  },
+                  "refs": [
+                    {
+                      "kind": "Binding",
+                      "binding": "floor@458",
+                      "span": {
+                        "start": 1763,
+                        "end": 1774
+                      }
+                    }
+                  ]
+                },
+                "control": "number",
+                "span": {
+                  "start": 1754,
+                  "end": 1775
+                }
+              }
+            ],
+            "children": [],
+            "span": {
+              "start": 1714,
+              "end": 1778
+            }
+          },
+          {
+            "kind": "Element",
+            "tag": "input",
+            "attributes": [
+              {
+                "kind": "Static",
+                "name": "type",
+                "value": "text",
+                "span": {
+                  "start": 1792,
+                  "end": 1803
+                }
+              },
+              {
+                "kind": "Static",
+                "name": "aria-label",
+                "value": "Tag",
+                "span": {
+                  "start": 1804,
+                  "end": 1820
+                }
+              },
+              {
+                "kind": "Model",
+                "value": {
+                  "code": "tag.value",
+                  "span": {
+                    "start": 1835,
+                    "end": 1844
+                  },
+                  "refs": [
+                    {
+                      "kind": "Binding",
+                      "binding": "tag@500",
+                      "span": {
+                        "start": 1835,
+                        "end": 1844
+                      }
+                    }
+                  ]
+                },
+                "control": "text",
+                "trim": true,
+                "span": {
+                  "start": 1821,
+                  "end": 1845
+                }
+              }
+            ],
+            "children": [],
+            "span": {
+              "start": 1785,
+              "end": 1848
+            }
+          },
+          {
+            "kind": "Element",
+            "tag": "output",
+            "attributes": [],
+            "children": [
+              {
+                "kind": "Text",
+                "value": "[",
+                "span": {
+                  "start": 1863,
+                  "end": 1873
+                }
+              },
+              {
+                "kind": "Interpolation",
+                "value": {
+                  "code": "note.value",
+                  "span": {
+                    "start": 1874,
+                    "end": 1884
+                  },
+                  "refs": [
+                    {
+                      "kind": "Binding",
+                      "binding": "note@286",
+                      "span": {
+                        "start": 1874,
+                        "end": 1884
+                      }
+                    }
+                  ]
+                },
+                "span": {
+                  "start": 1873,
+                  "end": 1885
+                }
+              },
+              {
+                "kind": "Text",
+                "value": "] [",
+                "span": {
+                  "start": 1885,
+                  "end": 1888
+                }
+              },
+              {
+                "kind": "Interpolation",
+                "value": {
+                  "code": "voucher.value",
+                  "span": {
+                    "start": 1889,
+                    "end": 1902
+                  },
+                  "refs": [
+                    {
+                      "kind": "Binding",
+                      "binding": "voucher@310",
+                      "span": {
+                        "start": 1889,
+                        "end": 1902
+                      }
+                    }
+                  ]
+                },
+                "span": {
+                  "start": 1888,
+                  "end": 1903
+                }
+              },
+              {
+                "kind": "Text",
+                "value": "] [",
+                "span": {
+                  "start": 1903,
+                  "end": 1906
+                }
+              },
+              {
+                "kind": "Interpolation",
+                "value": {
+                  "code": "comment.value",
+                  "span": {
+                    "start": 1907,
+                    "end": 1920
+                  },
+                  "refs": [
+                    {
+                      "kind": "Binding",
+                      "binding": "comment@337",
+                      "span": {
+                        "start": 1907,
+                        "end": 1920
+                      }
+                    }
+                  ]
+                },
+                "span": {
+                  "start": 1906,
+                  "end": 1921
+                }
+              },
+              {
+                "kind": "Text",
+                "value": "] [",
+                "span": {
+                  "start": 1921,
+                  "end": 1924
+                }
+              },
+              {
+                "kind": "Interpolation",
+                "value": {
+                  "code": "code.value",
+                  "span": {
+                    "start": 1925,
+                    "end": 1935
+                  },
+                  "refs": [
+                    {
+                      "kind": "Binding",
+                      "binding": "code@364",
+                      "span": {
+                        "start": 1925,
+                        "end": 1935
+                      }
+                    }
+                  ]
+                },
+                "span": {
+                  "start": 1924,
+                  "end": 1936
+                }
+              },
+              {
+                "kind": "Text",
+                "value": "] [",
+                "span": {
+                  "start": 1936,
+                  "end": 1939
+                }
+              },
+              {
+                "kind": "Interpolation",
+                "value": {
+                  "code": "seat.value",
+                  "span": {
+                    "start": 1940,
+                    "end": 1950
+                  },
+                  "refs": [
+                    {
+                      "kind": "Binding",
+                      "binding": "seat@388",
+                      "span": {
+                        "start": 1940,
+                        "end": 1950
+                      }
+                    }
+                  ]
+                },
+                "span": {
+                  "start": 1939,
+                  "end": 1951
+                }
+              },
+              {
+                "kind": "Text",
+                "value": "] [",
+                "span": {
+                  "start": 1951,
+                  "end": 1954
+                }
+              },
+              {
+                "kind": "Interpolation",
+                "value": {
+                  "code": "extras.value.join()",
+                  "span": {
+                    "start": 1955,
+                    "end": 1974
+                  },
+                  "refs": [
+                    {
+                      "kind": "Binding",
+                      "binding": "extras@417",
+                      "span": {
+                        "start": 1955,
+                        "end": 1967
+                      }
+                    }
+                  ]
+                },
+                "span": {
+                  "start": 1954,
+                  "end": 1975
+                }
+              },
+              {
+                "kind": "Text",
+                "value": "]",
+                "span": {
+                  "start": 1975,
+                  "end": 1983
+                }
+              }
+            ],
+            "span": {
+              "start": 1855,
+              "end": 1992
+            }
+          }
+        ],
+        "span": {
+          "start": 1045,
+          "end": 2007
+        }
+      }
+    }
+  ],
+  "exports": [
+    {
+      "kind": "default",
+      "name": "default",
+      "local": "Booking",
+      "span": {
+        "start": 242,
+        "end": 2014
+      }
+    }
+  ],
+  "types": []
+}

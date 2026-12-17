@@ -42,7 +42,7 @@ import type {
 	Parameter,
 } from "@unframework.dev/ir";
 
-import { modelListener } from "./composition.ts";
+import { modelListener, ShownModels } from "./composition.ts";
 import { qwikListenerProp } from "./events.ts";
 import { landsOnTags } from "./fallthrough.ts";
 import { readsName, splitHandler } from "./handlers.ts";
@@ -110,8 +110,12 @@ export class Listeners {
 	 */
 	readonly explicit: Set<EventAttribute | ModelAttribute> = new Set();
 
+	/** What shows the models the component's code may write back (./composition.ts). */
+	readonly shown: ShownModels;
+
 	constructor(plan: SetupPlan) {
 		this.#plan = plan;
+		this.shown = new ShownModels(plan);
 	}
 
 	/**
@@ -153,7 +157,7 @@ export class Listeners {
 			if (other.kind !== "Model") {
 				return [];
 			}
-			const found = modelListener(other, element, context, this.#plan);
+			const found = modelListener(other, element, context, this.#plan, this.shown);
 			return found.event === attribute.event ? [found.handler] : [];
 		})[0];
 		// On the element that spreads the props' rest, the consumer's listener of the event runs

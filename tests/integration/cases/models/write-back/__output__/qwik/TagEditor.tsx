@@ -1,4 +1,5 @@
 import { modelText } from "./_unframework/modelText";
+import { showModel } from "./_unframework/showModel";
 import {
   $,
   type CSSProperties,
@@ -6,6 +7,7 @@ import {
   type PropsOf,
   component$,
   useSignal,
+  useTask$,
 } from "@qwik.dev/core";
 
 export default component$<
@@ -18,6 +20,31 @@ export default component$<
   const limit = useSignal(1);
   const owner = useSignal("");
   const edits = useSignal(0);
+
+  const aliasControl = useSignal<HTMLInputElement>();
+  useTask$(({ track }) => {
+    showModel(aliasControl.value, track(alias), { trim: true });
+  });
+  const seatsControl = useSignal<HTMLInputElement>();
+  useTask$(({ track }) => {
+    showModel(seatsControl.value, track(seats), { number: true });
+  });
+  const labelControl = useSignal<HTMLInputElement>();
+  useTask$(({ track }) => {
+    showModel(labelControl.value, track(label), { lazy: true });
+  });
+  const codeControl = useSignal<HTMLInputElement>();
+  useTask$(({ track }) => {
+    showModel(codeControl.value, track(code), { lazy: true });
+  });
+  const limitControl = useSignal<HTMLInputElement>();
+  useTask$(({ track }) => {
+    showModel(limitControl.value, track(limit), { lazy: true, number: true });
+  });
+  const ownerControl = useSignal<HTMLInputElement>();
+  useTask$(({ track }) => {
+    showModel(ownerControl.value, track(owner), { lazy: true });
+  });
 
   const currentAlias = alias.value;
   const aliasInput = useSignal<HTMLInputElement>();
@@ -42,7 +69,10 @@ export default component$<
             ref={aliasInput}
             value={modelText.shown(aliasInput.value, currentAlias, { trim: true })}
             onInput$={[
-              $((_, element) => (alias.value = modelText.read(element, { trim: true }))),
+              $((_, element) => {
+                aliasControl.value = element;
+                return (alias.value = modelText.read(element, { trim: true }));
+              }),
               $(() => {
                 alias.value = "";
               }),
@@ -58,7 +88,10 @@ export default component$<
             ref={seatsInput}
             value={modelText.shown(seatsInput.value, currentSeats, { number: true })}
             onInput$={[
-              $((_, element) => (seats.value = modelText.read(element, { number: true }))),
+              $((_, element) => {
+                seatsControl.value = element;
+                return (seats.value = modelText.read(element, { number: true }));
+              }),
               $(() => {
                 if (Number(seats.value) > 10) seats.value = 10;
               }),
@@ -77,7 +110,10 @@ export default component$<
               edits.value = edits.value + 1;
             }}
             onChange$={[
-              $((_, element) => (label.value = modelText.read(element, { lazy: true }))),
+              $((_, element) => {
+                labelControl.value = element;
+                return (label.value = modelText.read(element, { lazy: true }));
+              }),
               $(() => {
                 label.value = "";
               }),
@@ -93,7 +129,10 @@ export default component$<
             ref={codeInput}
             value={modelText.shown(codeInput.value, currentCode, { lazy: true })}
             onChange$={[
-              $((_, element) => (code.value = modelText.read(element, { lazy: true }))),
+              $((_, element) => {
+                codeControl.value = element;
+                return (code.value = modelText.read(element, { lazy: true }));
+              }),
               $(() => {
                 code.value = code.value.toUpperCase();
               }),
@@ -109,10 +148,10 @@ export default component$<
             ref={limitInput}
             value={modelText.shown(limitInput.value, currentLimit, { lazy: true, number: true })}
             onChange$={[
-              $(
-                (_, element) =>
-                  (limit.value = modelText.read(element, { lazy: true, number: true })),
-              ),
+              $((_, element) => {
+                limitControl.value = element;
+                return (limit.value = modelText.read(element, { lazy: true, number: true }));
+              }),
               $(() => {
                 limit.value = Math.min(limit.value, 10);
               }),
@@ -127,7 +166,10 @@ export default component$<
             type="text"
             ref={ownerInput}
             value={modelText.shown(ownerInput.value, currentOwner, { lazy: true })}
-            onChange$={(_, element) => (owner.value = modelText.read(element, { lazy: true }))}
+            onChange$={(_, element) => {
+              ownerControl.value = element;
+              return (owner.value = modelText.read(element, { lazy: true }));
+            }}
             onBlur$={() => {
               owner.value = "";
             }}

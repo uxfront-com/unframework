@@ -24,9 +24,11 @@ import {
 	js,
 	jsxBranch,
 	jsxChildren,
+	jsxExpression,
 	jsxSlotProps,
+	writeBacks,
 } from "@unframework.dev/codegen";
-import type { JsxContext } from "@unframework.dev/codegen";
+import type { AnyModelAttribute, JsxContext } from "@unframework.dev/codegen";
 import { codeOf, expressionsOf, walk } from "@unframework.dev/ir";
 import type {
 	Binding,
@@ -40,6 +42,7 @@ import type {
 	Handler,
 	IfNode,
 	ModelAttribute,
+	ModelBindingAttribute,
 	ModelItem,
 	RenderNode,
 	SlotFill,
@@ -607,19 +610,109 @@ export function chainedHandler(
 }
 
 /**
- * What a component's `v-model:<name>` writes the model's value with (ADR-0054): the parent's own
- * model's setter, or an arrow that writes its state, `(value) => (cups.value = value)`.
+ * A component's `v-model:<name>` (ADR-0054): the child's prop and the callback it writes the model
+ * with, the parent's own model's setter or an arrow that writes its state,
+ * `(value) => (cups.value = value)`. Where the parent's code may write the model back, the child
+ * takes what it wrote for one render first (ADR-0153).
  */
-export function modelWriter(value: Expression, plan: SetupPlan): string {
+export function modelBinding(
+	attribute: ModelBindingAttribute,
+	context: JsxContext,
+	plan: SetupPlan,
+	shown: ShownModels,
+): Array<JsxAttribute> {
+	const { value, model: name } = attribute;
+	const prop = (key: string, code: string) =>
+		js.jsxAttribute(key, js.jsxExpressionContainer(context.placeholders.expression(code)));
 	const reference = value.refs.find((each) => each.kind === "Binding");
 	const binding = reference && bindingOf(plan.component, reference.binding);
-	const model = binding && plan.composition.models.get(binding.id);
-	if (model) {
-		return model.setter;
-	}
+	const setter = binding && plan.composition.models.get(binding.id)?.setter;
 	const parameter = binding?.name === "value" ? "next" : "value";
-	return `(${parameter}) => (${value.code} = ${parameter})`;
+	const written = shown.written(attribute);
+	if (written === undefined) {
+		return [
+			js.jsxAttribute(name, js.jsxExpressionContainer(jsxExpression(value, context))),
+			prop(modelCallback(name), setter ?? `(${parameter}) => (${value.code} = ${parameter})`),
+		];
+	}
+	const read = expressionCode(value, context);
+	const pass = `${plan.names.once("passModel")}(${written}, ${parameter});`;
+	const write =
+		setter === undefined ? `${value.code} = ${parameter};` : `return ${setter}(${parameter});`;
+	return [
+		prop(name, `${written}.value ? ${written}.value.value : ${read}`),
+		prop(modelCallback(name), `(${parameter}) => {\n${pass}\n${write}\n}`),
+	];
 }
+
+/**
+ * What shows the `v-model`s that the component's own code may write back (ADR-0153, codegen's
+ * `writeBacks`): for a native control's, a signal that remembers the control the person changed
+ * last, and a task that sets it on each write; for a component's, a signal that holds what the
+ * child wrote. A `ref` would not do: in a list one `v-model` prints many controls.
+ */
+export class ShownModels {
+	readonly #plan: SetupPlan;
+	readonly #models: ReadonlySet<AnyModelAttribute>;
+	/** Each signal, by what its task needs: the controls of one model share one, as radios do. */
+	readonly #controls = new Map<string, string>();
+	readonly #written = new Map<ModelBindingAttribute, string>();
+	/** The signals and the tasks, which come after the setup, so after the component's watchers. */
+	readonly statements: Array<string> = [];
+
+	constructor(plan: SetupPlan) {
+		this.#plan = plan;
+		this.#models = writeBacks(plan.component);
+	}
+
+	/** The signal that remembers a `v-model`'s control, where the model may be written back. */
+	control(attribute: ModelAttribute, element: ElementNode): string | undefined {
+		if (!this.#models.has(attribute)) {
+			return undefined;
+		}
+		const { names } = this.#plan;
+		const model = modelBindingName(attribute.value, this.#plan);
+		const type = CONTROL_TYPES[element.tag] ?? "HTMLInputElement";
+		const options = modelTextOptions(attribute);
+		const key = `${model} ${type} ${options ?? ""}`;
+		let signal = this.#controls.get(key);
+		if (signal === undefined) {
+			signal = names.fresh(`${model}Control`);
+			this.#controls.set(key, signal);
+			const track = names.once("track");
+			const shown = [`${signal}.value`, `${track}(${model})`, ...(options ? [options] : [])];
+			this.statements.push(
+				`const ${signal} = ${names.core("useSignal")}<${type}>();`,
+				`${names.core("useTask$")}(({ ${track === "track" ? track : `track: ${track}`} }) => {\n${names.once("showModel")}(${shown.join(", ")});\n});`,
+			);
+		}
+		return signal;
+	}
+
+	/** The signal that holds what a child wrote to its model, where that may be written back. */
+	written(attribute: ModelBindingAttribute): string | undefined {
+		if (!this.#models.has(attribute)) {
+			return undefined;
+		}
+		let signal = this.#written.get(attribute);
+		if (signal === undefined) {
+			const { names } = this.#plan;
+			const model = modelBindingName(attribute.value, this.#plan);
+			signal = names.fresh(`${model}Written`);
+			this.#written.set(attribute, signal);
+			this.statements.push(
+				`const ${signal} = ${names.core("useSignal")}<{ value: typeof ${model}.value }>();`,
+			);
+		}
+		return signal;
+	}
+}
+
+/** The DOM type of a `v-model`'s control that is no `<input>`, by its tag. */
+const CONTROL_TYPES: Readonly<Record<string, string>> = {
+	select: "HTMLSelectElement",
+	textarea: "HTMLTextAreaElement",
+};
 
 /**
  * What the component's render declares before it returns (ADR-0054): the `const` a
@@ -786,11 +879,12 @@ export function modelAttribute(
 	context: JsxContext,
 	plan: SetupPlan,
 	locals: RenderLocals,
+	shown: ShownModels,
 	explicit: boolean,
 ): Array<JsxAttribute> {
 	const read = expressionCode(attribute.value, context);
 	const current = locals.current(read, modelBindingName(attribute.value, plan));
-	const { event, handler } = modelListener(attribute, element, context, plan);
+	const { event, handler } = modelListener(attribute, element, context, plan, shown);
 	// An element that listens to the event itself runs the model's handler first in its own prop
 	// (./listeners.ts), as Vue's directive listens before the element's listeners: two props of
 	// one name fail type-checking (TS17001).
@@ -867,17 +961,25 @@ export function modelListener(
 	element: ElementNode,
 	context: JsxContext,
 	plan: SetupPlan,
+	shown: ShownModels,
 ): { event: string; handler: string } {
-	const write = (value: string) => modelWrite(attribute.value, value, plan);
+	const control = shown.control(attribute, element);
 	// A model or state of a generic component's type parameter takes the control's value as its
 	// type (src/generics.ts).
 	const reference = attribute.value.refs.find((each) => each.kind === "Binding");
 	const generic = reference && genericModelType(plan.component, reference.binding);
 	const typed = (value: string) => (generic ? `${value} as ${generic}` : value);
-	const listener = (event: string, value: string, parameters = "_, element") => ({
-		event,
-		handler: `(${parameters}) => ${write(value)}`,
-	});
+	const listener = (event: string, value: string, parameters = "_, element") => {
+		const write = modelWrite(attribute.value, value, plan);
+		return {
+			event,
+			handler:
+				control === undefined
+					? `(${parameters}) => ${write}`
+					: // The task that shows the model runs on its write, so the control comes first.
+						`(_, element) => {\n${control}.value = element;\nreturn ${write};\n}`,
+		};
+	};
 	switch (attribute.control) {
 		case "text":
 		case "number":

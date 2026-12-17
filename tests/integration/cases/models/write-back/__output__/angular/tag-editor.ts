@@ -2,8 +2,8 @@ import { Fallthrough } from "./_unframework/Fallthrough";
 import type { Listeners } from "./_unframework/Listeners";
 import { NumberText } from "./_unframework/NumberText";
 import { ScopeAttributes } from "./_unframework/ScopeAttributes";
+import { injectShowModel } from "./_unframework/injectShowModel";
 import { modelText } from "./_unframework/modelText";
-import { showModelText } from "./_unframework/showModelText";
 import { writeModelText } from "./_unframework/writeModelText";
 import { Component, ElementRef, inject, input, signal, viewChild } from "@angular/core";
 
@@ -34,7 +34,7 @@ import { Component, ElementRef, inject, input, signal, viewChild } from "@angula
           #aliasField
           [value]="modelText(aliasField, this.alias(), { trim: true })"
           (change)="aliasField.value = aliasField.value.trim()"
-          (input)="writeModelText(this.alias, aliasField, { trim: true }); onInput(); showModelText(aliasField, this.alias(), { trim: true })"
+          (input)="writeModelText(this.alias, aliasField, { trim: true }); showModel(aliasField, this.alias, { trim: true }); onInput()"
         /></label>
       </div>
       <div>
@@ -42,7 +42,7 @@ import { Component, ElementRef, inject, input, signal, viewChild } from "@angula
           type="number"
           #seatsField
           [ufNumberText]="modelText(seatsField, this.seats(), { number: true })"
-          (input)="writeModelText(this.seats, seatsField, { number: true }); onInput_1(); showModelText(seatsField, this.seats(), { number: true })"
+          (input)="writeModelText(this.seats, seatsField, { number: true }); showModel(seatsField, this.seats, { number: true }); onInput_1()"
         /></label>
       </div>
       <div>
@@ -51,7 +51,7 @@ import { Component, ElementRef, inject, input, signal, viewChild } from "@angula
           #labelField
           [value]="this.label()"
           (input)="onInput_2()"
-          (change)="this.label.set(labelField.value); onChange(); showModelText(labelField, this.label())"
+          (change)="this.label.set(labelField.value); showModel(labelField, this.label); onChange()"
         /></label>
       </div>
       <div>
@@ -59,7 +59,7 @@ import { Component, ElementRef, inject, input, signal, viewChild } from "@angula
           type="text"
           #codeField
           [value]="this.code()"
-          (change)="this.code.set(codeField.value); onChange_1(); showModelText(codeField, this.code())"
+          (change)="this.code.set(codeField.value); showModel(codeField, this.code); onChange_1()"
         /></label>
       </div>
       <div>
@@ -67,7 +67,7 @@ import { Component, ElementRef, inject, input, signal, viewChild } from "@angula
           type="number"
           #limitField
           [ufNumberText]="modelText(limitField, this.limit(), { number: true })"
-          (change)="writeModelText(this.limit, limitField, { number: true }); onChange_2(); showModelText(limitField, this.limit(), { number: true })"
+          (change)="writeModelText(this.limit, limitField, { number: true }); showModel(limitField, this.limit, { number: true }); onChange_2()"
         /></label>
       </div>
       <div>
@@ -75,8 +75,8 @@ import { Component, ElementRef, inject, input, signal, viewChild } from "@angula
           type="text"
           #ownerField
           [value]="this.owner()"
-          (change)="this.owner.set(ownerField.value)"
-          (blur)="onBlur(); showModelText(ownerField, this.owner(), { left: true })"
+          (change)="this.owner.set(ownerField.value); showModel(ownerField, this.owner)"
+          (blur)="onBlur()"
         /></label>
       </div>
       <output>[{{ alias }}] [{{ seats }}] [{{ label }}] [{{ code }}] [{{ limit }}] [{{ owner }}]</output>
@@ -99,7 +99,7 @@ export default class TagEditor {
   protected readonly edits = signal(0);
   protected readonly modelText = modelText;
   protected readonly writeModelText = writeModelText;
-  protected readonly showModelText = showModelText;
+  protected readonly showModel = injectShowModel();
 
   protected onInput() {
     this.alias.set("");

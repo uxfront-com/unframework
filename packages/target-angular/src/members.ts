@@ -852,9 +852,11 @@ export function classMembers(context: MemberContext): {
 		]
 			.map(([value, member]) => ({ value, member }))
 			.toSorted((a, b) => (a.member < b.member ? -1 : a.member > b.member ? 1 : 0)),
-		...context.helpers.map(({ name }) => ({ value: name, member: name })),
+		...context.helpers.map(({ name, member }) =>
+			member === undefined ? { value: name, member: name } : { value: `${name}()`, member },
+		),
 	].map(({ value, member }) =>
-		js.propertyDefinition(member, js.identifier(value), {
+		js.propertyDefinition(member, expression(value), {
 			accessibility: "protected",
 			readonly: true,
 		}),

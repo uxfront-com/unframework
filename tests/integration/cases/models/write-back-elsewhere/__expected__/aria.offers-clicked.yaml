@@ -1,0 +1,10 @@
+- region "Signup":
+  - textbox "Promo"
+  - textbox "Alias"
+  - textbox "Street"
+  - textbox "City"
+  - listbox "Topics":
+    - option "News" [selected]
+    - option "Offers"
+  - status: "[] [] [] [] [news]"
+  - paragraph: "Refusals: 0"

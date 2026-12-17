@@ -1,0 +1,57 @@
+{
+  "version": 1,
+  "steps": [
+    {
+      "action": "selectOptions getByLabel('Size') [\"large\"]",
+      "dom": [
+        "<section aria-label=\"Order\">",
+        "  <div>",
+        "    <input aria-label=\"Note\" type=\"text\" uf:value=\"\">",
+        "  </div>",
+        "  <div>",
+        "    <input aria-label=\"Remark\" type=\"text\" uf:value=\"\">",
+        "  </div>",
+        "  <div>",
+        "    <input aria-label=\"Gift\" type=\"checkbox\" uf:checked=\"false\" uf:indeterminate=\"false\">",
+        "  </div>",
+        "  <div>",
+        "    <select aria-label=\"Size\">",
+        "      <option uf:selected=\"true\" value=\"small\">",
+        "        \"Small\"",
+        "      </option>",
+        "      <option uf:selected=\"false\" value=\"large\">",
+        "        \"Large\"",
+        "      </option>",
+        "    </select>",
+        "  </div>",
+        "  <div>",
+        "    <input aria-label=\"Floor\" type=\"number\" uf:value=\"\">",
+        "  </div>",
+        "  <div>",
+        "    <input aria-label=\"Tag\" type=\"text\" uf:value=\"\">",
+        "  </div>",
+        "  <div>",
+        "    <input aria-label=\"Phone\" type=\"text\" uf:value=\"\">",
+        "  </div>",
+        "  <output>",
+        "    \"[] [] [false] [small] []\"",
+        "  </output>",
+        "</section>"
+      ],
+      "aria": [
+        "- region \"Order\":",
+        "  - textbox \"Note\"",
+        "  - textbox \"Remark\"",
+        "  - checkbox \"Gift\"",
+        "  - combobox \"Size\":",
+        "    - option \"Small\" [selected]",
+        "    - option \"Large\"",
+        "  - spinbutton \"Floor\"",
+        "  - textbox \"Tag\"",
+        "  - textbox \"Phone\"",
+        "  - status: \"[] [] [false] [small] []\""
+      ],
+      "events": {}
+    }
+  ]
+}
