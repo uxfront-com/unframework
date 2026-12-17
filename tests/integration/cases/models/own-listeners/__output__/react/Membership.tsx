@@ -148,8 +148,8 @@ export default function Membership({ className, style, ...attributes }: Membersh
         <input
           type="text"
           value={name}
-          onChange={(event) => {
-            nameRef.current = event.target.value;
+          onInput={(event) => {
+            nameRef.current = event.currentTarget.value;
             setName(nameRef.current);
             named(event);
           }}
@@ -160,8 +160,8 @@ export default function Membership({ className, style, ...attributes }: Membersh
         <textarea
           value={notes}
           ref={textareaCaret}
-          onChange={(event) => {
-            notesRef.current = event.target.value;
+          onInput={(event) => {
+            notesRef.current = event.currentTarget.value;
             setNotes(notesRef.current);
             if (notesRef.current === "") return;
             record(`notes ${notesRef.current}`);
@@ -175,8 +175,8 @@ export default function Membership({ className, style, ...attributes }: Membersh
           value={seatsField.value}
           onFocus={seatsField.onFocus}
           onBlur={seatsField.onBlur}
-          onChange={(event) => {
-            seatsField.onChange(event);
+          onInput={(event) => {
+            seatsField.onInput(event);
             record(`seats ${typeof seatsRef.current} ${seatsRef.current}`);
           }}
         />
@@ -188,8 +188,8 @@ export default function Membership({ className, style, ...attributes }: Membersh
           value={codeField.value}
           onFocus={codeField.onFocus}
           onBlur={codeField.onBlur}
-          onChange={(event) => {
-            codeField.onChange(event);
+          onInput={(event) => {
+            codeField.onInput(event);
             record(`code [${codeRef.current}]`);
           }}
         />

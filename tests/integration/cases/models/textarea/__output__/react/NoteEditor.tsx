@@ -19,8 +19,8 @@ export default function NoteEditor({ className, style, ...attributes }: NoteEdit
       <textarea
         aria-label="Text"
         value={note}
-        onChange={(event) => {
-          noteRef.current = event.target.value;
+        onInput={(event) => {
+          noteRef.current = event.currentTarget.value;
           setNote(noteRef.current);
         }}
         ref={textCaret}

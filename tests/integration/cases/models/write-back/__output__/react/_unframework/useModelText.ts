@@ -1,20 +1,21 @@
 import { type SyntheticEvent, useState } from "react";
 
 /**
- * Binds a text field to state as Vue's `v-model` does with its modifiers: it writes on each edit
- * (as the field loses focus when `lazy`), trimmed and cast to a number as asked, and shows a new
- * state unless the focused field already means it. Gives back the field's props, whose `onChange`
- * and `onBlur` return a function that shows the state a listener left.
+ * Binds a text field to state as Vue's `v-model` does with its modifiers: it writes on each edit,
+ * trimmed and cast to a number as asked, and shows a new state unless the focused field already
+ * means it. `owned` says the state is the component's own, so a write that another undoes in the
+ * same event shows too. Gives back the field's props, whose `onInput` returns a function that
+ * shows the state a listener left.
  */
 export function useModelText<T>(
   value: T,
   write: (value: T) => void,
-  options: { lazy?: boolean; trim?: boolean; number?: boolean } = {},
+  options: { trim?: boolean; number?: boolean; owned?: boolean } = {},
 ): {
   value: string;
-  onChange: (event: SyntheticEvent<HTMLInputElement | HTMLTextAreaElement>) => (value: T) => void;
+  onInput: (event: SyntheticEvent<HTMLInputElement | HTMLTextAreaElement>) => (value: T) => void;
   onFocus: () => void;
-  onBlur: () => (value: T) => void;
+  onBlur: () => void;
 } {
   const [text, setText] = useState(() => String(value ?? ""));
   const [shown, setShown] = useState(value);
@@ -36,20 +37,20 @@ export function useModelText<T>(
   }
   return {
     value: text,
-    onChange: (event: SyntheticEvent<HTMLInputElement | HTMLTextAreaElement>) => {
+    onInput: (event: SyntheticEvent<HTMLInputElement | HTMLTextAreaElement>) => {
       const typed = event.currentTarget.value;
+      const next = read(typed);
       setText(typed);
-      if (!options.lazy) write(read(typed));
-      return (next: T) => show(next, typed, focused);
+      if (options.owned) setShown(next);
+      write(next);
+      return (left: T) => show(left, typed, focused);
     },
     onFocus: () => setFocused(true),
     onBlur: () => {
       setFocused(false);
-      // The native `change` of a text field: it fires as the field loses focus.
-      const typed = options.trim ? text.trim() : text;
-      if (options.trim) setText(typed);
-      if (options.lazy) write(read(text));
-      return (next: T) => show(next, typed, false);
+      // The native `change` of a text field, where Vue trims its text: it fires as the field loses
+      // focus.
+      if (options.trim) setText(text.trim());
     },
   };
 }

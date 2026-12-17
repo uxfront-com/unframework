@@ -9,7 +9,7 @@ export function useModelDraft(
 ): [
   {
     value: string;
-    onChange: (event: SyntheticEvent<HTMLInputElement | HTMLTextAreaElement>) => void;
+    onInput: (event: SyntheticEvent<HTMLInputElement | HTMLTextAreaElement>) => void;
   },
   (draft: null) => void,
 ] {
@@ -22,7 +22,7 @@ export function useModelDraft(
   return [
     {
       value: draft ?? String(value ?? ""),
-      onChange: (event) => setDraft(event.currentTarget.value),
+      onInput: (event) => setDraft(event.currentTarget.value),
     },
     setDraft,
   ];

@@ -8,8 +8,6 @@ import Order from "./Order.uf.tsx";
 /** What a field shows now. */
 const shownBy = (field: { element(): Element }) => (field.element() as HTMLInputElement).value;
 
-// React keeps what is typed in Note and Remark, and its model too (UXF-1602). Their tests compare
-// both steps with Vue before they assert, so React's run reaches every scenario.
 describeTargets("models/write-back-ancestor", () => {
 	it("shows the state in the controls", async () => {
 		const view = await mount(Order);

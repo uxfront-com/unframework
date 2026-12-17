@@ -1,5 +1,7 @@
 import Offset from "./Offset";
-import { useModelText } from "./_unframework/useModelText";
+import { listen } from "./_unframework/listen";
+import { useModelDraft } from "./_unframework/useModelDraft";
+import { looseToNumber, useModelText } from "./_unframework/useModelText";
 import { type ComponentPropsWithRef, useRef, useState } from "react";
 
 export type ThermostatAttributes = Omit<ComponentPropsWithRef<"section">, "children">;
@@ -12,16 +14,25 @@ export default function Thermostat({ className, style, ...attributes }: Thermost
   const [offset, setOffset] = useState<number | string>(1);
   const [edits, setEdits] = useState(0);
   const editsRef = useRef(edits);
+  const [limitField, setLimitDraft] = useModelDraft(limit);
+
+  const [inputListeners] = useState(
+    () => (element: Element | null) =>
+      listen(element, "change", (event) => {
+        setLimit(looseToNumber((event.currentTarget as HTMLInputElement).value) as typeof limit);
+        setLimitDraft(null);
+      }),
+  );
+
   const tempField = useModelText(
     temp,
     (value) => {
       tempRef.current = value;
       setTemp(tempRef.current);
     },
-    { number: true },
+    { number: true, owned: true },
   );
   const stepField = useModelText(step, setStep, { number: true });
-  const limitField = useModelText(limit, setLimit, { lazy: true, number: true });
 
   return (
     <section aria-label="Thermostat" className={className} style={style} {...attributes}>
@@ -36,8 +47,8 @@ export default function Thermostat({ className, style, ...attributes }: Thermost
           value={stepField.value}
           onFocus={stepField.onFocus}
           onBlur={stepField.onBlur}
-          onChange={(event) => {
-            stepField.onChange(event);
+          onInput={(event) => {
+            stepField.onInput(event);
             editsRef.current = editsRef.current + 1;
             setEdits(editsRef.current);
           }}
@@ -48,10 +59,9 @@ export default function Thermostat({ className, style, ...attributes }: Thermost
         <input
           type="number"
           value={limitField.value}
-          onFocus={limitField.onFocus}
-          onBlur={limitField.onBlur}
-          onChange={(event) => {
-            limitField.onChange(event);
+          ref={inputListeners}
+          onInput={(event) => {
+            limitField.onInput(event);
             editsRef.current = editsRef.current + 1;
             setEdits(editsRef.current);
           }}
