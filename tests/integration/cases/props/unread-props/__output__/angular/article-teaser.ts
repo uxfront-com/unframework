@@ -17,7 +17,7 @@ export interface ArticleTeaserProps {
 @Component({
   selector: "uf-article-teaser",
   imports: [ScopeAttributes, Fallthrough],
-  host: { "[attr.class]": "null", "[attr.style]": "'display: contents;'" },
+  host: { "[attr.class]": "null", "[attr.style]": "'display: contents;'", "[attr.title]": "null" },
   preserveWhitespaces: false,
   template: `
     @let title = this.title();

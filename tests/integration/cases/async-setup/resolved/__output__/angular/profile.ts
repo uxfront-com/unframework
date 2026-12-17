@@ -19,7 +19,7 @@ import {
 @Component({
   selector: "uf-profile",
   imports: [ScopeAttributes, Fallthrough],
-  host: { "[attr.class]": "null", "[attr.style]": "'display: contents;'" },
+  host: { "[attr.class]": "null", "[attr.style]": "'display: contents;'", "[attr.id]": "null" },
   preserveWhitespaces: false,
   template: `
     @if (resolved()) {

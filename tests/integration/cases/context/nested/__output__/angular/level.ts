@@ -20,7 +20,7 @@ export const DepthKey = new InjectionToken<number>("uf.depth");
   selector: "uf-level",
   imports: [ScopeAttributes, Fallthrough],
   providers: [{ provide: DepthKey, useFactory: () => inject(Level).depth() + 1 }],
-  host: { "[attr.class]": "null", "[attr.style]": "'display: contents;'" },
+  host: { "[attr.class]": "null", "[attr.style]": "'display: contents;'", "[attr.title]": "null" },
   preserveWhitespaces: false,
   template: `
     @let title = this.title();
