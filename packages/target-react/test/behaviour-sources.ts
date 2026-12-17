@@ -504,6 +504,162 @@ export default function CutRoot() {
 }
 `,
 
+	// Elements that listen around a field whose model they read, then write back (ADR-0154).
+	LazyAround: `import { ref } from "@uxfront/unframework";
+
+export default function LazyAround() {
+  const code = ref("");
+  const log = ref<string[]>([]);
+
+  return (
+    <div onChange={() => { log.value = [...log.value, code.value]; code.value = ""; }}>
+      <input aria-label="Code" v-model_lazy={code.value} />
+      <output>{log.value.join()}|{code.value}</output>
+    </div>
+  );
+}
+`,
+
+	SelectAround: `import { defineEmits, ref } from "@uxfront/unframework";
+
+export default function SelectAround() {
+  const emit = defineEmits<{ heard: [line: string] }>();
+  const size = ref("a");
+  const agreed = ref(false);
+
+  return (
+    <form onChange={(event) => emit("heard", \`outer \${size.value} \${event.type}\`)}>
+      <div onChange={() => emit("heard", \`inner \${size.value}\`)} onChangeOnce={() => emit("heard", "once")}>
+        <select aria-label="Size" v-model={size.value} onChange={() => emit("heard", \`own \${size.value}\`)}>
+          <option value="a">A</option>
+          <option value="b">B</option>
+        </select>
+        <input type="checkbox" aria-label="Agree" v-model={agreed.value} />
+      </div>
+      <select aria-label="Held" onChange={(event) => event.stopPropagation()}>
+        <option value="a">A</option>
+        <option value="b">B</option>
+      </select>
+    </form>
+  );
+}
+`,
+
+	// A listener that reads its row, which is written in place, and a select rendered elsewhere.
+	SelectRows: `import { defineEmits, Teleport } from "@uxfront/unframework";
+
+export default function SelectRows() {
+  const emit = defineEmits<{ heard: [line: string] }>();
+
+  return (
+    <section>
+      {["x", "y"].map((row) => (
+        <p key={row} onChange={() => emit("heard", row)}>
+          <select aria-label={"Size " + row}><option value="a">A</option><option value="b">B</option></select>
+          <input type="checkbox" aria-label={"Agree " + row} />
+        </p>
+      ))}
+      <div onChange={() => emit("heard", "around the portal")}>
+        <Teleport to="body">
+          <select aria-label="Away"><option value="a">A</option><option value="b">B</option></select>
+        </Teleport>
+      </div>
+    </section>
+  );
+}
+`,
+
+	SizeField: `import { defineModel } from "@uxfront/unframework";
+
+export default function SizeField() {
+  const size = defineModel<string>("size", { default: "a" });
+
+  return <p><select aria-label="Size" v-model={size.value}><option value="a">A</option><option value="b">B</option></select></p>;
+}
+`,
+
+	CodeField: `import { defineModel } from "@uxfront/unframework";
+
+export default function CodeField() {
+  const code = defineModel<string>("code", { default: "" });
+
+  return <p><input aria-label="Code" v-model_lazy={code.value} /></p>;
+}
+`,
+
+	NoteField: `import { defineModel } from "@uxfront/unframework";
+
+export default function NoteField() {
+  const note = defineModel<string>("note", { default: "" });
+
+  return <p><input aria-label="Note" v-model={note.value} /></p>;
+}
+`,
+
+	ChildrenAround: `import { defineEmits, ref } from "@uxfront/unframework";
+import CodeField from "./CodeField.uf.tsx";
+import NoteField from "./NoteField.uf.tsx";
+import SizeField from "./SizeField.uf.tsx";
+
+export default function ChildrenAround() {
+  const emit = defineEmits<{ heard: [line: string] }>();
+  const size = ref("a");
+  const code = ref("");
+  const note = ref("");
+
+  return (
+    <section>
+      <form onChange={() => { emit("heard", size.value); size.value = "a"; }}><SizeField v-model:size={size.value} /></form>
+      <form onChange={() => { emit("heard", code.value); code.value = ""; }}><CodeField v-model:code={code.value} /></form>
+      <NoteField v-model:note={note.value} onInput={() => { emit("heard", note.value); note.value = ""; }} />
+    </section>
+  );
+}
+`,
+
+	// A root that listens to `change`, whose consumer may pass `onChange` too.
+	ChangeRoot: `import { defineEmits, ref } from "@uxfront/unframework";
+
+export default function ChangeRoot() {
+  const emit = defineEmits<{ heard: [line: string] }>();
+  const size = ref("a");
+
+  return (
+    <form onChange={() => emit("heard", \`own \${size.value}\`)}>
+      <select aria-label="Size" v-model={size.value}><option value="a">A</option><option value="b">B</option></select>
+      <input type="checkbox" aria-label="Agree" />
+    </form>
+  );
+}
+`,
+
+	// A lazy field that a watcher corrects once Enter commits it.
+	LazyWatch: `import { ref, watch } from "@uxfront/unframework";
+
+export default function LazyWatch() {
+  const code = ref("");
+  watch(code, () => { code.value = code.value.slice(0, 2); });
+  return <input aria-label="Code" v-model_lazy={code.value} />;
+}
+`,
+
+	// Modified fields a listener around them corrects: to the model's old value, to another, or not.
+	TrimAround: `import { ref } from "@uxfront/unframework";
+
+export default function TrimAround() {
+  const tag = ref("");
+  const seats = ref<number | string>("");
+
+  return (
+    <div onInput={() => { if (tag.value === "none") tag.value = ""; if (Number(seats.value) > 9) seats.value = 9; }}>
+      <input aria-label="Tag" v-model_trim={tag.value} />
+      <input aria-label="Seats" v-model_number={seats.value} />
+      <output>{tag.value}|{seats.value}</output>
+    </div>
+  );
+}
+`,
+
 	ModelAwait: `import { defineModel } from "@uxfront/unframework";
 
 export default function ModelAwait() {

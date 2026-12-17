@@ -1,11 +1,11 @@
 // How React prints composition in a template (ADR-0054): a component's events as its `on…` props,
 // slot fills as props (a scoped one a render prop), a slot where the component renders it, a
-// `v-model` as a control's state and its `onChange` (a text field with modifiers, and a number or
-// a range input, through the `modelText` hook; `onInput` on the text field that takes what falls
-// through, and a lazy field's own `change` listener where it has one, ADR-0149), a component's
-// `v-model:<name>` as its prop and its change callback, `<component is>` as the `const` the body
-// declares, and what a consumer passes that the component does not declare as the props' rest,
-// spread on its fallthrough node after the node's own attributes (ADR-0118).
+// `v-model` as a control's state and what writes it (a text field's `onInput`, through the
+// `modelText` hook with modifiers and on a number or a range input; a lazy field's native `change`
+// listener; any other control's `onChange`, ADR-0154), a component's `v-model:<name>` as its prop
+// and its change callback, `<component is>` as the `const` the body declares, and what a consumer
+// passes that the component does not declare as the props' rest, spread on its fallthrough node after
+// the node's own attributes (ADR-0118).
 import {
 	expressionCode,
 	handlerText,
@@ -61,10 +61,10 @@ export interface ModelParts {
 	/** The `modelText` or `modelDraft` field, whose props spread where no listener shares one. */
 	field?: string;
 	/**
-	 * Where the component's own code writes the model of a `modelText` field: the prop whose handler
-	 * commits the text, and the model it shows again once its listeners have run (ADR-0150).
+	 * Where the component's own code writes the `defineModel` of a `modelText` field: the model its
+	 * `onInput` shows again once the field's listeners have run (ADR-0150).
 	 */
-	shows?: { prop: string; model: string };
+	shows?: string;
 }
 
 /** Prints the composition of a planned component's template. */
@@ -160,16 +160,6 @@ export class ReactComposer {
 			this.consumerListeners.set(prop, local);
 		}
 		return local;
-	}
-
-	/**
-	 * The React prop a text field's `v-model` writes in: `onChange`, React's event for every edit,
-	 * or `onInput` on the node that takes what falls through (ADR-0149). React dispatches `onInput`
-	 * first, so a consumer's there would run before an `onChange` write.
-	 */
-	modelProp(element: ElementNode): "onInput" | "onChange" {
-		const target = this.#plan.composition.passing?.target;
-		return target && spanKey(target.span) === spanKey(element.span) ? "onInput" : "onChange";
 	}
 
 	/**
@@ -378,10 +368,11 @@ export class ReactComposer {
 	}
 
 	/**
-	 * A form control's `v-model` (ADR-0054): the control's state and the `onChange` that writes it
-	 * back, React's event for every edit of a text field, or its `onInput` (`modelProp`). A field
-	 * with modifiers, and a number or a range input, binds through `modelText`, which follows Vue's
-	 * `vModelText`.
+	 * A form control's `v-model` (ADR-0054): the control's state and the handler that writes it back,
+	 * a text field's `onInput`, or any other control's `onChange`. React dispatches every `onInput`
+	 * before any `onChange`, so a listener around a text field reads what its `onInput` wrote
+	 * (ADR-0154). A field with modifiers, and a number or a range input, binds through `modelText`,
+	 * which follows Vue's `vModelText`.
 	 */
 	modelAttribute(
 		attribute: ModelAttribute,
@@ -403,7 +394,6 @@ export class ReactComposer {
 		);
 		if (
 			parts.field &&
-			parts.handlers.has("onChange") &&
 			!consumer.size &&
 			![...parts.handlers.keys()].some((prop) => merged.has(prop))
 		) {
@@ -445,24 +435,27 @@ export class ReactComposer {
 		const read = expressionCode(attribute.value, context);
 		const binding = this.#bound(attribute.value);
 		const { control } = attribute;
-		const prop = this.modelProp(element);
 		const draft = this.#plan.drafts.get(attribute);
 		let parts: ModelParts;
 		if (draft) {
-			// The element's own `change` listener writes it (`draftWrite`): the field only shows it.
+			// The element's native `change` listener writes it (`draftWrite`): the field only shows it.
 			const { field, setter } = draft;
 			const helper = (this.#plan.helpers.modelDraft ??= this.#plan.names.claim("useModelDraft"));
 			this.drafts.push(`const [${field}, ${setter}] = ${helper}(${read});`);
 			parts = {
 				state: [["value", `${field}.value`]],
-				handlers: new Map([[prop, fieldChange(field)]]),
+				handlers: new Map([["onInput", fieldInput(field)]]),
 				field,
 			};
-		} else if (control === "number" || attribute.trim || attribute.lazy || attribute.number) {
+		} else if (control === "number" || attribute.trim || attribute.number) {
+			// Only the component writes its own state, so the hook can tell a correction from a parent
+			// that applies a change late, as it can't for a `defineModel` (ADR-0150, ADR-0154).
+			const corrected = this.#plan.codeWrites.has(binding);
+			const owned = corrected && this.#plan.state.has(binding);
 			const options = [
-				...(attribute.lazy ? ["lazy: true"] : []),
 				...(attribute.trim ? ["trim: true"] : []),
 				...(attribute.number || control === "number" ? ["number: true"] : []),
+				...(owned ? ["owned: true"] : []),
 			];
 			const name = this.#plan.bindings.get(binding)!.name;
 			const field = this.#plan.names.claim(`${name}Field`);
@@ -473,19 +466,12 @@ export class ReactComposer {
 			parts = {
 				state: [["value", `${field}.value`]],
 				handlers: new Map<string, ModelHandler>([
-					[prop, fieldChange(field)],
+					["onInput", fieldInput(field)],
 					["onFocus", { code: `${field}.onFocus`, statements: () => [`${field}.onFocus()`] }],
 					["onBlur", { code: `${field}.onBlur`, statements: () => [`${field}.onBlur()`] }],
 				]),
 				field,
-				...(this.#plan.codeWrites.has(binding)
-					? {
-							shows: {
-								prop: attribute.lazy ? "onBlur" : prop,
-								model: this.#clientRead(attribute.value),
-							},
-						}
-					: {}),
+				...(corrected && !owned ? { shows: this.#clientRead(attribute.value) } : {}),
 			};
 		} else {
 			const current = this.#clientRead(attribute.value);
@@ -517,9 +503,9 @@ export class ReactComposer {
 				case "text":
 				case "textarea":
 					state = ["value", shown];
-					writes = prop;
+					writes = "onInput";
 					// React types an `onInput` event's `target` as any `EventTarget`.
-					written = `EVENT.${prop === "onInput" ? "currentTarget" : "target"}.value${this.#cast(binding, read)}`;
+					written = `EVENT.currentTarget.value${this.#cast(binding, read)}`;
 					break;
 				case "select":
 					state = ["value", shown];
@@ -545,10 +531,10 @@ export class ReactComposer {
 	}
 
 	/**
-	 * What the `change` handler of a lazy field's own listener runs first (`Draft`, ADR-0149): the
-	 * statements that write the model from the field, as a number from a number control, and clear
-	 * the draft. `v-model` takes one modifier, so there is nothing else to do to the text. The
-	 * handler is native, so its event's `currentTarget` has no type of its own.
+	 * What a lazy field's native `change` handler runs first (`Draft`, ADR-0154): the statements that
+	 * write the model from the field, as a number from a number control, and clear the draft.
+	 * `v-model` takes one modifier, so there is nothing else to do to the text. The handler is
+	 * native, so its event's `currentTarget` has no type of its own.
 	 */
 	draftWrite(attribute: ModelAttribute, element: ElementNode, event: string): Array<string> {
 		const binding = this.#bound(attribute.value);
@@ -719,8 +705,8 @@ export class ReactComposer {
 }
 
 /** The handler a `modelText` or a `modelDraft` field gives back. */
-function fieldChange(field: string): ModelHandler {
-	return { code: `${field}.onChange`, statements: (event) => [`${field}.onChange(${event})`] };
+function fieldInput(field: string): ModelHandler {
+	return { code: `${field}.onInput`, statements: (event) => [`${field}.onInput(${event})`] };
 }
 
 /** A checkbox's or a radio's `value`, as code: its static text, or its bound expression. */

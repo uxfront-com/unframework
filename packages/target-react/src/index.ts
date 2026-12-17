@@ -122,7 +122,7 @@ export const react: Target = defineTarget({
 		"event-semantics": {
 			support: "emulated",
 			helper: "listen",
-			note: "Where React's synthetic event differs from the DOM's (change on a text field, a checkbox or a radio, focusin, select, non-passive wheel and touch, events React has no prop for, and focus beside a native focusin), the element's ref callback, declared once, listens natively, and so does a component's for a change its parent passes it on a checkbox or a radio.",
+			note: "Where React's synthetic event differs from the DOM's (change on a text field, a checkbox or a radio, focusin, select, non-passive wheel and touch, events React has no prop for, and focus beside a native focusin), the element's ref callback, declared once, listens natively, and so does a component's for a change its parent passes it on a checkbox or a radio. An element hears the change of a <select> inside it in its own onChange, told apart by a shared helper, `fromSelect` (ADR-0154).",
 		},
 		// Listeners run their handlers as the event is dispatched, controls and calls included.
 		"conditional-event-control": { support: "native" },
@@ -350,7 +350,7 @@ export const react: Target = defineTarget({
 				.map(({ node, name }) => `const ${name} = ${expressionCode(node.is, jsx)};`),
 			...composer.fields,
 		].map((text, index) => ({ text, group: -100 - index, compact: true }));
-		// The drafts first: a lazy field's listener names its draft's setter.
+		// The drafts first: a lazy field's `change` listener names its draft's setter.
 		const drafts = composer.drafts.map((text) => ({ text, group: -175, compact: true }));
 		const handle = exposeHandle(plan);
 		// What passes through, out of the props object (ADR-0118), and the root's own ref joined
@@ -969,6 +969,7 @@ function shareHelpers(
 	use("cx", names.cx);
 	use("styleObject", names.styleObject);
 	use("listen", helpers.listen);
+	use("fromSelect", helpers.fromSelect);
 	use("useOnce", helpers.once);
 	use("useNextTick", helpers.nextTick);
 	use("useModelText", helpers.modelText);

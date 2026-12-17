@@ -142,7 +142,7 @@ on an assignment's target, and a few more.
 React prints an emit as an optional call (`onSaved?.(id)`), so an emit inside a `try` block is one.
 
 The capabilities: `interactivity`, `event-capture`, `event-passive`, `conditional-event-control` and
-`use-id` are native. `event-once` (`useOnce`), `event-semantics` (`listen`) and `next-tick`
+`use-id` are native. `event-once` (`useOnce`), `event-semantics` (`listen`, `fromSelect`) and `next-tick`
 (`useNextTick`) are emulated with shared helpers, `class-binding` with `cx` and `style-binding` with
 `styleObject`.
 
@@ -212,7 +212,7 @@ no mismatch reported (the cell's note).
 
 The shared helpers are separate modules in the tree's `_unframework/` (ADR-0121). They go through
 `EmitContext.helper`, and `src/shared.ts` prints them: `cx.ts`, `styleObject.ts`, `listen.ts`,
-`useOnce.ts`, `useNextTick.ts`, `useModelText.ts`, `useModelDraft.ts`, `scopeAttributes.ts`,
+`fromSelect.ts`, `useOnce.ts`, `useNextTick.ts`, `useModelText.ts`, `useModelDraft.ts`, `scopeAttributes.ts`,
 `useDirective.ts`, `useElementDirective.ts`, `queueHook.ts`, `mergeRefs.ts`,
 `SetupPending.ts`, `teleport.ts`, `subscribeNothing.ts` and `Transition.tsx`.
 
@@ -248,7 +248,7 @@ the mapping):
 | A consumer's fills                                           | the children, `title={<h2 />}`, `renderItem={({ item }) => …}`; a forwarded slot passes the component's own (`title={title}`), and a forwarded default slot is the children (`<Box>{children}</Box>`)                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
 | `defineModel<number>("value", { default: 0 })`               | `value?` and `onValueChange?` in `<Name>Models`. A model nothing writes is its prop with its default; a written one keeps local state while unbound (`valueProp === undefined`), a write sets it and calls `onValueChange`, through a mirror                                                                                                                                                                                                                                                                                                                                                                                                                 |
 | `v-model:value={cups.value}`                                 | `value={cups} onValueChange={setCups}`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
-| `v-model` on a control                                       | `value` or `checked` with `onChange`, or `value` with `onInput` on a text field that takes what falls through; a checkbox group through `toggle`, a `<select multiple>` from its `selectedOptions`; a number or range input, and `trim`, `lazy` and `number`, through the `useModelText` hook, spread on the field; a `lazy` field with its own `change` listener, through `useModelDraft` and that listener                                                                                                                                                                                                                                                 |
+| `v-model` on a control                                       | `value` with `onInput` on a text field, `value` or `checked` with `onChange` on any other control; a checkbox group through `toggle`, a `<select multiple>` from its `selectedOptions`; a number or range input, and `trim` and `number`, through the `useModelText` hook, spread on the field; a `lazy` field through `useModelDraft` and a native `change` listener                                                                                                                                                                                                                                                                                        |
 | `class` and `style` on a component                           | `className?` and `style?` in `<Name>Attributes`, merged into the root: `className={cx("tag", className)}`, `style={{ color: "red", ...style }}` (the consumer's declarations win), or passed on to a root component                                                                                                                                                                                                                                                                                                                                                                                                                                          |
 | Other attributes and DOM listeners on a component (ADR-0118) | `export type NameAttributes = Omit<ComponentPropsWithRef<"button">, "title" \| "children">`, the fallthrough element's props but the declared ones, or a root component's own, `ComponentPropsWithRef<typeof Base>`, but the props its element sets itself too; the root spreads the rest after its own attributes, `{...attributes}`, so the consumer's win; a parent writes them in React's spelling for that element (`tabIndex={0}`, `onKeyDown`); a listener of the root's own prop runs after the root's own, `onClick?.(event)`; one whose prop would not keep the DOM's semantics on that element (`change` on a text field, `focusin`, …) is UF1002 |
 | `{...rest}` with `inheritAttrs: false`                       | the element spreads the rest after its own attributes, but the styled parents' scope attributes, which the root keeps: `{...restAttributes(attributes)}` beside `{...scopeAttributes(attributes)}`; the root takes the `ref`                                                                                                                                                                                                                                                                                                                                                                                                                                 |
@@ -262,23 +262,31 @@ The `useModelText` hook keeps what the person typed in its own state, so a contr
 while the model holds the trimmed or cast value, as Vue's `vModelText` does. It writes on every
 edit.
 
-`onChange` and `onBlur` return a function that takes the model and shows it. Where the
-component's own code writes that model, the field's handler calls it last, so the field shows what its
-listeners left even if no render brings a new value (ADR-0150).
+Other code can write the model back to the value it had, and no render brings a new value then. The
+hook shows the model again in two ways:
 
-A `lazy` field without a `change` listener of its own writes as it loses focus, so Enter in it
-writes nothing, and a `change` listener around it reads the value from before the write.
+- **The component's own `ref`:** it passes `owned: true`. The hook counts the field's write as the
+  value it last showed, so the next render differs from it. That covers a listener around the field
+  too (ADR-0154).
+- **A `defineModel`:** `onInput` returns a function that takes the model and shows it. The field's
+  handler calls it last, so the field shows what its own listeners left (ADR-0150). A parent may
+  apply a change late, so the hook can't count the write there.
 
-A `lazy` field with a `change` listener of its own writes in that native listener, before the
-listener's code (ADR-0149). Its hook is `useModelDraft`: it holds what the person types as a draft,
-and the listener clears the draft once it has written. So the field shows what the listener wrote
-back.
+Every `lazy` field writes in a native `change` listener, before the field's own listener and those
+around it, and Enter commits it (ADR-0149, ADR-0154). Its hook is `useModelDraft`: it holds what the
+person types as a draft, and the listener clears the draft once it has written. So the field shows
+what any listener wrote back.
+
+React writes a `<select>` in `onChange`, which it runs at the app's root after every native listener.
+So an element that listens to `change` around its controls does it twice: natively, but for a select,
+and in `onChange`, for a select alone. `fromSelect` tells the two apart. A select that React didn't
+render reaches neither (ADR-0154).
 
 A `v-model`'s handler that shares a React prop with a listener of the element (a `<select>`'s
-`onChange`, a field's `onBlur`, and a text field's `onInput`, which joins its `onChange`) runs first
-in the listener's handler, as Vue adds the model's listener first. On a text field that takes what
-falls through, that one handler is `onInput`: the write, the element's own listener, then the
-consumer's. React dispatches `onInput` before `onChange`, so a write in `onChange` would come last.
+`onChange`, a field's `onBlur` and a text field's `onInput`) runs first in the listener's handler, as
+Vue adds the model's listener first. The consumer's comes last. Every text field writes in `onInput`,
+since React dispatches `onInput` before `onChange`: a write in `onChange` would come after every
+`onInput` around the field.
 
 A checkbox and a radio are controlled (`checked` with `onChange`). React's `onChange` there fires on
 `click`, before the DOM's `input`. That means a listener of the control's `input` reads the model

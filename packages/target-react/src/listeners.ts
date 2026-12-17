@@ -12,8 +12,10 @@
 // or a value its branch narrows, is written in place, and so is one beside a directive whose value
 // reads the row or a scoped fill's props: that directive's callback is made as the row renders,
 // `withTrace(item.label)`, and joins the element's others through the inline `mergeRefs`
-// (ADR-0108). Beside a lazy `v-model`, the handler of the element's own `change` listeners writes
-// the model before it runs them (ADR-0149).
+// (ADR-0108). A lazy `v-model` writes in its field's native `change` listener, before the field's
+// own listeners run there. A `change` listener around a field hears a `<select>` in an `onChange`
+// beside the native listener, since React writes the select's `v-model` in its own dispatch
+// (`fromSelect`, ADR-0154).
 import {
 	expressionCode,
 	handlerText,
@@ -38,11 +40,11 @@ import type {
 import type { ReactComposer } from "./compose.ts";
 import { componentFallthroughTag } from "./composition.ts";
 import { reactProp, targetGuarded } from "./events.ts";
-import { listenHelper, onceHelper } from "./helpers.ts";
-import { commits } from "./plan.ts";
+import { fromSelectHelper, listenHelper, onceHelper } from "./helpers.ts";
+import { commits, namesFunction } from "./plan.ts";
 import type { ListenerMode, ReactPlan } from "./plan.ts";
 import type { ReactCode } from "./rules.ts";
-import { locals, templateRefType, withEventTypes } from "./setup.ts";
+import { eventParameterType, locals, templateRefType, withEventTypes } from "./setup.ts";
 
 type JsxAttributeItem = ReturnType<typeof js.jsxAttribute>;
 
@@ -61,6 +63,8 @@ interface ElementListeners {
 	caret?: boolean;
 	/** What its first bubble `change` handler runs first: its lazy `v-model`'s write (`Draft`). */
 	write?: (event: string) => Array<string>;
+	/** The native groups that hear a `<select>` in `onChange`, by the name of their handler, if any. */
+	around: Map<Array<EventAttribute>, string | undefined>;
 	/** The directives it applies, in attribute order (ADR-0099), each by its ref callback. */
 	directives: Array<{ attribute: DirectiveAttribute; ref: string }>;
 }
@@ -114,8 +118,8 @@ export class ReactListeners {
 	}
 
 	/**
-	 * The model a handler of `prop` shows again once its listeners have run, where the element's
-	 * `v-model` commits there and the component's own code writes it (`ModelParts.shows`).
+	 * The model a handler of `prop` shows again once its listeners have run, where a `defineModel`
+	 * commits there and the component's own code writes it (`ModelParts.shows`).
 	 */
 	#shows(element: ElementNode, prop: string, context: JsxContext): string | undefined {
 		const model = element.attributes.find((attribute) => attribute.kind === "Model");
@@ -123,12 +127,17 @@ export class ReactListeners {
 			model?.kind === "Model"
 				? this.#composer!.modelParts(model, element, context).shows
 				: undefined;
-		return shows?.prop === prop ? shows.model : undefined;
+		return prop === "onInput" ? shows : undefined;
 	}
 
 	/** The `listen` helper's name, claimed once a native listener needs it. */
 	get #listen(): string {
 		return (this.#plan.helpers.listen ??= this.#plan.names.claim("listen"));
+	}
+
+	/** The `fromSelect` helper's name, claimed once a `change` listener around a field needs it. */
+	get #fromSelect(): string {
+		return (this.#plan.helpers.fromSelect ??= this.#plan.names.claim("fromSelect"));
 	}
 
 	#of(element: ElementNode): ElementListeners {
@@ -138,9 +147,25 @@ export class ReactListeners {
 		}
 		// The printer's element may be a copy (`rootForReact`): the plan knows its attributes.
 		const listened = element.attributes.find((attribute) => attribute.kind === "Event");
-		const planned = listened && this.#plan.listeners.get(listened)!.element;
+		const lazy = element.attributes.find(
+			(attribute): attribute is ModelAttribute =>
+				attribute.kind === "Model" && this.#plan.drafts.has(attribute),
+		);
+		const planned = listened
+			? this.#plan.listeners.get(listened)!.element
+			: lazy && this.#plan.drafts.get(lazy)!.element;
 		const native = planned && this.#plan.nativeElements.get(planned);
-		found = { props: new Map(), native: native?.groups ?? [], directives: [] };
+		const groups = native?.groups ?? [];
+		found = {
+			props: new Map(),
+			native: groups,
+			around: new Map(
+				groups
+					.filter(([first]) => first && this.#plan.listeners.get(first)!.around)
+					.map((group) => [group, native!.handlers.get(group)]),
+			),
+			directives: [],
+		};
 		if (native?.callback) {
 			found.callback = native.callback;
 		}
@@ -152,7 +177,7 @@ export class ReactListeners {
 				if (this.#plan.listeners.get(attribute)!.mode === "native") {
 					found.refAt ??= attribute;
 				} else {
-					const prop = this.#propOf(attribute, element);
+					const prop = reactProp(attribute);
 					const group = found.props.get(prop);
 					if (group) {
 						group.push(attribute);
@@ -173,10 +198,8 @@ export class ReactListeners {
 				found.callback ??= callback;
 			}
 		}
-		const lazy = element.attributes.find(
-			(attribute) => attribute.kind === "Model" && this.#plan.drafts.has(attribute),
-		);
-		if (lazy?.kind === "Model") {
+		if (lazy) {
+			found.refAt ??= lazy;
 			found.write = (event) => this.#composer!.draftWrite(lazy, element, event);
 		}
 		// Each directive's ref callback, which the element's own callback calls where it has one.
@@ -218,7 +241,8 @@ export class ReactListeners {
 	}
 
 	/**
-	 * The ref callbacks declared once, as statements of the component's body, in render order:
+	 * The ref callbacks declared once, as statements of the component's body, in render order, each
+	 * after the handlers it shares with the element's `onChange` (`formChange`):
 	 * `const [nameListeners] = useState(() => (element: Element | null) => listen(…));`, then the
 	 * callbacks of `<textarea>` models alone (`textCaret`).
 	 */
@@ -241,6 +265,11 @@ export class ReactListeners {
 				: listeners.ref
 					? templateRefType(this.#plan, listeners.ref.binding)
 					: "Element";
+			for (const [group, name] of listeners.around) {
+				if (name !== undefined) {
+					statements.push(`const [${name}] = ${useState}(() => ${this.#sharedHandler(group)});`);
+				}
+			}
 			const arrow = this.#callback(listeners, `${type} | null`);
 			statements.push(`const [${callback}] = ${useState}(() => ${arrow});`);
 		}
@@ -276,9 +305,13 @@ export class ReactListeners {
 	): Array<JsxAttributeItem> {
 		const listeners = this.#of(element);
 		if (this.#plan.listeners.get(attribute)!.mode === "native") {
-			return listeners.refAt === attribute ? [this.#refAttribute(listeners, context)] : [];
+			const [around] = listeners.around.keys();
+			return [
+				...(listeners.refAt === attribute ? [this.#refAttribute(listeners, context)] : []),
+				...(around?.[0] === attribute ? [this.#selectChange(listeners, element, context)] : []),
+			];
 		}
-		const prop = this.#propOf(attribute, element);
+		const prop = reactProp(attribute);
 		const group = listeners.props.get(prop)!;
 		if (group[0] !== attribute) {
 			return [];
@@ -295,6 +328,79 @@ export class ReactListeners {
 		return [
 			js.jsxAttribute(prop, js.jsxExpressionContainer(context.placeholders.expression(handler))),
 		];
+	}
+
+	/**
+	 * The `onChange` in which an element hears a `<select>` inside it, after the select's `v-model`
+	 * writes (ADR-0154). It runs the handlers the native listener runs for every other control, or
+	 * their own code where a handler reads the row or a narrowed value. The consumer's `onChange`
+	 * runs last, for every event React gives it, where the element is the fallthrough node.
+	 */
+	#selectChange(
+		listeners: ElementListeners,
+		element: ElementNode,
+		context: JsxContext,
+	): JsxAttributeItem {
+		const consumer = this.#composer!.consumerListener("onChange", element.span);
+		const groups = [...listeners.around];
+		const calls = groups.map(([group, name]) => this.#sharedCall(group, name));
+		let handler: string;
+		if (calls.every((call) => call !== undefined)) {
+			const { event } = locals([...calls.map((call) => call("")), consumer ?? ""], ["event"]);
+			const own = calls.map((call) => call(event));
+			const lines = [
+				`if (${this.#fromSelect}(${event})) ${own.length === 1 ? own[0]! : `{\n${own.join("\n")}\n}`}`,
+				...(consumer === undefined ? [] : [`${consumer}?.(${event});`]),
+			];
+			handler = `(${event}) => {\n${lines.join("\n")}\n}`;
+		} else {
+			handler = this.#wrapped(
+				groups.flatMap(([group]) => group),
+				new Set(["synthetic"]),
+				() => undefined,
+				{ consumer, only: (event) => `${this.#fromSelect}(${event})` },
+			);
+		}
+		return js.jsxAttribute(
+			"onChange",
+			js.jsxExpressionContainer(context.placeholders.expression(handler)),
+		);
+	}
+
+	/**
+	 * The handler of a group around a `<select>`, which the native listener and React both call with
+	 * their own event.
+	 */
+	#sharedHandler(group: Array<EventAttribute>): string {
+		const modes = new Set<ListenerMode>(["native", "synthetic"]);
+		const [first] = group;
+		return group.length === 1 && !first!.once && first!.handler.kind === "Inline"
+			? this.#code.fn(withEventTypes(this.#plan, first!.handler.function, modes), "client")
+			: this.#wrapped(group, modes, () => undefined);
+	}
+
+	/**
+	 * The statement that calls a group's handler, `name` or the setup function it names, given the
+	 * event's name. `undefined` where the handler is written in place.
+	 */
+	#sharedCall(
+		group: Array<EventAttribute>,
+		name: string | undefined,
+	): ((event: string) => string) | undefined {
+		const [first, ...others] = group;
+		if (name !== undefined) {
+			const takes = !/^(?:async )?\(\)/.test(this.#sharedHandler(group));
+			const { handler } = first!;
+			const floats = !others.length && handler.kind === "Inline" && handler.function.async;
+			return (event) => `${floats ? "void " : ""}${name}(${takes ? event : ""});`;
+		}
+		return namesFunction(group) ? (event) => this.#functionCall(first!, event) : undefined;
+	}
+
+	/** The statement that calls the setup function a listener names, with the event it takes. */
+	#functionCall(listener: EventAttribute, event: string): string {
+		const takes = this.#function(listener)?.parameters.length;
+		return `${this.#text(listener)}(${takes ? event : ""});`;
 	}
 
 	/**
@@ -405,7 +511,7 @@ export class ReactListeners {
 		// A listener of an event that does not bubble runs, as in the DOM, only at its target.
 		return this.#wrapped(
 			group,
-			"synthetic",
+			new Set(["synthetic"]),
 			(event) => {
 				const lines = [
 					...(guarded ? [`if (${event}.target !== ${event}.currentTarget) return;`] : []),
@@ -415,8 +521,7 @@ export class ReactListeners {
 				];
 				return lines.length ? lines.join("\n") : undefined;
 			},
-			consumer,
-			shows === undefined ? undefined : `${show}(${shows});`,
+			{ consumer, tail: shows === undefined ? undefined : `${show}(${shows});` },
 		);
 	}
 
@@ -425,16 +530,26 @@ export class ReactListeners {
 	 * guard, after `head`'s statement. A listener's own code is written out where it can stand among
 	 * the others: one that is async, or returns early other than through guards at its top level,
 	 * is a local function the handler calls, so every listener after it starts as the DOM runs
-	 * them, in the dispatch, and none is skipped by its `return`. `consumer` is the prop of the
-	 * consumer's listener it calls after them (ADR-0118), and `tail` the statement that ends it.
+	 * them, in the dispatch, and none is skipped by its `return`. `only` is the test the listeners
+	 * run behind (`fromSelect`), `consumer` the prop of the consumer's listener it calls after them
+	 * (ADR-0118), and `tail` the statement that ends it.
 	 */
 	#wrapped(
 		group: Array<EventAttribute>,
-		mode: ListenerMode,
+		modes: ReadonlySet<ListenerMode>,
 		head: (event: string) => string | undefined,
-		consumer?: string,
-		tail?: string,
+		{
+			only,
+			consumer,
+			tail,
+		}: {
+			only?: (event: string) => string;
+			consumer?: string | undefined;
+			tail?: string | undefined;
+		} = {},
 	): string {
+		// A handler of both events is declared apart from the prop and the listener that type it.
+		const declared = modes.size > 1;
 		// The listeners' own code: only the handler's parameter is printed with a type, so only its
 		// annotation is React's, whose import an unprinted one would leave unused (L5).
 		const own = group.map((listener) =>
@@ -443,17 +558,19 @@ export class ReactListeners {
 		const first = own.find((fn) => fn?.parameters[0]?.name);
 		const named =
 			first &&
-			(consumer === undefined ? withEventTypes(this.#plan, first, new Set([mode]), true) : first)
+			(consumer === undefined ? withEventTypes(this.#plan, first, modes, !declared) : first)
 				.parameters[0];
 		const handlers = group.map((listener) => this.#text(listener));
 		const event =
 			named?.name ??
-			locals([...handlers, head("") ?? "", consumer ?? "", tail ?? ""], ["event"]).event;
+			locals([...handlers, head("") ?? "", only?.("") ?? "", consumer ?? "", tail ?? ""], ["event"])
+				.event;
 		// A consumer's listener and the tail run last, so no early return of the node's own may skip
 		// them.
 		const after = [consumer, tail].filter((code) => code !== undefined);
 		const single = group.length === 1 && !after.length;
-		const lines = [head(event)].filter((line) => line !== undefined);
+		const before = [head(event)].filter((line) => line !== undefined);
+		const lines: Array<string> = [];
 		const taken = [...handlers, event];
 		let awaits = false;
 		for (const [index, listener] of group.entries()) {
@@ -473,6 +590,10 @@ export class ReactListeners {
 				lines.push(`if (${this.#once(listener)}(${event})) {\n${statements}\n}`);
 			}
 		}
+		if (only) {
+			lines.splice(0, lines.length, `if (${only(event)}) {\n${lines.join("\n")}\n}`);
+		}
+		lines.unshift(...before);
 		if (consumer !== undefined) {
 			lines.push(`${consumer}?.(${event});`);
 		}
@@ -492,7 +613,9 @@ export class ReactListeners {
 				? parameterText(named)
 				: untyped(parameterText(named))
 			: reads
-				? event
+				? declared
+					? `${event}: ${eventParameterType(this.#plan, { event: "Event" }, modes)}`
+					: event
 				: "";
 		return `${async}(${parameter}) => {\n${lines.join("\n")}\n}`;
 	}
@@ -514,9 +637,7 @@ export class ReactListeners {
 		taken: Array<string>,
 	): string {
 		if (!typed) {
-			const fn = this.#function(listener);
-			const argument = fn && fn.parameters.length > 0 ? event : "";
-			return `${handler}(${argument});`;
+			return this.#functionCall(listener, event);
 		}
 		const own = typed.parameters[0];
 		const body = this.#body(typed);
@@ -549,7 +670,9 @@ export class ReactListeners {
 		const listen = listeners.native.length ? this.#listen : "";
 		const committed = listeners.native.find(commits);
 		const handlers = listeners.native.map((group) =>
-			this.#nativeHandler(group, group === committed ? listeners.write : undefined),
+			listeners.around.has(group)
+				? this.#aroundHandler(group, listeners.around.get(group))
+				: this.#nativeHandler(group, group === committed ? listeners.write : undefined),
 		);
 		const ref = listeners.ref && this.#plan.bindings.get(listeners.ref.binding)!.name;
 		const local = locals(
@@ -557,12 +680,12 @@ export class ReactListeners {
 			["element", "stop", "cleanups", "cleanup", "text", "detaches", "detach"],
 		);
 		const calls = listeners.native.map(([first], index) => {
-			const options = first!.capture
+			const options = first?.capture
 				? ", { capture: true }"
-				: first!.passive
+				: first?.passive
 					? ", { passive: true }"
 					: "";
-			return `${listen}(${local.element}, "${first!.event}", ${handlers[index]!}${options})`;
+			return `${listen}(${local.element}, "${first?.event ?? "change"}", ${handlers[index]!}${options})`;
 		});
 		const parameter = type ? `(${local.element}: ${type})` : `(${local.element})`;
 		if (!ref && !listeners.caret && !listeners.directives.length && calls.length === 1) {
@@ -608,37 +731,31 @@ export class ReactListeners {
 		return `${parameter} => {\n${lines.join("\n")}\n${stop}}`;
 	}
 
+	/** The native handler of a group around a `<select>`, which leaves the select to `onChange`. */
+	#aroundHandler(group: Array<EventAttribute>, name: string | undefined): string {
+		const only = (event: string) => `!${this.#fromSelect}(${event})`;
+		const call = this.#sharedCall(group, name);
+		if (!call) {
+			return this.#wrapped(group, new Set(["native"]), () => undefined, { only });
+		}
+		const { event } = locals([call("")], ["event"]);
+		return `(${event}) => {\nif (${only(event)}) ${call(event)}\n}`;
+	}
+
 	/**
 	 * The handler of one native event and phase: its listeners in attribute order, guarded, after
 	 * the write of a lazy `v-model` on the element (`write`).
 	 */
 	#nativeHandler(group: Array<EventAttribute>, write?: (event: string) => Array<string>): string {
 		const [first] = group;
-		if (group.length === 1 && !first!.once && !write) {
-			return this.#handler(first!, "native");
+		if (first && group.length === 1 && !first.once && !write) {
+			return this.#handler(first, "native");
 		}
-		return this.#wrapped(group, "native", (event) =>
+		return this.#wrapped(group, new Set(["native"]), (event) =>
 			write?.(event)
 				.map((line) => `${line};`)
 				.join("\n"),
 		);
-	}
-
-	/**
-	 * The React prop a synthetic listener is printed under. Beside a text field's `v-model`, an
-	 * `input` listener joins the prop that writes it (`modelProp`): it runs after the model's write,
-	 * as on Vue, where React would run `onInput` before an `onChange`.
-	 */
-	#propOf(attribute: EventAttribute, element: ElementNode): string {
-		const prop = reactProp(attribute);
-		const text =
-			prop === "onInput" &&
-			element.attributes.some(
-				(other) =>
-					other.kind === "Model" &&
-					(other.control === "text" || other.control === "textarea" || other.control === "number"),
-			);
-		return text ? this.#composer!.modelProp(element) : prop;
 	}
 
 	/** A listener's handler as code: the function it names, or the one it writes. */
@@ -696,6 +813,10 @@ export function listenerHelpers(plan: ReactPlan): Array<string> {
 	const helpers: Array<string> = [];
 	if (plan.helpers.listen) {
 		helpers.push(listenHelper(plan.helpers.listen));
+	}
+	if (plan.helpers.fromSelect) {
+		const type = plan.names.add("react", "SyntheticEvent", { type: true });
+		helpers.push(fromSelectHelper(plan.helpers.fromSelect, type));
 	}
 	if (plan.helpers.once) {
 		helpers.push(onceHelper(plan.helpers.once, plan.names.add("react", "useRef")));
