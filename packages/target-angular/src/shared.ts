@@ -17,6 +17,7 @@ import type { EmitContext } from "@unframework.dev/codegen";
 
 import {
 	directiveCode,
+	numberTextDirectiveCode,
 	scopeDirectiveCode,
 	spaced,
 	textCaretDirectiveCode,
@@ -64,6 +65,7 @@ const SHARED_HELPERS: Readonly<Record<string, ModuleCode>> = {
 	ScopeAttributes: (imports) =>
 		scopeDirectiveCode({ className: "ScopeAttributes", scopes: "scopes" }, imports),
 	TextCaret: (imports) => textCaretDirectiveCode("TextCaret", imports),
+	NumberText: (imports) => numberTextDirectiveCode("NumberText", imports),
 	TrustedHtmlPipe: (imports) =>
 		exported(trustedHtmlPipeCode("TrustedHtmlPipe", imports), "TrustedHtmlPipe"),
 	queueHook: () => exported(hookQueueCode("queueHook"), "queueHook"),

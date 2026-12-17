@@ -1,0 +1,27 @@
+---
+import type { HTMLAttributes } from "astro/types";
+
+interface Props extends Omit<HTMLAttributes<"input">, "offset"> {
+  offset?: number | string;
+  class?: string;
+  style?: Record<string, string | number | undefined>;
+}
+
+const {
+  offset = 0,
+  class: className,
+  style,
+  type,
+  "aria-label": ariaLabel,
+  ...attrs
+} = Astro.props;
+---
+
+<input
+  type={"type" in Astro.props ? type : "number"}
+  aria-label={"aria-label" in Astro.props ? ariaLabel : "Offset"}
+  value={offset}
+  class:list={[className]}
+  style={style}
+  {...attrs}
+/>

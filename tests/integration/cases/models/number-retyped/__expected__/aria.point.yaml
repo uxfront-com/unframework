@@ -1,0 +1,11 @@
+- region "Thermostat":
+  - text: Temperature
+  - spinbutton "Temperature": "1.5"
+  - text: Step
+  - spinbutton "Step": "1"
+  - text: Limit
+  - spinbutton "Limit": "1"
+  - spinbutton "Offset": "1"
+  - status: "[1.5] [1] [1] [1] number"
+  - paragraph: "Edits: 0"
+  - button "Ten"

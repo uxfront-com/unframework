@@ -71,6 +71,7 @@ import {
 	transitionDirectiveCode,
 	transitionRegionCode,
 	textCaretDirectiveCode,
+	numberTextDirectiveCode,
 	trustedHtmlPipeCode,
 } from "./directives.ts";
 import type { ScopeDirectiveNames } from "./directives.ts";
@@ -646,6 +647,7 @@ function emitComponent(component: UfComponent, context: EmitContext): OutputFile
 		scope ||
 		passes?.directive !== undefined ||
 		models.textCaret ||
+		models.numberText ||
 		trustedHtml ||
 		teleport ||
 		transition ||
@@ -661,6 +663,7 @@ function emitComponent(component: UfComponent, context: EmitContext): OutputFile
 								...(scope ? [scope.className] : []),
 								...(passes?.directive === undefined ? [] : [passes.directive]),
 								...(models.textCaret === undefined ? [] : [models.textCaret]),
+								...(models.numberText === undefined ? [] : [models.numberText]),
 								...(trustedHtml === undefined ? [] : [trustedHtml]),
 								...(teleport === undefined ? [] : [teleport]),
 								...(transition === undefined
@@ -796,6 +799,9 @@ function emitComponent(component: UfComponent, context: EmitContext): OutputFile
 		...(models.textCaret === undefined || shares
 			? []
 			: [textCaretDirectiveCode(models.textCaret, imports)]),
+		...(models.numberText === undefined || shares
+			? []
+			: [numberTextDirectiveCode(models.numberText, imports)]),
 		...(trustedHtml === undefined || shares ? [] : [trustedHtmlPipeCode(trustedHtml, imports)]),
 		...(teleport === undefined ? [] : [teleportDirectiveCode(teleport, imports)]),
 		...(transition === undefined
@@ -833,6 +839,9 @@ function emitComponent(component: UfComponent, context: EmitContext): OutputFile
 				shared === undefined ? [] : [{ name: shared, local: name }],
 			),
 			...(models.textCaret === undefined ? [] : [{ name: "TextCaret", local: models.textCaret }]),
+			...(models.numberText === undefined
+				? []
+				: [{ name: "NumberText", local: models.numberText }]),
 			...(trustedHtml === undefined ? [] : [{ name: "TrustedHtmlPipe", local: trustedHtml }]),
 			...(runner === undefined ? [] : [{ name: QUEUE_HELPER, local: runner.queue }]),
 		]);

@@ -1,8 +1,10 @@
 // Qwik's shared helper modules (ADR-0121): with `helper`, each helper is a module of its own,
 // whose text depends only on the helper, and every component of a source imports it alike.
+import { stripTypeScriptTypes } from "node:module";
+
 import { createHelperModules, formatOutput } from "@unframework.dev/codegen";
 import type { EmitContext, OutputFile } from "@unframework.dev/codegen";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import target from "../src/index.ts";
 import { SHARED_HELPER_NAMES, SHARED_MODULES, sharedModule } from "../src/shared.ts";
@@ -97,6 +99,35 @@ describe("shared helper modules", () => {
 			}
 		},
 	);
+
+	// The browser reads a half-typed `-` as `""`, which Qwik would set again and wipe (ADR-0152).
+	it("gives a field that reads as no text no value to set, and any other its text", async () => {
+		type Shown = (element: object | undefined, value: unknown, modifiers: object) => unknown;
+		const code = stripTypeScriptTypes(sharedModule("modelText"));
+		const { modelText } = (await import(`data:text/javascript,${encodeURIComponent(code)}`)) as {
+			modelText: { shown: Shown };
+		};
+		const number = { number: true };
+		const shown = (text: string, value: unknown, modifiers: object = number) => {
+			const field = { value: text, type: "number" };
+			vi.stubGlobal("document", { activeElement: field });
+			return modelText.shown(field, value, modifiers);
+		};
+		try {
+			expect(shown("", "")).toBeUndefined();
+			expect(shown("", null)).toBeUndefined();
+			// A lazy field's draft is no text yet, whatever its model holds.
+			expect(shown("", 1, { lazy: true, number: true })).toBeUndefined();
+			expect(shown("", 10)).toBe("10");
+			expect(shown("5", "")).toBe("");
+			expect(shown("2e0", 2)).toBe("2e0");
+			expect(shown("5", 5)).toBe("5");
+			// The first render has no field: the server writes the attribute.
+			expect(modelText.shown(undefined, "", number)).toBe("");
+		} finally {
+			vi.unstubAllGlobals();
+		}
+	});
 
 	it("keeps the element-keyed state of the transition and teleport modules their own", () => {
 		expect(sharedModule("transition")).toMatch(/^const transitionStops = new WeakMap/m);
