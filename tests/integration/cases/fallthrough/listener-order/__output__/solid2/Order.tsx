@@ -23,8 +23,10 @@ export default function Order(
           type="checkbox"
           aria-label="A"
           checked={agreed()}
-          onChange={(event_1) => setAgreed(event_1.currentTarget.checked)}
-          onChange={() => record(`a own ${agreed()}`)}
+          onChange={(event) => {
+            setAgreed(event.currentTarget.checked);
+            record("a own");
+          }}
         />
         <input
           type="checkbox"

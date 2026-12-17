@@ -7,7 +7,6 @@ export type OrderAttributes = Omit<ComponentPropsWithRef<"section">, "children">
 
 export default function Order({ className, style, ...attributes }: OrderAttributes) {
   const [agreed, setAgreed] = useState(false);
-  const agreedRef = useRef(agreed);
   const [log, setLog] = useState<string[]>([]);
   const logRef = useRef(log);
 
@@ -23,8 +22,7 @@ export default function Order({ className, style, ...attributes }: OrderAttribut
   );
 
   const [aListeners] = useState(
-    () => (element: Element | null) =>
-      listen(element, "change", () => record(`a own ${agreedRef.current}`)),
+    () => (element: Element | null) => listen(element, "change", () => record("a own")),
   );
 
   const [bListeners] = useState(
@@ -44,10 +42,7 @@ export default function Order({ className, style, ...attributes }: OrderAttribut
           type="checkbox"
           aria-label="A"
           checked={agreed}
-          onChange={(event) => {
-            agreedRef.current = event.target.checked;
-            setAgreed(agreedRef.current);
-          }}
+          onChange={(event) => setAgreed(event.target.checked)}
           ref={aListeners}
         />
         <input type="checkbox" aria-label="B" ref={bListeners} />

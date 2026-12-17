@@ -1,3 +1,4 @@
+import { runListeners, syncListeners } from "./_unframework/runListeners";
 import {
   $,
   type CSSProperties,
@@ -29,12 +30,15 @@ export default component$<
       aria-label="Remind me"
       checked={currentReminded}
       onChange$={[
-        $((_, element) => (reminded.value = element.checked)),
-        $(async () => {
-          onHeard$?.(`remind ${reminded.value}`);
-          await Promise.resolve();
+        ...syncListeners(onChange$),
+        $((event, element) => {
+          reminded.value = element.checked;
+          void (async () => {
+            onHeard$?.(`remind ${reminded.value}`);
+            await Promise.resolve();
+          })();
+          runListeners(onChange$, event, element);
         }),
-        onChange$,
       ]}
       class={className}
       style={style}

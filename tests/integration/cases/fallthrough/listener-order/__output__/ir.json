@@ -6,7 +6,7 @@
       "name": "Order",
       "span": {
         "start": 78,
-        "end": 1015
+        "end": 999
       },
       "props": [],
       "types": [],
@@ -39,21 +39,21 @@
           }
         },
         {
-          "id": "entry@912",
+          "id": "entry@896",
           "name": "entry",
           "kind": "loopVar",
           "span": {
-            "start": 912,
-            "end": 917
+            "start": 896,
+            "end": 901
           }
         },
         {
-          "id": "index@919",
+          "id": "index@903",
           "name": "index",
           "kind": "loopVar",
           "span": {
-            "start": 919,
-            "end": 924
+            "start": 903,
+            "end": 908
           }
         }
       ],
@@ -289,10 +289,10 @@
                       "function": {
                         "parameters": [],
                         "body": {
-                          "code": "record(`a own ${agreed.value}`)",
+                          "code": "record(\"a own\")",
                           "span": {
                             "start": 494,
-                            "end": 525
+                            "end": 509
                           },
                           "refs": [
                             {
@@ -303,38 +303,30 @@
                                 "end": 500
                               },
                               "call": true
-                            },
-                            {
-                              "kind": "Binding",
-                              "binding": "agreed@120",
-                              "span": {
-                                "start": 510,
-                                "end": 522
-                              }
                             }
                           ]
                         },
                         "expression": true,
                         "span": {
                           "start": 488,
-                          "end": 525
+                          "end": 509
                         }
                       },
                       "span": {
                         "start": 488,
-                        "end": 525
+                        "end": 509
                       }
                     },
                     "span": {
                       "start": 478,
-                      "end": 526
+                      "end": 510
                     }
                   }
                 ],
                 "children": [],
                 "span": {
                   "start": 377,
-                  "end": 537
+                  "end": 521
                 }
               },
               {
@@ -346,8 +338,8 @@
                     "name": "type",
                     "value": "checkbox",
                     "span": {
-                      "start": 563,
-                      "end": 578
+                      "start": 547,
+                      "end": 562
                     }
                   },
                   {
@@ -355,8 +347,8 @@
                     "name": "aria-label",
                     "value": "B",
                     "span": {
-                      "start": 589,
-                      "end": 603
+                      "start": 573,
+                      "end": 587
                     }
                   },
                   {
@@ -369,16 +361,16 @@
                         "body": {
                           "code": "record(\"b one\")",
                           "span": {
-                            "start": 630,
-                            "end": 645
+                            "start": 614,
+                            "end": 629
                           },
                           "refs": [
                             {
                               "kind": "Binding",
                               "binding": "record@186",
                               "span": {
-                                "start": 630,
-                                "end": 636
+                                "start": 614,
+                                "end": 620
                               },
                               "call": true
                             }
@@ -386,18 +378,18 @@
                         },
                         "expression": true,
                         "span": {
-                          "start": 624,
-                          "end": 645
+                          "start": 608,
+                          "end": 629
                         }
                       },
                       "span": {
-                        "start": 624,
-                        "end": 645
+                        "start": 608,
+                        "end": 629
                       }
                     },
                     "span": {
-                      "start": 614,
-                      "end": 646
+                      "start": 598,
+                      "end": 630
                     }
                   },
                   {
@@ -411,16 +403,16 @@
                         "body": {
                           "code": "record(\"b once\")",
                           "span": {
-                            "start": 677,
-                            "end": 693
+                            "start": 661,
+                            "end": 677
                           },
                           "refs": [
                             {
                               "kind": "Binding",
                               "binding": "record@186",
                               "span": {
-                                "start": 677,
-                                "end": 683
+                                "start": 661,
+                                "end": 667
                               },
                               "call": true
                             }
@@ -428,25 +420,25 @@
                         },
                         "expression": true,
                         "span": {
-                          "start": 671,
-                          "end": 693
+                          "start": 655,
+                          "end": 677
                         }
                       },
                       "span": {
-                        "start": 671,
-                        "end": 693
+                        "start": 655,
+                        "end": 677
                       }
                     },
                     "span": {
-                      "start": 657,
-                      "end": 694
+                      "start": 641,
+                      "end": 678
                     }
                   }
                 ],
                 "children": [],
                 "span": {
-                  "start": 546,
-                  "end": 705
+                  "start": 530,
+                  "end": 689
                 }
               },
               {
@@ -459,14 +451,14 @@
                     "value": {
                       "code": "\"C\"",
                       "span": {
-                        "start": 735,
-                        "end": 738
+                        "start": 719,
+                        "end": 722
                       },
                       "refs": []
                     },
                     "span": {
-                      "start": 729,
-                      "end": 738
+                      "start": 713,
+                      "end": 722
                     }
                   },
                   {
@@ -479,16 +471,16 @@
                         "body": {
                           "code": "record(\"c own\")",
                           "span": {
-                            "start": 764,
-                            "end": 779
+                            "start": 748,
+                            "end": 763
                           },
                           "refs": [
                             {
                               "kind": "Binding",
                               "binding": "record@186",
                               "span": {
-                                "start": 764,
-                                "end": 770
+                                "start": 748,
+                                "end": 754
                               },
                               "call": true
                             }
@@ -496,18 +488,18 @@
                         },
                         "expression": true,
                         "span": {
-                          "start": 758,
-                          "end": 779
+                          "start": 742,
+                          "end": 763
                         }
                       },
                       "span": {
-                        "start": 758,
-                        "end": 779
+                        "start": 742,
+                        "end": 763
                       }
                     },
                     "span": {
-                      "start": 749,
-                      "end": 780
+                      "start": 733,
+                      "end": 764
                     }
                   },
                   {
@@ -521,24 +513,24 @@
                             "name": "event",
                             "event": "PointerEvent",
                             "span": {
-                              "start": 801,
-                              "end": 806
+                              "start": 785,
+                              "end": 790
                             }
                           }
                         ],
                         "body": {
                           "code": "event.preventDefault()",
                           "span": {
-                            "start": 811,
-                            "end": 833
+                            "start": 795,
+                            "end": 817
                           },
                           "refs": [
                             {
                               "kind": "Event",
                               "member": "preventDefault",
                               "span": {
-                                "start": 811,
-                                "end": 831
+                                "start": 795,
+                                "end": 815
                               },
                               "call": true
                             }
@@ -549,37 +541,37 @@
                           {
                             "method": "preventDefault",
                             "span": {
-                              "start": 811,
-                              "end": 833
+                              "start": 795,
+                              "end": 817
                             }
                           }
                         ],
                         "span": {
-                          "start": 800,
-                          "end": 833
+                          "start": 784,
+                          "end": 817
                         }
                       },
                       "span": {
-                        "start": 800,
-                        "end": 833
+                        "start": 784,
+                        "end": 817
                       }
                     },
                     "span": {
-                      "start": 791,
-                      "end": 834
+                      "start": 775,
+                      "end": 818
                     }
                   }
                 ],
                 "fills": [],
                 "span": {
-                  "start": 714,
-                  "end": 845
+                  "start": 698,
+                  "end": 829
                 }
               }
             ],
             "span": {
               "start": 302,
-              "end": 859
+              "end": 843
             }
           },
           {
@@ -591,8 +583,8 @@
                 "name": "aria-label",
                 "value": "Log",
                 "span": {
-                  "start": 870,
-                  "end": 886
+                  "start": 854,
+                  "end": 870
                 }
               }
             ],
@@ -602,35 +594,35 @@
                 "source": {
                   "code": "log.value",
                   "span": {
-                    "start": 897,
-                    "end": 906
+                    "start": 881,
+                    "end": 890
                   },
                   "refs": [
                     {
                       "kind": "Binding",
                       "binding": "log@149",
                       "span": {
-                        "start": 897,
-                        "end": 906
+                        "start": 881,
+                        "end": 890
                       }
                     }
                   ]
                 },
-                "item": "entry@912",
-                "index": "index@919",
+                "item": "entry@896",
+                "index": "index@903",
                 "key": {
                   "code": "index",
                   "span": {
-                    "start": 950,
-                    "end": 955
+                    "start": 934,
+                    "end": 939
                   },
                   "refs": [
                     {
                       "kind": "Binding",
-                      "binding": "index@919",
+                      "binding": "index@903",
                       "span": {
-                        "start": 950,
-                        "end": 955
+                        "start": 934,
+                        "end": 939
                       }
                     }
                   ]
@@ -645,46 +637,46 @@
                       "value": {
                         "code": "entry",
                         "span": {
-                          "start": 958,
-                          "end": 963
+                          "start": 942,
+                          "end": 947
                         },
                         "refs": [
                           {
                             "kind": "Binding",
-                            "binding": "entry@912",
+                            "binding": "entry@896",
                             "span": {
-                              "start": 958,
-                              "end": 963
+                              "start": 942,
+                              "end": 947
                             }
                           }
                         ]
                       },
                       "span": {
-                        "start": 957,
-                        "end": 964
+                        "start": 941,
+                        "end": 948
                       }
                     }
                   ],
                   "span": {
-                    "start": 941,
-                    "end": 969
+                    "start": 925,
+                    "end": 953
                   }
                 },
                 "span": {
-                  "start": 897,
-                  "end": 980
+                  "start": 881,
+                  "end": 964
                 }
               }
             ],
             "span": {
-              "start": 866,
-              "end": 993
+              "start": 850,
+              "end": 977
             }
           }
         ],
         "span": {
           "start": 267,
-          "end": 1008
+          "end": 992
         }
       }
     }
@@ -696,7 +688,7 @@
       "local": "Order",
       "span": {
         "start": 78,
-        "end": 1015
+        "end": 999
       }
     }
   ],

@@ -1,3 +1,4 @@
+import { runListeners, syncListeners } from "./_unframework/runListeners";
 import {
   $,
   type CSSProperties,
@@ -29,9 +30,12 @@ export default component$<
       aria-label="Pledge"
       checked={currentPledged}
       onChange$={[
-        $((_, element) => (pledged.value = element.checked)),
-        $(() => onHeard$?.(`own ${pledged.value}`)),
-        onChange$,
+        ...syncListeners(onChange$),
+        $((event, element) => {
+          pledged.value = element.checked;
+          onHeard$?.(`own ${pledged.value}`);
+          runListeners(onChange$, event, element);
+        }),
       ]}
       class={className}
       style={style}

@@ -17,7 +17,7 @@ export default function Order() {
           type="checkbox"
           aria-label="A"
           v-model={agreed.value}
-          onChange={() => record(`a own ${agreed.value}`)}
+          onChange={() => record("a own")}
         />
         <input
           type="checkbox"

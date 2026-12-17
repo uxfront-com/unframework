@@ -1,4 +1,4 @@
-import { runListeners } from "./_unframework/runListeners";
+import { runListeners, syncListeners } from "./_unframework/runListeners";
 import {
   $,
   type CSSProperties,
@@ -33,12 +33,15 @@ export const Choice = component$<
   return (
     <button
       type="button"
-      onClick$={(event, element) => {
-        void (async () => {
-          await setPicked("yes");
-        })();
-        runListeners(onClick$, event, element);
-      }}
+      onClick$={[
+        ...syncListeners(onClick$),
+        $((event, element) => {
+          void (async () => {
+            await setPicked("yes");
+          })();
+          runListeners(onClick$, event, element);
+        }),
+      ]}
       class={className}
       style={style}
       {...attributes}

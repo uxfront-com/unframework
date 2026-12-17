@@ -13,7 +13,7 @@ function record(line: string) {
 <template>
   <section aria-label="Order">
     <form aria-label="Choices" @change="record('form change')">
-      <input v-model="agreed" type="checkbox" aria-label="A" @change="record(`a own ${agreed}`)" />
+      <input v-model="agreed" type="checkbox" aria-label="A" @change="record('a own')" />
       <input
         type="checkbox"
         aria-label="B"

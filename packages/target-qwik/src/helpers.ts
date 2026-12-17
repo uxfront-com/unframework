@@ -44,27 +44,49 @@ function ${name}(style: object | string | null | undefined): Record<string, stri
 }`;
 }
 
+/** The names the `fallthrough` helpers read from Qwik. */
+export interface ListenerImports {
+	/** Qwik's `QRLEventHandlerMulti`: a QRL, or a list of them, as a consumer passes it. */
+	multi: string;
+	/** Qwik's own test for a `sync$`, the only one that holds on a resumed page (ADR-0152). */
+	isSync: string;
+}
+
 /**
- * `fallthrough`: the consumer's listeners of an event the element listens to itself, which its
- * one `$` handler runs after its own (./listeners.ts). The consumer passes a QRL, or a list of
- * them, `[sync$(…), $(…)]`; each runs in order, and none waits for the one before.
+ * `fallthrough`: the consumer's listeners of an event the element listens to itself
+ * (./listeners.ts). `syncs` picks its `sync$` listeners, which the loader runs as it dispatches
+ * the event, and `run` calls the others after the element's own. `NoInfer`, since the props of a
+ * root of several tags type the listener as each tag's: the element's own type decides.
  */
-export function runListenersHelper(name: string, multi: string): string {
+export function listenersHelper(
+	{ syncs, run }: { syncs: string; run: string },
+	{ multi, isSync }: ListenerImports,
+): string {
 	return [
 		"/**",
-		" * Runs the listeners a consumer passed for an event, in order, after the element's own: none",
-		" * waits for the one before, as the DOM runs an element's listeners, so an ancestor's listener",
-		" * of the event runs after them all.",
+		" * The `sync$` listeners among those a consumer passed for an event. They go before the `$`",
+		" * handler of the element, so Qwik runs them, and their `preventDefault()`, as it dispatches",
+		" * the event.",
 		" */",
-		`function ${name}<E extends Event, El>(`,
-		// The element's own type, not the props': a root of several tags takes each one's listeners.
+		`function ${syncs}<E extends Event, El>(`,
+		`  listeners: NoInfer<${multi}<E, El>>,`,
+		`): Array<${multi}<E, El>> {`,
+		`  if (Array.isArray(listeners)) return listeners.flatMap((each) => ${syncs}<E, El>(each));`,
+		`  return ${isSync}(listeners) ? [listeners] : [];`,
+		"}",
+		"",
+		"/**",
+		" * Runs the other listeners a consumer passed for an event, in order, after the element's own.",
+		" * None waits for the one before, so an ancestor's listener of the event runs after them all.",
+		" */",
+		`function ${run}<E extends Event, El>(`,
 		`  listeners: NoInfer<${multi}<E, El>>,`,
 		"  event: E,",
 		"  element: El,",
 		"): void {",
 		"  if (Array.isArray(listeners)) {",
-		`    for (const listener of listeners) ${name}(listener, event, element);`,
-		"  } else {",
+		`    for (const each of listeners) ${run}(each, event, element);`,
+		`  } else if (!${isSync}(listeners)) {`,
 		"    void listeners?.(event, element);",
 		"  }",
 		"}",

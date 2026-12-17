@@ -43,10 +43,13 @@ export default component$<
           type="text"
           ref={cityInput}
           value={modelText.shown(cityInput.value, currentCity, { lazy: true })}
-          onChange$={[
-            $((_, element) => (city.value = modelText.read(element, { lazy: true }))),
-            $(() => record(`city ${city.value}`)),
-          ]}
+          onChange$={(_, element) => {
+            city.value = modelText.read(element, { lazy: true });
+            {
+              const line: string = `city ${city.value}`;
+              log.value = [...log.value, line];
+            }
+          }}
         />
       </label>
       <label>
@@ -55,12 +58,10 @@ export default component$<
           type="text"
           ref={codeInput}
           value={modelText.shown(codeInput.value, currentCode, { lazy: true })}
-          onChange$={[
-            $((_, element) => (code.value = modelText.read(element, { lazy: true }))),
-            $(() => {
-              code.value = code.value.toUpperCase();
-            }),
-          ]}
+          onChange$={(_, element) => {
+            code.value = modelText.read(element, { lazy: true });
+            code.value = code.value.toUpperCase();
+          }}
         />
       </label>
       <label>
@@ -68,20 +69,18 @@ export default component$<
         <textarea
           ref={aboutTextarea}
           value={modelText.shown(aboutTextarea.value, currentAbout, { lazy: true })}
-          onChange$={[
-            $((_, element) => (about.value = modelText.read(element, { lazy: true }))),
-            $((_: Event, element: Element) => {
-              if (!onceChange.has(element)) {
-                onceChange.add(element);
-                const line: string = `first about ${about.value}`;
-                log.value = [...log.value, line];
-              }
-              {
-                const line: string = `about ${about.value}`;
-                log.value = [...log.value, line];
-              }
-            }),
-          ]}
+          onChange$={(_, element) => {
+            about.value = modelText.read(element, { lazy: true });
+            if (!onceChange.has(element)) {
+              onceChange.add(element);
+              const line: string = `first about ${about.value}`;
+              log.value = [...log.value, line];
+            }
+            {
+              const line: string = `about ${about.value}`;
+              log.value = [...log.value, line];
+            }
+          }}
         />
       </label>
       <label>
@@ -90,12 +89,13 @@ export default component$<
           type="number"
           ref={seatsInput}
           value={modelText.shown(seatsInput.value, currentSeats, { lazy: true, number: true })}
-          onChange$={[
-            $(
-              (_, element) => (seats.value = modelText.read(element, { lazy: true, number: true })),
-            ),
-            $(() => record(`seats ${seats.value + 1}`)),
-          ]}
+          onChange$={(_, element) => {
+            seats.value = modelText.read(element, { lazy: true, number: true });
+            {
+              const line: string = `seats ${seats.value + 1}`;
+              log.value = [...log.value, line];
+            }
+          }}
         />
       </label>
       <Town town={town.value} onTownChange$={(value) => (town.value = value)} onHeard$={record} />

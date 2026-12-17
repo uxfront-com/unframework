@@ -1,4 +1,5 @@
 import { modelText } from "./_unframework/modelText";
+import { runListeners, syncListeners } from "./_unframework/runListeners";
 import {
   $,
   type CSSProperties,
@@ -53,7 +54,13 @@ export default component$<
           if (ref) ref.value = element;
         }}
         value={modelText.shown(handleInput.value, currentHandle, { trim: true })}
-        onInput$={[$((_, element) => setHandle(modelText.read(element, { trim: true }))), onInput$]}
+        onInput$={[
+          ...syncListeners(onInput$),
+          $((event, element) => {
+            setHandle(modelText.read(element, { trim: true }));
+            runListeners(onInput$, event, element);
+          }),
+        ]}
         class={className}
         style={style}
         {...attributes}

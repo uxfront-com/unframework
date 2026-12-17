@@ -34,7 +34,12 @@ export default component$<
       class={["note-editor", className]}
       aria-label="Note"
       preventdefault:submit
-      onSubmit$={onSubmit$}
+      onSubmit$={[
+        sync$((event: SubmitEvent) => {
+          event.preventDefault();
+        }),
+        onSubmit$,
+      ]}
       style={style}
       {...attributes}
     >

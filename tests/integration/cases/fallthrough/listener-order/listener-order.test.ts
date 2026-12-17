@@ -3,7 +3,7 @@
 // element's own (A), several of the element's own (B), and a consumer's after the component's own
 // on its root (C), whose `preventDefault()` keeps the box as it was. On Qwik each element's
 // listeners are one `$` handler, since the loader runs an ancestor's before the next `$` handler
-// of the element (ADR-0143).
+// of the element (ADR-0152).
 import { describeTargets, it, mount } from "@unframework.dev/testing";
 import { expect } from "vitest";
 
@@ -29,7 +29,7 @@ describeTargets("fallthrough/listener-order", () => {
 					.map((entry) => entry.textContent);
 			await view.user.click(view.getByRole("checkbox", { name: "A" }));
 			await view.expectParity("a-checked");
-			expect(entries()).toEqual(["a own true", "form change"]);
+			expect(entries()).toEqual(["a own", "form change"]);
 			await view.user.click(view.getByRole("checkbox", { name: "B" }));
 			await view.expectParity("b-checked");
 			expect(entries().slice(2)).toEqual(["b one", "b once", "form change"]);

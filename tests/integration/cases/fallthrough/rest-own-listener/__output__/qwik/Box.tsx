@@ -1,5 +1,6 @@
-import { runListeners } from "./_unframework/runListeners";
+import { runListeners, syncListeners } from "./_unframework/runListeners";
 import {
+  $,
   type CSSProperties,
   type ClassList,
   type PropsOf,
@@ -24,10 +25,13 @@ export default component$<
       class={["box", className]}
       aria-label={label}
       title="Box's own"
-      onChange$={(event, element) => {
-        onToggled$?.();
-        runListeners(onChange$, event, element);
-      }}
+      onChange$={[
+        ...syncListeners(onChange$),
+        $((event, element) => {
+          onToggled$?.();
+          runListeners(onChange$, event, element);
+        }),
+      ]}
       style={style}
       {...attributes}
     />

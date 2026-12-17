@@ -4,12 +4,13 @@
 // handler that runs them in attribute order, after the `sync$` handlers that run their controls
 // (./handlers.ts). Several listeners never share an array of `$` handlers: Qwik's loader starts
 // an element's handler after one that returned a promise only once every handler started before
-// it has finished (qwikloader's `dispatch` and `queueTasks`), and every `$` handler returns one,
-// so the loader would run an ancestor's handler of the event first. A `v-model`'s write and the
-// consumer's listener from the props' rest run in that one handler too: the write first, then the
-// element's own listeners, then the consumer's, through `runListeners`, which calls each QRL the
-// consumer passed without awaiting it (ADR-0143). Across elements, the loader runs each element's
-// handler as it walks the path, at once when its code has loaded: the order of a
+// it has finished (qwikloader's `dispatch` and `queueTasks`), after the handlers of its ancestors.
+// So the `$` handler is the prop's last, and runs all that returns a promise: the `v-model`'s
+// write, the element's own listeners, then the consumer's from the props' rest, which `runListeners`
+// calls without awaiting. The consumer's `sync$` listeners, which return none, go before it
+// (`syncListeners`), so the loader runs their controls as it dispatches the event (ADR-0152).
+// Across elements, the loader runs each element's handler as it walks the path, at once when its
+// code has loaded: the order of a
 // page whose code has loaded (ADR-0050). So a handler that another listener of the dispatch may
 // follow writes its calls in place (./inline.ts), and an async one returns after its synchronous
 // part, the rest going on by itself: the next listener sees what the synchronous part wrote. The
@@ -63,6 +64,8 @@ export interface Handler {
 	code: (typed: boolean) => string;
 	/** Whether it is an arrow written in place, which an array wraps in `$()`. */
 	inline: boolean;
+	/** The prop's entries before it: the consumer's `sync$` listeners. */
+	syncs?: string;
 }
 
 /** What a group lowers to: the controls its `sync$` runs, its `$` handler, the element's markers. */
@@ -255,30 +258,11 @@ export class Listeners {
 			// Where the element's own listeners leave no handler here, its `v-model`'s write or the
 			// consumer's listener is the handler, or both are one.
 			const handler =
-				scope === "window"
-					? found?.handler
-					: (found?.handler ?? chainHandler(plan, chain, [], "", found?.eventType ?? "Event"));
-			const entries = [
-				...(sync ? [{ code: () => sync, inline: false }] : []),
-				...(handler ? [handler] : []),
-			];
-			if (!entries.length) {
+				found?.handler ?? (scope === "element" ? chainedListener(plan, chain) : undefined);
+			if (!sync && !handler) {
 				continue;
 			}
-			const value =
-				entries.length === 1
-					? context.placeholders.expression(
-							explicit && entries[0]!.inline
-								? `${plan.names.core("$")}(${entries[0]!.code(true)})`
-								: entries[0]!.code(typed),
-						)
-					: js.arrayExpression(
-							entries.map(({ code, inline }) =>
-								context.placeholders.expression(
-									inline ? `${plan.names.core("$")}(${code(true)})` : code(true),
-								),
-							),
-						);
+			const value = listenerValue(plan, context, { sync, handler }, explicit, typed);
 			attributes.push(
 				js.jsxAttribute(qwikListenerProp(event, scope), js.jsxExpressionContainer(value)),
 			);
@@ -324,7 +308,10 @@ export class Listeners {
 			markers,
 			controls,
 			eventType,
-			handler: chainHandler(plan, chain, [...guard, ...parts], eventName, eventType, true)!,
+			handler:
+				chain.model || chain.passed !== undefined
+					? chainedListener(plan, chain, parts, eventName)!
+					: mergedHandler(plan, [...guard, ...parts], eventName, eventType),
 		};
 	}
 
@@ -801,59 +788,29 @@ function statementCount(statements: string): number {
 	return block!.body.length;
 }
 
-/** The event parameter a merged group's handler takes: its first listener's name for it. */
 /**
  * Whether a lone listener's `$` handler runs anything: what's left of its body, or its `once`
  * guard, which takes the element's markers off (`#single`).
  */
-function runs(member: Member): boolean {
-	const empty = member.named ? member.named.empty : member.split.empty;
-	return !empty || (member.listener.once === true && member.markers.length > 0);
+function runs({ listener, named, split, markers }: Member): boolean {
+	return !(named ?? split).empty || (listener.once === true && markers.length > 0);
 }
 
-/**
- * The `$` handler that runs, in order, an element's `v-model` write, its own listeners'
- * `statements` and the consumer's listener, `chain.passed`, through `runListeners` (see this
- * file's header). Where only one of them runs and `merged` is unset, it is that one alone: the
- * model's own arrow, or the consumer's listener as the element's handler.
- */
-export function chainHandler(
+/** One `$` handler that runs `statements` in order, with the arguments they read. */
+function mergedHandler(
 	plan: SetupPlan,
-	chain: Chain,
 	statements: ReadonlyArray<string>,
 	eventName: string,
 	eventType: string,
-	merged = false,
-): Handler | undefined {
-	const own = statements.filter(Boolean);
-	if (!merged && !own.length) {
-		if (chain.model && chain.passed === undefined) {
-			const { handler } = chain.model;
-			return { code: () => handler, inline: true };
-		}
-		if (!chain.model && chain.passed !== undefined) {
-			const { passed } = chain;
-			return { code: () => passed, inline: false };
-		}
-		if (!chain.model) {
-			return undefined;
-		}
-	}
+): Handler {
 	const element = plan.names.once("element");
-	const event = eventName || localName("event", undefined, plan);
-	const body = [
-		...(chain.model ? [`${chain.model.write};`] : []),
-		...own,
-		...(chain.passed !== undefined
-			? [`${plan.names.once("runListeners")}(${chain.passed}, ${event}, ${element});`]
-			: []),
-	].join("\n");
+	const body = statements.filter(Boolean).join("\n");
 	const usesElement = readsName(body, element);
-	const usesEvent = readsName(body, event);
+	const usesEvent = readsName(body, eventName);
 	const parameters = (typed: boolean) => {
 		const list: Array<string> = [];
 		if (usesEvent || usesElement) {
-			list.push(`${usesEvent ? event : "_"}${typed ? `: ${eventType}` : ""}`);
+			list.push(`${usesEvent ? eventName : "_"}${typed ? `: ${eventType}` : ""}`);
 		}
 		if (usesElement) {
 			list.push(`${element}${typed ? ": Element" : ""}`);
@@ -863,6 +820,61 @@ export function chainHandler(
 	return { code: (typed) => `(${parameters(typed)}) => {\n${body}\n}`, inline: true };
 }
 
+/**
+ * The handler of an element's listeners of an event with what `chain` adds to them, `own` being
+ * the statements of the element's own (see this file's header). The `v-model` or the consumer's
+ * listener alone is the prop as it is. A write reads the control (`element.checked`), which only
+ * the prop types, so the arrow leaves its parameters to it.
+ */
+export function chainedListener(
+	plan: SetupPlan,
+	{ model, passed }: Chain,
+	own: ReadonlyArray<string> = [],
+	eventName: string = localName("event", undefined, plan),
+): Handler | undefined {
+	if (!own.length && !(model && passed !== undefined)) {
+		return model
+			? { code: () => model.handler, inline: true }
+			: passed === undefined
+				? undefined
+				: { code: () => passed, inline: false };
+	}
+	const statements = [...(model ? [`${model.write};`] : []), ...own];
+	if (passed !== undefined) {
+		const element = plan.names.once("element");
+		statements.push(`${plan.names.once("runListeners")}(${passed}, ${eventName}, ${element});`);
+	}
+	const { code, inline } = mergedHandler(plan, statements, eventName, "Event");
+	return {
+		code: () => code(false),
+		inline,
+		...(passed === undefined ? {} : { syncs: `...${plan.names.once("syncListeners")}(${passed})` }),
+	};
+}
+
+/**
+ * The value of a listener prop: the `$` handler alone, or the array of the `sync$` handlers the
+ * loader runs before it and the handler. `explicit` writes a lone arrow `$(…)`.
+ */
+export function listenerValue(
+	plan: SetupPlan,
+	context: JsxContext,
+	{ sync, handler }: { sync?: string | undefined; handler?: Handler | undefined },
+	explicit: boolean,
+	typed = false,
+): Parameters<typeof js.jsxExpressionContainer>[0] {
+	const written = (wrapped: boolean) =>
+		wrapped && handler!.inline
+			? `${plan.names.core("$")}(${handler!.code(true)})`
+			: handler!.code(wrapped || typed);
+	const syncs = [sync, handler?.syncs].filter((entry) => entry !== undefined);
+	const entries = [...syncs, ...(handler ? [written(explicit || syncs.length > 0)] : [])];
+	return context.placeholders.expression(
+		entries.length === 1 ? entries[0]! : `[${entries.join(", ")}]`,
+	);
+}
+
+/** The event parameter a merged group's handler takes: its first listener's name for it. */
 function commonEventName(members: ReadonlyArray<Member>, plan: SetupPlan): string {
 	for (const { fn } of members) {
 		const name = fn.parameters.find((parameter) => parameter.event !== undefined)?.name;

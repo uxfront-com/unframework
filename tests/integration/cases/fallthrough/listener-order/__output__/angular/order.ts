@@ -25,7 +25,7 @@ import { Component, ElementRef, inject, input, signal, viewChild } from "@angula
           aria-label="A"
           #agreedField
           [checked]="this.agreed()"
-          (change)="this.agreed.set(agreedField.checked); onAChange()"
+          (change)="this.agreed.set(agreedField.checked); record('a own')"
         />
         <input
           type="checkbox"
@@ -58,10 +58,6 @@ export default class Order {
 
   protected record(line: string) {
     this.log.set([...this.log(), line]);
-  }
-
-  protected onAChange() {
-    this.record(`a own ${this.agreed()}`);
   }
 
   protected onClick(event: PointerEvent) {

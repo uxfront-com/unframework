@@ -1,5 +1,6 @@
-import { runListeners } from "./_unframework/runListeners";
+import { runListeners, syncListeners } from "./_unframework/runListeners";
 import {
+  $,
   type CSSProperties,
   type ClassList,
   type PropsOf,
@@ -24,10 +25,13 @@ export default component$<
       name="size"
       value={value}
       aria-label={value}
-      onChange$={(event, element) => {
-        onPick$?.(value);
-        runListeners(onChange$, event, element);
-      }}
+      onChange$={[
+        ...syncListeners(onChange$),
+        $((event, element) => {
+          onPick$?.(value);
+          runListeners(onChange$, event, element);
+        }),
+      ]}
       class={className}
       style={style}
       {...attributes}

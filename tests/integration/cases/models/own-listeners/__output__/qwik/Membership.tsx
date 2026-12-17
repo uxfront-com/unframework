@@ -50,10 +50,13 @@ export default component$<
         <input
           type="checkbox"
           checked={currentAgree}
-          onChange$={[
-            $((_, element) => (agree.value = element.checked)),
-            $(() => record(`agree ${agree.value}`)),
-          ]}
+          onChange$={(_, element) => {
+            agree.value = element.checked;
+            {
+              const line: string = `agree ${agree.value}`;
+              log.value = [...log.value, line];
+            }
+          }}
         />
         Agree
       </label>
@@ -72,7 +75,13 @@ export default component$<
           type="radio"
           name="plan"
           value="yearly"
-          onChange$={[$(() => (plan.value = "yearly")), $(() => record(`plan ${plan.value}`))]}
+          onChange$={() => {
+            plan.value = "yearly";
+            {
+              const line: string = `plan ${plan.value}`;
+              log.value = [...log.value, line];
+            }
+          }}
           checked={currentPlan === "yearly"}
         />
         Yearly
@@ -80,10 +89,13 @@ export default component$<
       <label>
         Size
         <select
-          onChange$={[
-            $((_, element) => (size.value = element.value)),
-            $(() => record(`size ${size.value}`)),
-          ]}
+          onChange$={(_, element) => {
+            size.value = element.value;
+            {
+              const line: string = `size ${size.value}`;
+              log.value = [...log.value, line];
+            }
+          }}
         >
           <option selected={currentSize === "s"} value="s">
             Small
@@ -98,20 +110,29 @@ export default component$<
         <input
           type="text"
           value={currentName}
-          onInput$={[$((_, element) => (name.value = element.value)), named]}
+          onInput$={(_, element) => {
+            name.value = element.value;
+            {
+              const field = element as HTMLInputElement;
+              {
+                const line: string = `name ${name.value} ${field.value}`;
+                log.value = [...log.value, line];
+              }
+            }
+          }}
         />
       </label>
       <label>
         Notes
         <textarea
           value={currentNotes}
-          onInput$={[
-            $((_, element) => (notes.value = element.value)),
-            $(async () => {
-              if (notes.value === "") return;
-              await record(`notes ${notes.value}`);
-            }),
-          ]}
+          onInput$={(_, element) => {
+            notes.value = element.value;
+            if (notes.value !== "") {
+              const line: string = `notes ${notes.value}`;
+              log.value = [...log.value, line];
+            }
+          }}
         />
       </label>
       <label>
@@ -120,10 +141,13 @@ export default component$<
           type="text"
           ref={seatsInput}
           value={modelText.shown(seatsInput.value, currentSeats, { number: true })}
-          onInput$={[
-            $((_, element) => (seats.value = modelText.read(element, { number: true }))),
-            $(() => record(`seats ${typeof seats.value} ${seats.value}`)),
-          ]}
+          onInput$={(_, element) => {
+            seats.value = modelText.read(element, { number: true });
+            {
+              const line: string = `seats ${typeof seats.value} ${seats.value}`;
+              log.value = [...log.value, line];
+            }
+          }}
         />
       </label>
       <label>
@@ -132,23 +156,29 @@ export default component$<
           type="text"
           ref={codeInput}
           value={modelText.shown(codeInput.value, currentCode, { trim: true })}
-          onInput$={[
-            $((_, element) => (code.value = modelText.read(element, { trim: true }))),
-            $(() => record(`code [${code.value}]`)),
-          ]}
+          onInput$={(_, element) => {
+            code.value = modelText.read(element, { trim: true });
+            {
+              const line: string = `code [${code.value}]`;
+              log.value = [...log.value, line];
+            }
+          }}
         />
       </label>
       <label>
         <input
           type="checkbox"
           checked={currentAlerts}
-          onChange$={[
-            $((_, element) => (alerts.value = element.checked)),
-            $(async () => {
-              await record(`alerts ${alerts.value}`);
+          onChange$={(_, element) => {
+            alerts.value = element.checked;
+            void (async () => {
+              {
+                const line: string = `alerts ${alerts.value}`;
+                log.value = [...log.value, line];
+              }
               await Promise.resolve();
-            }),
-          ]}
+            })();
+          }}
         />
         Alerts
       </label>

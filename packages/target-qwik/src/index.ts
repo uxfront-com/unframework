@@ -115,9 +115,9 @@ import type { Passed } from "./fallthrough.ts";
 import { generatedInterface, typeParameterDeclaration } from "./generics.ts";
 import type { GeneratedInterface } from "./generics.ts";
 import {
+	listenersHelper,
 	modelTextHelper,
 	nextTickHelper,
-	runListenersHelper,
 	scopeAttributesHelper,
 	styleObjectHelper,
 } from "./helpers.ts";
@@ -228,11 +228,11 @@ export const qwik: Target = defineTarget({
 		// Qwik's own props' rest (ADR-0118, ./fallthrough.ts): what a consumer passes and a component
 		// does not declare is `...attributes`, which its root, or the element that spreads the
 		// source's `{...rest}`, spreads last, its listener of an event the element listens to run
-		// by the element's own handler, after its own (ADR-0143).
+		// with the element's own (./listeners.ts, ADR-0152).
 		fallthrough: {
 			support: "emulated",
 			helper: "runListeners",
-			note: "Qwik's own props' rest carries what a consumer passes and a component does not declare, spread last on the root. A consumer's listener of an event the element listens to itself runs in the element's one `$` handler, after its own, through a shared helper, `runListeners`, which calls each QRL the consumer passed without awaiting it: in an array of `$` handlers, Qwik's loader would run an ancestor's listener of the event first (ADR-0118, ADR-0143).",
+			note: "What a consumer passes and a component does not declare is the props' rest, as in Qwik's own components (ADR-0118). Its listener of an event the element listens to itself goes through two shared helpers, since Qwik's loader runs an ancestor's listener before an element's second `$` handler: `syncListeners` puts its `sync$` listeners before the element's one `$` handler, so they run as the event is dispatched, and `runListeners` calls the others at that handler's end (ADR-0152).",
 		},
 		"contextual-root": { support: "native" },
 		expose: {
@@ -1597,14 +1597,16 @@ function helpers(
 		}
 	}
 	if (names.has("runListeners")) {
+		const local = { syncs: names.once("syncListeners"), run: names.once("runListeners") };
 		if (shared) {
-			shared.set("runListeners", names.once("runListeners"));
+			shared.set("syncListeners", local.syncs);
+			shared.set("runListeners", local.run);
 		} else {
 			found.push(
-				runListenersHelper(
-					names.once("runListeners"),
-					names.core("QRLEventHandlerMulti", { type: true }),
-				),
+				listenersHelper(local, {
+					multi: names.core("QRLEventHandlerMulti", { type: true }),
+					isSync: names.imports.add("@qwik.dev/core/internal", "_isSyncQrl"),
+				}),
 			);
 		}
 	}

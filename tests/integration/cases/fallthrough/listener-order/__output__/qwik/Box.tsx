@@ -1,5 +1,6 @@
-import { runListeners } from "./_unframework/runListeners";
+import { runListeners, syncListeners } from "./_unframework/runListeners";
 import {
+  $,
   type CSSProperties,
   type ClassList,
   type PropsOf,
@@ -22,10 +23,13 @@ export default component$<
     <input
       type="checkbox"
       aria-label={label}
-      onClick$={(event, element) => {
-        onPress$?.();
-        runListeners(onClick$, event, element);
-      }}
+      onClick$={[
+        ...syncListeners(onClick$),
+        $((event, element) => {
+          onPress$?.();
+          runListeners(onClick$, event, element);
+        }),
+      ]}
       class={className}
       style={style}
       {...attributes}

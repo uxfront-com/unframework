@@ -1,4 +1,4 @@
-import { runListeners } from "./_unframework/runListeners";
+import { runListeners, syncListeners } from "./_unframework/runListeners";
 import {
   $,
   type CSSProperties,
@@ -48,20 +48,26 @@ export default component$<
         type="checkbox"
         role="switch"
         checked={currentChecked}
-        onChange$={(event, element) => {
-          setChecked(element.checked);
-          runListeners(onChange$, event, element);
-        }}
-        onKeyDown$={(event, element) => {
-          {
-            async function toggleOnEnter(event: KeyboardEvent) {
-              if (event.key === "Enter") await setChecked(!checked.value);
-            }
+        onChange$={[
+          ...syncListeners(onChange$),
+          $((event, element) => {
+            setChecked(element.checked);
+            runListeners(onChange$, event, element);
+          }),
+        ]}
+        onKeyDown$={[
+          ...syncListeners(onKeyDown$),
+          $((event, element) => {
+            {
+              async function toggleOnEnter(event: KeyboardEvent) {
+                if (event.key === "Enter") await setChecked(!checked.value);
+              }
 
-            void toggleOnEnter(event);
-          }
-          runListeners(onKeyDown$, event, element);
-        }}
+              void toggleOnEnter(event);
+            }
+            runListeners(onKeyDown$, event, element);
+          }),
+        ]}
         class={className}
         style={style}
         {...attributes}

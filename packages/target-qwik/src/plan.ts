@@ -975,14 +975,14 @@ function planListeners(component: UfComponent, module: UfModule): ListenerPlan {
 	const groups = new Map<EventAttribute, ListenerGroup>();
 	// On the element that spreads the props' rest, the consumer's listener of an event the
 	// component does not declare runs in the element's handler, after its own (./listeners.ts).
-	const consumerDeclared = target && declaredProps(component);
+	const own = declaredProps(component);
 	for (const entry of entries) {
 		const { element, event, listeners } = entry.group;
 		const consumer =
 			entry.group.scope === "element" &&
 			target !== undefined &&
 			sameSpan(element.span, target.span) &&
-			!consumerDeclared!.has(qwikListenerProp(event));
+			!own.has(qwikListenerProp(event));
 		const others = entries.filter((other) => other !== entry && other.group.event === event);
 		const after = others.some((other) => {
 			const ancestor = entry.path.includes(other.group.element);

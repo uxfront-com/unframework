@@ -1,5 +1,6 @@
-import { runListeners } from "./_unframework/runListeners";
+import { runListeners, syncListeners } from "./_unframework/runListeners";
 import {
+  $,
   type CSSProperties,
   type ClassList,
   type PropsOf,
@@ -34,10 +35,13 @@ export default component$<
       }}
       name="name"
       aria-label={label}
-      onFocus$={(event, element) => {
-        if (input.value && !input.value.value && mounted.value) input.value.value = "Ada";
-        runListeners(onFocus$, event, element);
-      }}
+      onFocus$={[
+        ...syncListeners(onFocus$),
+        $((event, element) => {
+          if (input.value && !input.value.value && mounted.value) input.value.value = "Ada";
+          runListeners(onFocus$, event, element);
+        }),
+      ]}
       class={className}
       style={style}
       {...attributes}

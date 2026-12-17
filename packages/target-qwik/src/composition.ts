@@ -52,7 +52,7 @@ import type {
 import { qwikEventProp } from "./events.ts";
 import { Passed, classAndStyleRoot, importedApi } from "./fallthrough.ts";
 import { genericModelType } from "./generics.ts";
-import { chainHandler } from "./listeners.ts";
+import { chainedListener, listenerValue } from "./listeners.ts";
 import { unreachable } from "./plan.ts";
 import type { OutputNames, SetupPlan } from "./plan.ts";
 import { clientStatements, handlerStatements, printFunction } from "./setup.ts";
@@ -792,7 +792,7 @@ export function modelAttribute(
 	const read = expressionCode(attribute.value, context);
 	const current = locals.current(read, modelBindingName(attribute.value, plan));
 	const model = modelListener(attribute, element, context, plan);
-	const { event, handler } = model;
+	const { event } = model;
 	// An element that listens to the event itself runs the model's handler first in its own prop
 	// (./listeners.ts), as Vue's directive listens before the element's listeners: two props of
 	// one name fail type-checking (TS17001).
@@ -802,25 +802,13 @@ export function modelAttribute(
 	// On the element that spreads the props' rest, the consumer's listener of the event runs after
 	// the model's write, in its handler (./fallthrough.ts, ./listeners.ts).
 	const passed = listens ? undefined : plan.composition.passed?.listener(element, event);
-	const chained =
-		passed === undefined ? undefined : chainHandler(plan, { model, passed }, [], "", "Event", true);
-	const qrl = (code: string) => `${plan.names.core("$")}(${code})`;
+	const handler = chainedListener(plan, { model, ...(passed === undefined ? {} : { passed }) });
 	const listener = listens
 		? []
 		: [
 				js.jsxAttribute(
 					qwikEventProp(event),
-					js.jsxExpressionContainer(
-						context.placeholders.expression(
-							chained
-								? explicit
-									? qrl(chained.code(false))
-									: chained.code(false)
-								: explicit
-									? qrl(handler)
-									: handler,
-						),
-					),
+					js.jsxExpressionContainer(listenerValue(plan, context, { handler }, explicit)),
 				),
 			];
 	const prop = (name: string, code: string) =>
@@ -903,7 +891,10 @@ export function modelListener(
 		case "checkbox-group": {
 			const read = expressionCode(attribute.value, context);
 			const value = controlValue(element, context);
-			return listener("change", `${plan.names.once("toggle")}(${read}, ${value}, ${control}.checked)`);
+			return listener(
+				"change",
+				`${plan.names.once("toggle")}(${read}, ${value}, ${control}.checked)`,
+			);
 		}
 		case "radio":
 			return listener("change", controlValue(element, context), "");

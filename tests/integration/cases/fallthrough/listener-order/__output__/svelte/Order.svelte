@@ -24,11 +24,7 @@
 
 <section aria-label="Order" class={className} {style} bind:this={ref} {...attributes}>
   <form aria-label="Choices" onchange={() => record("form change")}>
-    <input
-      type="checkbox"
-      aria-label="A"
-      bind:checked={agreed}
-      onchange={() => record(`a own ${agreed}`)}
+    <input type="checkbox" aria-label="A" bind:checked={agreed} onchange={() => record("a own")}
     /><input
       type="checkbox"
       aria-label="B"

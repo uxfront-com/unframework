@@ -30,10 +30,7 @@ export default component$<
           checked={currentAgreed}
           onChange$={(_, element) => {
             agreed.value = element.checked;
-            {
-              const line: string = `a own ${agreed.value}`;
-              log.value = [...log.value, line];
-            }
+            log.value = [...log.value, "a own"];
           }}
         />
         <input

@@ -1,4 +1,4 @@
-import { runListeners } from "./_unframework/runListeners";
+import { runListeners, syncListeners } from "./_unframework/runListeners";
 import {
   $,
   type CSSProperties,
@@ -26,19 +26,18 @@ export default component$<
   const newsletter = useSignal(false);
   const focused = useSignal("none");
 
-  const submit = $(() => {
-    onSignup$?.(fullName.value, email.value, plan.value, newsletter.value);
-  });
-
   return (
     <form
       class={["signup-form", className]}
       aria-label="Sign up"
       preventdefault:submit
-      onSubmit$={(event, element) => {
-        onSignup$?.(fullName.value, email.value, plan.value, newsletter.value);
-        runListeners(onSubmit$, event, element);
-      }}
+      onSubmit$={[
+        ...syncListeners(onSubmit$),
+        $((event, element) => {
+          onSignup$?.(fullName.value, email.value, plan.value, newsletter.value);
+          runListeners(onSubmit$, event, element);
+        }),
+      ]}
       style={style}
       {...attributes}
     >

@@ -1,5 +1,5 @@
 import CheckInput from "./CheckInput";
-import { runListeners } from "./_unframework/runListeners";
+import { runListeners, syncListeners } from "./_unframework/runListeners";
 import { scopeAttributes } from "./_unframework/scopeAttributes";
 import {
   $,
@@ -55,10 +55,13 @@ export default component$<
           checked={checked.value}
           onCheckedChange$={setChecked}
           title="Check's own"
-          onChange$={(event, element) => {
-            onToggled$?.();
-            runListeners(onChange$, event, element);
-          }}
+          onChange$={[
+            ...syncListeners(onChange$),
+            $((event, element) => {
+              onToggled$?.();
+              runListeners(onChange$, event, element);
+            }),
+          ]}
           {...restAttributes(attributes)}
         />
         <span>{label}</span>

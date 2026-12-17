@@ -1,5 +1,6 @@
-import { runListeners } from "./_unframework/runListeners";
+import { runListeners, syncListeners } from "./_unframework/runListeners";
 import {
+  $,
   type CSSProperties,
   type ClassList,
   type PropsOf,
@@ -28,10 +29,13 @@ export default component$<
           class={["base", className]}
           style={{ padding: "4px 8px", ...style }}
           preventdefault:click
-          onClick$={(event, element) => {
-            onPress$?.();
-            runListeners(onClick$, event, element);
-          }}
+          onClick$={[
+            ...syncListeners(onClick$),
+            $((event, element) => {
+              onPress$?.();
+              runListeners(onClick$, event, element);
+            }),
+          ]}
           {...attributes}
         >
           {text}
@@ -42,10 +46,13 @@ export default component$<
           class={["base", className]}
           style={{ padding: "4px 8px", ...style }}
           preventdefault:click
-          onClick$={(event, element) => {
-            onPress$?.();
-            runListeners(onClick$, event, element);
-          }}
+          onClick$={[
+            ...syncListeners(onClick$),
+            $((event, element) => {
+              onPress$?.();
+              runListeners(onClick$, event, element);
+            }),
+          ]}
           {...attributes}
         >
           {text}

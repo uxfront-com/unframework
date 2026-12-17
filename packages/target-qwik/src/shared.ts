@@ -13,9 +13,9 @@ import { hookQueueCode, ImportSet, js, printProgram } from "@unframework.dev/cod
 import type { EmitContext } from "@unframework.dev/codegen";
 
 import {
+	listenersHelper,
 	modelTextHelper,
 	nextTickHelper,
-	runListenersHelper,
 	scopeAttributesHelper,
 	styleObjectHelper,
 } from "./helpers.ts";
@@ -61,13 +61,17 @@ export const SHARED_MODULES: Readonly<Record<string, SharedModule>> = {
 	},
 	runListeners: {
 		file: "runListeners.ts",
-		exports: ["runListeners"],
+		exports: ["syncListeners", "runListeners"],
 		code: (imports) =>
 			exported(
-				runListenersHelper(
-					"runListeners",
-					imports.add("@qwik.dev/core", "QRLEventHandlerMulti", { type: true }),
+				listenersHelper(
+					{ syncs: "syncListeners", run: "runListeners" },
+					{
+						multi: imports.add("@qwik.dev/core", "QRLEventHandlerMulti", { type: true }),
+						isSync: imports.add("@qwik.dev/core/internal", "_isSyncQrl"),
+					},
 				),
+				"syncListeners",
 				"runListeners",
 			),
 	},

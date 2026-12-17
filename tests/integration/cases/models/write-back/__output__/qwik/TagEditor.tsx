@@ -1,6 +1,5 @@
 import { modelText } from "./_unframework/modelText";
 import {
-  $,
   type CSSProperties,
   type ClassList,
   type PropsOf,
@@ -41,12 +40,10 @@ export default component$<
             type="text"
             ref={aliasInput}
             value={modelText.shown(aliasInput.value, currentAlias, { trim: true })}
-            onInput$={[
-              $((_, element) => (alias.value = modelText.read(element, { trim: true }))),
-              $(() => {
-                alias.value = "";
-              }),
-            ]}
+            onInput$={(_, element) => {
+              alias.value = modelText.read(element, { trim: true });
+              alias.value = "";
+            }}
           />
         </label>
       </div>
@@ -57,12 +54,10 @@ export default component$<
             type="number"
             ref={seatsInput}
             value={modelText.shown(seatsInput.value, currentSeats, { number: true })}
-            onInput$={[
-              $((_, element) => (seats.value = modelText.read(element, { number: true }))),
-              $(() => {
-                if (Number(seats.value) > 10) seats.value = 10;
-              }),
-            ]}
+            onInput$={(_, element) => {
+              seats.value = modelText.read(element, { number: true });
+              if (Number(seats.value) > 10) seats.value = 10;
+            }}
           />
         </label>
       </div>
@@ -76,12 +71,10 @@ export default component$<
             onInput$={() => {
               edits.value = edits.value + 1;
             }}
-            onChange$={[
-              $((_, element) => (label.value = modelText.read(element, { lazy: true }))),
-              $(() => {
-                label.value = "";
-              }),
-            ]}
+            onChange$={(_, element) => {
+              label.value = modelText.read(element, { lazy: true });
+              label.value = "";
+            }}
           />
         </label>
       </div>
@@ -92,12 +85,10 @@ export default component$<
             type="text"
             ref={codeInput}
             value={modelText.shown(codeInput.value, currentCode, { lazy: true })}
-            onChange$={[
-              $((_, element) => (code.value = modelText.read(element, { lazy: true }))),
-              $(() => {
-                code.value = code.value.toUpperCase();
-              }),
-            ]}
+            onChange$={(_, element) => {
+              code.value = modelText.read(element, { lazy: true });
+              code.value = code.value.toUpperCase();
+            }}
           />
         </label>
       </div>
@@ -108,15 +99,10 @@ export default component$<
             type="number"
             ref={limitInput}
             value={modelText.shown(limitInput.value, currentLimit, { lazy: true, number: true })}
-            onChange$={[
-              $(
-                (_, element) =>
-                  (limit.value = modelText.read(element, { lazy: true, number: true })),
-              ),
-              $(() => {
-                limit.value = Math.min(limit.value, 10);
-              }),
-            ]}
+            onChange$={(_, element) => {
+              limit.value = modelText.read(element, { lazy: true, number: true });
+              limit.value = Math.min(limit.value, 10);
+            }}
           />
         </label>
       </div>
