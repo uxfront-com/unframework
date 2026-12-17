@@ -8,7 +8,10 @@ import {
   input,
 } from "@angular/core";
 
-/** Shows a number field its model's text, unless the field reads as it: a half-typed `-` reads as `""`. */
+/**
+ * Shows a number field its model's text, where the field's own differs: a half-typed `-` reads
+ * as `""`, and setting that again would wipe it (ADR-0152).
+ */
 @Directive({ selector: "[ufNumberText]" })
 export class NumberText implements OnChanges {
   readonly ufNumberText = input.required<string>();

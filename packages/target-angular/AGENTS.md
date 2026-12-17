@@ -31,7 +31,8 @@ included, is an `ng-template` directive whose context guard types the consumer's
 `<ng-content>` writes the child once per presence. Models are `model()` and `[(x)]`, aliased
 to the model's name where the binding has another; a native `v-model` binds `[value]` or
 `[checked]`, a select's options `[defaultSelected]` and then `[selected]`, so a hydrated option
-stays selected, a bound `<textarea>` takes the `TextCaret` directive, and its write runs first in
+stays selected, a bound `<textarea>` takes the `TextCaret` directive, a number field binds `[ufNumberText]` of the
+`NumberText` directive in place of `[value]`, so a half-typed `-` stays (ADR-0152), and its write runs first in
 the element's one listener of its event, which ends with `showModelText` on a text field whose model
 the component's own code writes (ADR-0150); a capture listener keeps its directive and runs first at
 its target, as on Vue. `class` and `style` fall through as inputs merged into the root, and the host
