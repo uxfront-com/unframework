@@ -90,23 +90,31 @@ function slotAttribute(name: string, slot: string): string {
 
 /**
  * Whether a slot is written through a directive: any but the default slot without props that the
- * component renders once at a time. A `repeated` one is a template too (ADR-0126): projected
- * nodes exist once, and a template renders in each place.
+ * component renders once at a time and never tests. A `repeated` one is a template too
+ * (ADR-0126): projected nodes exist once, and a template renders in each place. So is a `tested`
+ * one (ADR-0144): whether a template was passed is known, and whether `<ng-content>` got content
+ * isn't.
  */
-export function usesDirective(slot: string, scoped: boolean, repeated = false): boolean {
-	return slot !== "default" || scoped || repeated;
+export function usesDirective(slot: string, scoped: boolean, template = false): boolean {
+	return slot !== "default" || scoped || template;
 }
 
-/** Whether the component may render its own default slot more than once at a time (ADR-0126). */
-export function repeatsDefaultSlot(component: UfComponent): boolean {
-	return component.slots?.slots.find((slot) => slot.name === "default")?.repeated === true;
+/** Whether a slot without props is a template: `repeated` (ADR-0126) or `tested` (ADR-0144). */
+function isTemplate(slot: { repeated?: true; tested?: true } | undefined): boolean {
+	return slot?.repeated === true || slot?.tested === true;
+}
+
+/** Whether the component's own default slot is a template its consumer passes. */
+export function templatesDefaultSlot(component: UfComponent): boolean {
+	return isTemplate(component.slots?.slots.find((slot) => slot.name === "default"));
 }
 
 /**
- * Whether the component a template renders by its local name may render a slot more than once at
- * a time (ADR-0126): from its import's API, or from the module's own component's declaration.
+ * Whether the component a template renders by its local name takes a slot as a template
+ * (`repeated`, ADR-0126, or `tested`, ADR-0144): from its import's API, or from the module's own
+ * component's declaration.
  */
-export function childRepeats(module: UfModule, local: string, slot: string): boolean {
+export function childTemplates(module: UfModule, local: string, slot: string): boolean {
 	for (const entry of module.imports ?? []) {
 		const imported = entry.names.find((name) => name.kind === "Component" && name.local === local);
 		if (!imported) {
@@ -117,10 +125,10 @@ export function childRepeats(module: UfModule, local: string, slot: string): boo
 				? each.export === "default"
 				: each.export === "named" && each.name === imported.imported,
 		);
-		return api?.slots.find((each) => each.name === slot)?.repeated === true;
+		return isTemplate(api?.slots.find((each) => each.name === slot));
 	}
 	const own = module.components.find((each) => each.name === local);
-	return own?.slots?.slots.find((each) => each.name === slot)?.repeated === true;
+	return isTemplate(own?.slots?.slots.find((each) => each.name === slot));
 }
 
 /** Where the template first renders a child, by its local name: the component's span if nowhere. */
@@ -194,7 +202,7 @@ export function planComposition(plan: Plan): Composition {
 	// name they compute (`CardTitleContext` for a `titleContext` slot), and nothing imports a
 	// context type, so a context takes the name a directive leaves it.
 	const slots: Array<SlotDirective> = (component.slots?.slots ?? [])
-		.filter((slot) => usesDirective(slot.name, slot.props !== undefined, slot.repeated))
+		.filter((slot) => usesDirective(slot.name, slot.props !== undefined, isTemplate(slot)))
 		.map((slot) => {
 			const exported = `${component.name}${pascalCase(slot.name)}`;
 			return {
@@ -215,15 +223,15 @@ export function planComposition(plan: Plan): Composition {
 	const fillDirectives = (local: string, fills: ReadonlyArray<SlotFill>) => {
 		const child = specifiers.get(local)!;
 		for (const fill of fills) {
-			// The default slot forwarded re-projects `<ng-content />` (unsupported: `default-slot-presence`).
-			if (fill.forward !== undefined && fill.slot !== "default") {
+			// A forwarded slot renders the parent's template (ADR-0056, ADR-0144).
+			if (fill.forward !== undefined) {
 				outlet = true;
 			}
 			if (
 				!usesDirective(
 					fill.slot,
 					fill.parameter !== undefined,
-					childRepeats(module, local, fill.slot),
+					childTemplates(module, local, fill.slot),
 				)
 			) {
 				continue;
@@ -261,7 +269,7 @@ export function planComposition(plan: Plan): Composition {
 				usesDirective(
 					node.slot,
 					node.props !== undefined,
-					node.slot === "default" && repeatsDefaultSlot(component),
+					node.slot === "default" && templatesDefaultSlot(component),
 				)
 			) {
 				outlet = true;
@@ -269,7 +277,7 @@ export function planComposition(plan: Plan): Composition {
 		},
 	});
 	// The default slot a `<component is>`'s cases render from one template (ADR-0124).
-	if (hoistedDefaultSlot(component.render, repeatsDefaultSlot(component))) {
+	if (hoistedDefaultSlot(component.render, templatesDefaultSlot(component))) {
 		outlet = true;
 	}
 	if (outlet) {

@@ -16,7 +16,7 @@ export function SearchField({
   className,
   style,
   value: _value,
-  onChange,
+  onInput,
   ...attributes
 }: SearchFieldModels & SearchFieldAttributes) {
   const [localQuery, setLocalQuery] = useState<{ value: string | undefined }>({ value: undefined });
@@ -27,10 +27,10 @@ export function SearchField({
       type="search"
       aria-label="Search"
       value={query ?? ""}
-      onChange={(event) => {
-        setLocalQuery({ value: event.target.value });
-        onQueryChange?.(event.target.value);
-        onChange?.(event);
+      onInput={(event) => {
+        setLocalQuery({ value: event.currentTarget.value });
+        onQueryChange?.(event.currentTarget.value);
+        onInput?.(event);
       }}
       className={className}
       style={style}

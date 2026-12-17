@@ -69,6 +69,14 @@ export default function Weight() {
 }
 `;
 
+const WRITE_BACK = `import { ref } from "@uxfront/unframework";
+
+export default function Tag() {
+  const tag = ref("");
+  return <label>Tag<input v-model={tag.value} onInput={() => { tag.value = ""; }} /></label>;
+}
+`;
+
 describe("shared helper modules", () => {
 	it.each(SHARED_HELPER_NAMES)(
 		"prints %s's module as valid, formatted TypeScript",
@@ -98,6 +106,34 @@ describe("shared helper modules", () => {
 			expect(sharedModule(name)).toMatch(/^import \{ looseToNumber \} from "\.\/looseToNumber";$/m);
 			expect(declares(sharedModule(name), "looseToNumber")).toBe(false);
 		}
+	});
+
+	it("imports modelText as a sibling in showModelText, and in no file that calls only that", () => {
+		expect(sharedModule("showModelText")).toMatch(
+			/^import \{ modelText \} from "\.\/modelText";$/m,
+		);
+		const { files, helpers } = emitShared(WRITE_BACK);
+		const tag = fileAt(files, "tag.ts");
+		expect(tag).toContain('import { showModelText } from "./_unframework/showModelText";');
+		expect(tag).not.toMatch(/\bmodelText\b/);
+		const paths = helpers.map(({ path }) => path);
+		for (const name of ["showModelText", "modelText", "looseToNumber"]) {
+			expect(paths).toContain(`_unframework/${name}.ts`);
+		}
+	});
+
+	it("declares what showModelText calls inline without helper, under free names", () => {
+		const module = lower(WRITE_BACK.replaceAll("tag", "modelText"), "Tag.uf.tsx");
+		const [file] = target.emit(module.components[0]!, {
+			module,
+			options: undefined,
+			report: () => {},
+		});
+		const { contents } = file!;
+		expect(declares(contents, "showModelText")).toBe(true);
+		expect(declares(contents, "modelText_1")).toBe(true);
+		expect(contents).toContain("const text = modelText_1(field, value, modifiers);");
+		expect(contents).not.toMatch(/readonly modelText_1\b/);
 	});
 
 	it("puts each event directive in a module of its own, named by its event and option", () => {

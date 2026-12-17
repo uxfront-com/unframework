@@ -109,8 +109,28 @@ export interface VModelAttributes {
 	"v-model_number"?: unknown;
 }
 
-/** Keys unframework defines itself; removed from the upstream before `OwnedElementAttributes` is added. */
-export type OwnedKeys = "key" | "ref" | "children";
+/**
+ * The attribute every HTML element takes that the upstream doesn't declare (ADR-0147). Its values
+ * are the compiler's keywords, whatever the upstream declares later.
+ */
+export interface OwnedGlobalAttributes {
+	popover?: "auto" | "manual" | undefined;
+}
+
+/** The attributes of a `<button>` or an `<input>` that opens a popover (ADR-0147). */
+export interface PopoverInvokerAttributes {
+	/** The `id` of the popover it opens or closes. */
+	popovertarget?: string | undefined;
+	popovertargetaction?: "toggle" | "show" | "hide" | undefined;
+}
+
+/** Keys unframework defines itself; removed from the upstream before its own types are added. */
+export type OwnedKeys =
+	| "key"
+	| "ref"
+	| "children"
+	| keyof OwnedGlobalAttributes
+	| keyof PopoverInvokerAttributes;
 
 /**
  * A list's key: a string or a number, which every target compares alike (ADR-0036). A symbol is
@@ -141,6 +161,7 @@ export type VoidElementTag =
 	| "wbr";
 
 type FormControlTag = "input" | "textarea" | "select";
+type PopoverInvokerTag = "button" | "input";
 
 export type ElementAttributes<K extends keyof UpstreamIntrinsicElements> = Omit<
 	UpstreamIntrinsicElements[K],
@@ -149,6 +170,8 @@ export type ElementAttributes<K extends keyof UpstreamIntrinsicElements> = Omit<
 	OwnedElementAttributes<DomElementFor<K>> &
 	OwnedEventHandlers &
 	EventOptionHandlers &
+	(K extends keyof HTMLElementTagNameMap ? OwnedGlobalAttributes : unknown) &
+	(K extends PopoverInvokerTag ? PopoverInvokerAttributes : unknown) &
 	(K extends VoidElementTag ? { children?: never } : unknown) &
 	(K extends FormControlTag ? VModelAttributes : unknown);
 
@@ -161,7 +184,12 @@ export type UfIntrinsicElements = {
  * (plan §4.3). The upstream's own `is?: string` is omitted: it would widen `is` to any string.
  */
 export interface DynamicComponentAttributes
-	extends Omit<UpstreamHTMLAttributes, OwnedKeys | "is">, OwnedEventHandlers, EventOptionHandlers {
+	extends
+		Omit<UpstreamHTMLAttributes, OwnedKeys | "is">,
+		OwnedGlobalAttributes,
+		PopoverInvokerAttributes,
+		OwnedEventHandlers,
+		EventOptionHandlers {
 	is: keyof UpstreamIntrinsicElements | ((props: any) => JSX.Element | null);
 	key?: ListKey | undefined;
 	ref?: RefAttribute<any> | undefined;
@@ -171,7 +199,11 @@ export interface DynamicComponentAttributes
 
 /** Custom elements (`<my-element>`): typed global attributes, and any other attribute. */
 export interface CustomElementAttributes
-	extends Omit<UpstreamHTMLAttributes, OwnedKeys>, OwnedEventHandlers, EventOptionHandlers {
+	extends
+		Omit<UpstreamHTMLAttributes, OwnedKeys>,
+		OwnedGlobalAttributes,
+		OwnedEventHandlers,
+		EventOptionHandlers {
 	key?: ListKey | undefined;
 	ref?: RefAttribute<HTMLElement> | undefined;
 	children?: Children;
@@ -208,7 +240,8 @@ export type NativeAttributes = {
  * component's own props win over these (`LibraryManagedAttributes` omits their names), so a prop
  * named like an attribute keeps its own type.
  */
-export interface ComponentAttributes extends NativeAttributes {
+export interface ComponentAttributes
+	extends NativeAttributes, OwnedGlobalAttributes, PopoverInvokerAttributes {
 	key?: ListKey | undefined;
 	/**
 	 * A component ref: what it exposes (`defineExpose`), typed by the content mapper, or else its root

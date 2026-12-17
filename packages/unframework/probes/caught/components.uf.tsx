@@ -30,6 +30,11 @@ export function FallthroughAttributeWrongType() {
 	return <Counter disabled={{}} />;
 }
 
+export function FallthroughPopoverWrongValue() {
+	// @ts-expect-error TS2322 `popover` falls through typed as an element's is: "auto" or "manual"
+	return <Counter popover="hint" />;
+}
+
 export function DeclaredPropKeepsItsType() {
 	// @ts-expect-error TS2322 Button's own `size` is "sm" | "md" | "lg", though an <input>'s `size` is a number
 	return <Button size={2} />;

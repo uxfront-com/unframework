@@ -1,4 +1,5 @@
 ---
+import ContextScope from "./_unframework/ContextScope.astro";
 import type { HTMLAttributes } from "astro/types";
 
 export type LocaleKey = string;
@@ -12,6 +13,13 @@ interface Props extends Omit<HTMLAttributes<"div">, "locale"> {
 const { locale, class: className, style, lang, ...attrs } = Astro.props;
 ---
 
-<div lang={"lang" in Astro.props ? lang : locale} class:list={[className]} style={style} {...attrs}>
-  <slot />
-</div>
+<ContextScope entries={[["uf.locale", locale]]}>
+  <div
+    lang={"lang" in Astro.props ? lang : locale}
+    class:list={[className]}
+    style={style}
+    {...attrs}
+  >
+    <slot />
+  </div>
+</ContextScope>

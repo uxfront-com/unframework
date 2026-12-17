@@ -24,14 +24,16 @@ TypeScript 6 checks the output. Virtual modules go through our ngtsc step (ADR-0
 `uf-<kebab>` selectors in `imports`, every prop bound so the host keeps no attribute; a child named
 like the component, two children of one name, and two slots whose directives share an attribute
 filled in one template are UF1104. The default slot without props is `<ng-content>`, unless the
-component may render it more than once at a time (`repeated`, ADR-0126); every other slot, a scoped
-default one and a `repeated` one included, is an `ng-template` directive whose context guard types
-the consumer's `let-` variables (an empty context without props), rendered through
-`ngTemplateOutlet`; default-slot presence is unsupported. Models are `model()` and `[(x)]`, aliased
+component may render it more than once at a time (`repeated`, ADR-0126) or tests or forwards it
+(`tested`, ADR-0144); every other slot, a scoped default one and a `repeated` or `tested` one
+included, is an `ng-template` directive whose context guard types the consumer's `let-` variables
+(an empty context without props), rendered through `ngTemplateOutlet`; a forward into a child's
+`<ng-content>` writes the child once per presence. Models are `model()` and `[(x)]`, aliased
 to the model's name where the binding has another; a native `v-model` binds `[value]` or
 `[checked]`, a select's options `[defaultSelected]` and then `[selected]`, so a hydrated option
 stays selected, a bound `<textarea>` takes the `TextCaret` directive, and its write runs first in
-the element's one listener of its event; a capture listener keeps its directive and runs first at
+the element's one listener of its event, which ends with `showModelText` on a text field whose model
+the component's own code writes (ADR-0150); a capture listener keeps its directive and runs first at
 its target, as on Vue. `class` and `style` fall through as inputs merged into the root, and the host
 clears both. The other attributes and native listeners come as the `ufAttributes` and `ufListeners`
 inputs, which the `Fallthrough` directive (`[ufFallthrough]`), shared in `_unframework/`, sets on

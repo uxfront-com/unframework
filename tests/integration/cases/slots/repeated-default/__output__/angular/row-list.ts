@@ -57,7 +57,7 @@ export default class RowList {
   readonly style = input<Record<string, string | null | undefined>>();
   readonly ufAttributes = input<Record<string, unknown>>();
   readonly ufListeners = input<Listeners>();
-  private readonly defaultTemplate = contentChild(RowListDefault, { read: TemplateRef });
+  protected readonly defaultTemplate = contentChild(RowListDefault, { read: TemplateRef });
   readonly ufElement = viewChild<ElementRef<HTMLUListElement>>("ufElement");
   protected readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
 }

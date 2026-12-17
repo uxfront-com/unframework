@@ -1,0 +1,33 @@
+- region "Membership":
+  - checkbox "Agree"
+  - text: Agree
+  - radio "Monthly"
+  - text: Monthly
+  - radio "Yearly" [checked]
+  - text: YearlySize
+  - combobox "Size":
+    - option "Small" [selected]
+    - option "Large"
+  - text: Name
+  - textbox "Name"
+  - text: Notes
+  - textbox "Notes"
+  - text: Seats
+  - textbox "Seats": "1"
+  - text: Code
+  - textbox "Code"
+  - checkbox "Alerts"
+  - text: Alerts
+  - checkbox "Pledge"
+  - checkbox "Remind me"
+  - group "Filters":
+    - text: Filters
+    - checkbox "Muted"
+    - text: MutedQuery
+    - textbox "Query"
+    - text: Alias
+    - textbox "Alias"
+    - paragraph: false, ,
+  - status: false, yearly, s, , , 1, , false
+  - list "Log":
+    - listitem: plan yearly

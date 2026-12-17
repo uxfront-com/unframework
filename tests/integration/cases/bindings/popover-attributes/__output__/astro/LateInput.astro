@@ -1,0 +1,22 @@
+---
+import { later } from "./later";
+import type { HTMLAttributes } from "astro/types";
+
+interface Props extends Omit<HTMLAttributes<"input">, "hint"> {
+  hint: string;
+  class?: string;
+  style?: Record<string, string | number | undefined>;
+}
+
+const { hint, class: className, style, type, value, ...attrs } = Astro.props;
+
+const text = await later(hint);
+---
+
+<input
+  type={"type" in Astro.props ? type : "button"}
+  value={"value" in Astro.props ? value : text}
+  class:list={[className]}
+  style={style}
+  {...attrs}
+/>

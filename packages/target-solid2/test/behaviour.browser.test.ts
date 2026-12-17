@@ -6,8 +6,9 @@
 // watcher helper's previous value and cleanups, `createWatchEffect`, `onSettled` and the cleanup it
 // returns, template refs emptied with their element, options as native listeners.
 import type { MountedComponent } from "@unframework.dev/codegen";
+import { createSignal, flush } from "solid-js";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { userEvent } from "vitest/browser";
+import { page, userEvent } from "vitest/browser";
 
 import { mount } from "../src/toolchain/client.ts";
 
@@ -440,5 +441,177 @@ it("resumes `await nextTick()` after a child's watcher of the prop it wrote has 
 	await mounted.settle();
 	expect(drain()).toEqual([["checked", 1]]);
 	expect(container.querySelector("output")!.textContent).toBe("1");
+	expect(logged).toEqual([]);
+});
+
+it("writes a `v-model` before its element's own listeners of the event, and loses neither", async () => {
+	mounted = await mount(await fixture("BoundListeners"), container, { on: listeners("heard") });
+	const labelled = (name: string) => page.elementLocator(container).getByLabelText(name);
+	/** What the listeners heard of one user action. */
+	const heard = async (act: () => Promise<void>) => {
+		await act();
+		await mounted!.settle();
+		return drain().map(([, line]) => line);
+	};
+	const typed = (name: string, text: string) => async () => {
+		await userEvent.fill(labelled(name), text);
+		await userEvent.tab();
+	};
+	const clicked = (name: string) => () => userEvent.click(labelled(name));
+	// `modelText` writes a lazy field from the `ref`, alone and beside a template ref.
+	expect(await heard(typed("City", "Porto"))).toEqual(["city Porto"]);
+	expect(await heard(typed("Street", "Rua"))).toEqual(["street Rua Rua"]);
+	// On `change`, a number field shows its number before its own listener reads the field.
+	expect(await heard(typed("Amount", "4kg"))).toEqual(["amount 4 4"]);
+	// Each value once, though the listener has locals named as the output's `event` and `toggle`.
+	expect(await heard(clicked("Tea"))).toEqual(["drinks tea"]);
+	expect(await heard(() => userEvent.selectOptions(labelled("Sizes"), ["s", "l"]))).toEqual([
+		"sizes s+l",
+	]);
+	// At the target, a capture listener runs first, as on Vue.
+	expect(await heard(clicked("Agree"))).toEqual(["capture false", "agreed true"]);
+	// A local named as the constant the radio's `value` reads leaves the write its constant.
+	expect(await heard(clicked("Yearly"))).toEqual(["plan yearly shadowed"]);
+	expect(logged).toEqual([]);
+});
+
+it.each([
+	["BoundLazyRoot", "onChange", ["own a", "consumer"]],
+	["BoundTextRoot", "onInput", ["own a", "consumer"]],
+	["BoundPairRoot", "onChange", ["own true", "once true", "consumer"]],
+	["BoundEarlyRoot", "onChange", ["own true", "consumer"]],
+	["BoundRest", "onChange", ["own true", "consumer"]],
+	["PairRoot", "onChange", ["own", "once", "consumer"]],
+])("runs %s's own listeners, then its consumer's, once each", async (name, prop, lines) => {
+	const heard: Array<string> = [];
+	const component = (await fixture(name)) as (props: Record<string, unknown>) => unknown;
+	// A parent passes plain props, where the adapter's are signals the rest's split would read.
+	const parent = () =>
+		component({
+			label: "Field",
+			onHeard: (line: string) => void heard.push(line),
+			[prop]: () => void heard.push("consumer"),
+		});
+	mounted = await mount(parent, container, {});
+	const field = container.querySelector("input")!;
+	if (field.type === "checkbox") {
+		await userEvent.click(field);
+	} else {
+		await userEvent.fill(field, "a");
+		await userEvent.tab();
+	}
+	await mounted.settle();
+	expect(heard).toEqual(lines);
+	expect(logged).toEqual([]);
+});
+
+it.each(["BoundQuietRoot", "BoundHeldRoot"])(
+	"writes %s's lazy model before its consumer's listener, which runs once",
+	async (name) => {
+		const heard: Array<string> = [];
+		let held: HTMLInputElement | undefined;
+		const component = (await fixture(name)) as (props: Record<string, unknown>) => unknown;
+		const parent = () =>
+			component({
+				ref: (element: HTMLInputElement) => void (held = element),
+				onChange: (event: Event) => void heard.push((event.currentTarget as HTMLElement).title),
+			});
+		mounted = await mount(parent, container, {});
+		const field = container.querySelector("input")!;
+		await userEvent.fill(field, "a");
+		await userEvent.tab();
+		await mounted.settle();
+		expect(heard).toEqual(["a"]);
+		expect(held).toBe(field);
+		expect(logged).toEqual([]);
+	},
+);
+
+it.each([
+	["BoundBackRoot", ["own a", "consumer A"], "A"],
+	["BoundEmailRoot", ["consumer a"], "a"],
+])("writes %s's model before each input listener, which runs once", async (name, lines, shown) => {
+	const heard: Array<string> = [];
+	const component = (await fixture(name)) as (props: Record<string, unknown>) => unknown;
+	const parent = () =>
+		component({
+			...(name === "BoundBackRoot" && { onHeard: (line: string) => void heard.push(line) }),
+			onInput: (event: Event) => {
+				flush();
+				heard.push(`consumer ${(event.currentTarget as HTMLElement).title}`);
+			},
+		});
+	mounted = await mount(parent, container, {});
+	const field = container.querySelector("input")!;
+	await userEvent.fill(field, "a");
+	await mounted.settle();
+	expect(heard).toEqual(lines);
+	expect(field.value).toBe(shown);
+	expect(field.title).toBe(shown);
+	expect(logged).toEqual([]);
+});
+
+it("calls a consumer's listener of a `change` the component declares once, with its payload", async () => {
+	mounted = await mount(await fixture("BoundEmitRoot"), container, { on: listeners("change") });
+	await userEvent.fill(container.querySelector("input")!, "a");
+	await userEvent.tab();
+	await mounted.settle();
+	expect(drain()).toEqual([["change", "a"]]);
+	expect(logged).toEqual([]);
+});
+
+it.each([
+	["Due", ["0", "2", "0", "2", "2", "0", "2", "4"], "2024-02-02"],
+	["Email", ["a", " ", "b"], "a b"],
+	["Site", ["a", " ", "b"], "a b"],
+	["Start", ["0", "2", "3", "0", "A"], "02:30"],
+	["Month", ["F", "{Tab}", "2", "0", "2", "4"], "2024-02"],
+	["Week", ["0", "5", "2", "0", "2", "4"], "2024-W05"],
+	[
+		"Slot",
+		["0", "2", "0", "2", "2", "0", "2", "4", "{Tab}", "0", "2", "3", "0", "A"],
+		"2024-02-02T02:30",
+	],
+	["Balance", ["-", "5"], "-5"],
+	["Code", ["1", "2"], "uf12"],
+	["Tag", ["a", "b"], ""],
+	["Note", ["a", "b"], ""],
+])("shows what the user types in %s, with no warning", async (name, keys, text) => {
+	mounted = await mount(
+		await fixture(name === "Code" ? "TypedBranch" : "TypedDrafts"),
+		container,
+		{},
+	);
+	const field = container.querySelector<HTMLInputElement>(`[aria-label="${name}"]`)!;
+	field.focus();
+	await userEvent.keyboard("{End}");
+	for (const key of keys) {
+		await userEvent.keyboard(key);
+		await mounted.settle();
+	}
+	expect(field.value).toBe(text);
+	expect(logged).toEqual([]);
+});
+
+it("shows a root's first value, and keeps what the user types over it", async () => {
+	const component = (await fixture("TypedRoot")) as (props: Record<string, unknown>) => unknown;
+	const [keys, setKeys] = createSignal(0);
+	const parent = () =>
+		component({
+			get "data-keys"() {
+				return keys();
+			},
+			onKeyUp: () => setKeys((count) => count + 1),
+		});
+	mounted = await mount(parent, container, {});
+	const field = container.querySelector("input")!;
+	expect(field.value).toBe("2024-02-05");
+	field.focus();
+	for (const key of "03032025") {
+		await userEvent.keyboard(key);
+		await mounted.settle();
+	}
+	expect(field.value).toBe("2025-03-03");
+	expect(keys()).toBe(8);
 	expect(logged).toEqual([]);
 });

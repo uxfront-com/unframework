@@ -1,0 +1,221 @@
+{
+  "irVersion": 1,
+  "file": "models/own-listeners/Reminder.uf.tsx",
+  "components": [
+    {
+      "name": "Reminder",
+      "span": {
+        "start": 139,
+        "end": 504
+      },
+      "props": [],
+      "types": [],
+      "emits": {
+        "binding": "emit@184",
+        "type": {
+          "code": "{ heard: [line: string] }",
+          "span": {
+            "start": 203,
+            "end": 228
+          }
+        },
+        "events": [
+          {
+            "name": "heard",
+            "parameters": [
+              {
+                "name": "line",
+                "type": {
+                  "code": "string",
+                  "span": {
+                    "start": 219,
+                    "end": 225
+                  }
+                },
+                "span": {
+                  "start": 213,
+                  "end": 225
+                }
+              }
+            ],
+            "span": {
+              "start": 205,
+              "end": 226
+            }
+          }
+        ],
+        "span": {
+          "start": 178,
+          "end": 232
+        }
+      },
+      "bindings": [
+        {
+          "id": "emit@184",
+          "name": "emit",
+          "kind": "emit",
+          "span": {
+            "start": 184,
+            "end": 188
+          }
+        },
+        {
+          "id": "reminded@241",
+          "name": "reminded",
+          "kind": "state",
+          "span": {
+            "start": 241,
+            "end": 249
+          }
+        }
+      ],
+      "setup": [
+        {
+          "kind": "State",
+          "binding": "reminded@241",
+          "initial": {
+            "code": "false",
+            "span": {
+              "start": 256,
+              "end": 261
+            },
+            "refs": []
+          },
+          "span": {
+            "start": 235,
+            "end": 263
+          }
+        }
+      ],
+      "render": {
+        "kind": "Element",
+        "tag": "input",
+        "attributes": [
+          {
+            "kind": "Static",
+            "name": "type",
+            "value": "checkbox",
+            "span": {
+              "start": 292,
+              "end": 307
+            }
+          },
+          {
+            "kind": "Static",
+            "name": "aria-label",
+            "value": "Remind me",
+            "span": {
+              "start": 314,
+              "end": 336
+            }
+          },
+          {
+            "kind": "Model",
+            "value": {
+              "code": "reminded.value",
+              "span": {
+                "start": 352,
+                "end": 366
+              },
+              "refs": [
+                {
+                  "kind": "Binding",
+                  "binding": "reminded@241",
+                  "span": {
+                    "start": 352,
+                    "end": 366
+                  }
+                }
+              ]
+            },
+            "control": "checkbox",
+            "span": {
+              "start": 343,
+              "end": 367
+            }
+          },
+          {
+            "kind": "Event",
+            "event": "change",
+            "handler": {
+              "kind": "Inline",
+              "function": {
+                "async": true,
+                "parameters": [],
+                "body": {
+                  "code": "{\n        emit(\"heard\", `remind ${reminded.value}`);\n        await Promise.resolve();\n      }",
+                  "span": {
+                    "start": 396,
+                    "end": 489
+                  },
+                  "refs": [
+                    {
+                      "kind": "Emit",
+                      "binding": "emit@184",
+                      "event": "heard",
+                      "span": {
+                        "start": 406,
+                        "end": 447
+                      },
+                      "arguments": [
+                        {
+                          "start": 420,
+                          "end": 446
+                        }
+                      ]
+                    },
+                    {
+                      "kind": "Binding",
+                      "binding": "reminded@241",
+                      "span": {
+                        "start": 430,
+                        "end": 444
+                      }
+                    },
+                    {
+                      "kind": "Global",
+                      "name": "Promise",
+                      "span": {
+                        "start": 463,
+                        "end": 470
+                      }
+                    }
+                  ]
+                },
+                "span": {
+                  "start": 384,
+                  "end": 489
+                }
+              },
+              "span": {
+                "start": 384,
+                "end": 489
+              }
+            },
+            "span": {
+              "start": 374,
+              "end": 490
+            }
+          }
+        ],
+        "children": [],
+        "span": {
+          "start": 279,
+          "end": 497
+        }
+      }
+    }
+  ],
+  "exports": [
+    {
+      "kind": "default",
+      "name": "default",
+      "local": "Reminder",
+      "span": {
+        "start": 139,
+        "end": 504
+      }
+    }
+  ],
+  "types": []
+}

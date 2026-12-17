@@ -1,0 +1,42 @@
+---
+import Handle from "./Handle.astro";
+import Nickname from "./Nickname.astro";
+import Town from "./Town.astro";
+import type { HTMLAttributes } from "astro/types";
+
+interface Props extends HTMLAttributes<"section"> {
+  class?: string;
+  style?: Record<string, string | number | undefined>;
+}
+
+const { class: className, style, "aria-label": ariaLabel, ...attrs } = Astro.props;
+
+const city = "" as string;
+const code = "" as string;
+const about = "" as string;
+const seats = 1 as number;
+const town = "" as string;
+const handle = "" as string;
+const log = [] as string[];
+---
+
+<section
+  aria-label={"aria-label" in Astro.props ? ariaLabel : "Trip"}
+  class:list={[className]}
+  style={style}
+  {...attrs}
+>
+  <label>City<input type="text" value={city} /></label>
+  <label>Code<input type="text" value={code} /></label>
+  <label>About<textarea>{about}</textarea></label>
+  <label>Seats<input type="number" value={seats} /></label>
+  <Town town={town} />
+  <Nickname />
+  <Handle handle={handle} />
+  <output>{city}, {code}, {about}, {seats}, {town}, {handle}</output>
+  <ol aria-label="Log">
+    {log.map((line) => (
+      <li>{line}</li>
+    ))}
+  </ol>
+</section>

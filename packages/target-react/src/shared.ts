@@ -12,6 +12,8 @@ import { cxHelper, styleObjectHelper } from "./dialect.ts";
 import { mergeRefsHelper, useDirectiveHelper } from "./directive.ts";
 import {
 	listenHelper,
+	looseToNumberHelper,
+	modelDraftHelper,
 	modelTextHelper,
 	nextTickHelper,
 	onceHelper,
@@ -41,6 +43,23 @@ function sibling(imports: ImportSet, name: string): string {
 const react = (imports: ImportSet) => (name: string) => imports.add("react", name);
 const reactType = (imports: ImportSet) => (name: string) =>
 	imports.add("react", name, { type: true });
+
+/** The module of `useModelText` and of the cast it calls, which a lazy field's own write calls too. */
+const MODEL_TEXT: SharedHelper = {
+	file: "useModelText.ts",
+	code: (imports) =>
+		[
+			exported(
+				modelTextHelper("useModelText", {
+					useState: react(imports)("useState"),
+					SyntheticEvent: reactType(imports)("SyntheticEvent"),
+					looseToNumber: "looseToNumber",
+				}),
+				"useModelText",
+			),
+			exported(looseToNumberHelper("looseToNumber"), "looseToNumber"),
+		].join("\n\n"),
+};
 
 /**
  * Every helper React shares, by the name a component imports. `cx` is one module, the variant
@@ -74,16 +93,17 @@ export const SHARED_HELPERS: Readonly<Record<string, SharedHelper>> = {
 				"useNextTick",
 			),
 	},
-	useModelText: {
-		file: "useModelText.ts",
+	useModelText: MODEL_TEXT,
+	looseToNumber: MODEL_TEXT,
+	useModelDraft: {
+		file: "useModelDraft.ts",
 		code: (imports) =>
 			exported(
-				modelTextHelper("useModelText", {
+				modelDraftHelper("useModelDraft", {
 					useState: react(imports)("useState"),
-					ChangeEvent: reactType(imports)("ChangeEvent"),
-					looseToNumber: "looseToNumber",
+					SyntheticEvent: reactType(imports)("SyntheticEvent"),
 				}),
-				"useModelText",
+				"useModelDraft",
 			),
 	},
 	scopeAttributes: {

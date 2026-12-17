@@ -1,6 +1,6 @@
 # ADR-0128: On Qwik, a default slot rendered more than once at a time, or inside a fill a child renders, is a render prop
 
-- **Status:** Accepted
+- **Status:** Accepted, amended by ADR-0144
 - **Date:** 2026-12-01
 - **Plan:** §4.3 (Slots, Composition), §5 (the API), §6 (Qwik); P2, P4, P6; ADR-0053, ADR-0055;
   amends ADR-0054 (the default slot without props is `<Slot />` on Qwik) and extends ADR-0126 (adds

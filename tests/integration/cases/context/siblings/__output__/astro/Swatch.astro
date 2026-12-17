@@ -1,0 +1,29 @@
+---
+import ContextScope from "./_unframework/ContextScope.astro";
+import { loadShade } from "./api";
+import type { HTMLAttributes } from "astro/types";
+
+export type ShadeKey = string;
+
+interface Props extends Omit<HTMLAttributes<"section">, "name" | "ticks"> {
+  name: string;
+  ticks: number;
+  class?: string;
+  style?: Record<string, string | number | undefined>;
+}
+
+const { name, ticks, class: className, style, "aria-label": ariaLabel, ...attrs } = Astro.props;
+
+const shade = await loadShade(name, ticks);
+---
+
+<ContextScope entries={[["uf.shade", name]]}>
+  <section
+    aria-label={"aria-label" in Astro.props ? ariaLabel : shade}
+    class:list={[className]}
+    style={style}
+    {...attrs}
+  >
+    <slot />
+  </section>
+</ContextScope>

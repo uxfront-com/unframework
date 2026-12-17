@@ -429,6 +429,12 @@ export function useToggle(initial: boolean) {
   element listens to one event more than once in one phase (`onClick` and `onClickOnce`), its `ref`
   callback adds all of them, in attribute order, so they run in that order. Solid's compiler orders
   an element's `ref` and listener props by their attributes, in reverse.
+- A `v-model` counts as its element's first listener of its event (ADR-0146). Beside one plain
+  listener, one event prop holds the write, then the listener's own code:
+  `onChange={(event) => { setAgreed(event.currentTarget.checked); save(); }}`. Beside a `once`
+  listener or several of them, the `ref` callback adds the write, then each listener. Where
+  `modelText` listens from the `ref`, the element's native listeners of that event are added after
+  it.
 - A template ref is a `let` the element's `ref` callback sets, and empties on cleanup, when the
   element's branch is removed: `let field: HTMLInputElement | null = null;` and
   `ref={(element) => { field = element; onCleanup(() => { field = null; }); }}`. Its value is
@@ -595,7 +601,8 @@ models) and those its root merges itself. The root spreads the others after its 
 consumer's `type="submit"` wins over its `type="button"`. Its `class` and `style` merge as before.
 
 A listener of its own that Solid writes as an event prop calls the consumer's of the same event
-after it, `onClick={(event) => { save(); props.onClick?.(event); }}`. Its type is the function
+after it, `onClick={(event) => { save(); props.onClick?.(event); }}`. Where the root has a `v-model`
+of that event, its write comes before both. The prop's type is the function
 Solid's union holds (`Extract<ComponentProps<"button">["onClick"], …>`). The props type takes the
 root's attributes, `Omit<ComponentProps<"button">, "title" | …>`, or a root component's props,
 `ComponentProps<typeof Base>`, but for the names the component declares.

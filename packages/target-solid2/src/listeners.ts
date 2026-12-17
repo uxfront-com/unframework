@@ -16,25 +16,45 @@
 //   and phase where it has more than one (`onClick` and `onClickOnce`), in attribute order, so
 //   they run in that order (ADR-0047). So is one of an event Solid's types give no prop on that
 //   element (`encrypted` but on `<audio>` and `<video>`).
+// - A `v-model` is its element's first listener of its event (ADR-0146). Beside one plain listener,
+//   one event prop holds the write, then the listener's own code. Beside any other bubble ones,
+//   the `ref` callback adds the write, then each of them. Where `modelText` listens from the `ref`
+//   (src/models.ts), the native listeners of its events are added after it.
+//   Solid 2 applies the whole spread of what falls through before the `ref`, so where the `ref`
+//   adds bubble listeners of a native event there, its `v-model`'s `modelText` included, it calls
+//   the consumer's of that event last (ADR-0149).
+// - `modelText` binds each field with a modifier or a number, and a plain one whose text a `value`
+//   prop would lose or warn about: of a type whose text `value` doesn't hold, or whose own `input`
+//   listener may write the model back (ADR-0148, `modelEvent`).
 // - A template ref is a `let` the element's `ref` callback sets, and clears when the element is
 //   removed, through an inline helper, `clearedRef`, that registers the cleanup as the `ref` is
 //   evaluated in the element's branch, since Solid 2 refuses `onCleanup` in a `ref` callback:
 //   empty again, as the other targets' refs are (ADR-0049).
-import { jsxExpression, js, parseStatementsSource, rewriteCode } from "@unframework.dev/codegen";
+import {
+	codeNames,
+	jsxExpression,
+	js,
+	parseStatementsSource,
+	rewriteCode,
+} from "@unframework.dev/codegen";
 import type { ImportSet, JsxContext, Placeholders } from "@unframework.dev/codegen";
 import type {
+	Code,
 	DirectiveAttribute,
 	ElementNode,
 	EventAttribute,
+	Expression,
 	FunctionCode,
 	FunctionItem,
 	Handler,
 	ListenerAttribute,
+	ModelAttribute,
 	RefAttribute,
 	UfComponent,
 } from "@unframework.dev/ir";
-import { walk } from "@unframework.dev/ir";
+import { codeOf, walk } from "@unframework.dev/ir";
 
+import type { ModelWrite } from "./models.ts";
 import type { Narrowings } from "./narrowing.ts";
 import { eventProp } from "./props.ts";
 import type { SolidCode } from "./setup.ts";
@@ -189,6 +209,12 @@ interface ElementPlan {
 	carrier: RefAttribute | EventAttribute | DirectiveAttribute | undefined;
 	/** The directives it applies, in attribute order (ADR-0099). */
 	directives: ReadonlyArray<DirectiveAttribute>;
+	/** Its own listener that its `v-model`'s event prop runs after the write, or none. */
+	merged: EventAttribute | undefined;
+	/** Whether the `ref` adds its `v-model`'s write, before the listeners of that event. */
+	write: boolean;
+	/** Whether its `v-model`'s `modelText` listens before the listeners the `ref` adds. */
+	helperFirst: boolean;
 }
 
 /** The dialect hooks that print listeners and template refs, for one output file. */
@@ -214,6 +240,11 @@ export interface SolidListeners {
 	 * which a `v-model`'s helper then joins.
 	 */
 	carries(element: ElementNode): boolean;
+	/**
+	 * The `ref` of an element that carries none, where its `v-model`'s `modelText` listens to an
+	 * event a consumer's listener falls through to (ADR-0149): the helper, then that listener.
+	 */
+	passedRef(element: ElementNode, context: JsxContext): JsxAttributeItem | undefined;
 	/**
 	 * A listener of a child's event, `onClear={clear}`: the handler takes its payload. `chained`,
 	 * on the root component, calls the consumer's listener of an event the component passes on
@@ -249,10 +280,24 @@ export interface SolidListeners {
 		passed: string,
 		typed?: boolean,
 	): Array<JsxAttributeItem>;
+	/**
+	 * The event prop of a `v-model`: the write, the element's own plain listener of the event, then
+	 * the consumer's, which `passed` reads. None where the `ref` callback adds the write. `event` is
+	 * the parameter of a handler that holds no listener of the element's own.
+	 */
+	modelListener(
+		write: ModelWrite,
+		element: ElementNode,
+		event: string,
+		passed: string | undefined,
+	): Array<JsxAttributeItem>;
 }
 
 /** What a `ref` does besides the element's own: hand the element to the consumer's `ref`. */
 export type ForwardedRef = (element: ElementNode) => string | undefined;
+
+/** The consumer's listeners an element's `ref` calls (src/fallthrough.ts), each read by event. */
+export type ConsumerListeners = (element: ElementNode) => ReadonlyMap<string, string>;
 
 /** Listeners and template refs as Solid writes them (see the module comment). */
 export function solidListeners(
@@ -261,6 +306,8 @@ export function solidListeners(
 	placeholders: Placeholders,
 	narrowings: Narrowings,
 	modelRef: (element: ElementNode, context: JsxContext) => Array<string> | undefined,
+	modelWrite: (element: ElementNode, context: JsxContext) => ModelWrite | undefined,
+	consumerListeners: ConsumerListeners,
 	forwardedRef: ForwardedRef = () => undefined,
 ): SolidListeners {
 	const native = nativeEvents(code.component);
@@ -301,6 +348,12 @@ export function solidListeners(
 	const refCallback = (element: ElementNode, context: JsxContext): JsxAttributeItem => {
 		parameter ??= imports.claim("element");
 		const entries: Array<string> = [];
+		const { added: listeners, write: writes } = planOf(element);
+		const consumers = consumerListeners(element);
+		// The consumer's listeners run after the helper's too, whoever else listens (ADR-0149).
+		const helperFirst =
+			planOf(element).helperFirst ||
+			helpedEvents(element, code.component).some((event) => consumers.has(event));
 		const ref = element.attributes.find((attribute) => attribute.kind === "Ref");
 		const refName = ref
 			? code.component.bindings.find((binding) => binding.id === ref.binding)!.name
@@ -309,24 +362,50 @@ export function solidListeners(
 		if (refName) {
 			statements.push(`${refName} = ${parameter};`);
 		}
-		for (const added of planOf(element).added) {
+		/** The statements so far, as one callback. */
+		const flush = (cleared: string | undefined) => {
+			const [only] = statements;
+			const body =
+				statements.length === 1 && !cleared ? only!.slice(0, -1) : `{\n${statements.join("\n")}\n}`;
+			const callback = `(${parameter}) => ${body}`;
+			// A template ref is emptied once its element is removed, from the `ref`'s own branch.
+			entries.push(
+				cleared ? `${code.clearedRef()}(${callback}, () => {\n${cleared} = null;\n})` : callback,
+			);
+			statements.length = 0;
+		};
+		// A `v-model`'s helpers that need the element (src/models.ts).
+		const helpers = modelRef(element, context) ?? [];
+		if (helperFirst) {
+			if (refName) {
+				flush(refName);
+			}
+			entries.push(...helpers);
+		}
+		if (writes) {
+			const write = modelWrite(element, context)!;
+			statements.push(
+				`${parameter}.addEventListener(${JSON.stringify(write.event)}, () => ${write.code(parameter)});`,
+			);
+		}
+		for (const added of listeners) {
 			const option = options(added);
 			statements.push(
 				`${parameter}.addEventListener(${JSON.stringify(added.event)}, ${handler(added)}${option ? `, { ${option} }` : ""});`,
 			);
 		}
-		if (statements.length) {
-			const [only] = statements;
-			const body =
-				statements.length === 1 && !ref ? only!.slice(0, -1) : `{\n${statements.join("\n")}\n}`;
-			const callback = `(${parameter}) => ${body}`;
-			// A template ref is emptied once its element is removed, from the `ref`'s own branch.
-			entries.push(
-				refName ? `${code.clearedRef()}(${callback}, () => {\n${refName} = null;\n})` : callback,
+		for (const [event, passed] of consumers) {
+			const name = eventName([passed]);
+			statements.push(
+				`${parameter}.addEventListener(${JSON.stringify(event)}, (${name}) => ${passed}?.(${name} as Parameters<NonNullable<typeof ${passed}>>[0]));`,
 			);
 		}
-		// A `v-model`'s helpers that need the element (src/models.ts).
-		entries.push(...(modelRef(element, context) ?? []));
+		if (statements.length) {
+			flush(helperFirst ? undefined : refName);
+		}
+		if (!helperFirst) {
+			entries.push(...helpers);
+		}
 		// Each directive's factory, evaluated as the element renders, as its own `ref` would be.
 		for (const directive of planOf(element).directives) {
 			const value = rewriteCode(directive.value, code.component, code.rules, "pure");
@@ -353,6 +432,10 @@ export function solidListeners(
 				return [js.jsxAttribute(prop, expression(handler(attribute)))];
 			}
 			const plan = planOf(element);
+			// The `v-model`'s event prop runs it (`modelListener`).
+			if (plan.merged === attribute) {
+				return [];
+			}
 			if (plan.added.includes(attribute)) {
 				return plan.carrier === attribute ? [refCallback(element, context)] : [];
 			}
@@ -385,10 +468,12 @@ export function solidListeners(
 			return [refCallback(element, context)];
 		},
 		carries: (element) => planOf(element).carrier !== undefined,
+		passedRef: (element, context) =>
+			planOf(element).carrier === undefined && consumerListeners(element).size
+				? refCallback(element, context)
+				: undefined,
 		componentEvent(attribute, chained) {
-			const value = chained
-				? composedHandler(attribute.handler, chained.passed, chained.payload)
-				: handler(attribute);
+			const value = chained ? composedHandler(attribute.handler, chained) : handler(attribute);
 			return [js.jsxAttribute(eventProp(attribute.event), expression(value))];
 		},
 		componentRef(attribute, element, forwarded) {
@@ -406,7 +491,7 @@ export function solidListeners(
 			// On a `<component is>` root, Solid types the listener as each tag's, which no one
 			// parameter type fits: it is checked as the consumer's, which takes the event of whichever
 			// tag renders (ADR-0122).
-			const handler = composedHandler(attribute.handler, passed);
+			const handler = composedHandler(attribute.handler, { passed });
 			return [
 				js.jsxAttribute(
 					prop,
@@ -414,10 +499,34 @@ export function solidListeners(
 				),
 			];
 		},
+		modelListener(write, element, event, passed) {
+			const { merged, write: added } = planOf(element);
+			if (added) {
+				return [];
+			}
+			const name = SOLID_EVENT_PROPS.get(write.event)!;
+			if (merged) {
+				return [
+					js.jsxAttribute(name, expression(composedHandler(merged.handler, { passed, write }))),
+				];
+			}
+			const body = write.code(`${event}.currentTarget`);
+			return [
+				js.jsxAttribute(
+					name,
+					expression(
+						passed
+							? `(${event}) => {\n${body};\n${passed}?.(${event});\n}`
+							: `(${write.readsControl ? event : ""}) => ${body}`,
+					),
+				),
+			];
+		},
 	};
 
 	/**
-	 * The handler that runs a listener's own, then the consumer's, as Vue chains them (ADR-0118).
+	 * The handler that runs a listener's own, then the consumer's, as Vue chains them (ADR-0118),
+	 * and before both a `v-model`'s write, where the element has one of the event (ADR-0146).
 	 * An inline handler's statements come first, then the call: in a `finally` where they may
 	 * return early, and an async one, whose statements after an `await` run later, is called as it
 	 * is. A component event's listener takes its payload, the names `payload` gives (ADR-0130); a
@@ -425,15 +534,24 @@ export function solidListeners(
 	 */
 	function composedHandler(
 		written: Handler,
-		passed: string,
-		payload: ReadonlyArray<string> = ["event"],
+		{
+			passed,
+			payload = ["event"],
+			write,
+		}: { passed?: string | undefined; payload?: ReadonlyArray<string>; write?: ModelWrite },
 	): string {
-		const then = (names: ReadonlyArray<string>) => `${passed}?.(${names.join(", ")});`;
+		const first = (names: ReadonlyArray<string>) =>
+			write ? `${write.code(`${names[0]!}.currentTarget`)};\n` : "";
+		const then = (names: ReadonlyArray<string>) =>
+			passed ? `\n${passed}?.(${names.join(", ")});` : "";
+		/** The handler's head: without the parameters where nothing in it reads them. */
+		const head = (names: ReadonlyArray<string>, read: boolean) =>
+			`(${passed || write?.readsControl || read ? names.join(", ") : ""}) =>`;
 		/** The handler's parameters: `taken`'s first, then the payload's, each a name of its own. */
 		const parameters = (texts: ReadonlyArray<string>, taken: ReadonlyArray<string> = []) => {
 			const names = [...taken];
 			for (const base of payload.slice(taken.length)) {
-				names.push(eventName([...texts, ...names], base));
+				names.push(eventName([...texts, ...names, write?.value?.code ?? ""], base));
 			}
 			return names;
 		};
@@ -446,12 +564,13 @@ export function solidListeners(
 				)?.function;
 				const names = parameters([name]);
 				const argument = fn && fn.parameters.length === 0 ? "" : names.join(", ");
-				return `(${names.join(", ")}) => {\n${name}(${argument});\n${then(names)}\n}`;
+				return `${head(names, argument !== "")} {\n${first(names)}${name}(${argument});${then(names)}\n}`;
 			}
 			case "Inline": {
 				const fn = narrowings.client(written.function);
 				const simple =
-					!fn.async &&
+					!(fn.async && passed) &&
+					!(write?.value && !fn.expression && redeclares(fn.body, write.value)) &&
 					fn.parameters.length <= payload.length &&
 					fn.parameters.every(
 						(parameter) => parameter.name !== undefined && !parameter.rest && !parameter.default,
@@ -464,19 +583,19 @@ export function solidListeners(
 					);
 					// Untyped, so Solid types it as the consumer's listener takes it, which the own
 					// listener's type, Solid's or the DOM's, takes too.
-					const head = `(${names.join(", ")}) =>`;
+					const start = `${fn.async ? "async " : ""}${head(names, fn.parameters.length > 0)} {\n${first(names)}`;
 					if (fn.expression) {
-						return `${head} {\n${statementExpression(body)};\n${then(names)}\n}`;
+						return `${start}${statementExpression(body)};${then(names)}\n}`;
 					}
 					const statements = body.slice(1, -1).trim();
-					return returnsEarly(body)
-						? `${head} {\ntry {\n${statements}\n} finally {\n${then(names)}\n}\n}`
-						: `${head} {\n${statements}\n${then(names)}\n}`;
+					return passed && returnsEarly(body)
+						? `${start}try {\n${statements}\n} finally {${then(names)}\n}\n}`
+						: `${start}${statements}${then(names)}\n}`;
 				}
 				const own = code.client(fn, undefined, true);
 				const names = parameters([own]);
 				const argument = fn.parameters.length ? names.join(", ") : "";
-				return `(${names.join(", ")}) => {\n(${own})(${argument});\n${then(names)}\n}`;
+				return `${head(names, argument !== "")} {\n${first(names)}(${own})(${argument});${then(names)}\n}`;
 			}
 			default:
 				return unreachable(written);
@@ -488,6 +607,19 @@ export function solidListeners(
 		const read = new RegExp(`(?<![\\w$.])${base.replaceAll("$", String.raw`\$`)}(?![\\w$])`);
 		return texts.some((text) => read.test(text)) ? imports.claim(base) : base;
 	}
+}
+
+/**
+ * Whether a handler's block body declares a name a `v-model`'s value reads (a radio's `value={YEARLY}`
+ * beside a local `YEARLY`), which the write would then read in the same block. The analyzer
+ * reports a local that shadows any name but a module's (UF3024).
+ */
+function redeclares(body: Code, value: Expression): boolean {
+	const texts = ({ code, refs, span }: Code | Expression) =>
+		refs.map((ref) => code.slice(ref.span.start - span.start, ref.span.end - span.start));
+	const read = new Set(texts(body));
+	const names = codeNames(body.code, "statements");
+	return texts(value).some((name) => names.has(name) && !read.has(name));
 }
 
 /** An expression as a statement: one that would read as a block or a declaration is wrapped. */
@@ -534,10 +666,22 @@ function isComponentTag(tag: string): boolean {
  * with an option, of an event its listeners take natively, or of one Solid's types give no prop.
  */
 export function eventProps(element: ElementNode, component: UfComponent): Array<EventAttribute> {
-	const { added } = elementPlan(element, component, nativeEvents(component));
+	const { added, merged } = elementPlan(element, component, nativeEvents(component));
 	return element.attributes.filter(
 		(attribute): attribute is EventAttribute =>
-			attribute.kind === "Event" && !added.includes(attribute),
+			attribute.kind === "Event" && !added.includes(attribute) && attribute !== merged,
+	);
+}
+
+/**
+ * The events an element's `ref` adds bubble listeners of that Solid listens to natively: its own,
+ * and those `modelText` listens to for its `v-model`.
+ */
+export function addedEvents(element: ElementNode, component: UfComponent): Array<string> {
+	const { added } = elementPlan(element, component, nativeEvents(component));
+	const events = added.filter(({ capture }) => !capture).map(({ event }) => event);
+	return [...new Set([...events, ...helpedEvents(element, component)])].filter(
+		(event) => !DELEGATED_EVENTS.has(event),
 	);
 }
 
@@ -605,6 +749,11 @@ const SOLID_NARROWER_TYPES: ReadonlyMap<string, string> = new Map([["click", "Po
  * one before a capture one), and the others are added. An event Solid's types give no element of
  * this tag (`encrypted` but on media), or a handler that takes its event as the DOM types it, can
  * only be added.
+ *
+ * A `v-model` is its element's first listener of its event, as Vue runs it (ADR-0146). Beside one
+ * plain listener, its event prop holds both. Beside any other bubble ones, the `ref` callback adds
+ * its write, then each of them. Where `modelText` listens from the `ref`, the listeners that would
+ * run before it are added after it. A capture listener is added beside the prop.
  */
 function elementPlan(
 	element: ElementNode,
@@ -614,16 +763,40 @@ function elementPlan(
 	const listeners = element.attributes.filter(
 		(attribute): attribute is EventAttribute => attribute.kind === "Event",
 	);
+	const model = element.attributes.find(
+		(attribute): attribute is ModelAttribute => attribute.kind === "Model",
+	);
+	const written = model && modelEvent(model, element, component);
+	const helped = helpedEvents(element, component);
+	let merged: EventAttribute | undefined;
+	let write = false;
+	let helperFirst = false;
 	const props = new Set<EventAttribute>();
 	for (const event of new Set(listeners.map((listener) => listener.event))) {
 		const same = listeners.filter((listener) => listener.event === event);
+		const bubble = same.filter((listener) => !listener.capture);
+		if (event === written) {
+			const [only] = bubble;
+			if (bubble.length === 1 && !options(only!) && !native.has(event)) {
+				merged = only;
+			} else {
+				write = bubble.length > 0;
+			}
+			continue;
+		}
+		// A delegated listener runs after the helper's native one wherever it is written.
+		const afterHelper =
+			helped.includes(event) &&
+			bubble.length > 0 &&
+			(native.has(event) || !DELEGATED_EVENTS.has(event));
+		helperFirst ||= afterHelper;
 		const alone = (capture: boolean) => {
 			const phase = same.filter((listener) => Boolean(listener.capture) === capture);
 			return phase.length === 1 ? phase[0] : undefined;
 		};
 		// A prop takes no option, and a native listener of a delegated event is added, so it runs in
 		// the DOM's order: only a plain listener of an event Solid gives a prop is one.
-		const own = [alone(false), alone(true)].find(
+		const own = [afterHelper ? undefined : alone(false), alone(true)].find(
 			(listener) =>
 				listener !== undefined &&
 				!options(listener) &&
@@ -635,7 +808,7 @@ function elementPlan(
 			props.add(own);
 		}
 	}
-	const added = listeners.filter((listener) => !props.has(listener));
+	const added = listeners.filter((listener) => !props.has(listener) && listener !== merged);
 	const ref = element.attributes.find(
 		(attribute): attribute is RefAttribute => attribute.kind === "Ref",
 	);
@@ -646,7 +819,106 @@ function elementPlan(
 		added,
 		carrier: ref ?? added[0] ?? directives[0],
 		directives,
+		merged,
+		write,
+		helperFirst,
 	};
+}
+
+/**
+ * The types of a text field that shows text its `value` doesn't hold while the user types: part of
+ * a date or a time, whose `value` is empty, and a space the browser strips from an address.
+ */
+const PARTIAL_TEXT_TYPES: ReadonlySet<string> = new Set([
+	"date",
+	"datetime-local",
+	"email",
+	"month",
+	"time",
+	"url",
+	"week",
+]);
+
+/**
+ * The event a `v-model`'s event prop listens to, or none where `modelText` listens from the `ref`.
+ * Solid 2 writes a `value` prop again whenever another attribute of the element changes, so
+ * `modelText` also binds a plain text field whose text may differ from its model (ADR-0148).
+ */
+export function modelEvent(
+	attribute: ModelAttribute,
+	element: ElementNode,
+	component: UfComponent,
+): "input" | "change" | undefined {
+	if (attribute.trim || attribute.lazy || attribute.number || attribute.control === "number") {
+		return undefined;
+	}
+	if (attribute.control !== "text" && attribute.control !== "textarea") {
+		return "change";
+	}
+	return PARTIAL_TEXT_TYPES.has(staticType(element) ?? "") ||
+		writesBack(attribute, element, component)
+		? undefined
+		: "input";
+}
+
+/** An element's `type` as the source writes it, none where it is bound or absent. */
+export function staticType(element: ElementNode): string | undefined {
+	const type = element.attributes.find(
+		(attribute) => attribute.kind === "Static" && attribute.name === "type",
+	);
+	return type?.kind === "Static" && typeof type.value === "string" ? type.value : undefined;
+}
+
+/**
+ * Whether a field's own `input` listener may write its model back, like one that clears the field:
+ * it has a bubble one, and the component's client code writes the model. The listener may call a
+ * function that does, so any write counts.
+ */
+function writesBack(
+	attribute: ModelAttribute,
+	element: ElementNode,
+	component: UfComponent,
+): boolean {
+	const [model] = attribute.value.refs;
+	return (
+		model?.kind === "Binding" &&
+		element.attributes.some(
+			(each) => each.kind === "Event" && each.event === "input" && !each.capture,
+		) &&
+		codeOf(component).some(
+			({ code, context }) =>
+				context === "client" &&
+				code.refs.some((ref) => ref.kind === "Write" && ref.binding === model.binding),
+		)
+	);
+}
+
+/** The events `modelText` listens to natively for an element's `v-model` (src/models.ts). */
+function helpedEvents(element: ElementNode, component: UfComponent): ReadonlyArray<string> {
+	const model = element.attributes.find(
+		(attribute): attribute is ModelAttribute => attribute.kind === "Model",
+	);
+	if (!model || modelEvent(model, element, component)) {
+		return [];
+	}
+	if (model.lazy) {
+		return ["change"];
+	}
+	return model.trim || model.number || model.control === "number" ? ["input", "change"] : ["input"];
+}
+
+/**
+ * The event prop an element's `v-model` prints: none where `modelText` or the element's `ref`
+ * callback listens for it.
+ */
+export function modelProp(element: ElementNode, component: UfComponent): string | undefined {
+	const model = element.attributes.find(
+		(attribute): attribute is ModelAttribute => attribute.kind === "Model",
+	);
+	const event = model && modelEvent(model, element, component);
+	return event && !elementPlan(element, component, nativeEvents(component)).write
+		? SOLID_EVENT_PROPS.get(event)
+		: undefined;
 }
 
 /** A listener's option as `addEventListener` takes it, `capture: true`, or none. */

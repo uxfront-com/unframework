@@ -1,5 +1,5 @@
 <script setup lang="ts">
-defineSlots<{ title?(): unknown }>();
+const slots = defineSlots<{ title?(): unknown; default?(): unknown }>();
 </script>
 
 <template>
@@ -7,5 +7,8 @@ defineSlots<{ title?(): unknown }>();
     <h4>
       <slot name="title">Untitled</slot>
     </h4>
+    <div v-if="slots.default" class="body">
+      <slot />
+    </div>
   </div>
 </template>

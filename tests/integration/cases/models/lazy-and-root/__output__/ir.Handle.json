@@ -1,0 +1,119 @@
+{
+  "irVersion": 1,
+  "file": "models/lazy-and-root/Handle.uf.tsx",
+  "components": [
+    {
+      "name": "Handle",
+      "span": {
+        "start": 133,
+        "end": 314
+      },
+      "props": [],
+      "types": [],
+      "bindings": [
+        {
+          "id": "handle@176",
+          "name": "handle",
+          "kind": "model",
+          "span": {
+            "start": 176,
+            "end": 182
+          }
+        }
+      ],
+      "setup": [
+        {
+          "kind": "Model",
+          "binding": "handle@176",
+          "name": "handle",
+          "type": {
+            "code": "string",
+            "span": {
+              "start": 197,
+              "end": 203
+            }
+          },
+          "default": {
+            "code": "\"\"",
+            "span": {
+              "start": 226,
+              "end": 228
+            },
+            "refs": []
+          },
+          "span": {
+            "start": 170,
+            "end": 232
+          }
+        }
+      ],
+      "render": {
+        "kind": "Element",
+        "tag": "input",
+        "attributes": [
+          {
+            "kind": "Static",
+            "name": "type",
+            "value": "text",
+            "span": {
+              "start": 249,
+              "end": 260
+            }
+          },
+          {
+            "kind": "Static",
+            "name": "aria-label",
+            "value": "Handle",
+            "span": {
+              "start": 261,
+              "end": 280
+            }
+          },
+          {
+            "kind": "Model",
+            "value": {
+              "code": "handle.value",
+              "span": {
+                "start": 295,
+                "end": 307
+              },
+              "refs": [
+                {
+                  "kind": "Binding",
+                  "binding": "handle@176",
+                  "span": {
+                    "start": 295,
+                    "end": 307
+                  }
+                }
+              ]
+            },
+            "control": "text",
+            "trim": true,
+            "span": {
+              "start": 281,
+              "end": 308
+            }
+          }
+        ],
+        "children": [],
+        "span": {
+          "start": 242,
+          "end": 311
+        }
+      }
+    }
+  ],
+  "exports": [
+    {
+      "kind": "default",
+      "name": "default",
+      "local": "Handle",
+      "span": {
+        "start": 133,
+        "end": 314
+      }
+    }
+  ],
+  "types": []
+}

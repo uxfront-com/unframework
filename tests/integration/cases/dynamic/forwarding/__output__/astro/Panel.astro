@@ -13,4 +13,9 @@ const { class: className, style, ...attrs } = Astro.props;
   <h4>
     <slot name="title">Untitled</slot>
   </h4>
+  {Astro.slots.has("default") ? (
+    <div class="body">
+      <slot />
+    </div>
+  ) : null}
 </div>

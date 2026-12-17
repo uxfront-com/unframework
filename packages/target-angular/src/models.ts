@@ -11,6 +11,7 @@ import {
 	typeNames,
 } from "@unframework.dev/codegen";
 import type { PrintedAttribute } from "@unframework.dev/codegen";
+import { codeOf } from "@unframework.dev/ir";
 import type {
 	Attribute,
 	BindingId,
@@ -38,6 +39,7 @@ const SHARED_MODEL_HELPERS: ReadonlySet<string> = new Set([
 	"styleObject",
 	"modelText",
 	"writeModelText",
+	"showModelText",
 	"looseToNumber",
 ]);
 
@@ -108,6 +110,22 @@ function ${name}<T>(
   const text = modifiers.trim ? field.value.trim() : field.value;
   model.set((modifiers.number ? ${loose}(text) : text) as T);
 }`,
+	showModelText: (name: string, text = "modelText") => `/**
+ * Shows a field its model once the field's own listener has run, which may write the model back to
+ * the value Angular bound last, so no binding changes (ADR-0150). It sets the field only where its
+ * text differs: a half-typed number reads as \`""\`, and setting that again would wipe it.
+ * \`left\` is for a listener of the field losing focus, which a window that loses it runs too: the
+ * field is still the active element there, and keeps the text it has not committed.
+ */
+function ${name}(
+  field: HTMLInputElement | HTMLTextAreaElement,
+  value: unknown,
+  modifiers: { trim?: boolean; number?: boolean; left?: boolean } = {},
+): void {
+  if (modifiers.left && field.ownerDocument.activeElement === field) return;
+  const text = ${text}(field, value, modifiers);
+  if (field.value !== text) field.value = text;
+}`,
 	looseToNumber: (
 		name: string,
 	) => `/** Vue's \`looseToNumber\`: the text's leading number, or the text when it has none. */
@@ -140,15 +158,25 @@ function ${name}(select: HTMLSelectElement): string[] {
 }`,
 } as const;
 
-/** A model helper's code under `name`, calling `looseToNumber` by `loose` where it calls it. */
+/** The model helper that a model helper calls, by its base name. */
+const CALLS = {
+	modelText: "looseToNumber",
+	writeModelText: "looseToNumber",
+	showModelText: "modelText",
+} as const;
+
+/** Whether a model helper calls another. */
+function callsHelper(base: string): base is keyof typeof CALLS {
+	return base in CALLS;
+}
+
+/** A model helper's code under `name`, calling the helper it calls (`CALLS`) by `called`. */
 export function modelHelperCode(
-	base: "styleObject" | "modelText" | "writeModelText" | "looseToNumber",
+	base: "styleObject" | "looseToNumber" | keyof typeof CALLS,
 	name: string,
-	loose?: string,
+	called?: string,
 ): string {
-	return base === "modelText" || base === "writeModelText"
-		? HELPERS[base](name, loose)
-		: HELPERS[base](name);
+	return callsHelper(base) ? HELPERS[base](name, called) : HELPERS[base](name);
 }
 
 /** The native controls' `v-model`s of a template, and what they need from the class and the file. */
@@ -161,6 +189,11 @@ export interface Models {
 	 */
 	writes: ReadonlyMap<EventAttribute, string>;
 	/**
+	 * What shows a text field its model again, last in the template listener of an author's listener
+	 * that may have written it back, by that listener's attribute (ADR-0150).
+	 */
+	shows: ReadonlyMap<EventAttribute, string>;
+	/**
 	 * The `[selected]` binding of each option of a multiple select, by the attribute the template
 	 * adds to the option (`withSelectedOptions`).
 	 */
@@ -171,7 +204,7 @@ export interface Models {
 	server?: string;
 	/** The helpers the template calls, each once. */
 	helpers: Array<ModelHelper>;
-	/** The files' functions only the helpers call (`looseToNumber`), declared in the file. */
+	/** The file's functions only the helpers call, like `looseToNumber`, declared in the file. */
 	support: Array<ModelHelper>;
 	/** The `classNames` helper's name, where a class part may be an array or an object. */
 	classNames?: string;
@@ -188,9 +221,17 @@ export interface Models {
 export function planModels(plan: Plan): Models {
 	const attributes = new Map<ModelAttribute, Array<PrintedAttribute>>();
 	const writes = new Map<EventAttribute, string>();
+	const shows = new Map<EventAttribute, string>();
+	// The models the component's own code writes: a listener can leave only these a value that the
+	// field's text doesn't show.
+	const codeWrites = new Set(
+		codeOf(plan.component).flatMap(({ code }) =>
+			code.refs.flatMap((each) => (each.kind === "Write" ? [each.binding] : [])),
+		),
+	);
 	const options = new Map<Attribute, string>();
 	const helpers = new Map<keyof typeof HELPERS, ModelHelper>();
-	const helper = (base: keyof typeof HELPERS): string => {
+	const declare = (base: keyof typeof HELPERS): string => {
 		let found = helpers.get(base);
 		if (!found) {
 			// A helper is a function of the file and a member of the class of one name, so it takes
@@ -202,18 +243,21 @@ export function planModels(plan: Plan): Models {
 				name = plan.imports.claim(base);
 			}
 			plan.members.reserve(name);
-			// A shared `modelText` imports `looseToNumber` in its own module.
-			const support = base === "modelText" || base === "writeModelText";
-			if (support && !shared && !helpers.has("looseToNumber")) {
-				helper("looseToNumber");
-			}
+			// A shared one imports the helper it calls in its own module.
+			const called = !shared && callsHelper(base) ? declare(CALLS[base]) : undefined;
 			found = { name, code: "", ...(shared ? { shared: base } : {}) };
 			helpers.set(base, found);
 			if (!shared) {
-				found.code = HELPERS[base](name);
+				found.code = HELPERS[base](name, called);
 			}
 		}
 		return found.name;
+	};
+	/** The helpers the template calls itself, beside those only another helper calls. */
+	const templated = new Set<keyof typeof HELPERS>();
+	const helper = (base: keyof typeof HELPERS): string => {
+		templated.add(base);
+		return declare(base);
 	};
 	// The binding forms' helpers (ADR-0065), claimed before the template prints, as the class's
 	// members are.
@@ -269,12 +313,25 @@ export function planModels(plan: Plan): Models {
 				});
 			}
 		};
+		// The author's listeners that run as the field's text is committed may write the model back.
+		const show = (name: string, modifiers: ReadonlyArray<string> = []) => {
+			if (!codeWrites.has(reference.binding)) {
+				return;
+			}
+			for (const event of model.lazy ? ["change", "blur", "focusout"] : ["input"]) {
+				const first = writeFirst(element, event);
+				if (first) {
+					const options = [...modifiers, ...(LEAVES.has(event) ? ["left: true"] : [])];
+					const argument = options.length ? `, { ${options.join(", ")} }` : "";
+					shows.set(first, `${helper("showModelText")}(${name}, ${signal}()${argument})`);
+				}
+			}
+		};
 		const text = model.control === "text" || model.control === "textarea";
 		const number = model.control === "number" || model.number === true;
 		if ((text || model.control === "number") && (model.trim || number)) {
-			const modifiers = `{ ${[model.trim ? "trim: true" : "", number ? "number: true" : ""]
-				.filter(Boolean)
-				.join(", ")} }`;
+			const options = [...(model.trim ? ["trim: true"] : []), ...(number ? ["number: true"] : [])];
+			const modifiers = `{ ${options.join(", ")} }`;
 			const name = field();
 			bind("[value]", `${helper("modelText")}(${name}, ${signal}(), ${modifiers})`);
 			const write = `${helper("writeModelText")}(${signal}, ${name}, ${modifiers})`;
@@ -288,12 +345,14 @@ export function planModels(plan: Plan): Models {
 					listen("change", trim);
 				}
 			}
+			show(name, options);
 		} else if (text) {
 			// A lazy field writes on `change`; Angular sets its value only when the state changes, as
 			// Vue's lazy binding leaves the text the person is still editing.
 			const name = field();
 			bind("[value]", `${signal}()`);
 			listen(model.lazy ? "change" : "input", `${signal}.set(${name}.value)`);
+			show(name);
 		} else if (model.control === "checkbox") {
 			const name = field();
 			bind("[checked]", `${signal}()`);
@@ -375,14 +434,15 @@ export function planModels(plan: Plan): Models {
 	return {
 		attributes,
 		writes,
+		shows,
 		options,
 		render,
 		...(server === undefined ? {} : { server }),
 		...(classNames === undefined ? {} : { classNames }),
 		...(styleObject === undefined ? {} : { styleObject }),
 		...(textCaret === undefined ? {} : { textCaret }),
-		helpers: used.filter(([base]) => base !== "looseToNumber").map(([, each]) => each),
-		support: used.filter(([base]) => base === "looseToNumber").map(([, each]) => each),
+		helpers: used.filter(([base]) => templated.has(base)).map(([, each]) => each),
+		support: used.filter(([base]) => !templated.has(base)).map(([, each]) => each),
 	};
 }
 
@@ -401,6 +461,9 @@ function writeFirst(element: ElementNode, event: string): EventAttribute | undef
 			attribute.kind === "Event" && attribute.event === event && !attribute.capture,
 	);
 }
+
+/** The events of a field that loses focus, which the browser fires right after its `change`. */
+const LEAVES: ReadonlySet<string> = new Set(["blur", "focusout"]);
 
 /** HTML's ASCII whitespace, which an option's text value strips at its edges and collapses. */
 const ASCII_WHITESPACE = /[\t\n\f\r ]+/g;

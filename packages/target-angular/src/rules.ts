@@ -22,7 +22,7 @@ export function classRules(plan: Plan, nextTick?: string): RewriteRules {
 			wholeRef(plan, binding, written)
 				? `this.${memberOf(plan, binding)}`
 				: classRead(plan, binding, narrowedWhole(reference), written),
-		slot: (reference) => slotPresence(plan, reference.slot),
+		slot: (reference) => slotPresence(reference.slot),
 		write: (write, binding, parts) => {
 			const form = formOf(plan, binding);
 			switch (form) {
@@ -304,7 +304,7 @@ export function templateRules(
 			written.has(`${reference.span.start}:${reference.span.end}`)
 				? `this.${binding.name}`
 				: templateRead(plan, binding, site, text),
-		slot: (reference) => slotPresence(plan, reference.slot),
+		slot: (reference) => slotPresence(reference.slot),
 		import: (reference) => plan.recipes.get(reference.name) ?? reference.name,
 	};
 }
@@ -458,14 +458,12 @@ function refMember(written: string): string {
 }
 
 /**
- * A slot's presence: whether its directive's query holds a template. The default slot without
- * props has no directive, and its presence is unsupported (`default-slot-presence`, UF4001, an
- * error): its output, which nothing runs, reads `true`, so the file still compiles. The template
+ * A slot's presence: whether its directive's query holds a template. A default slot the
+ * component tests or forwards is `tested`, so it has a directive too (ADR-0144). The template
  * reads the query from the class too, so no template variable of its name hides it.
  */
-function slotPresence(plan: Plan, slot: string): string {
-	const props = plan.component.slots?.slots.find((each) => each.name === slot)?.props;
-	return slot === "default" && props === undefined ? "true" : `this.${slotQuery(slot)}()`;
+function slotPresence(slot: string): string {
+	return `this.${slotQuery(slot)}()`;
 }
 
 /** Whether the template reads a binding through a `@let`: a signal's value. */

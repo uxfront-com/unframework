@@ -1266,6 +1266,7 @@ export function declareSetup(context: SetupContext): Setup {
 					props && withReferences(props.code).references,
 					ownSlots.get(name)?.repeated === true,
 					ownSlots.get(name)?.inFill === true,
+					ownSlots.get(name)?.tested === true,
 				),
 			);
 		}

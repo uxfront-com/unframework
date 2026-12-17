@@ -1836,4 +1836,338 @@ export default function FallthroughRoot({ label }: { label: string }) {
   return <input ref={field} aria-label={label} />;
 }
 `,
+	// A `v-model` beside listeners of its element's own of the same event (ADR-0146): the write
+	// comes first in each (test/behaviour.browser.test.ts mounts them).
+	BoundListeners: `import { defineEmits, ref, useTemplateRef } from "@uxfront/unframework";
+
+const YEARLY = "yearly";
+
+export default function BoundListeners() {
+  const emit = defineEmits<{ heard: [line: string] }>();
+  const field = useTemplateRef<HTMLInputElement>();
+  const city = ref("");
+  const street = ref("");
+  const amount = ref(1);
+  const drinks = ref<string[]>([]);
+  const sizes = ref<string[]>([]);
+  const agreed = ref(false);
+  const plan = ref("monthly");
+  return (
+    <form>
+      <input
+        aria-label="City"
+        v-model_lazy={city.value}
+        onChange={() => emit("heard", \`city \${city.value}\`)}
+      />
+      <input
+        ref={field}
+        aria-label="Street"
+        v-model_lazy={street.value}
+        onChange={() => emit("heard", \`street \${street.value} \${field.value?.value}\`)}
+      />
+      <input
+        aria-label="Amount"
+        v-model_number={amount.value}
+        onChange={(event) => {
+          const input = event.currentTarget as HTMLInputElement;
+          emit("heard", \`amount \${amount.value} \${input.value}\`);
+        }}
+      />
+      <input
+        type="checkbox"
+        aria-label="Tea"
+        value="tea"
+        v-model={drinks.value}
+        onChange={() => {
+          const event = "drinks";
+          const toggle = drinks.value.join("+");
+          emit("heard", \`\${event} \${toggle}\`);
+        }}
+      />
+      <select
+        multiple
+        aria-label="Sizes"
+        v-model={sizes.value}
+        onChange={() => emit("heard", \`sizes \${sizes.value.join("+")}\`)}
+      >
+        <option value="s">Small</option>
+        <option value="l">Large</option>
+      </select>
+      <input
+        type="checkbox"
+        aria-label="Agree"
+        v-model={agreed.value}
+        onChange={() => emit("heard", \`agreed \${agreed.value}\`)}
+        onChangeCapture={() => emit("heard", \`capture \${agreed.value}\`)}
+      />
+      <input
+        type="radio"
+        aria-label="Yearly"
+        value={YEARLY}
+        v-model={plan.value}
+        onChange={() => {
+          const YEARLY = "shadowed";
+          emit("heard", \`plan \${plan.value} \${YEARLY}\`);
+        }}
+      />
+    </form>
+  );
+}
+`,
+	// Fields whose text is not their model's while the user types, as another attribute changes at
+	// each key, and two whose own listener writes the model back.
+	TypedDrafts: `import { ref } from "@uxfront/unframework";
+
+export default function TypedDrafts() {
+  const keys = ref(0);
+  const due = ref("");
+  const site = ref("");
+  const start = ref("");
+  const month = ref("");
+  const week = ref("");
+  const slot = ref("");
+  const email = ref("");
+  const balance = ref<number | string>("");
+  const tag = ref("");
+  const note = ref<string | null>(null);
+  function count() {
+    keys.value += 1;
+  }
+  return (
+    <form>
+      <input aria-label="Due" type="date" v-model={due.value} data-keys={keys.value} onKeyup={count} />
+      <input aria-label="Site" type="url" v-model={site.value} data-keys={keys.value} onKeyup={count} />
+      <input aria-label="Start" type="time" v-model={start.value} data-keys={keys.value} onKeyup={count} />
+      <input aria-label="Month" type="month" v-model={month.value} data-keys={keys.value} onKeyup={count} />
+      <input aria-label="Week" type="week" v-model={week.value} data-keys={keys.value} onKeyup={count} />
+      <input aria-label="Slot" type="datetime-local" v-model={slot.value} data-keys={keys.value} onKeyup={count} />
+      <input aria-label="Email" type="email" v-model={email.value} data-keys={keys.value} onKeyup={count} />
+      <input aria-label="Balance" type="number" v-model={balance.value} data-keys={keys.value} onKeyup={count} />
+      <input
+        aria-label="Tag"
+        v-model={tag.value}
+        onInput={() => {
+          tag.value = "";
+        }}
+      />
+      <textarea
+        aria-label="Note"
+        v-model={note.value}
+        onInput={() => {
+          note.value = null;
+        }}
+      />
+    </form>
+  );
+}
+`,
+	// A branch's root, which spreads the scope attributes its styled parents pass.
+	TypedBranch: `import { ref } from "@uxfront/unframework";
+
+export default function TypedBranch({ locked }: { locked?: boolean }) {
+  const keys = ref(0);
+  const code = ref("uf");
+  return (
+    <>
+      {locked ? (
+        <p>{code.value}</p>
+      ) : (
+        <input
+          aria-label="Code"
+          v-model_lazy={code.value}
+          data-keys={keys.value}
+          onKeyup={() => (keys.value += 1)}
+        />
+      )}
+    </>
+  );
+}
+`,
+	// The same on the component's root, where the consumer's attributes are spread.
+	TypedRoot: `import { defineModel } from "@uxfront/unframework";
+
+export default function TypedRoot() {
+  const value = defineModel<string>("value", { default: "2024-02-05" });
+  return <input aria-label="Field" type="date" v-model={value.value} />;
+}
+`,
+	// The same on the component's root, where the consumer's listener comes last.
+	BoundLazyRoot: `import { defineEmits, ref } from "@uxfront/unframework";
+
+export default function BoundLazyRoot() {
+  const emit = defineEmits<{ heard: [line: string] }>();
+  const text = ref("");
+  return (
+    <input
+      aria-label="Field"
+      v-model_lazy={text.value}
+      onChange={() => emit("heard", \`own \${text.value}\`)}
+    />
+  );
+}
+`,
+	// With no listener of its own, the write still comes first (the `title` shows it), alone and
+	// beside a template ref.
+	BoundQuietRoot: `import { ref } from "@uxfront/unframework";
+
+export default function BoundQuietRoot() {
+  const text = ref("");
+  return <input aria-label="Field" v-model_lazy={text.value} title={text.value} />;
+}
+`,
+	BoundHeldRoot: `import { onMounted, ref, useTemplateRef } from "@uxfront/unframework";
+
+export default function BoundHeldRoot() {
+  const text = ref("");
+  const field = useTemplateRef<HTMLInputElement>();
+  onMounted(() => field.value?.focus());
+  return <input ref={field} aria-label="Field" v-model_lazy={text.value} title={text.value} />;
+}
+`,
+	// Plain text roots `modelText` binds (ADR-0148): one whose own listener writes the model back, and
+	// one of a type whose text its `value` may not hold.
+	BoundBackRoot: `import { defineEmits, ref } from "@uxfront/unframework";
+
+export default function BoundBackRoot() {
+  const emit = defineEmits<{ heard: [line: string] }>();
+  const text = ref("");
+  return (
+    <input
+      aria-label="Field"
+      v-model={text.value}
+      title={text.value}
+      onInput={() => {
+        emit("heard", \`own \${text.value}\`);
+        text.value = text.value.toUpperCase();
+      }}
+    />
+  );
+}
+`,
+	BoundEmailRoot: `import { ref } from "@uxfront/unframework";
+
+export default function BoundEmailRoot() {
+  const text = ref("");
+  return <input type="email" aria-label="Field" v-model={text.value} title={text.value} />;
+}
+`,
+	BoundTextRoot: `import { defineEmits, ref } from "@uxfront/unframework";
+
+export default function BoundTextRoot() {
+  const emit = defineEmits<{ heard: [line: string] }>();
+  const text = ref("");
+  return (
+    <input
+      aria-label="Field"
+      v-model={text.value}
+      onInput={() => emit("heard", \`own \${text.value}\`)}
+    />
+  );
+}
+`,
+	BoundPairRoot: `import { defineEmits, ref } from "@uxfront/unframework";
+
+export default function BoundPairRoot() {
+  const emit = defineEmits<{ heard: [line: string] }>();
+  const on = ref(false);
+  return (
+    <input
+      type="checkbox"
+      aria-label="Field"
+      v-model={on.value}
+      onChange={() => emit("heard", \`own \${on.value}\`)}
+      onChangeOnce={() => emit("heard", \`once \${on.value}\`)}
+    />
+  );
+}
+`,
+	BoundEarlyRoot: `import { defineEmits, ref } from "@uxfront/unframework";
+
+export default function BoundEarlyRoot() {
+  const emit = defineEmits<{ heard: [line: string] }>();
+  const on = ref(false);
+  return (
+    <input
+      type="checkbox"
+      aria-label="Field"
+      v-model={on.value}
+      onChange={() => {
+        emit("heard", \`own \${on.value}\`);
+        if (on.value) return;
+        emit("heard", "off");
+      }}
+    />
+  );
+}
+`,
+	// The corpus mounts this shape (models/own-listeners): its output leaves the promise unawaited,
+	// which the repo's lint reports in a fixture.
+	BoundAsyncRoot: `import { defineEmits, ref } from "@uxfront/unframework";
+
+export default function BoundAsyncRoot() {
+  const emit = defineEmits<{ heard: [line: string] }>();
+  const on = ref(false);
+  return (
+    <input
+      type="checkbox"
+      aria-label="Field"
+      v-model={on.value}
+      onChange={async () => {
+        emit("heard", \`own \${on.value}\`);
+        await Promise.resolve();
+      }}
+    />
+  );
+}
+`,
+	// The element that takes the props' rest, inside another root.
+	BoundRest: `import { defineEmits, defineOptions, ref } from "@uxfront/unframework";
+
+export default function BoundRest({ label, ...rest }: { label: string }) {
+  defineOptions({ inheritAttrs: false });
+  const emit = defineEmits<{ heard: [line: string] }>();
+  const on = ref(false);
+  return (
+    <label>
+      <input
+        type="checkbox"
+        v-model={on.value}
+        onChange={() => emit("heard", \`own \${on.value}\`)}
+        {...rest}
+      />
+      {label}
+    </label>
+  );
+}
+`,
+	// A `change` the component declares is its own event: no consumer's listener of the DOM's.
+	BoundEmitRoot: `import { defineEmits, ref } from "@uxfront/unframework";
+
+export default function BoundEmitRoot() {
+  const emit = defineEmits<{ change: [value: string] }>();
+  const text = ref("");
+  return (
+    <input
+      aria-label="Field"
+      v-model_lazy={text.value}
+      onChange={() => emit("change", text.value)}
+    />
+  );
+}
+`,
+	// Two listeners of one native event on a root, with no `v-model`.
+	PairRoot: `import { defineEmits } from "@uxfront/unframework";
+
+export default function PairRoot() {
+  const emit = defineEmits<{ heard: [line: string] }>();
+  return (
+    <input
+      type="checkbox"
+      aria-label="Field"
+      onChange={() => emit("heard", "own")}
+      onChangeOnce={() => emit("heard", "once")}
+    />
+  );
+}
+`,
 };

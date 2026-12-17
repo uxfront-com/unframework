@@ -94,6 +94,7 @@ export {
 	jsxDynamic,
 	onlyContext,
 	tagTest,
+	jsxChildrenArray,
 	jsxElement,
 	jsxExpression,
 	jsxFillValue,

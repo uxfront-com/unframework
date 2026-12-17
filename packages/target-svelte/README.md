@@ -279,6 +279,9 @@ Its toolchain, for tests and tooling (the target's main entry never loads it):
   that one does: the runtime flag such a module turns on is the page's (ADR-0101,
   `src/toolchain/async.ts`).
 
+  The entry also exports that rule as `awaitsAtTop(parse, code)`, with `parse` from
+  `svelte/compiler`. The integration harness orders its Svelte spec files by it (ADR-0151).
+
 - **`…/toolchain/client`**: mounts with `mount` and `flushSync`. `settled` settles. Each key of
   the props reads a separate `$state.raw` box (`src/toolchain/props.svelte.ts`), so a value is
   the caller's own object, never a deep proxy (identity and `structuredClone` hold, ADR-0046).

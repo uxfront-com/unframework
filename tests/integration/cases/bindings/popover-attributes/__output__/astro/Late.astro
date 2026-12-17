@@ -1,0 +1,19 @@
+---
+import { later } from "./later";
+import type { HTMLAttributes } from "astro/types";
+
+interface Props extends Omit<HTMLAttributes<"a"> & HTMLAttributes<"button">, "name" | "link"> {
+  name: string;
+  link?: boolean;
+  class?: string;
+  style?: Record<string, string | number | undefined>;
+}
+
+const { name, link, class: className, style, ...attrs } = Astro.props;
+
+const text = await later(name);
+
+const Tag = link ? "a" : "button";
+---
+
+<Tag class:list={[className]} style={style} {...attrs}>{text}</Tag>

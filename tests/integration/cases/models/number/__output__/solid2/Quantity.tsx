@@ -18,7 +18,7 @@ export default function Quantity(
         type="number"
         aria-label="Count"
         min="0"
-        value={untrack(count)}
+        value={/* @static */ untrack(count)}
         ref={modelText(count, setCount, { number: true })}
       />
       <input

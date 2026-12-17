@@ -5,6 +5,9 @@
 // timing, previous values and cleanups, lifecycle hooks, listener options and DOM semantics,
 // deferred reads of props and listeners, `nextTick`, and StrictMode.
 
+/** The delay of `ModelTimer`'s timer, in milliseconds: longer than its test takes to render twice. */
+export const MODEL_TIMER_DELAY = 60_000;
+
 /** Component name → source. */
 export const BEHAVIOUR_SOURCES: Readonly<Record<string, string>> = {
 	// A directive (ADR-0099), whose hooks report each call on the document: \`useDirective\`'s ref
@@ -349,6 +352,195 @@ export default function Deferred({ label }: DeferredProps) {
       <button type="button" onClick={finish}>Finish</button>
     </div>
   );
+}
+`,
+
+	ModelListener: `import { defineModel } from "@uxfront/unframework";
+
+export default function ModelListener() {
+  const on = defineModel<boolean>("on", { default: false });
+
+  return <input type="checkbox" aria-label="On" onChange={() => { on.value = !on.value; }} />;
+}
+`,
+
+	// A lazy field with a `change` listener of its own, whose ref callback is declared once.
+	LazyModel: `import { defineEmits, defineModel } from "@uxfront/unframework";
+
+export default function LazyModel() {
+  const emit = defineEmits<{ heard: [line: string] }>();
+  const city = defineModel<string>("city", { default: "" });
+
+  return <input aria-label="City" v-model_lazy={city.value} onChange={() => emit("heard", \`city \${city.value}\`)} />;
+}
+`,
+
+	// Lazy fields whose own `change` listener writes the model back: the fields show the model.
+	LazyWriteBack: `import { ref } from "@uxfront/unframework";
+
+export default function LazyWriteBack() {
+  const code = ref("");
+  const tag = ref("");
+  const tags = ref<string[]>([]);
+  const seats = ref(1);
+
+  return (
+    <div>
+      <input
+        aria-label="Code"
+        v-model_lazy={code.value}
+        onChange={() => { code.value = code.value.toUpperCase(); }}
+        onKeydown={(event: KeyboardEvent) => {
+          if (event.key === "Escape") (event.currentTarget as HTMLInputElement).blur();
+        }}
+      />
+      <input
+        aria-label="Tag"
+        v-model_lazy={tag.value}
+        onChange={() => {
+          tags.value = [...tags.value, tag.value];
+          tag.value = "";
+        }}
+      />
+      <input
+        type="number"
+        aria-label="Seats"
+        v-model_lazy={seats.value}
+        onChange={() => { seats.value = Math.min(seats.value, 9); }}
+      />
+      <output>{code.value}|{tag.value}|{tags.value.join("+")}|{seats.value + 1}</output>
+    </div>
+  );
+}
+`,
+
+	// A lazy field with only a capture listener, which runs before the write as on Vue, and one whose
+	// other listener writes the model while the person types.
+	LazyOther: `import { ref } from "@uxfront/unframework";
+
+export default function LazyOther() {
+  const city = ref("");
+  const code = ref("");
+  const log = ref<string[]>([]);
+
+  return (
+    <div>
+      <input
+        aria-label="City"
+        v-model_lazy={city.value}
+        onChangeCapture={() => { log.value = [...log.value, \`capture [\${city.value}]\`]; }}
+      />
+      <input
+        aria-label="Code"
+        v-model_lazy={code.value}
+        onChange={() => { log.value = [...log.value, \`code \${code.value}\`]; }}
+        onKeydown={(event: KeyboardEvent) => {
+          if (event.key === "Escape") code.value = "none";
+        }}
+      />
+      <output>{city.value}|{code.value}|{log.value.join("+")}</output>
+    </div>
+  );
+}
+`,
+
+	// Bound fields that are their component's root, which a consumer's listeners fall through to.
+	LazyRoot: `import { defineEmits, ref } from "@uxfront/unframework";
+
+export default function LazyRoot() {
+  const emit = defineEmits<{ heard: [line: string] }>();
+  const text = ref("");
+
+  return (
+    <input
+      v-model_lazy={text.value}
+      onBlur={() => emit("heard", \`blur \${text.value}\`)}
+      onChange={() => emit("heard", \`own \${text.value}\`)}
+    />
+  );
+}
+`,
+
+	TextRoot: `import { defineEmits, defineModel } from "@uxfront/unframework";
+
+export default function TextRoot() {
+  const emit = defineEmits<{ heard: [line: string] }>();
+  const text = defineModel<string>("text", { default: "" });
+
+  return <input v-model={text.value} onInput={() => emit("heard", \`own \${text.value}\`)} />;
+}
+`,
+
+	NumberRoot: `import { defineEmits, defineModel } from "@uxfront/unframework";
+
+export default function NumberRoot() {
+  const emit = defineEmits<{ heard: [line: string] }>();
+  const text = defineModel<number>("text", { default: 1 });
+
+  function own(event: InputEvent) {
+    emit("heard", \`own \${text.value + 1} \${event.type}\`);
+  }
+
+  return <input type="number" v-model={text.value} onInput={own} />;
+}
+`,
+
+	TrimRoot: `import { defineModel } from "@uxfront/unframework";
+
+export default function TrimRoot() {
+  const text = defineModel<string>("text", { default: "" });
+
+  return <input v-model_trim={text.value} />;
+}
+`,
+
+	// A root that cuts its own model back, under a parent that may apply it late or never.
+	CutRoot: `import { defineModel } from "@uxfront/unframework";
+
+export default function CutRoot() {
+  const text = defineModel<string>("text", { default: "" });
+
+  return <input v-model_trim={text.value} onInput={() => { text.value = text.value.slice(0, 2); }} />;
+}
+`,
+
+	ModelAwait: `import { defineModel } from "@uxfront/unframework";
+
+export default function ModelAwait() {
+  const on = defineModel<boolean>("on", { default: false });
+  let release: ((value: boolean) => void) | undefined;
+
+  async function start() {
+    on.value = await new Promise<boolean>((resolve) => {
+      release = resolve;
+    });
+  }
+
+  function finish() {
+    release?.(true);
+  }
+
+  return (
+    <div>
+      <button type="button" onClick={start}>Start</button>
+      <button type="button" onClick={finish}>Finish</button>
+    </div>
+  );
+}
+`,
+
+	ModelTimer: `import { defineModel, onMounted } from "@uxfront/unframework";
+
+export default function ModelTimer() {
+  const on = defineModel<boolean>("on", { default: false });
+
+  onMounted(() => {
+    setTimeout(() => {
+      on.value = !on.value;
+    }, ${MODEL_TIMER_DELAY});
+  });
+
+  return <p>{on.value ? "on" : "off"}</p>;
 }
 `,
 

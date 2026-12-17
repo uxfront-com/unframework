@@ -402,6 +402,12 @@ spec file that a `-t` run skips stalled the tests it kept. The harness's sequenc
 `hydrate:vue`, so no file runs after it on its page. `LEAVES_PAGE_UNUSABLE` in
 `harness/projects.ts` names that one case per target, with its reason (ADR-0106).
 
+The sequencer also runs Svelte's async-runtime spec files after every other file of
+`browser:svelte` and `hydrate:svelte`. A component that awaits at its top turns on Svelte's async
+runtime for the rest of the page's life, and that runtime runs a later file's effects in another
+order. A case joins by its Svelte output, through the toolchain's `awaitsAtTop`, so there's no list
+to keep (ADR-0151).
+
 An async setup's loaders resolve after a microtask (`await Promise.resolve()`), deterministically,
 so the server and the client load the same values, and a mount has resolved before the first
 settle round reads it: settling stops when two rounds read the same DOM, so a slower setup could

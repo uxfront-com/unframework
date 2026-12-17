@@ -12,7 +12,15 @@
 //   (src/render.ts), and `onChange` writes `selectedValues(select)` (`model-array`, emulated).
 // - A number or range input, and the `trim`, `lazy` and `number` modifiers: the initial value, and
 //   `ref={modelText(…)}`, which reproduces Vue's `vModelText`, its focus rules included
-//   (`model-modifiers`, emulated).
+//   (`model-modifiers`, emulated). A plain text field whose text may differ from its model prints
+//   the same (`modelEvent`, src/listeners.ts).
+// - That initial value is written once (ADR-0148), since Solid 2 writes a `value` prop again
+//   whenever another attribute of the element changes, over what the user is typing:
+//   `value={/* @static */ untrack(name)}`, which Solid's compiler takes out of the element's
+//   effect. An element with a spread applies even a static prop again, so there only the server
+//   writes it, `{...(isServer ? { value: untrack(name) } : {})}`, and `modelText` shows it in the
+//   browser. A range input keeps `value={untrack(level)}`: a static one is written before a bound
+//   `max`, which would clamp it.
 // - A value that may be `null` or `undefined` shows as no text: `value={name() ?? ""}`.
 // - Options another component renders, which the `<select>` cannot mark, are selected by an
 //   `selectOptions` helper from the `ref`: once they are rendered, as the state changes, and as
@@ -21,11 +29,14 @@
 //   the options change, where the browser would select the first.
 // - A helper that needs the element (`modelText`, `selectOptions`) is called from the element's
 //   own `ref` callback where it has one (a template ref, an added listener): one `ref` an element.
-import { js, jsxBinding, jsxExpression } from "@unframework.dev/codegen";
+// - An element's own listener of the event its `v-model` listens to runs after the write, in the
+//   same event prop or from the `ref` callback (ADR-0146, src/listeners.ts).
+import { expressionCode, js, jsxBinding, jsxExpression } from "@unframework.dev/codegen";
 import type { ImportSet, JsxContext } from "@unframework.dev/codegen";
-import type { ElementNode, ModelAttribute, UfComponent } from "@unframework.dev/ir";
+import type { ElementNode, Expression, ModelAttribute, UfComponent } from "@unframework.dev/ir";
 
 import { genericModelType } from "./generics.ts";
+import { modelEvent, staticType } from "./listeners.ts";
 import { unmarkedOptions } from "./render.ts";
 import type { SolidCode } from "./setup.ts";
 import { printHelper } from "./shared-names.ts";
@@ -129,7 +140,74 @@ export class ModelHelpers {
 	}
 }
 
-/** An element's `v-model`: see the module comment. */
+/** What a `v-model`'s listener writes, where `modelText` does not listen for it. */
+export interface ModelWrite {
+	/** The event it listens to. */
+	event: "input" | "change";
+	/** The write, given how it reads the control: `setAgreed(event.currentTarget.checked)`. */
+	code(control: string): string;
+	/** Whether it reads the control: a radio's writes the radio's own value. */
+	readsControl: boolean;
+	/** The control's bound `value`, where the write reads it. */
+	value: Expression | undefined;
+}
+
+/** The write of an element's `v-model`, or none where it has none, or `modelText` does it. */
+export function modelWrite(
+	element: ElementNode,
+	context: JsxContext,
+	code: SolidCode,
+	helpers: ModelHelpers,
+): ModelWrite | undefined {
+	const attribute = element.attributes.find(
+		(each): each is ModelAttribute => each.kind === "Model",
+	);
+	const [ref] = attribute?.value.refs ?? [];
+	const event = attribute && modelEvent(attribute, element, context.component);
+	if (!event || ref?.kind !== "Binding") {
+		return undefined;
+	}
+	const { control, value } = attribute;
+	const setter = code.setter(ref.binding)!;
+	const writes = (written: (control: string) => string, readsControl = true): ModelWrite => ({
+		event,
+		code: (read) => `${setter}(${written(read)})`,
+		readsControl,
+		value: control === "radio" || control === "checkbox-group" ? boundValue(element) : undefined,
+	});
+	switch (control) {
+		case "text":
+		case "textarea":
+			return writes((read) => `${read}.value`);
+		case "select": {
+			// A model of a generic component's type parameter (`defineModel<T>`) takes the chosen
+			// option's value as `T`: it is one of the options, which the consumer's `T` types (ADR-0068).
+			const generic = genericModelType(context.component, ref.binding);
+			return writes((read) => `${read}.value${generic ? ` as ${generic}` : ""}`);
+		}
+		case "checkbox":
+			return writes((read) => `${read}.checked`);
+		case "radio":
+			return writes(() => ownCode(element, context), false);
+		case "checkbox-group":
+			return writes(
+				(read) =>
+					`${helpers.toggle()}(${expressionCode(value, context)}, ${ownCode(element, context)}, ${read}.checked)`,
+			);
+		case "select-multiple":
+			return writes((read) => `${helpers.selectedValues()}(${read})`);
+		case "number":
+			throw new Error("A number control prints through modelText.");
+		default:
+			return control satisfies never;
+	}
+}
+
+/**
+ * An element's `v-model`: see the module comment. `carried` where the element's own `ref` callback
+ * calls the helpers, and `spreads` where the element prints a spread of what its consumer passes.
+ * `listen` prints the event prop of its write.
+ */
 export function modelAttribute(
 	attribute: ModelAttribute,
 	element: ElementNode,
@@ -137,6 +215,8 @@ export function modelAttribute(
 	code: SolidCode,
 	helpers: ModelHelpers,
 	carried: boolean,
+	spreads: boolean,
+	listen: (write: ModelWrite) => Array<JsxAttributeItem>,
 ): Array<JsxAttributeItem> {
 	const [ref] = attribute.value.refs;
 	if (ref?.kind !== "Binding") {
@@ -145,23 +225,14 @@ export function modelAttribute(
 	const binding = jsxBinding(ref.binding, context);
 	const setter = code.setter(ref.binding)!;
 	const value = () => jsxExpression(attribute.value, context, "operand");
-	const event = helpers.event();
-	const target = (property: string) =>
-		js.memberExpression(js.memberExpression(js.identifier(event), "currentTarget"), property);
-	const set = (argument: AstExpression) => js.callExpression(js.identifier(setter), [argument]);
-	const listener = (body: AstExpression) => js.arrowFunction([js.bindingIdentifier(event)], body);
-	const number = attribute.number || attribute.control === "number";
 	// A value that may be `null` or `undefined` shows as no text, as Vue's `vModelText` writes it.
 	const nullish = mayBeNullish(context.component, ref.binding);
 	const text = (expression: AstExpression) =>
 		nullish ? js.logicalExpression("??", expression, js.stringLiteral("")) : expression;
-	// Solid 2's server writes a `<textarea>`'s `value` as its text, as Vue renders it, and the
-	// browser sets its value.
-	const textarea = (shown: () => AstExpression) => [prop("value", text(shown()))];
-	if (attribute.trim || attribute.lazy || number) {
+	if (!modelEvent(attribute, element, context.component)) {
 		// The field's initial value, which the server renders; `modelText` keeps it in step after.
-		const initial = () =>
-			js.callExpression(js.identifier(helpers.solid("untrack")), [js.identifier(binding.name)]);
+		const initial = `${helpers.solid("untrack")}(${binding.name})${nullish ? ' ?? ""' : ""}`;
+		const shown = initialValue(initial, staticType(element) === "range", spreads, context, helpers);
 		// The element's own `ref` callback calls the helper's where it has one (src/listeners.ts).
 		const call = modelTextCall(attribute, binding.name, setter, helpers);
 		const bound = carried
@@ -174,9 +245,7 @@ export function modelAttribute(
 						),
 					),
 				];
-		return attribute.control === "textarea"
-			? [...textarea(initial), ...bound]
-			: [prop("value", text(initial())), ...bound];
+		return [shown, ...bound];
 	}
 	// Options another component, a slot or a row renders are not marked: the browser selects them
 	// (`selectOptions`), from the element's own `ref` callback where it has one. A single
@@ -192,33 +261,29 @@ export function modelAttribute(
 			prop("ref", context.placeholders.expression(`${helpers.selectOptions()}(${binding.name})`)),
 		];
 	};
+	const listener = listen(modelWrite(element, context, code, helpers)!);
 	switch (attribute.control) {
 		case "text":
-			return [prop("value", text(value())), prop("onInput", listener(set(target("value"))))];
+			return [prop("value", text(value())), ...listener];
 		case "textarea":
 			return [
-				...textarea(value),
-				prop("onInput", listener(set(target("value")))),
+				// Solid 2's server writes a `<textarea>`'s `value` as its text, as Vue renders it, and the
+				// browser sets its value.
+				prop("value", text(value())),
+				...listener,
 				// A hydrated field keeps the server's text, with the caret before it (ADR-0095).
 				...(carried ? [] : [prop("ref", js.identifier(helpers.textCaret()))]),
 			];
-		case "select": {
+		case "select":
 			// Each option is `selected` where it holds the state's value (src/render.ts): Solid's
-			// server writes a `<select>`'s `value` as an attribute. A model of a generic component's
-			// type parameter (`defineModel<T>`) takes the chosen option's value as `T`: it is one of
-			// the options, which the consumer's `T` types (ADR-0068).
-			const generic = genericModelType(context.component, ref.binding);
-			const chosen = generic
-				? js.asExpression(target("value"), context.placeholders.type(generic))
-				: target("value");
-			return [prop("onChange", listener(set(chosen))), ...selection()];
-		}
+			// server writes a `<select>`'s `value` as an attribute.
+			return [...listener, ...selection()];
 		case "checkbox":
-			return [prop("checked", value()), prop("onChange", listener(set(target("checked"))))];
+			return [prop("checked", value()), ...listener];
 		case "radio":
 			return [
 				prop("checked", js.binaryExpression("===", value(), own(element, context))),
-				prop("onChange", js.arrowFunction([], set(own(element, context)))),
+				...listener,
 			];
 		case "checkbox-group":
 			return [
@@ -226,38 +291,34 @@ export function modelAttribute(
 					"checked",
 					js.callExpression(js.memberExpression(value(), "includes"), [own(element, context)]),
 				),
-				prop(
-					"onChange",
-					listener(
-						set(
-							js.callExpression(js.identifier(helpers.toggle()), [
-								value(),
-								own(element, context),
-								target("checked"),
-							]),
-						),
-					),
-				),
+				...listener,
 			];
 		case "select-multiple":
-			return [
-				...selection(),
-				prop(
-					"onChange",
-					listener(
-						set(
-							js.callExpression(js.identifier(helpers.selectedValues()), [
-								js.memberExpression(js.identifier(event), "currentTarget"),
-							]),
-						),
-					),
-				),
-			];
+			return [...selection(), ...listener];
 		case "number":
 			throw new Error("A number control prints through modelText.");
 		default:
 			return attribute.control satisfies never;
 	}
+}
+
+/** A `modelText` field's initial value, written once (ADR-0148): see the module comment. */
+function initialValue(
+	initial: string,
+	range: boolean,
+	spreads: boolean,
+	context: JsxContext,
+	helpers: ModelHelpers,
+): JsxAttributeItem {
+	if (range) {
+		return prop("value", context.placeholders.expression(initial));
+	}
+	if (spreads) {
+		return js.jsxSpreadAttribute(
+			context.placeholders.expression(`${helpers.isServer()} ? { value: ${initial} } : {}`),
+		);
+	}
+	return prop("value", context.placeholders.expression(`/* @static */ ${initial}`));
 }
 
 /**
@@ -280,7 +341,7 @@ export function modelRef(
 	}
 	const { name } = jsxBinding(ref.binding, context);
 	const caret = attribute.control === "textarea" ? [helpers.textCaret()] : [];
-	if (attribute.trim || attribute.lazy || attribute.number || attribute.control === "number") {
+	if (!modelEvent(attribute, element, context.component)) {
 		return [modelTextCall(attribute, name, code.setter(ref.binding)!, helpers), ...caret];
 	}
 	if (caret.length) {
@@ -300,7 +361,7 @@ export function modelRef(
  * hydrated, the field keeps the server's text with the caret before it, where a client render
  * sets the text of an empty field and leaves the caret after it. It empties the field and sets
  * its text again, as ADR-0060 has React do, which fires no event (`setSelectionRange` would fire
- * `select`). In a client render the field is still empty when Solid calls it.
+ * `select`). In a client render the caret is there already.
  */
 function textCaretHelperCode(name: string): string {
 	return `/** Puts a field's caret after its text, as setting the text of an empty field leaves it. */
@@ -356,25 +417,39 @@ function prop(name: string, expression: AstExpression): JsxAttribute {
 
 /** A checkbox's or a radio's own value: its `value` attribute, or `"on"`, as the DOM's. */
 function own(element: ElementNode, context: JsxContext): AstExpression {
-	for (const attribute of element.attributes) {
-		if (attribute.kind === "Static" && attribute.name === "value") {
-			return js.stringLiteral(attribute.value === true ? "" : attribute.value);
-		}
-		if (attribute.kind === "Bound" && attribute.name === "value") {
-			return jsxExpression(attribute.value, context, "operand");
-		}
+	return context.placeholders.expression(ownCode(element, context), "operand");
+}
+
+/** {@link own} as code. */
+function ownCode(element: ElementNode, context: JsxContext): string {
+	const bound = boundValue(element);
+	if (bound) {
+		return expressionCode(bound, context);
 	}
-	return js.stringLiteral("on");
+	const written = element.attributes.find(
+		(attribute) => attribute.kind === "Static" && attribute.name === "value",
+	);
+	const value = written?.kind === "Static" ? written.value : "on";
+	return JSON.stringify(value === true ? "" : value);
+}
+
+/** The expression a control's `value` is bound to, or none. */
+function boundValue(element: ElementNode): Expression | undefined {
+	const bound = element.attributes.find(
+		(attribute) => attribute.kind === "Bound" && attribute.name === "value",
+	);
+	return bound?.kind === "Bound" ? bound.value : undefined;
 }
 
 /**
  * The `modelText` helper, shared in `_unframework/` (ADR-0121) or inline (emulated
- * `model-modifiers`, ADR-0054): Vue's `vModelText`, as a field's `ref`. The field's initial value
- * is its `value` prop, which the server renders; the helper writes what the user types, trimmed or
- * cast as Vue's `looseToNumber` casts it, on `input` or, when lazy, on `change`, and a trimmed or
- * number field shows that text, trimmed or cast, once it changes; it shows each new value of the
- * state (no text for `null` or `undefined`), except where the text already reads as it, or while
- * the user is typing in a trimmed field what it reads as trimmed.
+ * `model-modifiers`, ADR-0054): Vue's `vModelText`, as a field's `ref`. The server renders the
+ * field's initial value, and the helper shows it in a field the browser renders: a hydrated one is
+ * in the page already, and keeps its text (ADR-0148). The helper writes what the user types,
+ * trimmed or cast as Vue's `looseToNumber` casts it, on `input` or, when lazy, on `change`, and a
+ * trimmed or number field shows that text, trimmed or cast, once it changes; it shows each new
+ * value of the state (no text for `null` or `undefined`), except where the text already reads as
+ * it, or while the user is typing in a trimmed field what it reads as trimmed.
  */
 export function modelTextHelperCode(name: string, createRenderEffect: string): string {
 	return `/** Binds a text field to a signal as Vue's \`vModelText\` does: see its modifiers. */
@@ -404,6 +479,7 @@ function ${name}<T extends string | number | null | undefined>(
   );
   return (field) => {
     bound = field;
+    if (!field.isConnected) field.value = String(value() ?? "");
     field.addEventListener(modifiers.lazy ? "change" : "input", () => {
       const text = modifiers.trim ? field.value.trim() : field.value;
       setValue((modifiers.number ? cast(text) : text) as T);

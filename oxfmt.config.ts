@@ -41,8 +41,8 @@ export default defineConfig({
 		"tests/e2e/design-system/**/*.css",
 		// Emitter output that tests compare byte for byte. The compiler formats its own output
 		// with two spaces (packages/codegen/src/format.ts), so these keep two spaces too.
-		"packages/target-solid/test/fixtures/{Address,AsyncRuns,Coalesced,ForwardedSlot,KeyedRows,Lifecycle,ListedSelect,Listeners,NarrowedState,Narrowing,NumberText,OptionText,RowSlots,Runs,SelectRow,Swatch,UnmatchedSelect,Watchers}.tsx",
-		"packages/target-solid2/test/fixtures/{Address,AsyncRuns,Coalesced,ForwardedSlot,KeyedRows,Lifecycle,ListedSelect,Listeners,NarrowedState,Narrowing,NumberText,OptionText,RowSlots,Runs,SelectRow,Swatch,TickChild,UnmatchedSelect,Watchers}.tsx",
+		"packages/target-solid/test/fixtures/{Address,AsyncRuns,Bound*,Coalesced,ForwardedSlot,KeyedRows,Lifecycle,ListedSelect,Listeners,NarrowedState,Narrowing,NumberText,OptionText,PairRoot,RowSlots,Runs,SelectRow,Swatch,UnmatchedSelect,Watchers}.tsx",
+		"packages/target-solid2/test/fixtures/{Address,AsyncRuns,Bound*,Coalesced,ForwardedSlot,KeyedRows,Lifecycle,ListedSelect,Listeners,NarrowedState,Narrowing,NumberText,OptionText,PairRoot,RowSlots,Runs,SelectRow,Swatch,TickChild,Typed*,UnmatchedSelect,Watchers}.tsx",
 		"packages/target-qwik/test/fixtures/Attributes.tsx",
 		// Sources whose two-space text the tests search for, or which reaches an output that
 		// a test compares with two-space text.

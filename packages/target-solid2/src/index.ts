@@ -43,7 +43,7 @@ import {
 	TELEPORT_HELPER,
 } from "./jsx.ts";
 import { solidListeners } from "./listeners.ts";
-import { ModelHelpers, modelRef } from "./models.ts";
+import { ModelHelpers, modelRef, modelWrite } from "./models.ts";
 import { BindingTypes, Narrowings } from "./narrowing.ts";
 import { solidProps } from "./props.ts";
 import { forSolid } from "./render.ts";
@@ -155,7 +155,7 @@ export const solid2: Target = defineTarget({
 		"model-modifiers": {
 			support: "emulated",
 			helper: "modelText",
-			note: "A `v-model`'s modifiers and a number control's cast follow Vue's `vModelText` through a shared helper, `modelText` (ADR-0054).",
+			note: "A `v-model`'s modifiers and a number control's cast follow Vue's `vModelText` through a shared helper, `modelText`, which also binds a date, a time, an email or a URL field, and a field whose own `onInput` may write its model back (ADR-0054, ADR-0148).",
 		},
 		// Solid 2's `omit` leaves what a component declares out of its props, and its root spreads
 		// the others after its own attributes, its own listeners calling the consumer's (ADR-0118,
@@ -349,6 +349,15 @@ export const solid2: Target = defineTarget({
 			placeholders,
 			narrowings,
 			(element, context) => modelRef(element, context, code, models),
+			(element, context) => modelWrite(element, context, code, models),
+			// The consumer's listeners the `ref` of what falls through calls (ADR-0146).
+			(element) =>
+				new Map(
+					plan?.target?.span.start === element.span.start &&
+						plan.target.span.end === element.span.end
+						? [...plan.added].map(([event, prop]) => [event, `${props.object!}.${prop}`])
+						: [],
+				),
 			// A root element that takes the consumer's `ref` beside its own callback (ADR-0118).
 			(element) =>
 				plan?.root?.kind === "Element" &&

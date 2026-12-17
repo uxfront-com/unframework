@@ -1,6 +1,11 @@
 - region "Card":
   - heading "Sunset" [level=3]
+  - paragraph: Warm light.
 - region "Panel":
   - heading "Dawn" [level=4]
+  - paragraph: First light.
 - region "Empty":
   - heading "Untitled" [level=4]
+- region "Bare":
+  - heading "Untitled" [level=3]
+  - text: No body

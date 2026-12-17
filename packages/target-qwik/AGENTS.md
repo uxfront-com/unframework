@@ -19,13 +19,15 @@ so a listener's first run is declared, not tested (ADR-0050). L3 runs the real o
 lowers destructured defaults to `??`.
 
 Composition: the default slot is `<Slot />`, which Qwik projects once, so a default slot that is
-`repeated` or `inFill` is the render prop `default$`, which a parent fills `default$={() => …}`, and
+`repeated` or `inFill`, or `tested`, which `<Slot />` can't answer (ADR-0144), is the render prop
+`default$`, which a parent fills `default$={() => …}`, a forward into a child's `<Slot />` writes
+the child once per presence, and
 a `<component is>` over components that take the default fill differently is one tag per candidate
 (ADR-0128); other slots are QRL render props (`title$`), a slot named like a Qwik City loader read
 as `<slot>Slot$`. A model is a prop and `on<Model>Change$`, read through a `useComputed$` and
 written through a `$()` setter; form controls read their model through a local in render, so Qwik
 sets the property, and a `v-model` and a listener of its event share one prop, the model's handler
-first. Every component with one root takes `class`, `style` and its props' rest, typed
+first, and a focused lazy field keeps its text only until it commits (ADR-0150). Every component with one root takes `class`, `style` and its props' rest, typed
 `Omit<PropsOf<"button">, …>` (`PropsOf<typeof Base>` through a root component that isn't generic,
 which keeps the names passed on to its declarations, ADR-0130) and spread last on the root, so the
 consumer's attribute wins, the styled parents' scope attributes with it, and a consumer's listener

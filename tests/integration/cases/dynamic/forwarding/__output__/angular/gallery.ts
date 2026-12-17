@@ -1,12 +1,12 @@
 import { Fallthrough } from "./_unframework/Fallthrough";
 import type { Listeners } from "./_unframework/Listeners";
 import { ScopeAttributes } from "./_unframework/ScopeAttributes";
-import Frame, { FrameTitle } from "./frame";
+import Frame, { FrameDefault, FrameTitle } from "./frame";
 import { Component, ElementRef, inject, input, viewChild } from "@angular/core";
 
 @Component({
   selector: "uf-gallery",
-  imports: [Frame, FrameTitle, ScopeAttributes, Fallthrough],
+  imports: [Frame, FrameDefault, FrameTitle, ScopeAttributes, Fallthrough],
   host: { "[attr.class]": "null", "[attr.style]": "'display: contents;'" },
   preserveWhitespaces: false,
   template: `
@@ -18,12 +18,19 @@ import { Component, ElementRef, inject, input, viewChild } from "@angular/core";
       #ufElement
     >
       <uf-frame [label]="'Card'" [wide]="false">
+        <ng-template ufFrameDefault>
+          <p>Warm light.</p>
+        </ng-template>
         <ng-template ufFrameTitle>Sunset</ng-template>
       </uf-frame>
       <uf-frame [label]="'Panel'" [wide]="true">
+        <ng-template ufFrameDefault>
+          <p>First light.</p>
+        </ng-template>
         <ng-template ufFrameTitle>Dawn</ng-template>
       </uf-frame>
       <uf-frame [label]="'Empty'" [wide]="true" />
+      <uf-frame [label]="'Bare'" [wide]="false" />
     </div>
   `,
 })

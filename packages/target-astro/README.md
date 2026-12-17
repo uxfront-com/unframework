@@ -146,10 +146,13 @@ per component (ADR-0034, ADR-0046):
     parents' scope attributes, `{...scopeAttributes(Astro.props)}` (ADR-0063).
   - the props' rest on a child component (ADR-0136) is `{...withoutScope(attrs)}` on the child, and
     the root merges the consumer's `class` and `style`, which `attrs` doesn't hold.
-  - `inject` is its fallback, or `undefined`, cast to the key's value type. The output of the
-    key's main component exports that type under the key's name (`export type ThemeKey = Theme;`),
-    and an injecting component imports it (`const theme = undefined as ThemeKey | undefined;`).
-    `provide`, the key itself, `defineExpose` and component refs are dropped.
+  - a provider wraps its markup in `<ContextScope entries={[["uf.theme", theme]]}>`, a shared
+    component that renders it inside a scope of Node's `AsyncLocalStorage` (ADR-0143). `inject`
+    reads the scope it renders in, cast to the key's value type:
+    `const theme = injectContext("uf.theme") as ThemeKey | undefined;`. A key goes by its
+    description. The output of the key's main component exports its value type under the key's
+    name (`export type ThemeKey = Theme;`), and an injecting component imports it. The key itself,
+    `defineExpose` and component refs are dropped.
   - `<component is>` is a constant, `const Tag = big ? "h2" : "p";`, written as a tag: in the
     frontmatter, or, inside a list, a branch or a fill, where its bindings and guards hold, in a
     function the markup calls at once (`{(() => { const Tag = …; return <Tag>…</Tag>; })()}`).
@@ -204,18 +207,23 @@ template refs, watchers and hooks never run, and state keeps its initial value. 
 
 Composition's `component-event`, `two-way-binding`, `model-array`, `model-modifiers` and `expose`,
 and a composable's `composable-effect-order` (ADR-0069), refine `interactivity` and are
-unsupported in the same way. `context` and `reactive-context` are unsupported (UF4001, warnings:
-`inject` gives its fallback, and a provided ref reaches no descendant). `use-id` is emulated
+unsupported in the same way. `context` and `reactive-context` are emulated (`ContextScope`): a
+provided ref gives the value it renders with. The server runtime needs `AsyncLocalStorage` from
+`node:async_hooks`. Node, Deno, Bun and Vercel's Edge runtime have it, and Cloudflare Workers
+have it by default from compatibility date 2026-08-04, and with the `nodejs_compat` flag before
+it. A provider's content doesn't stream, and a `server:defer` child gets the fallback. `use-id` is emulated
 (`uniqueId`), and so are `scoped-slot` (a render prop named as the slot), `child-root-scope`
 (`scopeAttributes`) and `style-binding` (`styleObject`, for a style bound to a value that a merge
 spreads, ADR-0065).
 
-`scopeAttributes` and `styleObject` are separate modules in the tree's `_unframework/`
-(ADR-0121). They go through `EmitContext.helper`, and `src/shared.ts` prints them.
+`scopeAttributes`, `styleObject` and context's `context.ts` and `ContextScope.astro` are separate
+modules in the tree's `_unframework/` (ADR-0121). They go through `EmitContext.helper`, and
+`src/shared.ts` prints them.
 
 The frontmatter imports them without `.ts`, `import { scopeAttributes } from
 "./_unframework/scopeAttributes"`. `uniqueId` reads `Astro.locals`, and `withoutScope` is the
-fallthrough's, so both stay inline. So does every helper of a context without `helper`.
+fallthrough's, so both stay inline. So does every helper of a context without `helper`, but
+context's: `ContextScope` is a component, so `emit` puts both of its modules beside the output.
 
 `directive` is unsupported (UF4001, info, ADR-0099): a static page runs no hook. The element
 renders without its directive. A `.uf.ts` module's directive has no file.

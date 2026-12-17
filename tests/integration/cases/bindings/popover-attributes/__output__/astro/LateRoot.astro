@@ -1,0 +1,14 @@
+---
+import Late from "./Late.astro";
+import type { ComponentProps } from "astro/types";
+
+interface Props extends Omit<ComponentProps<typeof Late>, "name"> {
+  name: string;
+  class?: string;
+  style?: Record<string, string | number | undefined>;
+}
+
+const { name, class: className, style, ...attrs } = Astro.props;
+---
+
+<Late name={name} popover="auto" class:list={[className]} style={style} {...attrs} />

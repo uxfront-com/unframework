@@ -1,0 +1,52 @@
+---
+import Filters from "./Filters.astro";
+import Pledge from "./Pledge.astro";
+import Reminder from "./Reminder.astro";
+import type { HTMLAttributes } from "astro/types";
+
+interface Props extends HTMLAttributes<"section"> {
+  class?: string;
+  style?: Record<string, string | number | undefined>;
+}
+
+const { class: className, style, "aria-label": ariaLabel, ...attrs } = Astro.props;
+
+const agree = false as boolean;
+const plan = "monthly" as string;
+const size = "s" as string;
+const name = "" as string;
+const notes = "" as string;
+const seats = 1 as number;
+const code = "" as string;
+const alerts = false as boolean;
+const log = [] as string[];
+---
+
+<section
+  aria-label={"aria-label" in Astro.props ? ariaLabel : "Membership"}
+  class:list={[className]}
+  style={style}
+  {...attrs}
+>
+  <label><input type="checkbox" checked={agree} />Agree</label>
+  <label><input type="radio" name="plan" value="monthly" checked={plan === "monthly"} />Monthly</label>
+  <label><input type="radio" name="plan" value="yearly" checked={plan === "yearly"} />Yearly</label>
+  <label>Size<select><option value="s" selected={size === "s"}>Small</option><option
+    value="l"
+    selected={size === "l"}
+  >Large</option></select></label>
+  <label>Name<input type="text" value={name} /></label>
+  <label>Notes<textarea>{notes}</textarea></label>
+  <label>Seats<input type="text" value={seats} /></label>
+  <label>Code<input type="text" value={code} /></label>
+  <label><input type="checkbox" checked={alerts} />Alerts</label>
+  <Pledge />
+  <Reminder />
+  <Filters />
+  <output>{String(agree)}, {plan}, {size}, {name}, {notes}, {seats}, {code}, {String(alerts)}</output>
+  <ol aria-label="Log">
+    {log.map((line) => (
+      <li>{line}</li>
+    ))}
+  </ol>
+</section>

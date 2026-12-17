@@ -1,0 +1,132 @@
+{
+  "irVersion": 1,
+  "file": "slots/presence-empty/Whisper.uf.tsx",
+  "components": [
+    {
+      "name": "Whisper",
+      "span": {
+        "start": 41,
+        "end": 152
+      },
+      "props": [
+        {
+          "name": "show",
+          "optional": false,
+          "type": {
+            "code": "boolean",
+            "span": {
+              "start": 91,
+              "end": 98
+            }
+          },
+          "binding": "show@75",
+          "span": {
+            "start": 85,
+            "end": 98
+          }
+        }
+      ],
+      "propsParameter": {
+        "form": "destructured",
+        "type": {
+          "code": "{ show: boolean }",
+          "span": {
+            "start": 83,
+            "end": 100
+          }
+        },
+        "span": {
+          "start": 73,
+          "end": 100
+        }
+      },
+      "types": [],
+      "bindings": [
+        {
+          "id": "show@75",
+          "name": "show",
+          "kind": "prop",
+          "span": {
+            "start": 75,
+            "end": 79
+          }
+        }
+      ],
+      "setup": [],
+      "render": {
+        "kind": "Fragment",
+        "children": [
+          {
+            "kind": "If",
+            "branches": [
+              {
+                "condition": {
+                  "code": "show",
+                  "span": {
+                    "start": 116,
+                    "end": 120
+                  },
+                  "refs": [
+                    {
+                      "kind": "Binding",
+                      "binding": "show@75",
+                      "span": {
+                        "start": 116,
+                        "end": 120
+                      }
+                    }
+                  ]
+                },
+                "children": [
+                  {
+                    "kind": "Element",
+                    "tag": "p",
+                    "attributes": [],
+                    "children": [
+                      {
+                        "kind": "Text",
+                        "value": "Child on",
+                        "span": {
+                          "start": 126,
+                          "end": 134
+                        }
+                      }
+                    ],
+                    "span": {
+                      "start": 123,
+                      "end": 138
+                    }
+                  }
+                ],
+                "span": {
+                  "start": 116,
+                  "end": 138
+                }
+              }
+            ],
+            "span": {
+              "start": 116,
+              "end": 145
+            }
+          }
+        ],
+        "span": {
+          "start": 113,
+          "end": 149
+        }
+      }
+    }
+  ],
+  "exports": [
+    {
+      "kind": "default",
+      "name": "default",
+      "local": "Whisper",
+      "span": {
+        "start": 41,
+        "end": 152
+      }
+    }
+  ],
+  "types": []
+}

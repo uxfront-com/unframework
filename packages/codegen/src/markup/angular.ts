@@ -758,35 +758,33 @@ function slotAttribute(tag: string, slot: string): string {
 /**
  * A fill of a child's slot (ADR-0056): the default slot's content as it is, projected into the
  * child's `<ng-content>`; any other slot, a scoped one, or a default one the child renders more
- * than once at a time (`template`, ADR-0126), an `<ng-template>` its directive selects, with a `let-` variable per name its parameter declares (`let-item="item"`, the whole
- * props as `let-entry`); a forwarded slot, the parent's own template re-declared for the child
- * under its presence, `@if (this.titleTemplate(); as template)`.
+ * than once at a time or tests (`template`, ADR-0126, ADR-0144), an `<ng-template>` its directive selects, with a `let-` variable per name its parameter declares (`let-item="item"`, the whole
+ * props as `let-entry`); a forwarded slot, the parent's own template under its presence,
+ * `@if (this.titleTemplate(); as template)`, re-declared for the child's directive, or rendered
+ * as the content its `<ng-content>` projects (ADR-0144).
  */
 function fillPiece({ fill, parameter, presence, template }: PrintedFill, tag: string): MarkupPiece {
 	const directive = slotAttribute(tag, fill.slot);
-	// The default slot forwarded re-projects the parent's own, which Angular counts as content
-	// whether or not it got any: `default-slot-presence` declares it unsupported (ADR-0056).
-	if (fill.forward !== undefined && fill.slot === "default") {
-		return { kind: "tag", tag: "ng-content", attributes: [] };
-	}
 	if (fill.forward !== undefined) {
+		const outlet: MarkupPiece = {
+			kind: "tag",
+			tag: "ng-container",
+			attributes: [{ name: "[ngTemplateOutlet]", text: `[ngTemplateOutlet]="template"` }],
+		};
+		const projected = fill.slot === "default" && !template;
 		return {
 			kind: "block",
 			segments: [
 				{
 					open: `@if (${angularCode(presence!, "block")}; as template) {`,
-					content: {
-						kind: "tag",
-						tag: "ng-template",
-						attributes: [{ name: directive, text: directive }],
-						content: [
-							{
+					content: projected
+						? outlet
+						: {
 								kind: "tag",
-								tag: "ng-container",
-								attributes: [{ name: "[ngTemplateOutlet]", text: `[ngTemplateOutlet]="template"` }],
+								tag: "ng-template",
+								attributes: [{ name: directive, text: directive }],
+								content: [outlet],
 							},
-						],
-					},
 				},
 			],
 			close: "}",

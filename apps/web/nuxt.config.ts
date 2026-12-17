@@ -86,6 +86,12 @@ export default defineNuxtConfig({
 		groups: AI_CRAWLERS.map((userAgent) => ({ userAgent: [userAgent], allow: ["/"] })),
 	},
 
+	// Docus's agent discovery would add its own crawler groups and a Content-Signal that invites AI
+	// training. The groups above state this site's policy.
+	agentDiscovery: {
+		robots: { aiPolicy: false },
+	},
+
 	// Docus's MCP server needs a server at runtime, and the site is static.
 	mcp: {
 		enabled: false,

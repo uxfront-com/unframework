@@ -44,6 +44,7 @@ import type { ApiEvent } from "@unframework.dev/ir";
 import { childEvent } from "./composition.ts";
 import type { DirectiveSpec } from "./directives.ts";
 import { LISTENERS_INPUT } from "./fallthrough.ts";
+import type { Models } from "./models.ts";
 import { assertedCode, assertedFunction } from "./narrowing.ts";
 import { bindingById, formOf, isLoopVariable, resultApi, unreachable } from "./plan.ts";
 import type { Plan } from "./plan.ts";
@@ -92,12 +93,13 @@ export interface Listeners {
 
 /**
  * Plans every listener of a component's template, in document order. A native `v-model`'s write
- * runs first in the template listener of the attribute `writes` gives it (./models.ts).
+ * runs first in the template listener of the attribute `writes` gives it, and what shows its field
+ * the model again runs last in the one `shows` gives it (./models.ts).
  */
 export function planListeners(
 	plan: Plan,
 	nextTick: string | undefined,
-	writes: ReadonlyMap<EventAttribute, string>,
+	{ writes, shows }: Pick<Models, "writes" | "shows">,
 	/** The root component that takes the component's own consumer's listeners, if one does. */
 	forwards?: ComponentNode,
 ): Listeners {
@@ -224,6 +226,12 @@ export function planListeners(
 			statements.set(attribute, valued ? `void ${code}` : code);
 		}
 	}
+	/** A listener's statement between its model's write and what shows the model again. */
+	function withModel(attribute: EventAttribute, statement: string): string {
+		return [writes.get(attribute), statement, shows.get(attribute)]
+			.filter((each) => each !== undefined)
+			.join("; ");
+	}
 	function onElement(node: ElementNode): void {
 		const groups = orderedGroups(node, writes);
 		for (const attribute of node.attributes) {
@@ -235,9 +243,7 @@ export function planListeners(
 				// The group's first attribute writes its one listener; the others print nothing.
 				const chained =
 					group[0] === attribute ? groupStatement(plan, node, group, context) : undefined;
-				const write = writes.get(attribute);
-				const statement =
-					chained === undefined || write === undefined ? chained : `${write}; ${chained}`;
+				const statement = chained === undefined ? undefined : withModel(attribute, chained);
 				attributes.set(
 					attribute,
 					statement === undefined
@@ -248,8 +254,7 @@ export function planListeners(
 			}
 			const name = () => handlerName(plan, node, attribute.event, optionOf(attribute));
 			const { code, valued } = listenerStatement(plan, attribute, name, methods, collected);
-			const write = writes.get(attribute);
-			const statement = `${write === undefined ? "" : `${write}; `}${valued ? `void ${code}` : code}`;
+			const statement = withModel(attribute, valued ? `void ${code}` : code);
 			const option = optionOf(attribute);
 			if (option === undefined) {
 				statements.set(attribute, statement);

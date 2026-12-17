@@ -51,6 +51,8 @@ export interface FrontmatterParts {
 	styleObject?: string;
 	/** The emitted sheet the component imports, `./Card.uf.tsx.css` (ADR-0063). */
 	sheet?: string;
+	/** Imports the shared `injectContext` helper, and gives its name (ADR-0143). */
+	injectContext: () => string;
 }
 
 /**
@@ -68,7 +70,10 @@ export function childTags(
 			tags.set(child.local, "Astro.self");
 			continue;
 		}
-		const local = imports.addDefault(child.specifier, child.local, { exact: true });
+		// A package exports the child by its name (ADR-0145).
+		const local = child.package
+			? imports.add(child.specifier, child.name, { local: child.local, exact: true })
+			: imports.addDefault(child.specifier, child.local, { exact: true });
 		if (local !== child.local) {
 			tags.set(child.local, local);
 		}
@@ -112,7 +117,16 @@ export function childTags(
 export function frontmatterOf(
 	component: UfComponent,
 	module: UfModule,
-	{ spelling, imports, render, markupNamesAstro, scope, styleObject, sheet }: FrontmatterParts,
+	{
+		spelling,
+		imports,
+		render,
+		markupNamesAstro,
+		scope,
+		styleObject,
+		sheet,
+		injectContext,
+	}: FrontmatterParts,
 ): string | undefined {
 	const parameter = component.propsParameter;
 	const view = serverView(component, module);
@@ -124,9 +138,10 @@ export function frontmatterOf(
 		local: (id) => spelling.name(id),
 	});
 	composableImports(component, module, live, imports);
-	const setup = setupCode(component, live, spelling, (item) =>
-		injectedType(item, component, module, imports),
-	);
+	const setup = setupCode(component, module, live, spelling, {
+		type: (item) => injectedType(item, component, module, imports),
+		helper: injectContext,
+	});
 	const propsReads = propsRead(component, live, spelling, render);
 	const exported = !propsReads.length && !setup.readsAstro && !markupNamesAstro;
 	// The type imports keep the source's names, which Astro's own names never take, but `Props`.

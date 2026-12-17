@@ -1,0 +1,13 @@
+---
+import { scopeAttributes } from "./_unframework/scopeAttributes";
+
+interface Props {
+  show: boolean;
+}
+
+const { show } = Astro.props;
+---
+
+{show ? (
+  <p {...scopeAttributes(Astro.props)}>Child on</p>
+) : null}

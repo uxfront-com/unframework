@@ -80,7 +80,7 @@ describe("solid2 models", () => {
 	it("shows a text model that may be nullish as no text", async () => {
 		const output = await emitSource(SOURCES.NullableFields!);
 		expect(output).toContain('value={name() ?? ""}');
-		expect(output).toContain('value={untrack(note) ?? ""}');
+		expect(output).toContain('value={/* @static */ untrack(note) ?? ""}');
 		// `modelText` writes the field from a render effect over the model's value, nullish as "".
 		expect(output).toContain('() => value() ?? "",');
 		// A root that spreads its scope attributes renders through Solid's `ssrElement` (ADR-0063),
@@ -92,14 +92,15 @@ describe("solid2 models", () => {
 
 	it("shows a modified <textarea>'s nullish model as no text, once", async () => {
 		const output = await emitSource(SOURCES.NullableArea!);
-		expect(output).toContain('value={untrack(note) ?? ""}');
+		// A root, which spreads the consumer's attributes: the browser's value is `modelText`'s.
+		expect(output).toContain('{...(isServer ? { value: untrack(note) ?? "" } : {})}');
 		expect(output).not.toContain('?? "" ?? ""');
 	});
 
 	it("writes a <textarea>'s text on the server, a modifier's too", async () => {
 		const output = await emitSource(SOURCES.NullableFields!);
 		// Solid 2's server writes a <textarea>'s `value` as its text, so the value is all it takes.
-		expect(output).toContain("value={untrack(memo)}");
+		expect(output).toContain("value={/* @static */ untrack(memo)}");
 		expect(output).not.toContain("isServer");
 		// Its `ref` also puts a hydrated field's caret after its text (ADR-0095).
 		expect(output).toContain("ref={[modelText(memo, setMemo, { trim: true }), textCaret]}");

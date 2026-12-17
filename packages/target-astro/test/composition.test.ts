@@ -195,7 +195,7 @@ describe("composition (ADR-0054)", () => {
 		});
 	});
 
-	it("injects the fallback, hoists `<component is>` as a constant, renders itself as `Astro.self`, and takes no fallthrough without `inheritAttrs` (ADR-0053, ADR-0054)", async () => {
+	it("injects through the context helper (ADR-0143), hoists `<component is>` as a constant, renders itself as `Astro.self`, and takes no fallthrough without `inheritAttrs` (ADR-0053, ADR-0054)", async () => {
 		const source = [
 			'import { defineOptions, inject, ref } from "@uxfront/unframework";',
 			'import type { InjectionKey } from "@uxfront/unframework";',
@@ -218,6 +218,8 @@ describe("composition (ADR-0054)", () => {
 			"Tree.astro":
 				[
 					"---",
+					'import { injectContext } from "./_unframework/context";',
+					"",
 					"export type LocaleKey = string;",
 					"",
 					"interface Props {",
@@ -227,7 +229,7 @@ describe("composition (ADR-0054)", () => {
 					"",
 					"const { depth, tag } = Astro.props;",
 					"",
-					'const locale = "en" as LocaleKey;',
+					'const locale = injectContext("uf.locale", "en") as LocaleKey;',
 					"const big = true as boolean;",
 					"",
 					'const Tag = big ? tag : "p";',
@@ -238,6 +240,8 @@ describe("composition (ADR-0054)", () => {
 					"  <Astro.self depth={depth - 1} tag={tag} />",
 					") : null}",
 				].join("\n") + "\n",
+			// Without `compile()`'s shared modules, the helper is a module beside the output.
+			"_unframework/context.ts": expect.stringContaining("export function injectContext("),
 		});
 	});
 

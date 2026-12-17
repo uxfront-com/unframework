@@ -1,5 +1,5 @@
 <script setup lang="ts">
-defineSlots<{ title?(): unknown }>();
+defineSlots<{ title?(): unknown; default?(): unknown }>();
 </script>
 
 <template>
@@ -7,5 +7,6 @@ defineSlots<{ title?(): unknown }>();
     <h3>
       <slot name="title">Untitled</slot>
     </h3>
+    <slot>No body</slot>
   </div>
 </template>

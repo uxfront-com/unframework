@@ -16,12 +16,12 @@ export default function Reply(
     <form aria-label="Reply" {...props}>
       <textarea
         aria-label="Message"
-        value={untrack(message)}
+        value={/* @static */ untrack(message)}
         ref={[modelText(message, setMessage, { trim: true }), textCaret]}
       />
       <textarea
         aria-label="Signature"
-        value={untrack(signature)}
+        value={/* @static */ untrack(signature)}
         ref={[modelText(signature, setSignature, { lazy: true }), textCaret]}
       />
       <output>

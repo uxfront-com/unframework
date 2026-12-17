@@ -590,7 +590,8 @@ over a seeded fuzz of every accepted expression form.
 attribute of every element. It checks them against Vue's, React's, Solid's, Qwik's, Svelte's and
 Astro's element types, resolved from the target packages, under the names each target prints. What
 the analyzer accepts in a binding, every target's types accept. Every name it accepts, the
-authoring types, React's and Vue's declare.
+authoring types and React's declare, and so do Vue's, but for the ones the Vue target binds as an
+object (`VUE_UNTYPED_ATTRIBUTES`, ADR-0147).
 
 `kinds-conformance.test.ts` pins the setup's kinds against TypeScript's inference.
 `events-conformance.test.ts` pins the IR's event vocabulary against the authoring types, lib.dom and

@@ -1,12 +1,12 @@
 import { Fallthrough } from "./_unframework/Fallthrough";
 import type { Listeners } from "./_unframework/Listeners";
 import { ScopeAttributes } from "./_unframework/ScopeAttributes";
-import Card, { CardTitle } from "./card";
+import Card, { CardDefault, CardTitle } from "./card";
 import { Component, ElementRef, inject, input, viewChild } from "@angular/core";
 
 @Component({
   selector: "uf-cards",
-  imports: [Card, CardTitle, ScopeAttributes, Fallthrough],
+  imports: [Card, CardDefault, CardTitle, ScopeAttributes, Fallthrough],
   host: { "[attr.class]": "null", "[attr.style]": "'display: contents;'" },
   preserveWhitespaces: false,
   template: `
@@ -19,7 +19,9 @@ import { Component, ElementRef, inject, input, viewChild } from "@angular/core";
       #ufElement
     >
       <uf-card [label]="'Full'">
-        <p>Sunny, 21°</p>
+        <ng-template ufCardDefault>
+          <p>Sunny, 21°</p>
+        </ng-template>
         <ng-template ufCardTitle>
           <h3>Weather</h3>
         </ng-template>

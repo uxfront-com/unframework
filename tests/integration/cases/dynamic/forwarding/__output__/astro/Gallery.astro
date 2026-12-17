@@ -12,10 +12,13 @@ const { class: className, style, ...attrs } = Astro.props;
 
 <div class:list={[className]} style={style} {...attrs}>
   <Frame label="Card" wide={false}>
+    <p>Warm light.</p>
     <Fragment slot="title">Sunset</Fragment>
   </Frame>
   <Frame label="Panel" wide={true}>
+    <p>First light.</p>
     <Fragment slot="title">Dawn</Fragment>
   </Frame>
   <Frame label="Empty" wide={true} />
+  <Frame label="Bare" wide={false} />
 </div>

@@ -196,7 +196,7 @@ export interface PrintedFill {
 	/**
 	 * Whether a target passes a default fill without a parameter as a template, as it passes a
 	 * named one: Angular's, for a child that renders its default slot more than once at a time
-	 * (ADR-0126). A target sets it in its `fills` hook.
+	 * (ADR-0126) or tests it (ADR-0144). A target sets it in its `fills` hook.
 	 */
 	template?: boolean;
 }

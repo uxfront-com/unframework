@@ -83,7 +83,7 @@ export default class TagList {
   readonly style = input<Record<string, string | null | undefined>>();
   readonly ufAttributes = input<Record<string, unknown>>();
   readonly ufListeners = input<Listeners>();
-  private readonly defaultTemplate = contentChild(TagListDefault, { read: TemplateRef });
+  protected readonly defaultTemplate = contentChild(TagListDefault, { read: TemplateRef });
   readonly ufElement = viewChild<ElementRef<HTMLOListElement | HTMLUListElement>>("ufElement");
   protected readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
 }

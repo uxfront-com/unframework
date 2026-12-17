@@ -187,7 +187,7 @@ export default class FadeFace {
   readonly style = input<Record<string, string | null | undefined>>();
   readonly ufAttributes = input<Record<string, unknown>>();
   readonly ufListeners = input<Listeners>();
-  private readonly defaultTemplate = contentChild(FadeFaceDefault, { read: TemplateRef });
+  protected readonly defaultTemplate = contentChild(FadeFaceDefault, { read: TemplateRef });
   readonly ufElement = viewChild<ElementRef<HTMLDivElement>>("ufElement");
   protected readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
 }

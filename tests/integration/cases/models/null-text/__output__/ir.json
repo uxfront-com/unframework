@@ -1,0 +1,260 @@
+{
+  "irVersion": 1,
+  "file": "models/null-text/StickyNote.uf.tsx",
+  "components": [
+    {
+      "name": "StickyNote",
+      "span": {
+        "start": 45,
+        "end": 437
+      },
+      "props": [],
+      "types": [],
+      "bindings": [
+        {
+          "id": "note@92",
+          "name": "note",
+          "kind": "state",
+          "span": {
+            "start": 92,
+            "end": 96
+          }
+        }
+      ],
+      "setup": [
+        {
+          "kind": "State",
+          "binding": "note@92",
+          "type": {
+            "code": "string | null",
+            "span": {
+              "start": 103,
+              "end": 116
+            }
+          },
+          "initial": {
+            "code": "\"\"",
+            "span": {
+              "start": 118,
+              "end": 120
+            },
+            "refs": []
+          },
+          "span": {
+            "start": 86,
+            "end": 122
+          }
+        }
+      ],
+      "render": {
+        "kind": "Element",
+        "tag": "section",
+        "attributes": [
+          {
+            "kind": "Static",
+            "name": "aria-label",
+            "value": "Sticky note",
+            "span": {
+              "start": 147,
+              "end": 171
+            }
+          }
+        ],
+        "children": [
+          {
+            "kind": "Element",
+            "tag": "input",
+            "attributes": [
+              {
+                "kind": "Static",
+                "name": "type",
+                "value": "text",
+                "span": {
+                  "start": 186,
+                  "end": 197
+                }
+              },
+              {
+                "kind": "Static",
+                "name": "aria-label",
+                "value": "Text",
+                "span": {
+                  "start": 198,
+                  "end": 215
+                }
+              },
+              {
+                "kind": "Model",
+                "value": {
+                  "code": "note.value",
+                  "span": {
+                    "start": 225,
+                    "end": 235
+                  },
+                  "refs": [
+                    {
+                      "kind": "Binding",
+                      "binding": "note@92",
+                      "span": {
+                        "start": 225,
+                        "end": 235
+                      }
+                    }
+                  ]
+                },
+                "control": "text",
+                "span": {
+                  "start": 216,
+                  "end": 236
+                }
+              }
+            ],
+            "children": [],
+            "span": {
+              "start": 179,
+              "end": 239
+            }
+          },
+          {
+            "kind": "Element",
+            "tag": "output",
+            "attributes": [],
+            "children": [
+              {
+                "kind": "Interpolation",
+                "value": {
+                  "code": "note.value === null ? \"No note\" : `Note: ${note.value}`",
+                  "span": {
+                    "start": 255,
+                    "end": 310
+                  },
+                  "refs": [
+                    {
+                      "kind": "Binding",
+                      "binding": "note@92",
+                      "span": {
+                        "start": 255,
+                        "end": 265
+                      }
+                    },
+                    {
+                      "kind": "Binding",
+                      "binding": "note@92",
+                      "span": {
+                        "start": 298,
+                        "end": 308
+                      }
+                    }
+                  ]
+                },
+                "span": {
+                  "start": 254,
+                  "end": 311
+                }
+              }
+            ],
+            "span": {
+              "start": 246,
+              "end": 320
+            }
+          },
+          {
+            "kind": "Element",
+            "tag": "button",
+            "attributes": [
+              {
+                "kind": "Static",
+                "name": "type",
+                "value": "button",
+                "span": {
+                  "start": 335,
+                  "end": 348
+                }
+              },
+              {
+                "kind": "Event",
+                "event": "click",
+                "handler": {
+                  "kind": "Inline",
+                  "function": {
+                    "parameters": [],
+                    "body": {
+                      "code": "(note.value = null)",
+                      "span": {
+                        "start": 364,
+                        "end": 383
+                      },
+                      "refs": [
+                        {
+                          "kind": "Write",
+                          "binding": "note@92",
+                          "operator": "=",
+                          "span": {
+                            "start": 364,
+                            "end": 383
+                          },
+                          "target": {
+                            "start": 365,
+                            "end": 375
+                          },
+                          "value": {
+                            "start": 378,
+                            "end": 382
+                          },
+                          "arrowBody": true
+                        }
+                      ]
+                    },
+                    "expression": true,
+                    "span": {
+                      "start": 358,
+                      "end": 383
+                    }
+                  },
+                  "span": {
+                    "start": 358,
+                    "end": 383
+                  }
+                },
+                "span": {
+                  "start": 349,
+                  "end": 384
+                }
+              }
+            ],
+            "children": [
+              {
+                "kind": "Text",
+                "value": "Clear",
+                "span": {
+                  "start": 385,
+                  "end": 406
+                }
+              }
+            ],
+            "span": {
+              "start": 327,
+              "end": 415
+            }
+          }
+        ],
+        "span": {
+          "start": 138,
+          "end": 430
+        }
+      }
+    }
+  ],
+  "exports": [
+    {
+      "kind": "default",
+      "name": "default",
+      "local": "StickyNote",
+      "span": {
+        "start": 45,
+        "end": 437
+      }
+    }
+  ],
+  "types": []
+}

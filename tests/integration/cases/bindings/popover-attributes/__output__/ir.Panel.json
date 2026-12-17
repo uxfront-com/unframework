@@ -1,0 +1,123 @@
+{
+  "irVersion": 1,
+  "file": "bindings/popover-attributes/Panel.uf.tsx",
+  "components": [
+    {
+      "name": "Panel",
+      "span": {
+        "start": 55,
+        "end": 245
+      },
+      "props": [
+        {
+          "name": "label",
+          "optional": false,
+          "type": {
+            "code": "string",
+            "span": {
+              "start": 114,
+              "end": 120
+            }
+          },
+          "binding": "label@87",
+          "span": {
+            "start": 107,
+            "end": 120
+          }
+        }
+      ],
+      "propsParameter": {
+        "form": "destructured",
+        "type": {
+          "code": "{ label: string }",
+          "span": {
+            "start": 105,
+            "end": 122
+          }
+        },
+        "span": {
+          "start": 85,
+          "end": 122
+        }
+      },
+      "types": [],
+      "inheritAttrs": false,
+      "bindings": [
+        {
+          "id": "label@87",
+          "name": "label",
+          "kind": "prop",
+          "span": {
+            "start": 87,
+            "end": 92
+          }
+        }
+      ],
+      "setup": [],
+      "render": {
+        "kind": "Element",
+        "tag": "div",
+        "attributes": [
+          {
+            "kind": "Static",
+            "name": "popover",
+            "value": "auto",
+            "span": {
+              "start": 188,
+              "end": 202
+            }
+          },
+          {
+            "kind": "Rest",
+            "span": {
+              "start": 203,
+              "end": 212
+            }
+          }
+        ],
+        "children": [
+          {
+            "kind": "Interpolation",
+            "value": {
+              "code": "label",
+              "span": {
+                "start": 221,
+                "end": 226
+              },
+              "refs": [
+                {
+                  "kind": "Binding",
+                  "binding": "label@87",
+                  "span": {
+                    "start": 221,
+                    "end": 226
+                  }
+                }
+              ]
+            },
+            "span": {
+              "start": 220,
+              "end": 227
+            }
+          }
+        ],
+        "span": {
+          "start": 183,
+          "end": 238
+        }
+      }
+    }
+  ],
+  "exports": [
+    {
+      "kind": "default",
+      "name": "default",
+      "local": "Panel",
+      "span": {
+        "start": 55,
+        "end": 245
+      }
+    }
+  ],
+  "types": []
+}

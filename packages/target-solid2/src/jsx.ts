@@ -15,6 +15,7 @@ import {
 	jsxBinding,
 	jsxBranch,
 	jsxChildren,
+	jsxChildrenArray,
 	jsxComponent,
 	jsxDynamic,
 	jsxElement,
@@ -169,6 +170,9 @@ export function solidJsx(
 			? isSpan((plan.onComponent ? plan.root : plan.target)?.span, element.span)
 			: isSpan(root, element.span);
 	const isTarget = (element: ElementNode) => isSpan(plan?.target?.span, element.span);
+	/** Whether the element prints a spread: of what falls through, or of the scope attributes. */
+	const spreads = (element: ElementNode) =>
+		isTarget(element) || composition.scopeRoots.has(`${element.span.start}:${element.span.end}`);
 	/** Whether the spread and the root's `ref` are printed already. */
 	const spreaded = { target: false, root: false };
 	/** The spread of what falls through: the others, without the scope attributes off the root. */
@@ -409,6 +413,10 @@ export function solidJsx(
 				js.jsxExpressionContainer(jsxFillValue(fill, context)),
 			),
 		],
+		// An array, which `children()` keeps, so a child that tests its default slot reads it as
+		// filled.
+		filledChildren: (children) => [jsxChildrenArray(children)],
+		fillsResolve: true,
 		// A forwarded slot is the prop as it is, which keeps whether the parent filled it, or its
 		// content where the component resolves it, which it then creates once.
 		slotValue: (slot, context) => {
@@ -427,45 +435,24 @@ export function solidJsx(
 			return js.logicalExpression("??", value, jsxBranch(node.fallback, context));
 		},
 		modelAttribute(attribute, element, context) {
-			const own = modelAttribute(
+			// The element's `v-model` listens with an event prop the consumer's listener would
+			// replace: it calls the consumer's after its own (ADR-0118).
+			const ref = listeners.passedRef(element, context);
+			const printed = modelAttribute(
 				attribute,
 				element,
 				context,
 				code,
 				models,
-				listeners.carries(element),
+				listeners.carries(element) || ref !== undefined,
+				spreads(element),
+				(write) => {
+					const [prop] = isTarget(element) ? plan!.models : [];
+					const passed = prop && `${object!}.${prop}`;
+					return listeners.modelListener(write, element, models.event(), passed);
+				},
 			);
-			if (!isTarget(element) || !plan!.models.size) {
-				return own;
-			}
-			// The element's `v-model` listens with an event prop the consumer's listener would
-			// replace: it calls the consumer's after its own (ADR-0118).
-			return own.map((item) => {
-				if (item.type !== "JSXAttribute" || item.name.type !== "JSXIdentifier") {
-					return item;
-				}
-				const prop = item.name.name;
-				const value = item.value?.type === "JSXExpressionContainer" ? item.value.expression : null;
-				if (!plan!.models.has(prop) || value?.type !== "ArrowFunctionExpression") {
-					return item;
-				}
-				const [first] = value.params;
-				const event = first?.type === "Identifier" ? first.name : models.event();
-				const body =
-					value.body.type === "BlockStatement"
-						? value.body.body
-						: [js.expressionStatement(value.body)];
-				const then = context.placeholders.expression(`${object!}.${prop}?.(${event})`);
-				return js.jsxAttribute(
-					prop,
-					js.jsxExpressionContainer(
-						js.arrowFunction(
-							[js.bindingIdentifier(event)],
-							[...body, js.expressionStatement(then)],
-						),
-					),
-				);
-			});
+			return ref ? [...printed, ref] : printed;
 		},
 		modelBinding(attribute, _node, context) {
 			const setter = code.setter(bindingOfValue(attribute.value)!)!;

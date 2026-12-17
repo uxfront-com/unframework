@@ -25,6 +25,17 @@ export class FrameTitle {
   }
 }
 
+/** A template of `Frame`'s `default` slot, which takes no `let-` variable (ADR-0056). */
+@Directive({ selector: "ng-template[ufFrameDefault]" })
+export class FrameDefault {
+  static ngTemplateContextGuard(
+    _directive: FrameDefault,
+    _context: unknown,
+  ): _context is Record<never, never> {
+    return true;
+  }
+}
+
 @Component({
   selector: "uf-frame",
   imports: [Box, BoxTitle, NgTemplateOutlet, ScopeAttributes, Fallthrough],
@@ -41,16 +52,29 @@ export class FrameTitle {
       [ufScope]="this.host"
       #ufElement
     >
-      <uf-box>
-        <ng-content />
-        @if (this.titleTemplate(); as template) {
-          <ng-template ufBoxTitle>
+      @if (this.defaultTemplate()) {
+        <uf-box>
+          @if (this.defaultTemplate(); as template) {
             <ng-container [ngTemplateOutlet]="template" />
-          </ng-template>
-        }
-      </uf-box>
+          }
+          @if (this.titleTemplate(); as template) {
+            <ng-template ufBoxTitle>
+              <ng-container [ngTemplateOutlet]="template" />
+            </ng-template>
+          }
+        </uf-box>
+      } @else {
+        <uf-box>
+          @if (this.titleTemplate(); as template) {
+            <ng-template ufBoxTitle>
+              <ng-container [ngTemplateOutlet]="template" />
+            </ng-template>
+          }
+        </uf-box>
+      }
     </section>
     <ng-content select="[ufFrameTitle]" />
+    <ng-content select="[ufFrameDefault]" />
   `,
 })
 export default class Frame {
@@ -60,6 +84,7 @@ export default class Frame {
   readonly ufAttributes = input<Record<string, unknown>>();
   readonly ufListeners = input<Listeners>();
   protected readonly titleTemplate = contentChild(FrameTitle, { read: TemplateRef });
+  protected readonly defaultTemplate = contentChild(FrameDefault, { read: TemplateRef });
   readonly ufElement = viewChild<ElementRef<HTMLElement>>("ufElement");
   protected readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
 }

@@ -346,6 +346,13 @@ export interface ModuleImport {
 	names: Array<ImportedName>;
 	/** The import declaration. */
 	span: Span;
+	/**
+	 * The package one target's output imports the `.uf.tsx` module's components, keys and types
+	 * from, each by its own name, in place of the module's output files (ADR-0145). `compile()` sets
+	 * it for each target from its `childPackage` option, after the analysis and the `ir` hooks.
+	 * Absent where the output imports the module's files.
+	 */
+	package?: string;
 }
 
 /**
@@ -710,6 +717,11 @@ export interface ApiSlot {
 	 * `SlotDeclaration.inFill`. Absent otherwise.
 	 */
 	inFill?: true;
+	/**
+	 * Whether the component tests if its parent filled the slot, or forwards it (ADR-0144), as
+	 * `SlotDeclaration.tested`. Absent otherwise.
+	 */
+	tested?: true;
 }
 
 /** An injection key of a child module's API. */
@@ -1603,6 +1615,13 @@ export interface SlotDeclaration {
 	 * fill projects the child's content, not the parent's. Absent otherwise.
 	 */
 	inFill?: true;
+	/**
+	 * Whether the component tests if its parent filled the slot, `slots.<name>` read as a value,
+	 * or forwards it to a child (ADR-0144). Angular and Qwik render such a default slot as a
+	 * template and the render prop `default$`, since neither can tell whether `<ng-content>` or
+	 * `<Slot />` got content. Absent otherwise.
+	 */
+	tested?: true;
 	span: Span;
 }
 

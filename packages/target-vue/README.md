@@ -105,6 +105,14 @@ target):
   CSS properties as written (`:style="{ color: tone, 'font-weight': weight }"`), the keys Vue
   gives a static `style`. That way, fallthrough merges a consumer's declaration into the root's,
   and a nullish one removes it. A spread is written out as one binding per declared key.
+- `popover`, `popovertarget` and `popovertargetaction` as one object binding,
+  `v-bind="{ popover: 'auto' }"`, since Vue's element types don't declare them (ADR-0147). The table
+  is `VUE_UNTYPED_ATTRIBUTES`, in `@unframework.dev/codegen`'s `markup/vue.ts`:
+  - beside another object binding, it's `v-bind.attr` and comes first:
+    `v-bind.attr="{ popover: 'auto' }" v-bind="$attrs"`. vue-tsc types what a consumer passes only
+    from `v-bind="$attrs"` as written.
+  - it's `Object({ popover: 'auto' })` where vue-tsc checks no other attribute of the tag, since it
+    rejects an object that shares no key with the tag's type.
 - `ref="field"` for a template ref
 - listeners (`src/listeners.ts`):
   - a setup function by name: `@click="save"`

@@ -12,6 +12,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { userEvent } from "vitest/browser";
 
 import { mount } from "../src/toolchain/client.ts";
+import { MODEL_TIMER_DELAY } from "./behaviour-sources.ts";
 
 /** A behaviour component, as the browser project serves it (test/behaviour-modules.ts). */
 async function component(name: string): Promise<ComponentType<Record<string, unknown>>> {
@@ -20,6 +21,9 @@ async function component(name: string): Promise<ComponentType<Record<string, unk
 	};
 	return module.default;
 }
+
+/** How long a parent that applies a model's change late waits, in milliseconds. */
+const PARENT_DELAY = 100;
 
 const logged: Array<Array<unknown>> = [];
 let container: HTMLElement;
@@ -70,6 +74,10 @@ async function start(
 
 const button = (name: string) =>
 	[...container.querySelectorAll("button")].find((element) => element.textContent === name)!;
+
+/** The component's field, by its label where it has several. */
+const field = (name?: string) =>
+	container.querySelector<HTMLInputElement>(name ? `input[aria-label="${name}"]` : "input")!;
 
 /**
  * Mounts a component under `<StrictMode>` at the root, inside `act` as the adapter does: React
@@ -285,6 +293,187 @@ describe("react output in the browser", () => {
 		await act(() => userEvent.click(button("Finish")));
 		await vi.waitFor(() => expect(second).toHaveBeenCalledWith("B"));
 		expect(first).not.toHaveBeenCalled();
+	});
+
+	it("calls the model callback of the latest render from a native listener", async () => {
+		const first = vi.fn();
+		const second = vi.fn();
+		mounted = await mount(await component("ModelListener"), container, {
+			props: { onOnChange: first },
+		});
+		await mounted.rerender({ onOnChange: second });
+		await act(() => userEvent.click(container.querySelector("input")!));
+		expect(second.mock.calls).toEqual([[true]]);
+		expect(first).not.toHaveBeenCalled();
+	});
+
+	it("writes a lazy model through the latest render's callback, then runs its change listener", async () => {
+		const first = vi.fn();
+		const heard: Array<string> = [];
+		const onHeard = (line: string) => void heard.push(line);
+		mounted = await mount(await component("LazyModel"), container, {
+			props: { onCityChange: first, onHeard },
+		});
+		await mounted.rerender({
+			onCityChange: (city: string) => void heard.push(`second ${city}`),
+			onHeard,
+		});
+		await act(() => userEvent.fill(field(), "a"));
+		expect(heard).toEqual([]);
+		await act(() => userEvent.tab());
+		expect(heard).toEqual(["second a", "city a"]);
+		expect(first).not.toHaveBeenCalled();
+		expect(logged).toEqual([]);
+	});
+
+	it.each(["Tab", "Enter"])(
+		"shows the model a lazy field's change listener writes back, on each commit with %s",
+		async (key) => {
+			await start(await component("LazyWriteBack"), []);
+			const output = () => container.querySelector("output")!.textContent;
+			const commit = async (name: string, text: string) => {
+				await act(() => userEvent.fill(field(name), text));
+				await act(() => userEvent.keyboard(`{${key}}`));
+			};
+			for (const tags of ["a", "a+a"]) {
+				await commit("Code", "ab");
+				expect(field("Code").value).toBe("AB");
+				await commit("Tag", "a");
+				expect(field("Tag").value).toBe("");
+				await commit("Seats", "12");
+				expect(field("Seats").value).toBe("9");
+				expect(output()).toBe(`AB||${tags}|10`);
+			}
+			expect(logged).toEqual([]);
+		},
+	);
+
+	it("shows the model where the field's own keydown listener blurs it", async () => {
+		await start(await component("LazyWriteBack"), []);
+		await act(() => userEvent.fill(field("Code"), "ab"));
+		await act(() => userEvent.keyboard("{Escape}"));
+		expect(field("Code").value).toBe("AB");
+		expect(container.querySelector("output")!.textContent).toBe("AB|||2");
+	});
+
+	it("runs a lazy field's capture listener before its write", async () => {
+		await start(await component("LazyOther"), []);
+		await act(() => userEvent.fill(field("City"), "a"));
+		await act(() => userEvent.tab());
+		expect(container.querySelector("output")!.textContent).toBe("a||capture []");
+	});
+
+	it("shows a state written while the person types in a lazy field, in place of the draft", async () => {
+		await start(await component("LazyOther"), []);
+		await act(() => userEvent.fill(field("Code"), "a"));
+		expect(field("Code").value).toBe("a");
+		await act(() => userEvent.keyboard("{Escape}"));
+		expect(field("Code").value).toBe("none");
+		expect(container.querySelector("output")!.textContent).toBe("|none|");
+	});
+
+	it("runs a lazy root's own listeners after its write, then its consumer's", async () => {
+		const heard: Array<string> = [];
+		mounted = await mount(await component("LazyRoot"), container, {
+			props: {
+				onHeard: (line: string) => void heard.push(line),
+				onBlur: () => void heard.push("consumer blur"),
+			},
+		});
+		await act(() => userEvent.fill(field(), "a"));
+		await act(() => userEvent.keyboard("{Enter}"));
+		expect(heard).toEqual(["own a"]);
+		await act(() => userEvent.tab());
+		expect(heard).toEqual(["own a", "blur a", "consumer blur"]);
+	});
+
+	it.each([
+		["TextRoot", "a", ["write a", "own a", "consumer input", "consumer change"]],
+		["NumberRoot", "4", ["write 4", "own 5 input", "consumer input", "consumer change"]],
+		["TrimRoot", "a", ["write a", "consumer input", "consumer change"]],
+	])(
+		"writes %s's model, then runs its own listener, then its consumer's",
+		async (name, text, lines) => {
+			const heard: Array<string> = [];
+			const consumer = (event: Event) => void heard.push(`consumer ${event.type}`);
+			// `TrimRoot` has no listener of its own, so it declares no event to hear.
+			const own = name === "TrimRoot" ? {} : { onHeard: (line: string) => void heard.push(line) };
+			mounted = await mount(await component(name), container, {
+				props: {
+					onTextChange: (value: unknown) => void heard.push(`write ${String(value)}`),
+					...own,
+					onInput: consumer,
+					onChange: consumer,
+				},
+			});
+			await act(() => userEvent.fill(field(), text));
+			expect(heard).toEqual(lines);
+			expect(field().value).toBe(text);
+			expect(logged).toEqual([]);
+		},
+	);
+
+	it.each([
+		["TrimRoot", "ignores", ["a", "ab", "abc"]],
+		["TrimRoot", "applies late", ["a", "ab", "abc"]],
+		["CutRoot", "ignores", ["a", "ab", "ab"]],
+		["CutRoot", "applies late", ["a", "ab", "ab"]],
+	])(
+		"shows what is typed in %s, or its own correction, where the parent %s the change",
+		async (name, parent, shown) => {
+			const onTextChange = (text: unknown) => {
+				if (parent === "applies late") {
+					setTimeout(() => void mounted?.rerender({ text, onTextChange }), PARENT_DELAY);
+				}
+			};
+			mounted = await mount(await component(name), container, {
+				props: { text: "", onTextChange },
+			});
+			await act(() => userEvent.click(field()));
+			const texts: Array<string> = [];
+			for (const key of "abc") {
+				await act(() => userEvent.keyboard(key));
+				texts.push(field().value);
+			}
+			expect(texts).toEqual(shown);
+			// The late parent's last change leaves the field as it is.
+			await new Promise((resolve) => {
+				setTimeout(resolve, 2 * PARENT_DELAY);
+			});
+			expect(field().value).toBe(shown.at(-1));
+		},
+	);
+
+	it("calls the model callback of the latest render after the await of the value it writes", async () => {
+		const first = vi.fn();
+		const second = vi.fn();
+		mounted = await mount(await component("ModelAwait"), container, {
+			props: { onOnChange: first },
+		});
+		await act(() => userEvent.click(button("Start")));
+		await mounted.rerender({ onOnChange: second });
+		await act(() => userEvent.click(button("Finish")));
+		await vi.waitFor(() => expect(second.mock.calls).toEqual([[true]]));
+		expect(first).not.toHaveBeenCalled();
+	});
+
+	it("calls the model callback of the latest render from a timer", async () => {
+		const first = vi.fn();
+		const second = vi.fn();
+		// The clock still runs, for the adapter's own timers: the component's fires when it is moved.
+		vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"], shouldAdvanceTime: true });
+		try {
+			mounted = await mount(await component("ModelTimer"), container, {
+				props: { onOnChange: first },
+			});
+			await mounted.rerender({ onOnChange: second });
+			await act(async () => void vi.advanceTimersByTime(MODEL_TIMER_DELAY));
+		} finally {
+			vi.useRealTimers();
+		}
+		expect(second.mock.calls).toEqual([[true]]);
+		expect(first).not.toHaveBeenCalled();
+		expect(container.querySelector("p")!.textContent).toBe("on");
 	});
 
 	it("resolves nextTick once React has rendered and the watchers have run", async () => {

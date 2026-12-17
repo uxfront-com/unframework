@@ -81,7 +81,11 @@ export const SHARED_MODULES: Readonly<Record<string, SharedModule>> = {
 		file: "modelText.ts",
 		exports: ["modelText"],
 		code: () =>
-			exported(modelTextHelper("modelText", "TextModifiers"), "modelText", "TextModifiers"),
+			exported(
+				modelTextHelper("modelText", "TextModifiers", "committed"),
+				"modelText",
+				"TextModifiers",
+			),
 	},
 	queueHook: {
 		file: "queueHook.ts",

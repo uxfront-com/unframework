@@ -1,5 +1,6 @@
 ---
 import Display from "./Display.astro";
+import ContextScope from "./_unframework/ContextScope.astro";
 import type { HTMLAttributes } from "astro/types";
 
 export type CountKey = number;
@@ -10,14 +11,18 @@ interface Props extends HTMLAttributes<"section"> {
 }
 
 const { class: className, style, "aria-label": ariaLabel, ...attrs } = Astro.props;
+
+const count = 1 as number;
 ---
 
-<section
-  aria-label={"aria-label" in Astro.props ? ariaLabel : "Counter"}
-  class:list={[className]}
-  style={style}
-  {...attrs}
->
-  <Display />
-  <button type="button">Add one</button>
-</section>
+<ContextScope entries={[["uf.count", count]]}>
+  <section
+    aria-label={"aria-label" in Astro.props ? ariaLabel : "Counter"}
+    class:list={[className]}
+    style={style}
+    {...attrs}
+  >
+    <Display />
+    <button type="button">Add one</button>
+  </section>
+</ContextScope>

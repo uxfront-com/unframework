@@ -11,7 +11,7 @@ pnpm preview      # serve the generated site
 pnpm check-types  # type-check the .ts sources (.vue files aren't covered, see "The docs" for what else it skips)
 pnpm lighthouse   # Lighthouse CI on the homepage, five docs pages and two changelog pages, served from dist with wrangler dev (add new routes to `url` in `lighthouserc.mjs`)
 pnpm check:seo    # check dist against the search rules (see "The SEO check")
-pnpm test         # the unit tests of the SEO check's payload rule and the structured data
+pnpm test         # the unit tests of the changelog and the structured data
 ```
 
 ## The homepage
@@ -71,11 +71,10 @@ How it shares the app with the homepage:
 - Docus adds Tailwind CSS and Nuxt UI to the entry stylesheet. On the homepage, `@uxfront/layer-ui` loads that stylesheet after first paint, and the `.ux-site` styles take precedence over it. Keep `app/app.css`, which Docus imports into the same stylesheet, off `.ux-site` too.
 - `@uxfront/layer-ui` turns off Nuxt's prefetch hints. Otherwise every page, the homepage included, would prefetch the docs' lazy chunks, which delays the homepage's fonts and stylesheet, and with them its LCP.
 - `app/app.config.ts` sets the theme colors and the GitHub, "Edit this page" and "Report an issue" links (with `rootDir: "apps/web"`, since the docs don't live at the repository root). `app/app.css` darkens Nuxt UI's light-mode primary to pass WCAG AA contrast. Nuxt UI's callouts (`::tip`, `::note`, …) still draw their text in fixed shades that fail it in light mode, so avoid them until they're themed.
-- `app/components/` replaces one component of the docs theme to name a control it leaves without one: the button that opens the "Copy page" menu (`docs/DocsPageHeaderLinks.vue`, a copy of Docus's). Compare the copy with the original when Docus is updated.
 - Code blocks use GitHub's light and dark high-contrast themes, which `@uxfront/layer-docs` sets in place of Docus's Material themes, whose tokens fall below WCAG AA contrast. The layer also names the header's menu button.
 - Docus reads the site URL from `NUXT_SITE_URL`, which `nuxt.config.ts` defaults to the production origin (`SITE_URL` in `app/data/site.ts`), and generates `robots.txt` (with `@nuxtjs/robots`). It allows every crawler, and `robots.groups` in `nuxt.config.ts` adds a group for each AI search crawler we allow by name (`AI_CRAWLERS`), so the policy is written down. Don't add a `public/robots.txt`: the module renames it to `_robots.txt` and merges it in.
 - `server/routes/sitemap.xml.ts` replaces Docus's sitemap, which leaves out the homepage. Each URL's `<lastmod>` is the date of the last commit of the page's source file (`app/pages/index.vue` for the homepage), which `modules/seo.ts` reads at build time. A page you haven't committed yet gets no date, and `check:seo` names it. The changelog is dated by its newest entry, and each entry by its `date`.
-- `app/plugins/seo-head.ts` completes the head that the homepage kit and Docus write. It adds `twitter:title` and `twitter:description`, and an `og:image:alt` for the docs' generated images, and it rewrites their structured data (`app/lib/structured-data.ts`). The homepage gets a `WebSite`, a `SoftwareSourceCode` for Unframework and an `Organization` for UXFront, its publisher, in place of the kit's `Organization` named Unframework. Docs pages get a `TechArticle` in place of Docus's `Article`, with the sitemap's date and the page's Open Graph image, and breadcrumbs that start at the homepage and link each section's first page, since a section has no page of its own. The plugin reads the tags rather than copying Docus's page, so a Docus update doesn't leave a stale copy behind, and `check:seo` fails if the tags it reads change shape. After a client-side navigation, nuxt-og-image doesn't set `og:image` again, so the plugin puts each docs page's image in the page's payload, and the client reads it from there.
+- `app/plugins/seo-head.ts` completes the head that the homepage kit and Docus write. It adds `twitter:title` and `twitter:description`, and an `og:image:alt` for the docs' generated images, and it rewrites their structured data (`app/lib/structured-data.ts`). The homepage gets a `WebSite`, a `SoftwareSourceCode` for Unframework and an `Organization` for UXFront, its publisher, in place of the kit's `Organization` named Unframework. Docs pages get a `TechArticle` in place of Docus's `Article`, with the sitemap's date and the page's Open Graph image, and breadcrumbs that start at the homepage and link each section's first page, since a section has no page of its own. The plugin reads the tags rather than copying Docus's page, so a Docus update doesn't leave a stale copy behind, and `check:seo` fails if the tags it reads change shape. Docus's `nuxt-schema-org` renders a docs page's structured data as one graph, on the server only. After a client-side navigation, it stays that of the first page opened. Crawlers load each page fresh, so they get the right one.
 - Docs pages' Open Graph images are 1200 × 630 (`ogImage.defaults` in `nuxt.config.ts`), like `public/og.jpg`. `app/app.vue` points each docs page at its markdown copy with `<link rel="alternate" type="text/markdown">`.
 - The site is static, so Docus's MCP server is off (`mcp.enabled` in `nuxt.config.ts`), and so is its AI assistant, which only starts with an `AI_GATEWAY_API_KEY`.
 - The `cloudflare_pages_static` preset is set for production builds only: under it, `nuxt dev` serves Nuxt Content's browser database from a dump frozen at startup, so after a reload the docs would show stale content.
@@ -145,7 +144,7 @@ A button that becomes a link when it has an `href` is one of the first component
 
 `pnpm check:seo` reads `dist` after a build and fails, naming the rule and the page or file, unless the site keeps the rules below. CI runs it in the `Build` job, after the build. It prints a line per rule, with its problems under it, and a summary.
 
-The check is `site-checks seo` from [`@uxfront/site-checks`](https://github.com/uxfront-com/uxfront/tree/main/packages/site-checks), the package the UXFront sites share. `scripts/site-checks.config.ts` turns on this site's rules and sets their options, and its parsing profile reads each page as the site's own checker did before. The package's README lists every rule and its options. The `_payload.json` rule is this site's own, in `scripts/payload.ts`.
+The check is `site-checks seo` from [`@uxfront/site-checks`](https://github.com/uxfront-com/uxfront/tree/main/packages/site-checks), the package the UXFront sites share. `scripts/site-checks.config.ts` turns on this site's rules and sets their options, and its parsing profile reads each page as the site's own checker did before. The package's README lists every rule and its options.
 
 Every page in `sitemap.xml` has:
 
@@ -156,7 +155,6 @@ Every page in `sitemap.xml` has:
 - `og:title`, `og:description`, `og:url` (the canonical URL), `og:type` and `og:image`, with an image of 1200 × 630 that exists in `dist`, and `twitter:card`, `twitter:title`, `twitter:description` and `twitter:image`.
 - No `noindex`.
 - JSON-LD that parses. The homepage has a `WebSite`, a `SoftwareSourceCode` and an `Organization`, and no `Organization` named Unframework. Every docs page has a `TechArticle`, whose date is the sitemap's and whose image is the `og:image`, and a `BreadcrumbList` whose every crumb is a sitemap URL.
-- On a docs page, a `_payload.json` that carries the page's URL and its `og:image`, so the `TechArticle` keeps its image after a client-side navigation.
 
 The site as a whole has:
 
@@ -166,7 +164,7 @@ The site as a whole has:
 - No temporary redirect (302 or 307, or a rule with no status, which Cloudflare sends as a 302) in `_redirects`.
 - The `www` and `workers.dev` host rules in `_headers`.
 
-Google and Bing verify the site by a DNS record, not a token in the code, so the check has nothing to read for them. `scripts/payload.test.ts` and `scripts/structured-data.test.ts` test the `_payload.json` rule and the structured data with `node --test` (`pnpm test`).
+Google and Bing verify the site by a DNS record, not a token in the code, so the check has nothing to read for them. `scripts/structured-data.test.ts` tests the structured data with `node --test` (`pnpm test`).
 
 ## Analytics
 

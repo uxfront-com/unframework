@@ -29,6 +29,7 @@ import type {
 	Handler,
 	Namespace,
 	Parameter,
+	RenderNode,
 	RestAttribute,
 	SlotFill,
 	SlotOutletNode,
@@ -1180,7 +1181,17 @@ function lowerFills(
 		return [createSlotFill("default", [], at, { forward: "default" })];
 	}
 	const children = lowerChildren(node.children, FILL, inFill(render, repeats(api, "default")));
-	return children.length ? [createSlotFill("default", children, at)] : [];
+	return fillsNothing(children) ? [] : [createSlotFill("default", children, at)];
+}
+
+/**
+ * Whether a default fill's content is empty as written (ADR-0144): nothing, or only whitespace,
+ * after `{null}`, `{undefined}` and `<></>` lowered to nothing. Such a fill is left out, so every
+ * target reads one answer for whether the slot is filled, where Astro drops whitespace and the
+ * others keep it, and React and Solid read a fill that renders nothing as empty.
+ */
+function fillsNothing(children: ReadonlyArray<RenderNode>): boolean {
+	return children.every((child) => child.kind === "Text" && child.value.trim() === "");
 }
 
 /** Whether a component declares a slot. */
@@ -1399,6 +1410,9 @@ function lowerSlotObject(
 			render.loopVariables.set(variable.declaration, variable);
 		}
 		const children = lowerContent(value.body, FILL, inFill(render, repeats(api, slot)));
+		if (slot === "default" && !parameter && fillsNothing(children)) {
+			continue;
+		}
 		fills.push(createSlotFill(slot, children, at, parameter ? { parameter } : {}));
 	}
 	if (!valid) {

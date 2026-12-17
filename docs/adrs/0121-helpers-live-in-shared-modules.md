@@ -1,6 +1,6 @@
 # ADR-0121: Helpers live in shared modules
 
-- **Status:** Accepted
+- **Status:** Accepted, amended by ADR-0143
 - **Date:** 2026-11-22
 - **Plan:** §11 D11; §3 (G2, P7, P8), §5.7, §6, §7.2 (L2, L14, L15), §8.4; amends ADR-0015 (a
   helper is emitted inline in every output that needs it)

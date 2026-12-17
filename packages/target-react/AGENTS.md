@@ -9,9 +9,10 @@ These are the hard cells (plan §6). Each one has, or will have, its own `semant
 
 The body re-runs on every render, but the source's setup runs once (R1): a setup `const` that reads
 the component is a `useState` snapshot, client code reads and writes written state through mirror
-refs, deferred code reads props through mirrors synced in `useLayoutEffect`, a function passed as a
-value is `useState(() => fn)`, and watchers are effects running effect events, the post ones and
-`watchEffect` gated until what pre watchers wrote has rendered. React prop names (`className`,
+refs, deferred code reads props, and calls events and models' change callbacks, through mirrors
+synced in `useLayoutEffect`, a function passed as a value is `useState(() => fn)`, and watchers are
+effects running effect events, the post ones and `watchEffect` gated until what pre watchers wrote
+has rendered. React prop names (`className`,
 `onKeyDown`). Where its synthetic events differ from the DOM's, it listens natively
 (`event-semantics`, emulated by `listen`); `once` and `nextTick` are emulated too (`useOnce`,
 `useNextTick`), and `class-binding` (`cx`). Branches that can render one tag at their top are keyed.
@@ -25,8 +26,12 @@ cell takes no note, so ADR-0060 and the targets page declare this `onChange` wri
 order, with react-dom's stale `checked`), and a bound `<textarea>`'s ref callback puts the caret
 after its text on mount, unless its native listeners read a list row or a narrowed value (ADR-0060);
 modifiers and number inputs go through the `useModelText` hook, which writes a `lazy` field as it
-loses focus; every component with an element or component root takes `className`, `style` and the
-rest of what its consumer passes, typed as the root element's props but the declared ones (`type
+loses focus where it is without a `change` listener of its own, and a `lazy` field with one writes
+first in that native listener, with `useModelDraft`, and a field whose model the component's own code
+writes shows it again at the end of its handler (ADR-0150); a text field that takes what falls through
+writes in `onInput`, before its own listener and the consumer's (ADR-0149); every component with an
+element or component root takes `className`, `style` and the rest of what its consumer passes, typed
+as the root element's props but the declared ones (`type
 <Name>Attributes = Omit<ComponentPropsWithRef<"button">, "title" | "children">`), or through a root
 component as that component's props but the ones it sets (`ComponentPropsWithRef<typeof Base>`),
 which keep the props, models and events it passes on to that component's declarations, a consumer's

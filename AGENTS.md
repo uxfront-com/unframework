@@ -179,7 +179,8 @@ corpus's and the e2e apps' own are in their `AGENTS.md`.
   `native`, `emulated` (with the name of its helper) or `unsupported` (with a UF4xxx
   diagnostic). Never let a difference show up only in a test.
 - **No runtime (P7, D11).** An output imports only its framework. If a framework lacks a primitive,
-  emit a small helper and declare it `emulated` (`packages/codegen/AGENTS.md`).
+  emit a small helper and declare it `emulated` (`packages/codegen/AGENTS.md`). The one exception
+  is Astro's context helper, which imports Node's `AsyncLocalStorage` (ADR-0143).
 - **The IR is plain JSON (P5).** Every node carries a span. Add a field only when a consumer reads
   it. Keep `checkInvariants` true (ADR-0032).
 

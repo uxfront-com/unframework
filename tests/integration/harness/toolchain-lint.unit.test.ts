@@ -33,7 +33,9 @@ const ALLOWED_IMPORTS: Record<string, ReadonlyArray<string>> = {
 	// `DomSanitizer`, which renders `innerHTML` as written (ADR-0097).
 	angular: ["@angular/core", "@angular/common", "@angular/platform-browser"],
 	qwik: ["@qwik.dev/core", "@qwik.dev/core/*"],
-	astro: ["astro", "astro/*"],
+	// Context's shared helper scopes a provider's render with Node's `AsyncLocalStorage`, which Astro
+	// has no primitive for (ADR-0143).
+	astro: ["astro", "astro/*", "node:async_hooks"],
 };
 
 /** What every output may import as written: the `virtual:` modules (plan §4.4, ADR-0064). */

@@ -1,0 +1,1347 @@
+{
+  "irVersion": 1,
+  "file": "slots/presence-empty/Fills.uf.tsx",
+  "components": [
+    {
+      "name": "Fills",
+      "span": {
+        "start": 248,
+        "end": 1555
+      },
+      "props": [],
+      "types": [],
+      "bindings": [
+        {
+          "id": "on@290",
+          "name": "on",
+          "kind": "state",
+          "span": {
+            "start": 290,
+            "end": 292
+          }
+        },
+        {
+          "id": "items@315",
+          "name": "items",
+          "kind": "derived",
+          "span": {
+            "start": 315,
+            "end": 320
+          }
+        },
+        {
+          "id": "item@924",
+          "name": "item",
+          "kind": "loopVar",
+          "span": {
+            "start": 924,
+            "end": 928
+          }
+        }
+      ],
+      "setup": [
+        {
+          "kind": "State",
+          "binding": "on@290",
+          "initial": {
+            "code": "false",
+            "span": {
+              "start": 299,
+              "end": 304
+            },
+            "refs": []
+          },
+          "span": {
+            "start": 284,
+            "end": 306
+          }
+        },
+        {
+          "kind": "Derived",
+          "binding": "items@315",
+          "getter": {
+            "parameters": [],
+            "body": {
+              "code": "(on.value ? [\"List on\"] : [])",
+              "span": {
+                "start": 338,
+                "end": 367
+              },
+              "refs": [
+                {
+                  "kind": "Binding",
+                  "binding": "on@290",
+                  "span": {
+                    "start": 339,
+                    "end": 347
+                  }
+                }
+              ]
+            },
+            "expression": true,
+            "span": {
+              "start": 332,
+              "end": 367
+            }
+          },
+          "span": {
+            "start": 309,
+            "end": 369
+          }
+        }
+      ],
+      "render": {
+        "kind": "Element",
+        "tag": "div",
+        "attributes": [
+          {
+            "kind": "Static",
+            "name": "class",
+            "value": "fills",
+            "span": {
+              "start": 390,
+              "end": 403
+            }
+          }
+        ],
+        "children": [
+          {
+            "kind": "Component",
+            "component": "Memo",
+            "attributes": [
+              {
+                "kind": "Prop",
+                "name": "label",
+                "value": {
+                  "code": "\"None\"",
+                  "span": {
+                    "start": 423,
+                    "end": 429
+                  },
+                  "refs": []
+                },
+                "span": {
+                  "start": 417,
+                  "end": 429
+                }
+              }
+            ],
+            "fills": [],
+            "span": {
+              "start": 411,
+              "end": 432
+            }
+          },
+          {
+            "kind": "Component",
+            "component": "Memo",
+            "attributes": [
+              {
+                "kind": "Prop",
+                "name": "label",
+                "value": {
+                  "code": "\"Space\"",
+                  "span": {
+                    "start": 451,
+                    "end": 458
+                  },
+                  "refs": []
+                },
+                "span": {
+                  "start": 445,
+                  "end": 458
+                }
+              }
+            ],
+            "fills": [],
+            "span": {
+              "start": 439,
+              "end": 467
+            }
+          },
+          {
+            "kind": "Component",
+            "component": "Memo",
+            "attributes": [
+              {
+                "kind": "Prop",
+                "name": "label",
+                "value": {
+                  "code": "\"Null\"",
+                  "span": {
+                    "start": 486,
+                    "end": 492
+                  },
+                  "refs": []
+                },
+                "span": {
+                  "start": 480,
+                  "end": 492
+                }
+              }
+            ],
+            "fills": [],
+            "span": {
+              "start": 474,
+              "end": 506
+            }
+          },
+          {
+            "kind": "Component",
+            "component": "Memo",
+            "attributes": [
+              {
+                "kind": "Prop",
+                "name": "label",
+                "value": {
+                  "code": "\"Undefined\"",
+                  "span": {
+                    "start": 525,
+                    "end": 536
+                  },
+                  "refs": []
+                },
+                "span": {
+                  "start": 519,
+                  "end": 536
+                }
+              }
+            ],
+            "fills": [],
+            "span": {
+              "start": 513,
+              "end": 555
+            }
+          },
+          {
+            "kind": "Component",
+            "component": "Memo",
+            "attributes": [
+              {
+                "kind": "Prop",
+                "name": "label",
+                "value": {
+                  "code": "\"Fragment\"",
+                  "span": {
+                    "start": 574,
+                    "end": 584
+                  },
+                  "refs": []
+                },
+                "span": {
+                  "start": 568,
+                  "end": 584
+                }
+              }
+            ],
+            "fills": [],
+            "span": {
+              "start": 562,
+              "end": 613
+            }
+          },
+          {
+            "kind": "Component",
+            "component": "Memo",
+            "attributes": [
+              {
+                "kind": "Prop",
+                "name": "label",
+                "value": {
+                  "code": "\"Returns null\"",
+                  "span": {
+                    "start": 632,
+                    "end": 646
+                  },
+                  "refs": []
+                },
+                "span": {
+                  "start": 626,
+                  "end": 646
+                }
+              }
+            ],
+            "fills": [],
+            "span": {
+              "start": 620,
+              "end": 679
+            }
+          },
+          {
+            "kind": "Component",
+            "component": "Memo",
+            "attributes": [
+              {
+                "kind": "Prop",
+                "name": "label",
+                "value": {
+                  "code": "\"Ternary\"",
+                  "span": {
+                    "start": 698,
+                    "end": 707
+                  },
+                  "refs": []
+                },
+                "span": {
+                  "start": 692,
+                  "end": 707
+                }
+              }
+            ],
+            "fills": [
+              {
+                "slot": "default",
+                "children": [
+                  {
+                    "kind": "If",
+                    "branches": [
+                      {
+                        "condition": {
+                          "code": "on.value",
+                          "span": {
+                            "start": 709,
+                            "end": 717
+                          },
+                          "refs": [
+                            {
+                              "kind": "Binding",
+                              "binding": "on@290",
+                              "span": {
+                                "start": 709,
+                                "end": 717
+                              }
+                            }
+                          ]
+                        },
+                        "children": [
+                          {
+                            "kind": "Element",
+                            "tag": "p",
+                            "attributes": [],
+                            "children": [
+                              {
+                                "kind": "Text",
+                                "value": "Ternary on",
+                                "span": {
+                                  "start": 723,
+                                  "end": 733
+                                }
+                              }
+                            ],
+                            "span": {
+                              "start": 720,
+                              "end": 737
+                            }
+                          }
+                        ],
+                        "span": {
+                          "start": 709,
+                          "end": 737
+                        }
+                      }
+                    ],
+                    "span": {
+                      "start": 709,
+                      "end": 744
+                    }
+                  }
+                ],
+                "span": {
+                  "start": 708,
+                  "end": 745
+                }
+              }
+            ],
+            "span": {
+              "start": 686,
+              "end": 752
+            }
+          },
+          {
+            "kind": "Component",
+            "component": "Memo",
+            "attributes": [
+              {
+                "kind": "Prop",
+                "name": "label",
+                "value": {
+                  "code": "\"And\"",
+                  "span": {
+                    "start": 771,
+                    "end": 776
+                  },
+                  "refs": []
+                },
+                "span": {
+                  "start": 765,
+                  "end": 776
+                }
+              }
+            ],
+            "fills": [
+              {
+                "slot": "default",
+                "children": [
+                  {
+                    "kind": "If",
+                    "branches": [
+                      {
+                        "condition": {
+                          "code": "on.value",
+                          "span": {
+                            "start": 778,
+                            "end": 786
+                          },
+                          "refs": [
+                            {
+                              "kind": "Binding",
+                              "binding": "on@290",
+                              "span": {
+                                "start": 778,
+                                "end": 786
+                              }
+                            }
+                          ]
+                        },
+                        "children": [
+                          {
+                            "kind": "Element",
+                            "tag": "p",
+                            "attributes": [],
+                            "children": [
+                              {
+                                "kind": "Text",
+                                "value": "And on",
+                                "span": {
+                                  "start": 793,
+                                  "end": 799
+                                }
+                              }
+                            ],
+                            "span": {
+                              "start": 790,
+                              "end": 803
+                            }
+                          }
+                        ],
+                        "span": {
+                          "start": 778,
+                          "end": 803
+                        }
+                      }
+                    ],
+                    "span": {
+                      "start": 778,
+                      "end": 803
+                    }
+                  }
+                ],
+                "span": {
+                  "start": 777,
+                  "end": 804
+                }
+              }
+            ],
+            "span": {
+              "start": 759,
+              "end": 811
+            }
+          },
+          {
+            "kind": "Component",
+            "component": "Memo",
+            "attributes": [
+              {
+                "kind": "Prop",
+                "name": "label",
+                "value": {
+                  "code": "\"Text\"",
+                  "span": {
+                    "start": 830,
+                    "end": 836
+                  },
+                  "refs": []
+                },
+                "span": {
+                  "start": 824,
+                  "end": 836
+                }
+              }
+            ],
+            "fills": [
+              {
+                "slot": "default",
+                "children": [
+                  {
+                    "kind": "Interpolation",
+                    "value": {
+                      "code": "on.value ? \"Text on\" : \"\"",
+                      "span": {
+                        "start": 838,
+                        "end": 863
+                      },
+                      "refs": [
+                        {
+                          "kind": "Binding",
+                          "binding": "on@290",
+                          "span": {
+                            "start": 838,
+                            "end": 846
+                          }
+                        }
+                      ]
+                    },
+                    "span": {
+                      "start": 837,
+                      "end": 864
+                    }
+                  }
+                ],
+                "span": {
+                  "start": 837,
+                  "end": 864
+                }
+              }
+            ],
+            "span": {
+              "start": 818,
+              "end": 871
+            }
+          },
+          {
+            "kind": "Component",
+            "component": "Memo",
+            "attributes": [
+              {
+                "kind": "Prop",
+                "name": "label",
+                "value": {
+                  "code": "\"List\"",
+                  "span": {
+                    "start": 890,
+                    "end": 896
+                  },
+                  "refs": []
+                },
+                "span": {
+                  "start": 884,
+                  "end": 896
+                }
+              }
+            ],
+            "fills": [
+              {
+                "slot": "default",
+                "children": [
+                  {
+                    "kind": "For",
+                    "source": {
+                      "code": "items.value",
+                      "span": {
+                        "start": 907,
+                        "end": 918
+                      },
+                      "refs": [
+                        {
+                          "kind": "Binding",
+                          "binding": "items@315",
+                          "span": {
+                            "start": 907,
+                            "end": 918
+                          }
+                        }
+                      ]
+                    },
+                    "item": "item@924",
+                    "key": {
+                      "code": "item",
+                      "span": {
+                        "start": 953,
+                        "end": 957
+                      },
+                      "refs": [
+                        {
+                          "kind": "Binding",
+                          "binding": "item@924",
+                          "span": {
+                            "start": 953,
+                            "end": 957
+                          }
+                        }
+                      ]
+                    },
+                    "body": {
+                      "kind": "Element",
+                      "tag": "p",
+                      "attributes": [],
+                      "children": [
+                        {
+                          "kind": "Interpolation",
+                          "value": {
+                            "code": "item",
+                            "span": {
+                              "start": 960,
+                              "end": 964
+                            },
+                            "refs": [
+                              {
+                                "kind": "Binding",
+                                "binding": "item@924",
+                                "span": {
+                                  "start": 960,
+                                  "end": 964
+                                }
+                              }
+                            ]
+                          },
+                          "span": {
+                            "start": 959,
+                            "end": 965
+                          }
+                        }
+                      ],
+                      "span": {
+                        "start": 945,
+                        "end": 969
+                      }
+                    },
+                    "span": {
+                      "start": 907,
+                      "end": 980
+                    }
+                  }
+                ],
+                "span": {
+                  "start": 906,
+                  "end": 981
+                }
+              }
+            ],
+            "span": {
+              "start": 878,
+              "end": 995
+            }
+          },
+          {
+            "kind": "Component",
+            "component": "Memo",
+            "attributes": [
+              {
+                "kind": "Prop",
+                "name": "label",
+                "value": {
+                  "code": "\"Child\"",
+                  "span": {
+                    "start": 1014,
+                    "end": 1021
+                  },
+                  "refs": []
+                },
+                "span": {
+                  "start": 1008,
+                  "end": 1021
+                }
+              }
+            ],
+            "fills": [
+              {
+                "slot": "default",
+                "children": [
+                  {
+                    "kind": "Component",
+                    "component": "Whisper",
+                    "attributes": [
+                      {
+                        "kind": "Prop",
+                        "name": "show",
+                        "value": {
+                          "code": "on.value",
+                          "span": {
+                            "start": 1046,
+                            "end": 1054
+                          },
+                          "refs": [
+                            {
+                              "kind": "Binding",
+                              "binding": "on@290",
+                              "span": {
+                                "start": 1046,
+                                "end": 1054
+                              }
+                            }
+                          ]
+                        },
+                        "span": {
+                          "start": 1040,
+                          "end": 1055
+                        }
+                      }
+                    ],
+                    "fills": [],
+                    "span": {
+                      "start": 1031,
+                      "end": 1058
+                    }
+                  }
+                ],
+                "span": {
+                  "start": 1031,
+                  "end": 1058
+                }
+              }
+            ],
+            "span": {
+              "start": 1002,
+              "end": 1072
+            }
+          },
+          {
+            "kind": "Component",
+            "component": "Relay",
+            "attributes": [
+              {
+                "kind": "Prop",
+                "name": "label",
+                "value": {
+                  "code": "\"Relay filled\"",
+                  "span": {
+                    "start": 1092,
+                    "end": 1106
+                  },
+                  "refs": []
+                },
+                "span": {
+                  "start": 1086,
+                  "end": 1106
+                }
+              }
+            ],
+            "fills": [
+              {
+                "slot": "default",
+                "children": [
+                  {
+                    "kind": "Element",
+                    "tag": "p",
+                    "attributes": [],
+                    "children": [
+                      {
+                        "kind": "Text",
+                        "value": "Relayed body",
+                        "span": {
+                          "start": 1119,
+                          "end": 1131
+                        }
+                      }
+                    ],
+                    "span": {
+                      "start": 1116,
+                      "end": 1135
+                    }
+                  }
+                ],
+                "span": {
+                  "start": 1116,
+                  "end": 1135
+                }
+              }
+            ],
+            "span": {
+              "start": 1079,
+              "end": 1150
+            }
+          },
+          {
+            "kind": "Component",
+            "component": "Relay",
+            "attributes": [
+              {
+                "kind": "Prop",
+                "name": "label",
+                "value": {
+                  "code": "\"Relay empty\"",
+                  "span": {
+                    "start": 1170,
+                    "end": 1183
+                  },
+                  "refs": []
+                },
+                "span": {
+                  "start": 1164,
+                  "end": 1183
+                }
+              }
+            ],
+            "fills": [],
+            "span": {
+              "start": 1157,
+              "end": 1186
+            }
+          },
+          {
+            "kind": "Component",
+            "component": "Titled",
+            "attributes": [
+              {
+                "kind": "Prop",
+                "name": "label",
+                "value": {
+                  "code": "\"Titled filled\"",
+                  "span": {
+                    "start": 1207,
+                    "end": 1222
+                  },
+                  "refs": []
+                },
+                "span": {
+                  "start": 1201,
+                  "end": 1222
+                }
+              }
+            ],
+            "fills": [
+              {
+                "slot": "default",
+                "children": [
+                  {
+                    "kind": "Element",
+                    "tag": "h3",
+                    "attributes": [],
+                    "children": [
+                      {
+                        "kind": "Text",
+                        "value": "Relayed title",
+                        "span": {
+                          "start": 1236,
+                          "end": 1249
+                        }
+                      }
+                    ],
+                    "span": {
+                      "start": 1232,
+                      "end": 1254
+                    }
+                  }
+                ],
+                "span": {
+                  "start": 1232,
+                  "end": 1254
+                }
+              }
+            ],
+            "span": {
+              "start": 1193,
+              "end": 1270
+            }
+          },
+          {
+            "kind": "Component",
+            "component": "Titled",
+            "attributes": [
+              {
+                "kind": "Prop",
+                "name": "label",
+                "value": {
+                  "code": "\"Titled empty\"",
+                  "span": {
+                    "start": 1291,
+                    "end": 1305
+                  },
+                  "refs": []
+                },
+                "span": {
+                  "start": 1285,
+                  "end": 1305
+                }
+              }
+            ],
+            "fills": [],
+            "span": {
+              "start": 1277,
+              "end": 1308
+            }
+          },
+          {
+            "kind": "Component",
+            "component": "Captioned",
+            "attributes": [
+              {
+                "kind": "Prop",
+                "name": "label",
+                "value": {
+                  "code": "\"Captioned filled\"",
+                  "span": {
+                    "start": 1332,
+                    "end": 1350
+                  },
+                  "refs": []
+                },
+                "span": {
+                  "start": 1326,
+                  "end": 1350
+                }
+              }
+            ],
+            "fills": [
+              {
+                "slot": "caption",
+                "children": [
+                  {
+                    "kind": "Element",
+                    "tag": "p",
+                    "attributes": [],
+                    "children": [
+                      {
+                        "kind": "Text",
+                        "value": "Caption",
+                        "span": {
+                          "start": 1372,
+                          "end": 1379
+                        }
+                      }
+                    ],
+                    "span": {
+                      "start": 1369,
+                      "end": 1383
+                    }
+                  }
+                ],
+                "span": {
+                  "start": 1354,
+                  "end": 1383
+                }
+              }
+            ],
+            "span": {
+              "start": 1315,
+              "end": 1398
+            }
+          },
+          {
+            "kind": "Component",
+            "component": "Captioned",
+            "attributes": [
+              {
+                "kind": "Prop",
+                "name": "label",
+                "value": {
+                  "code": "\"Captioned empty\"",
+                  "span": {
+                    "start": 1422,
+                    "end": 1439
+                  },
+                  "refs": []
+                },
+                "span": {
+                  "start": 1416,
+                  "end": 1439
+                }
+              }
+            ],
+            "fills": [],
+            "span": {
+              "start": 1405,
+              "end": 1442
+            }
+          },
+          {
+            "kind": "Element",
+            "tag": "button",
+            "attributes": [
+              {
+                "kind": "Static",
+                "name": "type",
+                "value": "button",
+                "span": {
+                  "start": 1457,
+                  "end": 1470
+                }
+              },
+              {
+                "kind": "Event",
+                "event": "click",
+                "handler": {
+                  "kind": "Inline",
+                  "function": {
+                    "parameters": [],
+                    "body": {
+                      "code": "(on.value = true)",
+                      "span": {
+                        "start": 1486,
+                        "end": 1503
+                      },
+                      "refs": [
+                        {
+                          "kind": "Write",
+                          "binding": "on@290",
+                          "operator": "=",
+                          "span": {
+                            "start": 1486,
+                            "end": 1503
+                          },
+                          "target": {
+                            "start": 1487,
+                            "end": 1495
+                          },
+                          "value": {
+                            "start": 1498,
+                            "end": 1502
+                          },
+                          "arrowBody": true
+                        }
+                      ]
+                    },
+                    "expression": true,
+                    "span": {
+                      "start": 1480,
+                      "end": 1503
+                    }
+                  },
+                  "span": {
+                    "start": 1480,
+                    "end": 1503
+                  }
+                },
+                "span": {
+                  "start": 1471,
+                  "end": 1504
+                }
+              }
+            ],
+            "children": [
+              {
+                "kind": "Text",
+                "value": "Turn on",
+                "span": {
+                  "start": 1505,
+                  "end": 1528
+                }
+              }
+            ],
+            "span": {
+              "start": 1449,
+              "end": 1537
+            }
+          }
+        ],
+        "span": {
+          "start": 385,
+          "end": 1548
+        }
+      }
+    }
+  ],
+  "exports": [
+    {
+      "kind": "default",
+      "name": "default",
+      "local": "Fills",
+      "span": {
+        "start": 248,
+        "end": 1555
+      }
+    }
+  ],
+  "types": [],
+  "imports": [
+    {
+      "specifier": "./Captioned.uf.tsx",
+      "file": "Captioned.uf.tsx",
+      "api": {
+        "file": "Captioned.uf.tsx",
+        "components": [
+          {
+            "name": "Captioned",
+            "export": "default",
+            "props": [
+              {
+                "name": "label",
+                "optional": false,
+                "type": "string"
+              }
+            ],
+            "events": [],
+            "models": [],
+            "slots": [
+              {
+                "name": "caption",
+                "optional": true
+              }
+            ],
+            "exposes": [],
+            "inheritAttrs": true,
+            "root": "component",
+            "fallthroughTag": "section",
+            "fallthroughOwn": {
+              "attributes": [
+                {
+                  "name": "class",
+                  "value": "memo"
+                },
+                {
+                  "name": "aria-label"
+                }
+              ],
+              "listeners": []
+            },
+            "refTag": "section",
+            "refFallthrough": true
+          }
+        ],
+        "keys": []
+      },
+      "names": [
+        {
+          "kind": "Component",
+          "imported": "default",
+          "local": "Captioned",
+          "span": {
+            "start": 62,
+            "end": 71
+          }
+        }
+      ],
+      "span": {
+        "start": 55,
+        "end": 98
+      }
+    },
+    {
+      "specifier": "./Whisper.uf.tsx",
+      "file": "Whisper.uf.tsx",
+      "api": {
+        "file": "Whisper.uf.tsx",
+        "components": [
+          {
+            "name": "Whisper",
+            "export": "default",
+            "props": [
+              {
+                "name": "show",
+                "optional": false,
+                "type": "boolean"
+              }
+            ],
+            "events": [],
+            "models": [],
+            "slots": [],
+            "exposes": [],
+            "inheritAttrs": true,
+            "root": "other"
+          }
+        ],
+        "keys": []
+      },
+      "names": [
+        {
+          "kind": "Component",
+          "imported": "default",
+          "local": "Whisper",
+          "span": {
+            "start": 106,
+            "end": 113
+          }
+        }
+      ],
+      "span": {
+        "start": 99,
+        "end": 138
+      }
+    },
+    {
+      "specifier": "./Memo.uf.tsx",
+      "file": "Memo.uf.tsx",
+      "api": {
+        "file": "Memo.uf.tsx",
+        "components": [
+          {
+            "name": "Memo",
+            "export": "default",
+            "props": [
+              {
+                "name": "label",
+                "optional": false,
+                "type": "string"
+              }
+            ],
+            "events": [],
+            "models": [],
+            "slots": [
+              {
+                "name": "title",
+                "optional": true,
+                "tested": true
+              },
+              {
+                "name": "default",
+                "optional": true,
+                "tested": true
+              }
+            ],
+            "exposes": [],
+            "inheritAttrs": true,
+            "root": "element",
+            "rootTag": "section",
+            "fallthroughTag": "section",
+            "fallthroughOwn": {
+              "attributes": [
+                {
+                  "name": "class",
+                  "value": "memo"
+                },
+                {
+                  "name": "aria-label"
+                }
+              ],
+              "listeners": []
+            },
+            "refTag": "section",
+            "refFallthrough": true
+          }
+        ],
+        "keys": []
+      },
+      "names": [
+        {
+          "kind": "Component",
+          "imported": "default",
+          "local": "Memo",
+          "span": {
+            "start": 146,
+            "end": 150
+          }
+        }
+      ],
+      "span": {
+        "start": 139,
+        "end": 172
+      }
+    },
+    {
+      "specifier": "./Relay.uf.tsx",
+      "file": "Relay.uf.tsx",
+      "api": {
+        "file": "Relay.uf.tsx",
+        "components": [
+          {
+            "name": "Relay",
+            "export": "default",
+            "props": [
+              {
+                "name": "label",
+                "optional": false,
+                "type": "string"
+              }
+            ],
+            "events": [],
+            "models": [],
+            "slots": [
+              {
+                "name": "default",
+                "optional": true,
+                "tested": true
+              }
+            ],
+            "exposes": [],
+            "inheritAttrs": true,
+            "root": "component",
+            "fallthroughTag": "section",
+            "fallthroughOwn": {
+              "attributes": [
+                {
+                  "name": "class",
+                  "value": "memo"
+                },
+                {
+                  "name": "aria-label"
+                }
+              ],
+              "listeners": []
+            },
+            "refTag": "section",
+            "refFallthrough": true
+          }
+        ],
+        "keys": []
+      },
+      "names": [
+        {
+          "kind": "Component",
+          "imported": "default",
+          "local": "Relay",
+          "span": {
+            "start": 180,
+            "end": 185
+          }
+        }
+      ],
+      "span": {
+        "start": 173,
+        "end": 208
+      }
+    },
+    {
+      "specifier": "./Titled.uf.tsx",
+      "file": "Titled.uf.tsx",
+      "api": {
+        "file": "Titled.uf.tsx",
+        "components": [
+          {
+            "name": "Titled",
+            "export": "default",
+            "props": [
+              {
+                "name": "label",
+                "optional": false,
+                "type": "string"
+              }
+            ],
+            "events": [],
+            "models": [],
+            "slots": [
+              {
+                "name": "default",
+                "optional": true,
+                "tested": true
+              }
+            ],
+            "exposes": [],
+            "inheritAttrs": true,
+            "root": "component",
+            "fallthroughTag": "section",
+            "fallthroughOwn": {
+              "attributes": [
+                {
+                  "name": "class",
+                  "value": "memo"
+                },
+                {
+                  "name": "aria-label"
+                }
+              ],
+              "listeners": []
+            },
+            "refTag": "section",
+            "refFallthrough": true
+          }
+        ],
+        "keys": []
+      },
+      "names": [
+        {
+          "kind": "Component",
+          "imported": "default",
+          "local": "Titled",
+          "span": {
+            "start": 216,
+            "end": 222
+          }
+        }
+      ],
+      "span": {
+        "start": 209,
+        "end": 246
+      }
+    }
+  ]
+}

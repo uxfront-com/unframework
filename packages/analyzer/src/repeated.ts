@@ -5,6 +5,8 @@
 // cannot show a slot in two places at once, so such a default slot is a template there.
 // Whether it renders a slot inside a fill a child renders is read here too (ADR-0128): Qwik reads
 // it, since a `<Slot />` there runs in the child and projects the child's content.
+// Whether it tests or forwards a slot is read here too (ADR-0144): Angular and Qwik read it, since
+// neither can tell whether `<ng-content>` or `<Slot />` got content.
 
 import type { ComponentApi } from "@unframework.dev/ir";
 import type { AST } from "@unframework.dev/parser";
@@ -34,6 +36,13 @@ interface Place {
 	path: ReadonlyArray<Step>;
 }
 
+/** Where the returned JSX renders the component's slots, and which slots it tests or forwards. */
+interface Uses {
+	places: Array<Place>;
+	/** The slots read as a value: `slots.title` as a condition, or forwarded to a child. */
+	tested: Set<string>;
+}
+
 /**
  * Sets `repeated` on the slots each component may render more than once at a time (ADR-0126):
  *
@@ -49,6 +58,9 @@ interface Place {
  * and another slot's fallback render their content once. `childApi` gives the API of the
  * component a tag names, if it is known. The module's components render each other, so the
  * flags are read again until none changes: a flag is only ever set, so that ends.
+ *
+ * Sets `tested` on the slots each component reads as a value (ADR-0144): a test of whether the
+ * parent filled it (`slots.default ? … : …`), or a forward to a child (`{{ title: slots.title }}`).
  */
 export function fillRepeatedSlots(
 	apis: ReadonlyArray<{ node: ComponentFunction; api: ComponentApi }>,
@@ -63,8 +75,12 @@ export function fillRepeatedSlots(
 	for (let round = 0; round <= slotted.length; round++) {
 		let changed = false;
 		for (const { api, binding, returned } of slotted) {
-			const places = placesOf(returned, binding, context, childApi);
+			const { places, tested } = usesOf(returned, binding, context, childApi);
 			for (const slot of api.slots) {
+				if (!slot.tested && tested.has(slot.name)) {
+					slot.tested = true;
+					changed = true;
+				}
 				const own = places.filter((place) => place.slot === slot.name);
 				if (!slot.repeated && repeats(own)) {
 					slot.repeated = true;
@@ -157,14 +173,18 @@ function authoringOf(
 	return resolution.kind === "import" ? context.authoring.get(resolution.declaration) : undefined;
 }
 
-/** Every place the returned JSX renders one of the component's slots, with its path. */
-function placesOf(
+/**
+ * Every place the returned JSX renders one of the component's slots, with its path, and the
+ * slots it reads as a value.
+ */
+function usesOf(
 	returned: AST.Expression,
 	binding: object,
 	context: RepeatedContext,
 	childApi: (name: AST.JSXIdentifier) => ComponentApi | undefined,
-): Array<Place> {
+): Uses {
 	const places: Array<Place> = [];
+	const tested = new Set<string>();
 	/** The slot `slots.title` names, for the component's own `slots`. */
 	const slotOf = (node: AST.Node): string | undefined => {
 		if (
@@ -215,7 +235,11 @@ function placesOf(
 				const slot = slotOf(node.callee);
 				if (slot !== undefined) {
 					places.push({ slot, path });
-					return children(node, path);
+					// Its callee renders the slot, which doesn't test it.
+					for (const argument of node.arguments) {
+						visit(argument, path);
+					}
+					return;
 				}
 				// `source.map((item) => …)`: the callback renders once per row.
 				if (
@@ -234,6 +258,14 @@ function placesOf(
 			}
 			case "JSXElement":
 				return element(node, path);
+			case "MemberExpression": {
+				const slot = slotOf(node);
+				if (slot !== undefined) {
+					tested.add(slot);
+					return;
+				}
+				return children(node, path);
+			}
 			default:
 				return children(node, path);
 		}
@@ -315,6 +347,19 @@ function placesOf(
 				? only!.expression
 				: undefined;
 		if (!object) {
+			// `{slots.default?.()}` alone forwards the default slot, as `{{ default: slots.default }}`.
+			const forwarded =
+				content.length === 1 &&
+				only!.type === "JSXExpressionContainer" &&
+				only!.expression.type === "ChainExpression" &&
+				only!.expression.expression.type === "CallExpression" &&
+				only!.expression.expression.optional &&
+				!only!.expression.expression.arguments.length
+					? slotOf(only!.expression.expression.callee)
+					: undefined;
+			if (forwarded === "default") {
+				tested.add(forwarded);
+			}
 			for (const child of node.children) {
 				visit(child, within("default", node));
 			}
@@ -337,6 +382,7 @@ function placesOf(
 			const forwarded = slotOf(property.value);
 			if (forwarded !== undefined) {
 				places.push({ slot: forwarded, path: within(slot) });
+				tested.add(forwarded);
 				continue;
 			}
 			// A scoped default fill is a render prop its child renders, as a named one is.
@@ -346,7 +392,7 @@ function placesOf(
 		}
 	};
 	visit(returned, []);
-	return places;
+	return { places, tested };
 }
 
 /**

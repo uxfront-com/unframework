@@ -21,7 +21,20 @@ const Tag = wide ? Panel : Card;
   style={style}
   {...attrs}
 >
-  {Astro.slots.has("title") ? (
+  {Astro.slots.has("default") && Astro.slots.has("title") ? (
+    <>
+      <Tag>
+        <slot />
+        <slot name="title" slot="title" />
+      </Tag>
+    </>
+  ) : Astro.slots.has("default") ? (
+    <>
+      <Tag>
+        <slot />
+      </Tag>
+    </>
+  ) : Astro.slots.has("title") ? (
     <>
       <Tag>
         <slot name="title" slot="title" />

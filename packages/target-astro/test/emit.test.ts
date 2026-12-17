@@ -118,15 +118,18 @@ describe("astro target", () => {
 			support: "emulated",
 			helper: "scopeAttributes",
 		});
-		// Context is the one difference a static render shows: `inject` gives its fallback
-		// (ADR-0055), a warning.
+		// A static render shows no difference: context goes through a shared component that scopes
+		// a provider's render (ADR-0143), and an injected ref is the value it renders with.
 		const unsupported = CAPABILITY_NAMES.filter(
 			(name) =>
 				target.capabilities[name].support === "unsupported" && !BEHAVIOURAL_CAPABILITIES.has(name),
 		);
-		expect(unsupported).toEqual(["context", "reactive-context"]);
-		for (const name of unsupported) {
-			expect(target.capabilities[name], name).toMatchObject({ severity: "warning" });
+		expect(unsupported).toEqual([]);
+		for (const name of ["context", "reactive-context"] as const) {
+			expect(target.capabilities[name], name).toMatchObject({
+				support: "emulated",
+				helper: "ContextScope",
+			});
 		}
 	});
 
@@ -1260,8 +1263,15 @@ describe("imported types through the type oracle (ADR-0067)", () => {
 		async () => {
 			const directory = join(scratch.path, "typed");
 			const outputs: Array<string> = [];
+			// The context helpers a provider imports (ADR-0143), which `emit` puts beside its output.
+			const helpers = emitSource(
+				'import { provide } from "@uxfront/unframework";\nimport type { InjectionKey } from "@uxfront/unframework";\nexport const K: InjectionKey<string> = Symbol("k");\nexport default function P() {\n  provide(K, "k");\n  return <p />;\n}\n',
+			).filter(({ path }) => path.startsWith("_unframework/"));
 			for (const [name, { types }] of Object.entries(typed)) {
-				mkdirSync(join(directory, name), { recursive: true });
+				mkdirSync(join(directory, name, "_unframework"), { recursive: true });
+				for (const helper of helpers) {
+					writeFileSync(join(directory, name, helper.path), helper.contents);
+				}
 				writeFileSync(join(directory, name, "types.ts"), types);
 				const path = join(directory, name, "Card.astro");
 				writeFileSync(

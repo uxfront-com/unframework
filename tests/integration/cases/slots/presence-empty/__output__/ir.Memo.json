@@ -1,0 +1,314 @@
+{
+  "irVersion": 1,
+  "file": "slots/presence-empty/Memo.uf.tsx",
+  "components": [
+    {
+      "name": "Memo",
+      "span": {
+        "start": 106,
+        "end": 486
+      },
+      "props": [
+        {
+          "name": "label",
+          "optional": false,
+          "type": {
+            "code": "string",
+            "span": {
+              "start": 155,
+              "end": 161
+            }
+          },
+          "binding": "label@137",
+          "span": {
+            "start": 148,
+            "end": 161
+          }
+        }
+      ],
+      "propsParameter": {
+        "form": "destructured",
+        "type": {
+          "code": "{ label: string }",
+          "span": {
+            "start": 146,
+            "end": 163
+          }
+        },
+        "span": {
+          "start": 135,
+          "end": 163
+        }
+      },
+      "types": [],
+      "slots": {
+        "binding": "slots@175",
+        "type": {
+          "code": "{ title?(): Element; default?(): Element }",
+          "span": {
+            "start": 195,
+            "end": 237
+          }
+        },
+        "slots": [
+          {
+            "name": "title",
+            "optional": true,
+            "tested": true,
+            "span": {
+              "start": 197,
+              "end": 215
+            }
+          },
+          {
+            "name": "default",
+            "optional": true,
+            "tested": true,
+            "span": {
+              "start": 216,
+              "end": 235
+            }
+          }
+        ],
+        "span": {
+          "start": 169,
+          "end": 241
+        }
+      },
+      "bindings": [
+        {
+          "id": "label@137",
+          "name": "label",
+          "kind": "prop",
+          "span": {
+            "start": 137,
+            "end": 142
+          }
+        },
+        {
+          "id": "slots@175",
+          "name": "slots",
+          "kind": "slots",
+          "span": {
+            "start": 175,
+            "end": 180
+          }
+        }
+      ],
+      "setup": [],
+      "render": {
+        "kind": "Element",
+        "tag": "section",
+        "attributes": [
+          {
+            "kind": "Static",
+            "name": "class",
+            "value": "memo",
+            "span": {
+              "start": 266,
+              "end": 278
+            }
+          },
+          {
+            "kind": "Bound",
+            "name": "aria-label",
+            "value": {
+              "code": "label",
+              "span": {
+                "start": 291,
+                "end": 296
+              },
+              "refs": [
+                {
+                  "kind": "Binding",
+                  "binding": "label@137",
+                  "span": {
+                    "start": 291,
+                    "end": 296
+                  }
+                }
+              ]
+            },
+            "span": {
+              "start": 279,
+              "end": 297
+            }
+          }
+        ],
+        "children": [
+          {
+            "kind": "If",
+            "branches": [
+              {
+                "condition": {
+                  "code": "slots.title",
+                  "span": {
+                    "start": 306,
+                    "end": 317
+                  },
+                  "refs": [
+                    {
+                      "kind": "Slot",
+                      "slot": "title",
+                      "span": {
+                        "start": 306,
+                        "end": 317
+                      }
+                    }
+                  ]
+                },
+                "children": [
+                  {
+                    "kind": "Element",
+                    "tag": "header",
+                    "attributes": [
+                      {
+                        "kind": "Static",
+                        "name": "class",
+                        "value": "title",
+                        "span": {
+                          "start": 328,
+                          "end": 341
+                        }
+                      }
+                    ],
+                    "children": [
+                      {
+                        "kind": "SlotOutlet",
+                        "slot": "title",
+                        "fallback": [],
+                        "span": {
+                          "start": 342,
+                          "end": 359
+                        }
+                      }
+                    ],
+                    "span": {
+                      "start": 320,
+                      "end": 368
+                    }
+                  }
+                ],
+                "span": {
+                  "start": 306,
+                  "end": 368
+                }
+              }
+            ],
+            "span": {
+              "start": 306,
+              "end": 375
+            }
+          },
+          {
+            "kind": "If",
+            "branches": [
+              {
+                "condition": {
+                  "code": "slots.default",
+                  "span": {
+                    "start": 384,
+                    "end": 397
+                  },
+                  "refs": [
+                    {
+                      "kind": "Slot",
+                      "slot": "default",
+                      "span": {
+                        "start": 384,
+                        "end": 397
+                      }
+                    }
+                  ]
+                },
+                "children": [
+                  {
+                    "kind": "Element",
+                    "tag": "div",
+                    "attributes": [
+                      {
+                        "kind": "Static",
+                        "name": "class",
+                        "value": "body",
+                        "span": {
+                          "start": 405,
+                          "end": 417
+                        }
+                      }
+                    ],
+                    "children": [
+                      {
+                        "kind": "SlotOutlet",
+                        "slot": "default",
+                        "fallback": [],
+                        "span": {
+                          "start": 418,
+                          "end": 437
+                        }
+                      }
+                    ],
+                    "span": {
+                      "start": 400,
+                      "end": 443
+                    }
+                  }
+                ],
+                "span": {
+                  "start": 384,
+                  "end": 443
+                }
+              },
+              {
+                "children": [
+                  {
+                    "kind": "Element",
+                    "tag": "p",
+                    "attributes": [],
+                    "children": [
+                      {
+                        "kind": "Text",
+                        "value": "Empty memo",
+                        "span": {
+                          "start": 449,
+                          "end": 459
+                        }
+                      }
+                    ],
+                    "span": {
+                      "start": 446,
+                      "end": 463
+                    }
+                  }
+                ],
+                "span": {
+                  "start": 446,
+                  "end": 463
+                }
+              }
+            ],
+            "span": {
+              "start": 384,
+              "end": 463
+            }
+          }
+        ],
+        "span": {
+          "start": 257,
+          "end": 479
+        }
+      }
+    }
+  ],
+  "exports": [
+    {
+      "kind": "default",
+      "name": "default",
+      "local": "Memo",
+      "span": {
+        "start": 106,
+        "end": 486
+      }
+    }
+  ],
+  "types": []
+}

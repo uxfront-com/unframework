@@ -295,7 +295,8 @@ parent, so the composable's effects stay the component's view effects.
 | `<component is={nested.value ? "h3" : "h2"}>`   | `@switch (nested ? 'h3' : 'h2') { @case ('h2') { <h2>…</h2> } … }`; a component candidate is matched by its name                                                                                                                                                                                                              |
 
 - **Slots.** The default slot without props is `<ng-content>`, unless the component may render it
-  more than once at a time (its declaration's `repeated`, ADR-0126). Every other slot, and that one,
+  more than once at a time (its declaration's `repeated`, ADR-0126) or tests or forwards it
+  (`tested`, ADR-0144). Every other slot, and that one,
   is a directive the file exports, `<Component><Slot>` with the selector
   `ng-template[uf<Component><Slot>]`. Its context guard types the consumer's `let-` variables (its
   props by name and whole as `$implicit`, and a prop no template variable can read, `"data-id"`,
@@ -318,6 +319,10 @@ parent, so the composable's effects stay the component's view effects.
   `<ng-template uf<Child>Default>`, so a hand-written consumer passes its content in that template
   too (ADR-0126).
 
+  A `tested` default slot is a template the same way, and its presence is
+  `this.defaultTemplate()`. Forwarded into a child's `<ng-content>`, it renders the child once per
+  presence, so the child's own fallback shows where the slot is empty (ADR-0144).
+
 - **Models.** A text field, a text area and a select write the state through a template variable of
   the control, which types its value. Vue's `vModelText` (trim, lazy, a number's cast) goes through
   `modelText`, which keeps the field's own text where it already means the value (`12.5kg` for
@@ -334,6 +339,11 @@ parent, so the composable's effects stay the component's view effects.
   first in the element's one template listener of its event. It runs ahead of an author's listener
   there, a `once` or `passive` one included (a capture listener runs before the bubble phase at its
   target, on Vue too, and keeps its directive).
+
+  Where the component's own code writes a text field's model, that template listener ends with
+  `showModelText`. It sets the field where its text differs from the model's, since Angular sets
+  nothing when a listener leaves the value it bound last (ADR-0150). On a lazy field's `blur` and
+  `focusout` it takes `left: true`, and leaves a field that is still the active element alone.
 
 - **Fallthrough.** A component whose root is an element, a component or a `<component is>` over tags
   (ADR-0119, in each `@case`), and that doesn't set `inheritAttrs: false`, declares `class` and
@@ -477,15 +487,13 @@ The others are composition's cells that ADR-0056 decides. `named-slot`, `scoped-
 `slot-forwarding` (the slot directives `uf<Component><Slot>`), `model-array` (`toggle`),
 `model-modifiers` (`modelText`), `fallthrough` (the shared `Fallthrough` directive), `expose`
 (`ufElement`, where a component exposes nothing), `reactive-context` (`refObject`) and
-`dynamic-component` (`@switch`) are all emulated. `default-slot-presence` and `contextual-root` are
-unsupported (UF4001, errors). `child-root-scope` and `sheet-order` are unsupported (UF4003 and
+`dynamic-component` (`@switch`) are all emulated. `default-slot-presence` is native (ADR-0144), and
+`contextual-root` is unsupported (UF4001, an error). `child-root-scope` and `sheet-order` are unsupported (UF4003 and
 UF4002, info).
 
 `generic-slot-props` is unsupported (UF4004, info), since slot directives can't infer a component's
 type parameter. So a scoped slot's context takes its constraint (ADR-0068), or `any` for a parameter
-without one, as ngtsc types a generic context it can't infer. Where an unsupported cell is reported,
-the output still compiles: default-slot presence reads `true`, and the forwarded default slot
-re-projects `<ng-content />`.
+without one, as ngtsc types a generic context it can't infer.
 
 `directive` is emulated (ADR-0099): a standalone attribute directive, `VFocusTrap` in
 `v-focus-trap.ts` for a `.uf.ts` module's, bound as `[vFocusTrap]` and in the component's `imports`.
@@ -511,8 +519,8 @@ and a root teleport takes its parents' scope attributes off the host.
 
 The shared helpers are separate modules in the tree's `_unframework/` (ADR-0121). They go through
 `EmitContext.helper`, and `src/shared.ts` prints them: `ScopeAttributes.ts`, `TextCaret.ts`,
-`TrustedHtmlPipe.ts`, `styleObject.ts`, `modelText.ts`, `writeModelText.ts`, `looseToNumber.ts`,
-`queueHook.ts`, `Fallthrough.ts`, `Listeners.ts` and one module for each event and option a listener
+`TrustedHtmlPipe.ts`, `styleObject.ts`, `modelText.ts`, `writeModelText.ts`, `showModelText.ts`,
+`looseToNumber.ts`, `queueHook.ts`, `Fallthrough.ts`, `Listeners.ts` and one module for each event and option a listener
 uses, such as `ClickCapture.ts`. Each imports Angular by its own names, so its text depends only on
 the helper. A helper that calls another imports it as its sibling (`./looseToNumber`).
 

@@ -1,0 +1,1327 @@
+{
+  "irVersion": 1,
+  "file": "models/write-back/TagEditor.uf.tsx",
+  "components": [
+    {
+      "name": "TagEditor",
+      "span": {
+        "start": 234,
+        "end": 1866
+      },
+      "props": [],
+      "types": [],
+      "bindings": [
+        {
+          "id": "alias@280",
+          "name": "alias",
+          "kind": "state",
+          "span": {
+            "start": 280,
+            "end": 285
+          }
+        },
+        {
+          "id": "seats@305",
+          "name": "seats",
+          "kind": "state",
+          "span": {
+            "start": 305,
+            "end": 310
+          }
+        },
+        {
+          "id": "label@347",
+          "name": "label",
+          "kind": "state",
+          "span": {
+            "start": 347,
+            "end": 352
+          }
+        },
+        {
+          "id": "code@372",
+          "name": "code",
+          "kind": "state",
+          "span": {
+            "start": 372,
+            "end": 376
+          }
+        },
+        {
+          "id": "limit@396",
+          "name": "limit",
+          "kind": "state",
+          "span": {
+            "start": 396,
+            "end": 401
+          }
+        },
+        {
+          "id": "owner@420",
+          "name": "owner",
+          "kind": "state",
+          "span": {
+            "start": 420,
+            "end": 425
+          }
+        },
+        {
+          "id": "edits@445",
+          "name": "edits",
+          "kind": "state",
+          "span": {
+            "start": 445,
+            "end": 450
+          }
+        }
+      ],
+      "setup": [
+        {
+          "kind": "State",
+          "binding": "alias@280",
+          "initial": {
+            "code": "\"\"",
+            "span": {
+              "start": 292,
+              "end": 294
+            },
+            "refs": []
+          },
+          "span": {
+            "start": 274,
+            "end": 296
+          }
+        },
+        {
+          "kind": "State",
+          "binding": "seats@305",
+          "type": {
+            "code": "number | string",
+            "span": {
+              "start": 317,
+              "end": 332
+            }
+          },
+          "initial": {
+            "code": "\"\"",
+            "span": {
+              "start": 334,
+              "end": 336
+            },
+            "refs": []
+          },
+          "span": {
+            "start": 299,
+            "end": 338
+          }
+        },
+        {
+          "kind": "State",
+          "binding": "label@347",
+          "initial": {
+            "code": "\"\"",
+            "span": {
+              "start": 359,
+              "end": 361
+            },
+            "refs": []
+          },
+          "span": {
+            "start": 341,
+            "end": 363
+          }
+        },
+        {
+          "kind": "State",
+          "binding": "code@372",
+          "initial": {
+            "code": "\"\"",
+            "span": {
+              "start": 383,
+              "end": 385
+            },
+            "refs": []
+          },
+          "span": {
+            "start": 366,
+            "end": 387
+          }
+        },
+        {
+          "kind": "State",
+          "binding": "limit@396",
+          "initial": {
+            "code": "1",
+            "span": {
+              "start": 408,
+              "end": 409
+            },
+            "refs": []
+          },
+          "span": {
+            "start": 390,
+            "end": 411
+          }
+        },
+        {
+          "kind": "State",
+          "binding": "owner@420",
+          "initial": {
+            "code": "\"\"",
+            "span": {
+              "start": 432,
+              "end": 434
+            },
+            "refs": []
+          },
+          "span": {
+            "start": 414,
+            "end": 436
+          }
+        },
+        {
+          "kind": "State",
+          "binding": "edits@445",
+          "initial": {
+            "code": "0",
+            "span": {
+              "start": 457,
+              "end": 458
+            },
+            "refs": []
+          },
+          "span": {
+            "start": 439,
+            "end": 460
+          }
+        }
+      ],
+      "render": {
+        "kind": "Element",
+        "tag": "section",
+        "attributes": [
+          {
+            "kind": "Static",
+            "name": "aria-label",
+            "value": "Tag editor",
+            "span": {
+              "start": 486,
+              "end": 509
+            }
+          }
+        ],
+        "children": [
+          {
+            "kind": "Element",
+            "tag": "div",
+            "attributes": [],
+            "children": [
+              {
+                "kind": "Element",
+                "tag": "label",
+                "attributes": [],
+                "children": [
+                  {
+                    "kind": "Text",
+                    "value": "Alias",
+                    "span": {
+                      "start": 538,
+                      "end": 565
+                    }
+                  },
+                  {
+                    "kind": "Element",
+                    "tag": "input",
+                    "attributes": [
+                      {
+                        "kind": "Static",
+                        "name": "type",
+                        "value": "text",
+                        "span": {
+                          "start": 572,
+                          "end": 583
+                        }
+                      },
+                      {
+                        "kind": "Model",
+                        "value": {
+                          "code": "alias.value",
+                          "span": {
+                            "start": 598,
+                            "end": 609
+                          },
+                          "refs": [
+                            {
+                              "kind": "Binding",
+                              "binding": "alias@280",
+                              "span": {
+                                "start": 598,
+                                "end": 609
+                              }
+                            }
+                          ]
+                        },
+                        "control": "text",
+                        "trim": true,
+                        "span": {
+                          "start": 584,
+                          "end": 610
+                        }
+                      },
+                      {
+                        "kind": "Event",
+                        "event": "input",
+                        "handler": {
+                          "kind": "Inline",
+                          "function": {
+                            "parameters": [],
+                            "body": {
+                              "code": "{ alias.value = \"\"; }",
+                              "span": {
+                                "start": 626,
+                                "end": 647
+                              },
+                              "refs": [
+                                {
+                                  "kind": "Write",
+                                  "binding": "alias@280",
+                                  "operator": "=",
+                                  "span": {
+                                    "start": 628,
+                                    "end": 644
+                                  },
+                                  "target": {
+                                    "start": 628,
+                                    "end": 639
+                                  },
+                                  "value": {
+                                    "start": 642,
+                                    "end": 644
+                                  }
+                                }
+                              ]
+                            },
+                            "span": {
+                              "start": 620,
+                              "end": 647
+                            }
+                          },
+                          "span": {
+                            "start": 620,
+                            "end": 647
+                          }
+                        },
+                        "span": {
+                          "start": 611,
+                          "end": 648
+                        }
+                      }
+                    ],
+                    "children": [],
+                    "span": {
+                      "start": 565,
+                      "end": 651
+                    }
+                  }
+                ],
+                "span": {
+                  "start": 531,
+                  "end": 668
+                }
+              }
+            ],
+            "span": {
+              "start": 517,
+              "end": 681
+            }
+          },
+          {
+            "kind": "Element",
+            "tag": "div",
+            "attributes": [],
+            "children": [
+              {
+                "kind": "Element",
+                "tag": "label",
+                "attributes": [],
+                "children": [
+                  {
+                    "kind": "Text",
+                    "value": "Seats",
+                    "span": {
+                      "start": 709,
+                      "end": 736
+                    }
+                  },
+                  {
+                    "kind": "Element",
+                    "tag": "input",
+                    "attributes": [
+                      {
+                        "kind": "Static",
+                        "name": "type",
+                        "value": "number",
+                        "span": {
+                          "start": 743,
+                          "end": 756
+                        }
+                      },
+                      {
+                        "kind": "Model",
+                        "value": {
+                          "code": "seats.value",
+                          "span": {
+                            "start": 766,
+                            "end": 777
+                          },
+                          "refs": [
+                            {
+                              "kind": "Binding",
+                              "binding": "seats@305",
+                              "span": {
+                                "start": 766,
+                                "end": 777
+                              }
+                            }
+                          ]
+                        },
+                        "control": "number",
+                        "span": {
+                          "start": 757,
+                          "end": 778
+                        }
+                      },
+                      {
+                        "kind": "Event",
+                        "event": "input",
+                        "handler": {
+                          "kind": "Inline",
+                          "function": {
+                            "parameters": [],
+                            "body": {
+                              "code": "{ if (Number(seats.value) > 10) seats.value = 10; }",
+                              "span": {
+                                "start": 794,
+                                "end": 845
+                              },
+                              "refs": [
+                                {
+                                  "kind": "Global",
+                                  "name": "Number",
+                                  "span": {
+                                    "start": 800,
+                                    "end": 806
+                                  }
+                                },
+                                {
+                                  "kind": "Binding",
+                                  "binding": "seats@305",
+                                  "span": {
+                                    "start": 807,
+                                    "end": 818
+                                  }
+                                },
+                                {
+                                  "kind": "Write",
+                                  "binding": "seats@305",
+                                  "operator": "=",
+                                  "span": {
+                                    "start": 826,
+                                    "end": 842
+                                  },
+                                  "target": {
+                                    "start": 826,
+                                    "end": 837
+                                  },
+                                  "value": {
+                                    "start": 840,
+                                    "end": 842
+                                  }
+                                }
+                              ]
+                            },
+                            "span": {
+                              "start": 788,
+                              "end": 845
+                            }
+                          },
+                          "span": {
+                            "start": 788,
+                            "end": 845
+                          }
+                        },
+                        "span": {
+                          "start": 779,
+                          "end": 846
+                        }
+                      }
+                    ],
+                    "children": [],
+                    "span": {
+                      "start": 736,
+                      "end": 849
+                    }
+                  }
+                ],
+                "span": {
+                  "start": 702,
+                  "end": 866
+                }
+              }
+            ],
+            "span": {
+              "start": 688,
+              "end": 879
+            }
+          },
+          {
+            "kind": "Element",
+            "tag": "div",
+            "attributes": [],
+            "children": [
+              {
+                "kind": "Element",
+                "tag": "label",
+                "attributes": [],
+                "children": [
+                  {
+                    "kind": "Text",
+                    "value": "Label",
+                    "span": {
+                      "start": 907,
+                      "end": 934
+                    }
+                  },
+                  {
+                    "kind": "Element",
+                    "tag": "input",
+                    "attributes": [
+                      {
+                        "kind": "Static",
+                        "name": "type",
+                        "value": "text",
+                        "span": {
+                          "start": 941,
+                          "end": 952
+                        }
+                      },
+                      {
+                        "kind": "Model",
+                        "value": {
+                          "code": "label.value",
+                          "span": {
+                            "start": 967,
+                            "end": 978
+                          },
+                          "refs": [
+                            {
+                              "kind": "Binding",
+                              "binding": "label@347",
+                              "span": {
+                                "start": 967,
+                                "end": 978
+                              }
+                            }
+                          ]
+                        },
+                        "control": "text",
+                        "lazy": true,
+                        "span": {
+                          "start": 953,
+                          "end": 979
+                        }
+                      },
+                      {
+                        "kind": "Event",
+                        "event": "input",
+                        "handler": {
+                          "kind": "Inline",
+                          "function": {
+                            "parameters": [],
+                            "body": {
+                              "code": "{ edits.value = edits.value + 1; }",
+                              "span": {
+                                "start": 995,
+                                "end": 1029
+                              },
+                              "refs": [
+                                {
+                                  "kind": "Write",
+                                  "binding": "edits@445",
+                                  "operator": "=",
+                                  "span": {
+                                    "start": 997,
+                                    "end": 1026
+                                  },
+                                  "target": {
+                                    "start": 997,
+                                    "end": 1008
+                                  },
+                                  "value": {
+                                    "start": 1011,
+                                    "end": 1026
+                                  }
+                                },
+                                {
+                                  "kind": "Binding",
+                                  "binding": "edits@445",
+                                  "span": {
+                                    "start": 1011,
+                                    "end": 1022
+                                  }
+                                }
+                              ]
+                            },
+                            "span": {
+                              "start": 989,
+                              "end": 1029
+                            }
+                          },
+                          "span": {
+                            "start": 989,
+                            "end": 1029
+                          }
+                        },
+                        "span": {
+                          "start": 980,
+                          "end": 1030
+                        }
+                      },
+                      {
+                        "kind": "Event",
+                        "event": "change",
+                        "handler": {
+                          "kind": "Inline",
+                          "function": {
+                            "parameters": [],
+                            "body": {
+                              "code": "{ label.value = \"\"; }",
+                              "span": {
+                                "start": 1047,
+                                "end": 1068
+                              },
+                              "refs": [
+                                {
+                                  "kind": "Write",
+                                  "binding": "label@347",
+                                  "operator": "=",
+                                  "span": {
+                                    "start": 1049,
+                                    "end": 1065
+                                  },
+                                  "target": {
+                                    "start": 1049,
+                                    "end": 1060
+                                  },
+                                  "value": {
+                                    "start": 1063,
+                                    "end": 1065
+                                  }
+                                }
+                              ]
+                            },
+                            "span": {
+                              "start": 1041,
+                              "end": 1068
+                            }
+                          },
+                          "span": {
+                            "start": 1041,
+                            "end": 1068
+                          }
+                        },
+                        "span": {
+                          "start": 1031,
+                          "end": 1069
+                        }
+                      }
+                    ],
+                    "children": [],
+                    "span": {
+                      "start": 934,
+                      "end": 1072
+                    }
+                  }
+                ],
+                "span": {
+                  "start": 900,
+                  "end": 1089
+                }
+              }
+            ],
+            "span": {
+              "start": 886,
+              "end": 1102
+            }
+          },
+          {
+            "kind": "Element",
+            "tag": "div",
+            "attributes": [],
+            "children": [
+              {
+                "kind": "Element",
+                "tag": "label",
+                "attributes": [],
+                "children": [
+                  {
+                    "kind": "Text",
+                    "value": "Code",
+                    "span": {
+                      "start": 1130,
+                      "end": 1156
+                    }
+                  },
+                  {
+                    "kind": "Element",
+                    "tag": "input",
+                    "attributes": [
+                      {
+                        "kind": "Static",
+                        "name": "type",
+                        "value": "text",
+                        "span": {
+                          "start": 1163,
+                          "end": 1174
+                        }
+                      },
+                      {
+                        "kind": "Model",
+                        "value": {
+                          "code": "code.value",
+                          "span": {
+                            "start": 1189,
+                            "end": 1199
+                          },
+                          "refs": [
+                            {
+                              "kind": "Binding",
+                              "binding": "code@372",
+                              "span": {
+                                "start": 1189,
+                                "end": 1199
+                              }
+                            }
+                          ]
+                        },
+                        "control": "text",
+                        "lazy": true,
+                        "span": {
+                          "start": 1175,
+                          "end": 1200
+                        }
+                      },
+                      {
+                        "kind": "Event",
+                        "event": "change",
+                        "handler": {
+                          "kind": "Inline",
+                          "function": {
+                            "parameters": [],
+                            "body": {
+                              "code": "{ code.value = code.value.toUpperCase(); }",
+                              "span": {
+                                "start": 1217,
+                                "end": 1259
+                              },
+                              "refs": [
+                                {
+                                  "kind": "Write",
+                                  "binding": "code@372",
+                                  "operator": "=",
+                                  "span": {
+                                    "start": 1219,
+                                    "end": 1256
+                                  },
+                                  "target": {
+                                    "start": 1219,
+                                    "end": 1229
+                                  },
+                                  "value": {
+                                    "start": 1232,
+                                    "end": 1256
+                                  }
+                                },
+                                {
+                                  "kind": "Binding",
+                                  "binding": "code@372",
+                                  "span": {
+                                    "start": 1232,
+                                    "end": 1242
+                                  }
+                                }
+                              ]
+                            },
+                            "span": {
+                              "start": 1211,
+                              "end": 1259
+                            }
+                          },
+                          "span": {
+                            "start": 1211,
+                            "end": 1259
+                          }
+                        },
+                        "span": {
+                          "start": 1201,
+                          "end": 1260
+                        }
+                      }
+                    ],
+                    "children": [],
+                    "span": {
+                      "start": 1156,
+                      "end": 1263
+                    }
+                  }
+                ],
+                "span": {
+                  "start": 1123,
+                  "end": 1280
+                }
+              }
+            ],
+            "span": {
+              "start": 1109,
+              "end": 1293
+            }
+          },
+          {
+            "kind": "Element",
+            "tag": "div",
+            "attributes": [],
+            "children": [
+              {
+                "kind": "Element",
+                "tag": "label",
+                "attributes": [],
+                "children": [
+                  {
+                    "kind": "Text",
+                    "value": "Limit",
+                    "span": {
+                      "start": 1321,
+                      "end": 1348
+                    }
+                  },
+                  {
+                    "kind": "Element",
+                    "tag": "input",
+                    "attributes": [
+                      {
+                        "kind": "Static",
+                        "name": "type",
+                        "value": "number",
+                        "span": {
+                          "start": 1355,
+                          "end": 1368
+                        }
+                      },
+                      {
+                        "kind": "Model",
+                        "value": {
+                          "code": "limit.value",
+                          "span": {
+                            "start": 1383,
+                            "end": 1394
+                          },
+                          "refs": [
+                            {
+                              "kind": "Binding",
+                              "binding": "limit@396",
+                              "span": {
+                                "start": 1383,
+                                "end": 1394
+                              }
+                            }
+                          ]
+                        },
+                        "control": "number",
+                        "lazy": true,
+                        "span": {
+                          "start": 1369,
+                          "end": 1395
+                        }
+                      },
+                      {
+                        "kind": "Event",
+                        "event": "change",
+                        "handler": {
+                          "kind": "Inline",
+                          "function": {
+                            "parameters": [],
+                            "body": {
+                              "code": "{ limit.value = Math.min(limit.value, 10); }",
+                              "span": {
+                                "start": 1412,
+                                "end": 1456
+                              },
+                              "refs": [
+                                {
+                                  "kind": "Write",
+                                  "binding": "limit@396",
+                                  "operator": "=",
+                                  "span": {
+                                    "start": 1414,
+                                    "end": 1453
+                                  },
+                                  "target": {
+                                    "start": 1414,
+                                    "end": 1425
+                                  },
+                                  "value": {
+                                    "start": 1428,
+                                    "end": 1453
+                                  }
+                                },
+                                {
+                                  "kind": "Global",
+                                  "name": "Math",
+                                  "span": {
+                                    "start": 1428,
+                                    "end": 1432
+                                  }
+                                },
+                                {
+                                  "kind": "Binding",
+                                  "binding": "limit@396",
+                                  "span": {
+                                    "start": 1437,
+                                    "end": 1448
+                                  }
+                                }
+                              ]
+                            },
+                            "span": {
+                              "start": 1406,
+                              "end": 1456
+                            }
+                          },
+                          "span": {
+                            "start": 1406,
+                            "end": 1456
+                          }
+                        },
+                        "span": {
+                          "start": 1396,
+                          "end": 1457
+                        }
+                      }
+                    ],
+                    "children": [],
+                    "span": {
+                      "start": 1348,
+                      "end": 1460
+                    }
+                  }
+                ],
+                "span": {
+                  "start": 1314,
+                  "end": 1477
+                }
+              }
+            ],
+            "span": {
+              "start": 1300,
+              "end": 1490
+            }
+          },
+          {
+            "kind": "Element",
+            "tag": "div",
+            "attributes": [],
+            "children": [
+              {
+                "kind": "Element",
+                "tag": "label",
+                "attributes": [],
+                "children": [
+                  {
+                    "kind": "Text",
+                    "value": "Owner",
+                    "span": {
+                      "start": 1518,
+                      "end": 1545
+                    }
+                  },
+                  {
+                    "kind": "Element",
+                    "tag": "input",
+                    "attributes": [
+                      {
+                        "kind": "Static",
+                        "name": "type",
+                        "value": "text",
+                        "span": {
+                          "start": 1552,
+                          "end": 1563
+                        }
+                      },
+                      {
+                        "kind": "Model",
+                        "value": {
+                          "code": "owner.value",
+                          "span": {
+                            "start": 1578,
+                            "end": 1589
+                          },
+                          "refs": [
+                            {
+                              "kind": "Binding",
+                              "binding": "owner@420",
+                              "span": {
+                                "start": 1578,
+                                "end": 1589
+                              }
+                            }
+                          ]
+                        },
+                        "control": "text",
+                        "lazy": true,
+                        "span": {
+                          "start": 1564,
+                          "end": 1590
+                        }
+                      },
+                      {
+                        "kind": "Event",
+                        "event": "blur",
+                        "handler": {
+                          "kind": "Inline",
+                          "function": {
+                            "parameters": [],
+                            "body": {
+                              "code": "{ owner.value = \"\"; }",
+                              "span": {
+                                "start": 1605,
+                                "end": 1626
+                              },
+                              "refs": [
+                                {
+                                  "kind": "Write",
+                                  "binding": "owner@420",
+                                  "operator": "=",
+                                  "span": {
+                                    "start": 1607,
+                                    "end": 1623
+                                  },
+                                  "target": {
+                                    "start": 1607,
+                                    "end": 1618
+                                  },
+                                  "value": {
+                                    "start": 1621,
+                                    "end": 1623
+                                  }
+                                }
+                              ]
+                            },
+                            "span": {
+                              "start": 1599,
+                              "end": 1626
+                            }
+                          },
+                          "span": {
+                            "start": 1599,
+                            "end": 1626
+                          }
+                        },
+                        "span": {
+                          "start": 1591,
+                          "end": 1627
+                        }
+                      }
+                    ],
+                    "children": [],
+                    "span": {
+                      "start": 1545,
+                      "end": 1630
+                    }
+                  }
+                ],
+                "span": {
+                  "start": 1511,
+                  "end": 1647
+                }
+              }
+            ],
+            "span": {
+              "start": 1497,
+              "end": 1660
+            }
+          },
+          {
+            "kind": "Element",
+            "tag": "output",
+            "attributes": [],
+            "children": [
+              {
+                "kind": "Text",
+                "value": "[",
+                "span": {
+                  "start": 1675,
+                  "end": 1685
+                }
+              },
+              {
+                "kind": "Interpolation",
+                "value": {
+                  "code": "alias.value",
+                  "span": {
+                    "start": 1686,
+                    "end": 1697
+                  },
+                  "refs": [
+                    {
+                      "kind": "Binding",
+                      "binding": "alias@280",
+                      "span": {
+                        "start": 1686,
+                        "end": 1697
+                      }
+                    }
+                  ]
+                },
+                "span": {
+                  "start": 1685,
+                  "end": 1698
+                }
+              },
+              {
+                "kind": "Text",
+                "value": "] [",
+                "span": {
+                  "start": 1698,
+                  "end": 1701
+                }
+              },
+              {
+                "kind": "Interpolation",
+                "value": {
+                  "code": "seats.value",
+                  "span": {
+                    "start": 1702,
+                    "end": 1713
+                  },
+                  "refs": [
+                    {
+                      "kind": "Binding",
+                      "binding": "seats@305",
+                      "span": {
+                        "start": 1702,
+                        "end": 1713
+                      }
+                    }
+                  ]
+                },
+                "span": {
+                  "start": 1701,
+                  "end": 1714
+                }
+              },
+              {
+                "kind": "Text",
+                "value": "] [",
+                "span": {
+                  "start": 1714,
+                  "end": 1717
+                }
+              },
+              {
+                "kind": "Interpolation",
+                "value": {
+                  "code": "label.value",
+                  "span": {
+                    "start": 1718,
+                    "end": 1729
+                  },
+                  "refs": [
+                    {
+                      "kind": "Binding",
+                      "binding": "label@347",
+                      "span": {
+                        "start": 1718,
+                        "end": 1729
+                      }
+                    }
+                  ]
+                },
+                "span": {
+                  "start": 1717,
+                  "end": 1730
+                }
+              },
+              {
+                "kind": "Text",
+                "value": "] [",
+                "span": {
+                  "start": 1730,
+                  "end": 1733
+                }
+              },
+              {
+                "kind": "Interpolation",
+                "value": {
+                  "code": "code.value",
+                  "span": {
+                    "start": 1734,
+                    "end": 1744
+                  },
+                  "refs": [
+                    {
+                      "kind": "Binding",
+                      "binding": "code@372",
+                      "span": {
+                        "start": 1734,
+                        "end": 1744
+                      }
+                    }
+                  ]
+                },
+                "span": {
+                  "start": 1733,
+                  "end": 1745
+                }
+              },
+              {
+                "kind": "Text",
+                "value": "] [",
+                "span": {
+                  "start": 1745,
+                  "end": 1748
+                }
+              },
+              {
+                "kind": "Interpolation",
+                "value": {
+                  "code": "limit.value",
+                  "span": {
+                    "start": 1749,
+                    "end": 1760
+                  },
+                  "refs": [
+                    {
+                      "kind": "Binding",
+                      "binding": "limit@396",
+                      "span": {
+                        "start": 1749,
+                        "end": 1760
+                      }
+                    }
+                  ]
+                },
+                "span": {
+                  "start": 1748,
+                  "end": 1761
+                }
+              },
+              {
+                "kind": "Text",
+                "value": "] [",
+                "span": {
+                  "start": 1761,
+                  "end": 1764
+                }
+              },
+              {
+                "kind": "Interpolation",
+                "value": {
+                  "code": "owner.value",
+                  "span": {
+                    "start": 1765,
+                    "end": 1776
+                  },
+                  "refs": [
+                    {
+                      "kind": "Binding",
+                      "binding": "owner@420",
+                      "span": {
+                        "start": 1765,
+                        "end": 1776
+                      }
+                    }
+                  ]
+                },
+                "span": {
+                  "start": 1764,
+                  "end": 1777
+                }
+              },
+              {
+                "kind": "Text",
+                "value": "]",
+                "span": {
+                  "start": 1777,
+                  "end": 1785
+                }
+              }
+            ],
+            "span": {
+              "start": 1667,
+              "end": 1794
+            }
+          },
+          {
+            "kind": "Element",
+            "tag": "p",
+            "attributes": [],
+            "children": [
+              {
+                "kind": "Text",
+                "value": "Edits: ",
+                "span": {
+                  "start": 1804,
+                  "end": 1820
+                }
+              },
+              {
+                "kind": "Interpolation",
+                "value": {
+                  "code": "edits.value",
+                  "span": {
+                    "start": 1821,
+                    "end": 1832
+                  },
+                  "refs": [
+                    {
+                      "kind": "Binding",
+                      "binding": "edits@445",
+                      "span": {
+                        "start": 1821,
+                        "end": 1832
+                      }
+                    }
+                  ]
+                },
+                "span": {
+                  "start": 1820,
+                  "end": 1833
+                }
+              }
+            ],
+            "span": {
+              "start": 1801,
+              "end": 1844
+            }
+          }
+        ],
+        "span": {
+          "start": 477,
+          "end": 1859
+        }
+      }
+    }
+  ],
+  "exports": [
+    {
+      "kind": "default",
+      "name": "default",
+      "local": "TagEditor",
+      "span": {
+        "start": 234,
+        "end": 1866
+      }
+    }
+  ],
+  "types": []
+}

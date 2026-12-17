@@ -43,7 +43,7 @@ import {
 	TELEPORT_HELPER,
 } from "./jsx.ts";
 import { solidListeners } from "./listeners.ts";
-import { ModelHelpers, modelRef } from "./models.ts";
+import { ModelHelpers, modelRef, modelWrite } from "./models.ts";
 import { BindingTypes, Narrowings } from "./narrowing.ts";
 import { solidProps } from "./props.ts";
 import { forSolid } from "./render.ts";
@@ -315,6 +315,7 @@ export const solid: Target = defineTarget({
 			placeholders,
 			narrowings,
 			(element, context) => modelRef(element, context, code, models),
+			(element, context) => modelWrite(element, context, code, models),
 			// A root element that takes the consumer's `ref` beside its own callback (ADR-0118).
 			(element) =>
 				plan?.root?.kind === "Element" &&

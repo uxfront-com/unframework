@@ -563,6 +563,38 @@ export default function Reads() {
     </form>
   );
 }`,
+	// Text fields whose own listeners may write the model back (ADR-0150), where what shows it again
+	// must run last and under a free name: a listener with a `show` of its own that returns early
+	// from a loop, an async one beside one that runs once, a list of two on blur, and a root's consumer.
+	modelShown: `import { ref } from "@uxfront/unframework";
+function Root({ label }: { label: string }) {
+  const code = ref("");
+  return <input aria-label={label} v-model_trim={code.value} onInput={() => { code.value = code.value.slice(0, 2); }} />;
+}
+export default function Shown() {
+  const name = ref("");
+  const tag = ref("");
+  const city = ref("");
+  const other = ref("");
+  function strip() {
+    for (const bad of ["x", "y"]) {
+      if (tag.value.endsWith(bad)) {
+        tag.value = tag.value.slice(0, -1);
+        return;
+      }
+    }
+  }
+  return (
+    <form>
+      <input aria-label="Name" v-model_trim={name.value} onInput={() => { const show = tag.value; for (const bad of ["x", show]) { if (name.value === bad) { name.value = ""; return; } } }} />
+      <input aria-label="Tag" v-model_trim={tag.value} onInputOnce={strip} onInput={async () => { await Promise.resolve(); tag.value = tag.value.trim(); }} />
+      <input aria-label="City" v-model_lazy={city.value} onBlur={() => { city.value = ""; }} onBlurOnce={() => { name.value = ""; }} />
+      <input aria-label="Other" v-model_trim={other.value} onInput={() => { name.value = ""; }} />
+      <Root label="Code" onInput={() => { name.value = ""; }} />
+      <output>{name.value}{tag.value}{city.value}{other.value}</output>
+    </form>
+  );
+}`,
 	// A required model and an untyped one, written; an exposed function with a default.
 	modelKinds: `import { defineExpose, defineModel } from "@uxfront/unframework";
 export default function Kinds() {
@@ -576,6 +608,39 @@ export default function Kinds() {
     <button type="button" onClick={() => { add(); label.value = "added"; }}>
       {count.value} {String(label.value)}
     </button>
+  );
+}`,
+	// Models that deferred code writes, whose change callback it calls through a mirror: a native
+	// listener, after an `await`, a watcher's cleanup, a timer and a function passed to one.
+	deferredModels: `import { defineModel, onMounted, ref, watch } from "@uxfront/unframework";
+export function Saver(props: { label: string }) {
+  const draft = defineModel<string>("draft", { required: true });
+  const saved = defineModel<boolean>("saved", { default: false });
+  async function save() {
+    draft.value = await Promise.resolve(props.label);
+    saved.value = true;
+  }
+  return <button type="button" onClick={save}>{saved.value ? "Saved" : draft.value}</button>;
+}
+export default function Player({ delay }: { delay: number }) {
+  const on = defineModel<boolean>("on", { default: false });
+  const ticks = defineModel<number>("ticks", { default: 0 });
+  const runs = ref(0);
+  function tick() {
+    ticks.value += 1;
+  }
+  watch(runs, (value, previous, onCleanup) => {
+    onCleanup(() => { ticks.value = value - previous; });
+  });
+  onMounted(() => {
+    setTimeout(tick, delay);
+    setTimeout(() => { on.value = true; }, delay);
+  });
+  return (
+    <div>
+      <button type="button" onClick={() => runs.value++}>{ticks.value}</button>
+      <input type="checkbox" aria-label="On" onChange={() => { on.value = !on.value; }} />
+    </div>
   );
 }`,
 	// What falls through (ADR-0118) to roots that already hold what it adds: a template ref and a
@@ -930,6 +995,34 @@ describe("react composition beyond the corpus", () => {
 		expect(reads).toContain('seenRef.current = "city:" + cityRef.current;');
 	});
 
+	it("shows the model a text field's own listeners left, last in the handler that commits it", () => {
+		const root = emitted.get("modelShown")!.get("Root")!;
+		expect(root).toMatch(
+			/const show = codeField\.onChange\(event\);[\s\S]*onInput\?\.\(event\);\n\s*show\(codeRef\.current\);\n\s*\}\}/,
+		);
+		const shown = emitted.get("modelShown")!.get("Shown")!;
+		expect(shown).toMatch(/const show_1 = nameField\.onChange\(event\);/);
+		expect(shown).toMatch(/inputListener\(\);\n\s*show_1\(nameRef\.current\);\n\s*\}\}/);
+		expect(shown).toMatch(/void inputListener\(\);\n\s*show\(tagRef\.current\);\n\s*\}\}/);
+		expect(shown).toMatch(/= cityField\.onBlur\(\);/);
+		expect(shown).toMatch(/\(cityRef\.current\);\n\s*\}\}/);
+		// Nothing writes this one but its `v-model`, so its text is never stale.
+		expect(shown).toMatch(/\n\s*otherField\.onChange\(event\);/);
+	});
+
+	it("calls the change callback of a model deferred code writes through its mirror", () => {
+		const player = emitted.get("deferredModels")!.get("Player")!;
+		expect(player).toContain("onOnChangeRef.current = onOnChange;");
+		expect(player.match(/onOnChangeRef\.current\?\.\(/g)).toHaveLength(2);
+		expect(player.match(/onTicksChangeRef\.current\?\.\(/g)).toHaveLength(2);
+		expect(player).not.toMatch(/\bon(?:On|Ticks)Change\?\.\(/);
+		const saver = emitted.get("deferredModels")!.get("Saver")!;
+		expect(saver).toContain("const onDraftChangeRef = useRef(props.onDraftChange);");
+		expect(saver).toMatch(
+			/draftRef\.current = await [^;]+;\n[^;]+;\n\s*onDraftChangeRef\.current\?\.\(draftRef\.current\);/,
+		);
+	});
+
 	it("types a required model by its prop, an untyped one unknown, and a handle by methods", () => {
 		const kinds = emitted.get("modelKinds")!.get("Kinds")!;
 		expect(kinds).toContain("count: number;");
@@ -1004,7 +1097,7 @@ export default function Pick<T, U extends T = T>({ items, chosen }: { items: T[]
 
 	it("casts a field's value to state whose type a type parameter's value infers", async () => {
 		const pick = (await outputs(PROBES.genericInferred!)).get("Pick")!;
-		expect(pick).toContain("setChosen(event.target.value as typeof chosen)");
+		expect(pick).toContain("setChosen(event.currentTarget.value as typeof chosen)");
 	});
 
 	it("casts a multiple select's values to a model of the type parameter's array", async () => {

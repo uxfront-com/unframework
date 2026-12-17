@@ -1,0 +1,110 @@
+{
+  "irVersion": 1,
+  "file": "models/kept-drafts/Alias.uf.tsx",
+  "components": [
+    {
+      "name": "Alias",
+      "span": {
+        "start": 146,
+        "end": 303
+      },
+      "props": [],
+      "types": [],
+      "bindings": [
+        {
+          "id": "value@188",
+          "name": "value",
+          "kind": "model",
+          "span": {
+            "start": 188,
+            "end": 193
+          }
+        }
+      ],
+      "setup": [
+        {
+          "kind": "Model",
+          "binding": "value@188",
+          "name": "value",
+          "type": {
+            "code": "string",
+            "span": {
+              "start": 208,
+              "end": 214
+            }
+          },
+          "default": {
+            "code": "\"\"",
+            "span": {
+              "start": 236,
+              "end": 238
+            },
+            "refs": []
+          },
+          "span": {
+            "start": 182,
+            "end": 242
+          }
+        }
+      ],
+      "render": {
+        "kind": "Element",
+        "tag": "input",
+        "attributes": [
+          {
+            "kind": "Static",
+            "name": "type",
+            "value": "text",
+            "span": {
+              "start": 259,
+              "end": 270
+            }
+          },
+          {
+            "kind": "Model",
+            "value": {
+              "code": "value.value",
+              "span": {
+                "start": 285,
+                "end": 296
+              },
+              "refs": [
+                {
+                  "kind": "Binding",
+                  "binding": "value@188",
+                  "span": {
+                    "start": 285,
+                    "end": 296
+                  }
+                }
+              ]
+            },
+            "control": "text",
+            "lazy": true,
+            "span": {
+              "start": 271,
+              "end": 297
+            }
+          }
+        ],
+        "children": [],
+        "span": {
+          "start": 252,
+          "end": 300
+        }
+      }
+    }
+  ],
+  "exports": [
+    {
+      "kind": "default",
+      "name": "default",
+      "local": "Alias",
+      "span": {
+        "start": 146,
+        "end": 303
+      }
+    }
+  ],
+  "types": []
+}

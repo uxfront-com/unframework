@@ -83,7 +83,7 @@ export default class EachAction {
   readonly style = input<Record<string, string | null | undefined>>();
   readonly ufAttributes = input<Record<string, unknown>>();
   readonly ufListeners = input<Listeners>();
-  private readonly defaultTemplate = contentChild(EachActionDefault, { read: TemplateRef });
+  protected readonly defaultTemplate = contentChild(EachActionDefault, { read: TemplateRef });
   readonly ufElement = viewChild<ElementRef<HTMLAnchorElement | HTMLButtonElement>>("ufElement");
   protected readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
 }

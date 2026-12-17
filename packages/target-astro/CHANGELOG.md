@@ -1,5 +1,19 @@
 # @unframework.dev/target-astro
 
+## 0.7.0
+
+### Minor Changes
+
+- c143ad2: Support `provide` and `inject` on Astro. A provider wraps its markup in a shared component, `ContextScope`, which renders it inside a scope of Node's `AsyncLocalStorage`, and `inject` reads the scope it renders in, so a child in a provider's slot reads what the provider gives. The `context` and `reactive-context` cells are emulated, and their UF4001 warnings are gone. The server runtime needs `AsyncLocalStorage` from `node:async_hooks`: Cloudflare Workers have it by default from compatibility date 2026-08-04, and with the `nodejs_compat` flag before it. UF2032's and UF2033's descriptions now name Astro beside Qwik.
+
+### Patch Changes
+
+- c5bfa1a: Import a child component from a package in place of its output files. The config's new `imports` field maps a glob of `.uf.tsx` files, relative to `srcDir`, to a package specifier, in which `{target}` becomes the target's id, like `{ "headless/*.uf.tsx": "@inkline/{target}" }`. Every target imports the child's components, keys and types from the package by their own names, a default import included, and Angular imports the child's slot directives from it too. The compiler still reads the child's API from its source, and the build leaves the mapped modules' outputs out of the tree and the barrel. `unframework build --config <file>` loads another config file, so one project can build both outputs. `compile()` takes the mapping as `childPackage`, and `ModuleImport` has a new `package` field.
+- Updated dependencies [c5bfa1a]
+- Updated dependencies [316e9d3]
+  - @unframework.dev/codegen@0.7.0
+  - @unframework.dev/ir@0.8.0
+
 ## 0.6.1
 
 ### Patch Changes

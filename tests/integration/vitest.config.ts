@@ -86,7 +86,8 @@ const config: ViteUserConfig = defineConfig({
 				: []),
 		],
 		// Vitest's order, but the spec file that leaves a page unusable runs last in its hydrate
-		// project, whose pages its files share (ADR-0106).
+		// project, whose pages its files share (ADR-0106), and the specs that turn on Svelte's async
+		// runtime run last in Svelte's page projects (ADR-0151).
 		sequence: { sequencer: harnessSequencer(cases) },
 		projects: harnessProjects({
 			harness,

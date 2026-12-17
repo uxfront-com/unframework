@@ -7,6 +7,8 @@ export const SHARED_HELPER_NAMES: ReadonlyArray<string> = [
 	"useOnce",
 	"useNextTick",
 	"useModelText",
+	"looseToNumber",
+	"useModelDraft",
 	"scopeAttributes",
 	"queueHook",
 	"useDirective",

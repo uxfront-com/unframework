@@ -63,8 +63,8 @@ export async function emittedWithTypes(
 	for (const query of shapeQueries(parseModule(file, source))) {
 		resolved.set(`${query.span.start}:${query.span.end}`, await oracle.resolveShape(query));
 	}
-	const [output, ...more] = emitSource(source, file, (span) =>
-		resolved.get(`${span.start}:${span.end}`),
+	const [output, ...more] = components(
+		emitSource(source, file, (span) => resolved.get(`${span.start}:${span.end}`)),
 	);
 	if (!output || more.length) {
 		throw new Error("Expected one file.");
@@ -72,9 +72,14 @@ export async function emittedWithTypes(
 	return output.contents;
 }
 
+/** The components' files of what `emit` gives, without the helper modules beside them. */
+function components(files: Array<OutputFile>): Array<OutputFile> {
+	return files.filter(({ path }) => !path.startsWith("_unframework/"));
+}
+
 /** The one file a single-component source emits, as `emit` prints it. */
 export function emitted(source: string): string {
-	const [file, ...more] = emitSource(source);
+	const [file, ...more] = components(emitSource(source));
 	if (!file || more.length) {
 		throw new Error("Expected one file.");
 	}

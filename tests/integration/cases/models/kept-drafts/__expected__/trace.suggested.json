@@ -1,0 +1,52 @@
+{
+  "version": 1,
+  "steps": [
+    {
+      "action": "click getByRole('button', { name: 'Suggest' })",
+      "dom": [
+        "<form aria-label=\"Booking\">",
+        "  <label>",
+        "    \"City \"",
+        "    <input data-keys=\"0\" type=\"text\" uf:value=\"Porto\">",
+        "  </label>",
+        "  <label>",
+        "    \"Notes \"",
+        "    <textarea data-keys=\"0\" uf:value=\"\"></textarea>",
+        "  </label>",
+        "  <label>",
+        "    \"Guest \"",
+        "    <input data-keys=\"0\" type=\"text\" uf:value=\"\">",
+        "  </label>",
+        "  <label>",
+        "    \"Nights \"",
+        "    <input data-keys=\"0\" type=\"text\" uf:value=\"0\">",
+        "  </label>",
+        "  <input aria-label=\"Alias\" data-keys=\"0\" type=\"text\" uf:value=\"Ada\">",
+        "  <input aria-label=\"Team\" data-keys=\"0\" type=\"text\" uf:value=\"Core\">",
+        "  <button type=\"button\" uf:focused=\"\">",
+        "    \"Suggest\"",
+        "  </button>",
+        "  <output>",
+        "    \"[Porto] [] [] [0] [Ada] 0\"",
+        "  </output>",
+        "</form>"
+      ],
+      "aria": [
+        "- form \"Booking\":",
+        "  - text: City",
+        "  - textbox \"City\": Porto",
+        "  - text: Notes",
+        "  - textbox \"Notes\"",
+        "  - text: Guest",
+        "  - textbox \"Guest\"",
+        "  - text: Nights",
+        "  - textbox \"Nights\": \"0\"",
+        "  - textbox \"Alias\": Ada",
+        "  - textbox \"Team\": Core",
+        "  - button \"Suggest\"",
+        "  - status: \"[Porto] [] [] [0] [Ada] 0\""
+      ],
+      "events": {}
+    }
+  ]
+}

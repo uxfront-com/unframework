@@ -4,6 +4,7 @@ import {
   type JSXOutput,
   type PropsOf,
   type QRL,
+  Slot,
   component$,
 } from "@qwik.dev/core";
 
@@ -21,6 +22,7 @@ export default component$<
   return (
     <div class={["card", className]} style={style} {...attributes}>
       <h3>{title$?.() ?? "Untitled"}</h3>
+      <Slot>No body</Slot>
     </div>
   );
 });

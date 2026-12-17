@@ -131,6 +131,14 @@ export interface CompileOptions {
 	 * complete tree. Any other directory throws (`checkHelperRoot`).
 	 */
 	helperRoot?: string;
+	/**
+	 * The package a target's output imports a child component from, in place of the child's output
+	 * files (ADR-0145): given a `.uf.tsx` module the source imports, named as `filename` is, and the
+	 * target's id, it gives the package's specifier, or `undefined` to import the output files. The
+	 * output imports each component, key and type of the module by its own name, a default import
+	 * included, and the child's API is still read from its source through `resolve`.
+	 */
+	childPackage?: (file: string, target: string) => string | undefined;
 }
 
 /**
@@ -458,7 +466,7 @@ export async function compile(source: string, options: CompileOptions): Promise<
 			try {
 				const emitted = await emitTarget(
 					target,
-					module,
+					withPackages(module, file, target.name, options.childPackage),
 					source,
 					options,
 					diagnostics,
@@ -567,6 +575,30 @@ function relativeImports(parsed: ParsedModule): Array<{ specifier: string; span:
 		found.set(from.value, { start: from.start, end: from.end });
 	}
 	return [...found].map(([specifier, span]) => ({ specifier, span }));
+}
+
+/**
+ * The module as one target emits it: each `.uf.tsx` import that `childPackage` maps carries its
+ * package (ADR-0145).
+ */
+function withPackages(
+	module: UfModule,
+	file: string,
+	target: string,
+	childPackage: CompileOptions["childPackage"],
+): UfModule {
+	if (!childPackage || !module.imports?.length) {
+		return module;
+	}
+	const imports = module.imports.map((entry) => {
+		if (!entry.file.endsWith(".uf.tsx")) {
+			return entry;
+		}
+		const relative = entry.file.startsWith("../") ? entry.file : `./${entry.file}`;
+		const specifier = childPackage(joinPath(directoryOf(file), relative)!, target);
+		return specifier === undefined ? entry : { ...entry, package: specifier };
+	});
+	return { ...module, imports };
 }
 
 /** UF1205 at an import that closes a cycle, which names its files relative to the source. */

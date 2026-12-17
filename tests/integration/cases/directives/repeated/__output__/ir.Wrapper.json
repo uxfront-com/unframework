@@ -24,6 +24,7 @@
             "name": "row",
             "optional": true,
             "repeated": true,
+            "tested": true,
             "span": {
               "start": 304,
               "end": 319

@@ -355,7 +355,8 @@ async function startRenderServer(
  * Serves each virtual id the source the browser project compiled, in place of the unframework
  * plugin: the render server must not compile again, or it could render different code. A
  * relative import of a served module names a child: the browser project resolves it, and
- * compiles it unless it has already.
+ * compiles it unless it has already. A shared helper module imports its sibling as served too:
+ * `ContextScope.astro` imports `./context` (ADR-0143).
  */
 function compiledSourceLoader(served: Map<string, string>): Plugin {
 	return {
@@ -366,7 +367,11 @@ function compiledSourceLoader(served: Map<string, string>): Plugin {
 				return id;
 			}
 			const [parent] = splitQuery(importer ?? "");
-			if (!children || !/^\.\.?\//.test(id) || !ASTRO_VIRTUAL_ID.test(parent)) {
+			if (
+				!children ||
+				!/^\.\.?\//.test(id) ||
+				!(ASTRO_VIRTUAL_ID.test(parent) || HELPER_ID.test(parent))
+			) {
 				return null;
 			}
 			const child = await children.resolve(id, parent);

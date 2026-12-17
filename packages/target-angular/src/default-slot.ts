@@ -7,7 +7,8 @@
 // a time, the template declares the `<ng-content>` once, in an `<ng-template>` before the
 // outermost `@switch` or `@if` that holds them, and each place renders it with `ngTemplateOutlet`.
 // A slot the component may render more than once at a time, like in the rows of a list, is the
-// analyser's `repeated` (ADR-0126): it is a template its consumer passes, and none of this applies.
+// analyser's `repeated` (ADR-0126), and one it tests or forwards is `tested` (ADR-0144): it is a
+// template its consumer passes, and none of this applies.
 import { referencedBindings } from "@unframework.dev/codegen";
 import type {
 	DynamicNode,
@@ -55,16 +56,16 @@ interface Place {
 /**
  * The default slot the template declares once (ADR-0124, ADR-0125), when Angular would print more
  * than one `<ng-content>` for it: one outlet inside a `<component is>` of two or more candidates,
- * which each case prints, or two or more outlets. `repeated` is the slot's own
- * (`SlotDeclaration.repeated`, ADR-0126): a slot the component may render more than once at a
- * time is a template, and its places render that. Otherwise its places render one at a time, so
+ * which each case prints, or two or more outlets. `template` is the slot's own
+ * (`SlotDeclaration.repeated`, ADR-0126, or `tested`, ADR-0144): a slot the component may render
+ * more than once at a time, or tests, is a template, and its places render that. Otherwise its places render one at a time, so
  * every two sit in different branches of a conditional, and they share one `<ng-content>`.
  */
 export function hoistedDefaultSlot(
 	render: ElementNode | FragmentNode,
-	repeated: boolean,
+	template: boolean,
 ): HoistedSlot | undefined {
-	if (repeated) {
+	if (template) {
 		return undefined;
 	}
 	const places: Array<Place> = [];
@@ -75,8 +76,8 @@ export function hoistedDefaultSlot(
 	};
 	const visitFills = (fills: ReadonlyArray<SlotFill>, path: ReadonlyArray<Step>): void => {
 		for (const fill of fills) {
-			// A forwarded slot holds no outlet. Forwarding the default slot is UF4001 on Angular
-			// (`default-slot-presence`, ADR-0056).
+			// A forwarded slot holds no outlet, and forwarding the default slot makes it a template
+			// (`tested`, ADR-0144).
 			if (fill.forward !== undefined) {
 				continue;
 			}

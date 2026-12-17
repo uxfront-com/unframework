@@ -13,6 +13,7 @@
     label: string;
     wide: boolean;
     title?: Snippet;
+    children?: Snippet;
     class?: ClassValue;
     style?: string;
     ref?: HTMLElementTagNameMap["section"] | null;
@@ -22,6 +23,7 @@
     label,
     wide,
     title,
+    children,
     class: className,
     style,
     ref = $bindable(null),
@@ -32,5 +34,5 @@
 </script>
 
 <section class={["frame", className]} aria-label={label} {style} bind:this={ref} {...attributes}>
-  <Component {title} />
+  <Component {children} {title} />
 </section>

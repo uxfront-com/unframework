@@ -28,12 +28,11 @@ import type {
 	DynamicNode,
 	ElementNode,
 	EventAttribute,
-	ModelAttribute,
 	UfComponent,
 	UfModule,
 } from "@unframework.dev/ir";
 
-import { SOLID_EVENT_PROPS, eventProps } from "./listeners.ts";
+import { SOLID_EVENT_PROPS, eventProps, modelProp } from "./listeners.ts";
 import { eventProp } from "./props.ts";
 
 /** The helper that leaves the scope attributes out of the props' rest, before the name scope. */
@@ -167,7 +166,7 @@ export function planFallthrough(
 		const target = root;
 		const merged = mergedNames(target);
 		const composed = composedListeners(target, component, declared);
-		const models = modelEvents(target, declared);
+		const models = modelEvents(target, component, declared);
 		const handlers = [...new Set([...composed.values(), ...models])];
 		// An element's `style` is an object, which the root merges, as Solid's props type a root
 		// component's already.
@@ -276,7 +275,7 @@ export function planFallthrough(
 	}
 	const base = `${names.componentProps()}<${JSON.stringify(element.tag)}>`;
 	const composed = composedListeners(element, component, declared);
-	const models = modelEvents(element, declared);
+	const models = modelEvents(element, component, declared);
 	const handlers = [...new Set([...composed.values(), ...models])];
 	const atRoot = root === element;
 	// Where the rest's element is not the root, the root takes the consumer's `ref`.
@@ -457,23 +456,11 @@ function composedListeners(
 /** The event props a target's `v-model` writes (src/models.ts), which the consumer's would replace. */
 function modelEvents(
 	target: ElementNode | ComponentNode | DynamicNode,
+	component: UfComponent,
 	declared: ReadonlyArray<string>,
 ): Array<string> {
-	if (target.kind !== "Element") {
-		return [];
-	}
-	return target.attributes.flatMap((attribute) => {
-		const prop = attribute.kind === "Model" ? modelEvent(attribute) : undefined;
-		return prop === undefined || declared.includes(prop) ? [] : [prop];
-	});
-}
-
-/** The event prop a `v-model` listens with, or none where its helper listens from its `ref`. */
-function modelEvent(attribute: ModelAttribute): string | undefined {
-	if (attribute.trim || attribute.lazy || attribute.number || attribute.control === "number") {
-		return undefined;
-	}
-	return attribute.control === "text" || attribute.control === "textarea" ? "onInput" : "onChange";
+	const prop = target.kind === "Element" ? modelProp(target, component) : undefined;
+	return prop === undefined || declared.includes(prop) ? [] : [prop];
 }
 
 /**
