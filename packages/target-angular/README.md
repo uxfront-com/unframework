@@ -345,10 +345,15 @@ parent, so the composable's effects stay the component's view effects.
   would set that and wipe the `-`. The directive sets the field only where its text differs
   (ADR-0152). A range input and a text field with `v-model_number` keep `[value]`.
 
-  Where the component's own code writes a text field's model, that template listener ends with
-  `showModelText`. It sets the field where its text differs from the model's, since Angular sets
-  nothing when a listener leaves the value it bound last (ADR-0150). On a lazy field's `blur` and
-  `focusout` it takes `left: true`, and leaves a field that is still the active element alone.
+  Where the component's own code can write a model back (codegen's `writeBacks`), that template
+  listener ends with `showModel`, a member that `injectShowModel` returns. Angular sets nothing when
+  the model ends as the value it bound last, so the helper waits for `afterNextRender` and sets the
+  control where it differs from the model (ADR-0153). It leaves alone a field the person has typed in
+  since.
+
+  A component's `v-model:<name>` gets `(nameChange)` with `showChildModel`, from
+  `injectShowChildModel`, which sets the child's own model again. It finds the child's member with
+  `reflectComponentType`, since a model can have an alias.
 
 - **Fallthrough.** A component whose root is an element, a component or a `<component is>` over tags
   (ADR-0119, in each `@case`), and that doesn't set `inheritAttrs: false`, declares `class` and
@@ -524,7 +529,8 @@ and a root teleport takes its parents' scope attributes off the host.
 
 The shared helpers are separate modules in the tree's `_unframework/` (ADR-0121). They go through
 `EmitContext.helper`, and `src/shared.ts` prints them: `ScopeAttributes.ts`, `TextCaret.ts`,
-`NumberText.ts`, `TrustedHtmlPipe.ts`, `styleObject.ts`, `modelText.ts`, `writeModelText.ts`, `showModelText.ts`,
+`NumberText.ts`, `TrustedHtmlPipe.ts`, `styleObject.ts`, `modelText.ts`, `writeModelText.ts`,
+`injectShowModel.ts`, `injectShowChildModel.ts`,
 `looseToNumber.ts`, `queueHook.ts`, `Fallthrough.ts`, `Listeners.ts` and one module for each event and option a listener
 uses, such as `ClickCapture.ts`. Each imports Angular by its own names, so its text depends only on
 the helper. A helper that calls another imports it as its sibling (`./looseToNumber`).
