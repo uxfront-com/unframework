@@ -244,6 +244,20 @@ export default function Toolbar() {
 		expect(code).not.toContain("[attr.id]");
 	});
 
+	it("clears the host's title where the root component has a model of that name", () => {
+		const base = `import { defineModel } from "@uxfront/unframework";
+export default function Base() {
+  const title = defineModel<string>("title");
+  return <p>{title.value}</p>;
+}`;
+		const passing = `import Base from "./Base.uf.tsx";
+export default function Toolbar() {
+  return <Base />;
+}`;
+		const code = emitModule(lowerWith(passing, { "./Base.uf.tsx": base }))[0]!.contents;
+		expect(code).toContain(`"[attr.title]": "null"`);
+	});
+
 	it("types a model with no default and an alias as `model<T>()` types it", () => {
 		expect(composedOf("Order").get("qty.ts")).toContain(
 			'readonly amount = model<(number) | undefined>(undefined, { alias: "value" });',
