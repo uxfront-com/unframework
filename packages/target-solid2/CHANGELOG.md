@@ -1,5 +1,16 @@
 # @unframework.dev/target-solid2
 
+## 0.6.1
+
+### Patch Changes
+
+- fd6bd83: Write a `v-model` before every listener of its event in three places where a listener still read the old value. On React, a `v-model_lazy` field with its own `onChange` was written as it lost focus, after the listener, and the write replaced what the listener had set. Now the field's `change` listener writes the model first, so it can trim or uppercase the value, and Enter commits the field. On React, a text field that is its component's root now writes in `onInput` in place of `onChange`, so a consumer's `onInput` reads the new value. On Solid 2, a consumer's `onChange` on a component whose root is a `v-model_lazy` field now runs after the write. React's output gets a new helper, `_unframework/useModelDraft.ts`, and `_unframework/useModelText.ts` also exports `looseToNumber` and takes React's `SyntheticEvent` in its `onChange`.
+- e9f1bd3: Write a `v-model` before its control's own listeners of the same event, like `onChange` beside `v-model` on a checkbox. The output had the event prop twice, so Solid 1.9 ran the listener before the write or lost it, and Solid 2 never wrote the model. Now one handler writes the model, then runs the listener. Where the control has several listeners of the event, or a `once` one, its `ref` adds the write, then each of them. On Solid 2, a component's own native listeners that its root adds from the `ref`, like `onChange` with `onChangeOnce`, also run before its consumer's.
+- 32b135d: Keep the text someone is typing in a Solid 2 field when another attribute of the field changes. A `v-model_lazy` field was emptied, `v-model_trim` and `v-model_number` fields lost a space or a decimal point, a date field couldn't be filled in by keyboard, and an email field put a space in the wrong place. Solid 2 writes a bound `value` again each time one of the element's attributes changes, so the output now writes the first value once and the `modelText` helper keeps the field in step with its model. Date, time, email and URL fields, and a field whose own `onInput` writes its model back, now compile to `modelText` too. Clearing a field from its own `onInput` no longer logs `UNCOMMITTED_INPUT_OVERWRITTEN`.
+- Updated dependencies [9b01bce]
+  - @unframework.dev/ir@0.9.0
+  - @unframework.dev/codegen@0.8.0
+
 ## 0.6.0
 
 ### Minor Changes

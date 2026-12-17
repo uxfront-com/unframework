@@ -1,5 +1,15 @@
 # @unframework.dev/target-qwik
 
+## 0.7.1
+
+### Patch Changes
+
+- f5f5215: Show the model again when a text field's own listener writes it back to the value it had, like a tag field that empties after each tag. The field kept the typed text on React (with `v-model_trim`, `v-model_number`, a number input, or a `v-model_lazy` field's `onBlur`), on Angular (every text field) and on Qwik (a `v-model_lazy` field committed with Enter). Now it shows what the listener left, as on Vue, and still keeps text that's half typed. In React's output, `onChange` and `onBlur` of `_unframework/useModelText.ts` return a function that the field's handler calls last. Angular's output gets a new helper, `_unframework/showModelText.ts`, and Qwik's `_unframework/modelText.ts` has a new `cast` method.
+- 7354d65: Empty a text field when its `v-model` becomes `null` or `undefined`. The field kept the text the person had typed while the model held nothing, since Qwik removes the `value` attribute for either and leaves the field's text. The output now binds `value={currentNote ?? ""}` on an `<input>` or a `<textarea>` whose model may be `null` or `undefined`, so its server HTML has an empty `value` there. A field whose model can't be either compiles as before.
+- Updated dependencies [9b01bce]
+  - @unframework.dev/ir@0.9.0
+  - @unframework.dev/codegen@0.8.0
+
 ## 0.7.0
 
 ### Minor Changes

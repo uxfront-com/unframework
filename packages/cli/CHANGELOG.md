@@ -1,5 +1,13 @@
 # @unframework.dev/cli
 
+## 0.4.1
+
+### Patch Changes
+
+- Updated dependencies [9b01bce]
+  - @unframework.dev/diagnostics@0.8.0
+  - @unframework.dev/compiler@0.5.1
+
 ## 0.4.0
 
 ### Minor Changes
