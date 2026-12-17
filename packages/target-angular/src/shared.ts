@@ -26,6 +26,8 @@ import {
 import type { DirectiveSpec } from "./directives.ts";
 import { fallthroughClassCode, listenersTypeCode } from "./fallthrough.ts";
 import { modelHelperCode } from "./models.ts";
+import { showChildModelCode, showModelCode } from "./show-model.ts";
+import type { CoreName } from "./show-model.ts";
 
 /**
  * A shared helper: its module's code after its imports, which it adds to `imports`, or a function
@@ -43,11 +45,16 @@ function sibling(imports: ImportSet, name: string): string {
 	return imports.add(`./${name}`, name, { exact: true });
 }
 
+/** Imports what a helper names of `@angular/core` into its module. */
+function importing(imports: ImportSet): CoreName {
+	return (name, type = false) => imports.add("@angular/core", name, { type });
+}
+
 /** The helpers each shared helper's module imports. */
 const DEPENDENCIES: Readonly<Record<string, ReadonlyArray<string>>> = {
 	modelText: ["looseToNumber"],
 	writeModelText: ["looseToNumber"],
-	showModelText: ["modelText"],
+	injectShowModel: ["modelText"],
 	Fallthrough: ["Listeners"],
 };
 
@@ -76,10 +83,15 @@ const SHARED_HELPERS: Readonly<Record<string, ModuleCode>> = {
 			modelHelperCode("modelText", "modelText", sibling(imports, "looseToNumber")),
 			"modelText",
 		),
-	showModelText: (imports) =>
+	injectShowModel: (imports) =>
 		exported(
-			modelHelperCode("showModelText", "showModelText", sibling(imports, "modelText")),
-			"showModelText",
+			showModelCode("injectShowModel", sibling(imports, "modelText"), importing(imports)),
+			"injectShowModel",
+		),
+	injectShowChildModel: (imports) =>
+		exported(
+			showChildModelCode("injectShowChildModel", importing(imports)),
+			"injectShowChildModel",
 		),
 	// Both event maps' types, so the module's text is one wherever it is shared (R1).
 	Listeners: () =>

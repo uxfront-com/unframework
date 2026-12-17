@@ -2,6 +2,7 @@ import { Fallthrough } from "./_unframework/Fallthrough";
 import type { Listeners } from "./_unframework/Listeners";
 import { ScopeAttributes } from "./_unframework/ScopeAttributes";
 import { TextCaret } from "./_unframework/TextCaret";
+import { injectShowModel } from "./_unframework/injectShowModel";
 import { modelText } from "./_unframework/modelText";
 import { writeModelText } from "./_unframework/writeModelText";
 import Alias from "./alias";
@@ -31,7 +32,7 @@ import { Component, ElementRef, inject, input, signal, viewChild } from "@angula
         type="text"
         #cityField
         [value]="this.city()"
-        (change)="this.city.set(cityField.value)"
+        (change)="this.city.set(cityField.value); showModel(cityField, this.city)"
         [attr.data-keys]="keys"
         (keyup)="onKeyup()"
       /></label>
@@ -86,6 +87,7 @@ export default class Booking {
   protected readonly nights = signal(0);
   protected readonly alias = signal("");
   protected readonly team = signal("Core");
+  protected readonly showModel = injectShowModel();
   protected readonly modelText = modelText;
   protected readonly writeModelText = writeModelText;
 

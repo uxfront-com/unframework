@@ -1,11 +1,13 @@
 import Alias from "./Alias";
 import { modelText } from "./_unframework/modelText";
+import { showModel } from "./_unframework/showModel";
 import {
   type CSSProperties,
   type ClassList,
   type PropsOf,
   component$,
   useSignal,
+  useTask$,
 } from "@qwik.dev/core";
 
 export default component$<
@@ -18,6 +20,11 @@ export default component$<
   const nights = useSignal(0);
   const alias = useSignal("");
   const team = useSignal("Core");
+
+  const cityControl = useSignal<HTMLInputElement>();
+  useTask$(({ track }) => {
+    showModel(cityControl.value, track(city), { lazy: true });
+  });
 
   const currentCity = city.value;
   const cityInput = useSignal<HTMLInputElement>();
@@ -36,7 +43,10 @@ export default component$<
           type="text"
           ref={cityInput}
           value={modelText.shown(cityInput.value, currentCity, { lazy: true })}
-          onChange$={(_, element) => (city.value = modelText.read(element, { lazy: true }))}
+          onChange$={(_, element) => {
+            cityControl.value = element;
+            return (city.value = modelText.read(element, { lazy: true }));
+          }}
           data-keys={keys.value}
           onKeyUp$={() => (keys.value += 1)}
         />

@@ -15,7 +15,9 @@ import type { EmitContext } from "@unframework.dev/codegen";
 import {
 	modelTextHelper,
 	nextTickHelper,
+	passModelHelper,
 	scopeAttributesHelper,
+	showModelHelper,
 	styleObjectHelper,
 } from "./helpers.ts";
 import { teleportHelper } from "./teleport.ts";
@@ -26,6 +28,8 @@ interface SharedModule {
 	file: string;
 	/** The names a component imports from it, its types among them. */
 	exports: ReadonlyArray<string>;
+	/** The sibling modules it imports, by their names. */
+	siblings?: ReadonlyArray<string>;
 	/** The module's code after its imports, with its imports added to `imports`. */
 	code(imports: ImportSet): string;
 }
@@ -72,6 +76,29 @@ export const SHARED_MODULES: Readonly<Record<string, SharedModule>> = {
 				modelTextHelper("modelText", "TextModifiers", "committed"),
 				"modelText",
 				"TextModifiers",
+			),
+	},
+	showModel: {
+		file: "showModel.ts",
+		exports: ["showModel"],
+		siblings: ["modelText"],
+		code: (imports) =>
+			exported(
+				showModelHelper(
+					"showModel",
+					imports.add("./modelText", "modelText", { exact: true }),
+					imports.add("./modelText", "TextModifiers", { type: true, exact: true }),
+				),
+				"showModel",
+			),
+	},
+	passModel: {
+		file: "passModel.ts",
+		exports: ["passModel"],
+		code: (imports) =>
+			exported(
+				passModelHelper("passModel", imports.add("@qwik.dev/core", "Signal", { type: true })),
+				"passModel",
 			),
 	},
 	queueHook: {
@@ -146,16 +173,20 @@ export function importShared(
 	imports: ImportSet,
 	used: ReadonlyMap<string, string>,
 ): void {
+	const put = (module: string): string => {
+		const { file, siblings = [] } = SHARED_MODULES[module]!;
+		for (const sibling of siblings) {
+			put(sibling);
+		}
+		// Qwik's outputs import a sibling by its name, without the extension.
+		return helper(file, sharedModule(module), from).replace(/\.ts$/, "");
+	};
 	for (const [name, local] of used) {
 		const module = MODULE_OF.get(name);
 		if (module === undefined) {
 			throw new Error(`No shared module exports ${name}.`);
 		}
-		// Qwik's outputs import a sibling by its name, without the extension.
-		const path = helper(SHARED_MODULES[module]!.file, sharedModule(module), from).replace(
-			/\.ts$/,
-			"",
-		);
+		const path = put(module);
 		imports.add(path, name, { local, exact: true, type: TYPES.has(name) });
 	}
 }

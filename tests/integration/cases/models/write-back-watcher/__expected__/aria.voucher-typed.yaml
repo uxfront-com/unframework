@@ -1,0 +1,13 @@
+- region "Booking":
+  - textbox "Note"
+  - textbox "Voucher"
+  - textbox "Comment"
+  - textbox "Code"
+  - combobox "Seat":
+    - option "Aisle" [selected]
+    - option "Window"
+  - checkbox "Tea" [checked]
+  - checkbox "Cake"
+  - spinbutton "Floor"
+  - textbox "Tag"
+  - status: "[] [] [] [] [aisle] [tea]"

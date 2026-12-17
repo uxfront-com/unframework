@@ -14,13 +14,13 @@ import { fileURLToPath } from "node:url";
 import { formatOutput, scopeStylesheet } from "@unframework.dev/codegen";
 import type { EmitContext, OutputFile, ToolchainContext } from "@unframework.dev/codegen";
 import { checkInvariants } from "@unframework.dev/ir";
-import type { UfModule } from "@unframework.dev/ir";
+import type { ModuleApi, UfModule } from "@unframework.dev/ir";
 import type { Plugin, ResolvedConfig } from "vite";
 
 // The analyser is no dependency of a target (plan §5.2): tests reach it from its source, as the
 // render-parity kit does, to lower source snippets as `compile()` would rather than hand-build
 // IR it would never produce.
-import { analyze, stylesheetImports } from "../../analyzer/src/index.ts";
+import { analyze, componentImports, stylesheetImports } from "../../analyzer/src/index.ts";
 import type { StylesheetSource } from "../../analyzer/src/index.ts";
 import { parseModule } from "../../parser/src/index.ts";
 import target from "../src/index.ts";
@@ -194,11 +194,25 @@ export async function emitFormatted(module: UfModule): Promise<Array<OutputFile>
 
 /**
  * The IR of a source, as `compile()` lowers it: it must lower without an error, and without a
- * warning unless `warnings` allows them (a corpus case may show one on purpose).
+ * warning unless `warnings` allows them (a corpus case may show one on purpose). `readChild` gives
+ * the source of a component it imports, by its file name.
  */
-export function lower(source: string, file = "Card.uf.tsx", warnings = false): UfModule {
+export function lower(
+	source: string,
+	file = "Card.uf.tsx",
+	warnings = false,
+	readChild?: (file: string) => string,
+): UfModule {
 	const parsed = parseModule(file, source);
-	const { module, diagnostics } = analyze(parsed, { stylesheets: caseSheets(parsed, file) });
+	// A child by its API, as the compiler's resolver gives it (ADR-0053).
+	const imports = new Map<string, ModuleApi | undefined>();
+	for (const specifier of readChild ? componentImports(parsed) : []) {
+		const child = specifier.replace(/^\.\//, "");
+		const { api } = analyze(parseModule(child, readChild!(child)));
+		imports.set(specifier, api && { ...api, file: child });
+	}
+	const stylesheets = caseSheets(parsed, file);
+	const { module, diagnostics } = analyze(parsed, { stylesheets, imports });
 	const failing = diagnostics.filter(({ severity }) => !warnings || severity === "error");
 	if (failing.length || !module) {
 		throw new Error(`${file} does not lower cleanly: ${JSON.stringify(diagnostics, null, 2)}`);

@@ -1,0 +1,4 @@
+{
+	"main": "Signup.uf.tsx",
+	"description": "Code away from a control, or its own click, writes its model back, and the control shows it"
+}

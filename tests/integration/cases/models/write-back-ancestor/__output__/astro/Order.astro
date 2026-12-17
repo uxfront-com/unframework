@@ -1,0 +1,53 @@
+---
+import Frame from "./Frame.astro";
+import PhoneField from "./PhoneField.astro";
+import type { HTMLAttributes } from "astro/types";
+
+interface Props extends HTMLAttributes<"section"> {
+  class?: string;
+  style?: Record<string, string | number | undefined>;
+}
+
+const { class: className, style, "aria-label": ariaLabel, ...attrs } = Astro.props;
+
+const note = "" as string;
+const remark = "" as string;
+const gift = false as boolean;
+const size = "small" as string;
+const floor = "" as number | string;
+const tag = "" as string;
+const phone = "" as string;
+---
+
+<section
+  aria-label={"aria-label" in Astro.props ? ariaLabel : "Order"}
+  class:list={[className]}
+  style={style}
+  {...attrs}
+>
+  <div>
+    <input type="text" aria-label="Note" value={note} />
+  </div>
+  <Frame>
+    <input type="text" aria-label="Remark" value={remark} />
+  </Frame>
+  <div>
+    <input type="checkbox" aria-label="Gift" checked={gift} />
+  </div>
+  <div>
+    <select aria-label="Size">
+      <option value="small" selected={size === "small"}>Small</option>
+      <option value="large" selected={size === "large"}>Large</option>
+    </select>
+  </div>
+  <div>
+    <input type="number" aria-label="Floor" value={floor} />
+  </div>
+  <div>
+    <input type="text" aria-label="Tag" value={tag} />
+  </div>
+  <div>
+    <PhoneField number={phone} />
+  </div>
+  <output>[{note}] [{remark}] [{String(gift)}] [{size}] [{phone}]</output>
+</section>

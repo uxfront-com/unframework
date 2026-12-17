@@ -1,0 +1,36 @@
+---
+import { useRefusal } from "./useRefusal";
+import type { HTMLAttributes } from "astro/types";
+
+interface Props extends HTMLAttributes<"section"> {
+  class?: string;
+  style?: Record<string, string | number | undefined>;
+}
+
+const { class: className, style, "aria-label": ariaLabel, ...attrs } = Astro.props;
+
+const promo = "" as string;
+const alias = "" as string;
+const street = "" as string;
+const city = "" as string;
+const topics = ["news"] as string[];
+const { refusals } = useRefusal(() => promo);
+---
+
+<section
+  aria-label={"aria-label" in Astro.props ? ariaLabel : "Signup"}
+  class:list={[className]}
+  style={style}
+  {...attrs}
+>
+  <input type="text" aria-label="Promo" value={promo} />
+  <input type="text" aria-label="Alias" value={alias} />
+  <input type="text" aria-label="Street" value={street} />
+  <input type="text" aria-label="City" value={city} />
+  <select multiple aria-label="Topics">
+    <option value="news" selected={topics.includes("news")}>News</option>
+    <option value="offers" selected={topics.includes("offers")}>Offers</option>
+  </select>
+  <output>[{promo}] [{alias}] [{street}] [{city}] [{topics.join(", ")}]</output>
+  <p>Refusals: {refusals}</p>
+</section>

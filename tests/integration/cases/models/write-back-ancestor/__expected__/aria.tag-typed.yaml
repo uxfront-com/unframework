@@ -1,0 +1,11 @@
+- region "Order":
+  - textbox "Note"
+  - textbox "Remark"
+  - checkbox "Gift"
+  - combobox "Size":
+    - option "Small" [selected]
+    - option "Large"
+  - spinbutton "Floor": "-5"
+  - textbox "Tag": a
+  - textbox "Phone"
+  - status: "[] [] [false] [small] []"

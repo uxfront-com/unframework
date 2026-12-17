@@ -1,0 +1,118 @@
+{
+  "irVersion": 1,
+  "file": "models/write-back-choice/GuestField.uf.tsx",
+  "components": [
+    {
+      "name": "GuestField",
+      "span": {
+        "start": 142,
+        "end": 315
+      },
+      "props": [],
+      "types": [],
+      "bindings": [
+        {
+          "id": "name@189",
+          "name": "name",
+          "kind": "model",
+          "span": {
+            "start": 189,
+            "end": 193
+          }
+        }
+      ],
+      "setup": [
+        {
+          "kind": "Model",
+          "binding": "name@189",
+          "name": "name",
+          "type": {
+            "code": "string",
+            "span": {
+              "start": 208,
+              "end": 214
+            }
+          },
+          "default": {
+            "code": "\"\"",
+            "span": {
+              "start": 235,
+              "end": 237
+            },
+            "refs": []
+          },
+          "span": {
+            "start": 183,
+            "end": 241
+          }
+        }
+      ],
+      "render": {
+        "kind": "Element",
+        "tag": "input",
+        "attributes": [
+          {
+            "kind": "Static",
+            "name": "type",
+            "value": "text",
+            "span": {
+              "start": 258,
+              "end": 269
+            }
+          },
+          {
+            "kind": "Static",
+            "name": "aria-label",
+            "value": "Guest",
+            "span": {
+              "start": 270,
+              "end": 288
+            }
+          },
+          {
+            "kind": "Model",
+            "value": {
+              "code": "name.value",
+              "span": {
+                "start": 298,
+                "end": 308
+              },
+              "refs": [
+                {
+                  "kind": "Binding",
+                  "binding": "name@189",
+                  "span": {
+                    "start": 298,
+                    "end": 308
+                  }
+                }
+              ]
+            },
+            "control": "text",
+            "span": {
+              "start": 289,
+              "end": 309
+            }
+          }
+        ],
+        "children": [],
+        "span": {
+          "start": 251,
+          "end": 312
+        }
+      }
+    }
+  ],
+  "exports": [
+    {
+      "kind": "default",
+      "name": "default",
+      "local": "GuestField",
+      "span": {
+        "start": 142,
+        "end": 315
+      }
+    }
+  ],
+  "types": []
+}
