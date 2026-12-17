@@ -5,6 +5,11 @@ import { expect } from "vitest";
 
 import Order from "./Order.uf.tsx";
 
+/** What a field shows now. */
+const shownBy = (field: { element(): Element }) => (field.element() as HTMLInputElement).value;
+
+// React keeps what is typed in Note and Remark, and its model too (UXF-1602). Their tests compare
+// both steps with Vue before they assert, so React's run reaches every scenario.
 describeTargets("models/write-back-ancestor", () => {
 	it("shows the state in the controls", async () => {
 		const view = await mount(Order);
@@ -17,10 +22,10 @@ describeTargets("models/write-back-ancestor", () => {
 		const field = view.getByLabelText("Note");
 		await view.user.type(field, "a");
 		await view.expectParity("note-typed");
-		await expect.element(field).toHaveValue("");
+		const first = shownBy(field);
 		await view.user.type(field, "b");
 		await view.expectParity("note-typed-again");
-		await expect.element(field).toHaveValue("");
+		expect([first, shownBy(field)]).toEqual(["", ""]);
 		await expect.element(view.getByRole("status")).toHaveTextContent("[] [] [false] [small] []");
 	});
 
@@ -29,10 +34,10 @@ describeTargets("models/write-back-ancestor", () => {
 		const field = view.getByLabelText("Remark");
 		await view.user.type(field, "a");
 		await view.expectParity("remark-typed");
-		await expect.element(field).toHaveValue("");
+		const first = shownBy(field);
 		await view.user.type(field, "b");
 		await view.expectParity("remark-typed-again");
-		await expect.element(field).toHaveValue("");
+		expect([first, shownBy(field)]).toEqual(["", ""]);
 		await expect.element(view.getByRole("status")).toHaveTextContent("[] [] [false] [small] []");
 	});
 
