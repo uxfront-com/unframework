@@ -393,10 +393,10 @@ jobs:
 
   # Each live layer has a canary: a corruption that layer must catch. A job fails if any of its
   # canaries passes (plan §7.7). Each entry's `canaries` is what `pnpm test:canaries` takes: a
-  # layer's canaries, or one canary where a layer has two that run the browser projects. A
-  # canary whose specs run, in the browser or the hydrate projects, waits out a timeout at most
-  # of their failures, on every target, so it runs in shards, each on a part of the cases
-  # (ADR-0052, ADR-0115).
+  # layer's canaries, or one canary where a layer has two that run the browser projects or that
+  # outgrow one job's ten minutes (L6). A canary whose specs run, in the browser or the hydrate
+  # projects, waits out a timeout at most of their failures, on every target, so it runs in
+  # shards, each on a part of the cases (ADR-0052, ADR-0115).
   # harness/canaries.unit.test.ts holds the matrix to every canary, once or in every shard, at
   # most one browser canary per job, and shards for each whose browser or hydrate specs run.
   # The merge queue runs them when its group changes a path that can change a canary's answer: the
@@ -429,7 +429,8 @@ jobs:
           - canaries: L3
           - canaries: L4
           - canaries: L5
-          - canaries: L6
+          - canaries: L6-wrong-text
+          - canaries: L6-golden-guard
           - canaries: L7
             shard: 1/2
           - canaries: L7
