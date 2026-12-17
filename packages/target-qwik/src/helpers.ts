@@ -119,6 +119,47 @@ export function modelTextHelper(name: string, modifiers: string, committed: stri
 }
 
 /**
+ * `modelCopies`: a text control whose one `v-model` is printed more than once, in a list or in a
+ * slot the child repeats (ADR-0154). Only the focused copy keeps its own text. A `value` is worked
+ * out before Qwik says which copy it is for, so `shown` gives every copy the same one, and `show`,
+ * called by the `ref`, which does know its copy and runs on every render, sets the others.
+ */
+export function modelCopiesHelper(name: string, modelText: string, modifiers: string): string {
+	return `/**
+ * The text of a control that one \`v-model\` prints more than once (ADR-0154): the copy the person
+ * types in keeps its own text, as \`modelText\` says, and every other copy shows the model.
+ */
+const ${name} = {
+  /** What Qwik sets on every copy: nothing while the focused one keeps text of its own. */
+  shown(
+    copies: ReadonlySet<HTMLInputElement | HTMLTextAreaElement>,
+    value: unknown,
+    modifiers: ${modifiers},
+  ): string | undefined {
+    const text = ${modelText}.shown(undefined, value, modifiers);
+    const copy = [...copies].find((each) => this.focused(each));
+    return copy && ${modelText}.shown(copy, value, modifiers) !== text ? undefined : text;
+  },
+  /** Adds a copy, and shows it the model unless the person types in it. */
+  show<T extends HTMLInputElement | HTMLTextAreaElement>(
+    copies: Set<T>,
+    copy: T,
+    value: unknown,
+  ): void {
+    copies.add(copy);
+    // Qwik's server render calls a ref too, with no DOM: there the \`value\` alone shows the model.
+    if (typeof document === "undefined" || this.focused(copy)) return;
+    const text = ${modelText}.shown(undefined, value, {});
+    if (text !== undefined && copy.value !== text) copy.value = text;
+  },
+  focused(copy: HTMLInputElement | HTMLTextAreaElement): boolean {
+    if (typeof document === "undefined") return false;
+    return (copy.getRootNode() as Document | ShadowRoot).activeElement === copy;
+  },
+};`;
+}
+
+/**
  * `showModel`: a control whose model the component's own code may write back (ADR-0153). Qwik
  * compares the new prop with the last one, never with the control, and both writes land before one
  * render, so a task sets the control on each write.

@@ -1,0 +1,34 @@
+<main>
+  <section aria-label="Owned">
+    <div>
+      <div aria-label="Row only" role="group">
+        <input aria-label="One" type="number" uf:value="-5">
+      </div>
+    </div>
+    <div>
+      <div aria-label="Twice first" role="group">
+        <input aria-label="Both" type="number" uf:focused="" uf:value="-5">
+      </div>
+      <div aria-label="Twice second" role="group">
+        <input aria-label="Both" type="number" uf:value="-5">
+      </div>
+    </div>
+    <div>
+      <div aria-label="Pages first" role="group">
+        <textarea aria-label="Story" uf:value=""></textarea>
+      </div>
+      <div aria-label="Pages second" role="group">
+        <textarea aria-label="Story" uf:value=""></textarea>
+      </div>
+    </div>
+    <button type="button">
+      "Focus"
+    </button>
+    <button type="button">
+      "Check"
+    </button>
+    <output>
+      "[-5] [-5] []"
+    </output>
+  </section>
+</main>

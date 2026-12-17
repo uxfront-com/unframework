@@ -538,6 +538,79 @@ describe("composition (ADR-0054)", () => {
 		expect(status()).toBe("y1 Ada");
 	});
 
+	// The corpus asserts what every target shows (models/shared-in-list); React's copies show the
+	// draft too, so what the others show beside one is pinned here (ADR-0154).
+	it("keeps a draft in the copy it is typed in, and shows the model in the others", async () => {
+		await start("Copies");
+		const copies = (name: string) => [
+			...container.querySelectorAll<HTMLInputElement>(`[aria-label^="${name}"]`),
+		];
+		const values = (name: string) => copies(name).map((copy) => copy.value);
+		const keys = (text: string) => act(() => userEvent.keyboard(text));
+		const select = (name: string, index: number) =>
+			act(() => userEvent.tripleClick(copies(name)[index]!));
+
+		await select("Title", 0);
+		await keys("x");
+		await keys(" ");
+		expect(values("Title")).toEqual(["x ", "x"]);
+		await keys("y");
+		expect(values("Title")).toEqual(["x y", "x y"]);
+
+		await select("Place", 1);
+		await keys("Oslo");
+		expect(values("Place")).toEqual(["Rome", "Oslo"]);
+		// Another model's render keeps the draft.
+		expect(status()).toBe("x y,Rome,1,1");
+		await keys("{Tab}");
+		expect(values("Place")).toEqual(["Oslo", "Oslo"]);
+
+		await select("Count", 1);
+		await keys("2");
+		await keys(".");
+		expect(values("Count")).toEqual(["2", "2."]);
+		await keys("5");
+		expect(values("Count")).toEqual(["2.5", "2.5"]);
+		// Each row keeps its own field as the rows move.
+		await click("Reverse");
+		await select("Count", 1);
+		await keys("2e");
+		await keys("0");
+		expect(copies("Count").map((copy) => [copy.ariaLabel, copy.value])).toEqual([
+			["Count b", "2"],
+			["Count a", "2e0"],
+		]);
+		await click("Reverse");
+
+		for (const [typed, other] of [
+			[0, 1],
+			[1, 0],
+		] as const) {
+			await select("Size", typed);
+			await keys("-");
+			expect(values("Size")[other]).toBe("");
+			await keys("5");
+			expect(values("Size")).toEqual(["-5", "-5"]);
+			await select("Size", typed);
+			await keys("2e");
+			await keys("3");
+			expect(values("Size")[typed]).toBe("2e3");
+			expect(values("Size")[other]).toBe("2000");
+		}
+		// A copy that mounts later shows the model, and a model set elsewhere shows in all.
+		await click("More");
+		expect(values("Size")[2]).toBe("2000");
+		await select("Size", 2);
+		await keys("-");
+		expect(values("Size").slice(0, 2)).toEqual(["", ""]);
+		await click("Four");
+		expect(values("Size")).toEqual(["4", "4", "4"]);
+		await click("More");
+		await click("More");
+		expect(values("Size")).toEqual(["4", "4", "4"]);
+		expect(status()).toBe("x y,Oslo,2,4");
+	});
+
 	it.each([true, false])(
 		"runs a `<component is>`'s listeners and its child's, on each candidate (boxed: %s)",
 		async (boxed) => {

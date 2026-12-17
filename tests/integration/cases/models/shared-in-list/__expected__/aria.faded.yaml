@@ -1,0 +1,15 @@
+- main:
+  - region "Faded":
+    - group "Row only":
+      - spinbutton "One": "1"
+    - group "Twice first":
+      - spinbutton "Both": "1"
+    - group "Twice second":
+      - spinbutton "Both": "1"
+    - group "Bare first":
+      - spinbutton "Bare": "1"
+    - group "Bare second":
+      - spinbutton "Bare": "1"
+    - button "Focus"
+    - button "Check"
+    - status: "[1] [1] [1]"

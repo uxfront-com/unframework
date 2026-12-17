@@ -43,6 +43,7 @@ import type {
 } from "@unframework.dev/ir";
 
 import { modelListener, ShownModels } from "./composition.ts";
+import type { RepeatedField } from "./composition.ts";
 import { qwikListenerProp } from "./events.ts";
 import { landsOnTags } from "./fallthrough.ts";
 import { readsName, splitHandler } from "./handlers.ts";
@@ -109,6 +110,9 @@ export class Listeners {
 	 * explicit `$()` captures the item where it is (./composition.ts).
 	 */
 	readonly explicit: Set<EventAttribute | ModelAttribute> = new Set();
+
+	/** The fields whose `v-model` the page may hold more than once at a time (./composition.ts). */
+	readonly repeated: Map<ModelAttribute, RepeatedField> = new Map();
 
 	/** What shows the models the component's code may write back (./composition.ts). */
 	readonly shown: ShownModels;

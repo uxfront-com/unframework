@@ -1,0 +1,12 @@
+- main:
+  - region "Slots":
+    - group "Twice first":
+      - spinbutton "Both": "1"
+    - group "Twice second":
+      - spinbutton "Both": "1"
+    - group "Row only":
+      - spinbutton "One": "1"
+    - button "Move Place"
+    - group "Place bottom":
+      - spinbutton "Moved": "1.5"
+    - status: "[1] [1] [1.5]"

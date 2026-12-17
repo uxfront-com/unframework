@@ -1,0 +1,49 @@
+{
+  "version": 1,
+  "steps": [
+    {
+      "action": "click getByRole('button', { name: 'Reverse' })",
+      "dom": [
+        "<main>",
+        "  <section aria-label=\"Grid\">",
+        "    <p>",
+        "      <input aria-label=\"b1\" type=\"number\" uf:value=\"-5\">",
+        "      <input aria-label=\"b2\" type=\"number\" uf:value=\"-5\">",
+        "    </p>",
+        "    <p>",
+        "      <input aria-label=\"a1\" type=\"number\" uf:value=\"-5\">",
+        "      <input aria-label=\"a2\" type=\"number\" uf:value=\"-5\">",
+        "    </p>",
+        "    <button type=\"button\" uf:focused=\"\">",
+        "      \"Reverse\"",
+        "    </button>",
+        "    <button type=\"button\">",
+        "      \"Drop\"",
+        "    </button>",
+        "    <button type=\"button\">",
+        "      \"Restore\"",
+        "    </button>",
+        "    <output>",
+        "      \"[-5]\"",
+        "    </output>",
+        "  </section>",
+        "</main>"
+      ],
+      "aria": [
+        "- main:",
+        "  - region \"Grid\":",
+        "    - paragraph:",
+        "      - spinbutton \"b1\": \"-5\"",
+        "      - spinbutton \"b2\": \"-5\"",
+        "    - paragraph:",
+        "      - spinbutton \"a1\": \"-5\"",
+        "      - spinbutton \"a2\": \"-5\"",
+        "    - button \"Reverse\"",
+        "    - button \"Drop\"",
+        "    - button \"Restore\"",
+        "    - status: \"[-5]\""
+      ],
+      "events": {}
+    }
+  ]
+}

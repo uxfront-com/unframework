@@ -1,0 +1,706 @@
+{
+  "irVersion": 1,
+  "file": "models/shared-in-list/Slots.uf.tsx",
+  "components": [
+    {
+      "name": "Slots",
+      "span": {
+        "start": 269,
+        "end": 938
+      },
+      "props": [],
+      "types": [],
+      "bindings": [
+        {
+          "id": "both@311",
+          "name": "both",
+          "kind": "state",
+          "span": {
+            "start": 311,
+            "end": 315
+          }
+        },
+        {
+          "id": "one@351",
+          "name": "one",
+          "kind": "state",
+          "span": {
+            "start": 351,
+            "end": 354
+          }
+        },
+        {
+          "id": "moved@390",
+          "name": "moved",
+          "kind": "state",
+          "span": {
+            "start": 390,
+            "end": 395
+          }
+        }
+      ],
+      "setup": [
+        {
+          "kind": "State",
+          "binding": "both@311",
+          "type": {
+            "code": "number | string",
+            "span": {
+              "start": 322,
+              "end": 337
+            }
+          },
+          "initial": {
+            "code": "1",
+            "span": {
+              "start": 339,
+              "end": 340
+            },
+            "refs": []
+          },
+          "span": {
+            "start": 305,
+            "end": 342
+          }
+        },
+        {
+          "kind": "State",
+          "binding": "one@351",
+          "type": {
+            "code": "number | string",
+            "span": {
+              "start": 361,
+              "end": 376
+            }
+          },
+          "initial": {
+            "code": "1",
+            "span": {
+              "start": 378,
+              "end": 379
+            },
+            "refs": []
+          },
+          "span": {
+            "start": 345,
+            "end": 381
+          }
+        },
+        {
+          "kind": "State",
+          "binding": "moved@390",
+          "type": {
+            "code": "number | string",
+            "span": {
+              "start": 402,
+              "end": 417
+            }
+          },
+          "initial": {
+            "code": "1",
+            "span": {
+              "start": 419,
+              "end": 420
+            },
+            "refs": []
+          },
+          "span": {
+            "start": 384,
+            "end": 422
+          }
+        }
+      ],
+      "render": {
+        "kind": "Element",
+        "tag": "section",
+        "attributes": [
+          {
+            "kind": "Static",
+            "name": "aria-label",
+            "value": "Slots",
+            "span": {
+              "start": 447,
+              "end": 465
+            }
+          }
+        ],
+        "children": [
+          {
+            "kind": "Component",
+            "component": "TwiceSlot",
+            "attributes": [
+              {
+                "kind": "Prop",
+                "name": "label",
+                "value": {
+                  "code": "\"Twice\"",
+                  "span": {
+                    "start": 490,
+                    "end": 497
+                  },
+                  "refs": []
+                },
+                "span": {
+                  "start": 484,
+                  "end": 497
+                }
+              }
+            ],
+            "fills": [
+              {
+                "slot": "default",
+                "children": [
+                  {
+                    "kind": "Element",
+                    "tag": "input",
+                    "attributes": [
+                      {
+                        "kind": "Static",
+                        "name": "type",
+                        "value": "number",
+                        "span": {
+                          "start": 514,
+                          "end": 527
+                        }
+                      },
+                      {
+                        "kind": "Static",
+                        "name": "aria-label",
+                        "value": "Both",
+                        "span": {
+                          "start": 528,
+                          "end": 545
+                        }
+                      },
+                      {
+                        "kind": "Model",
+                        "value": {
+                          "code": "both.value",
+                          "span": {
+                            "start": 555,
+                            "end": 565
+                          },
+                          "refs": [
+                            {
+                              "kind": "Binding",
+                              "binding": "both@311",
+                              "span": {
+                                "start": 555,
+                                "end": 565
+                              }
+                            }
+                          ]
+                        },
+                        "control": "number",
+                        "span": {
+                          "start": 546,
+                          "end": 566
+                        }
+                      }
+                    ],
+                    "children": [],
+                    "span": {
+                      "start": 507,
+                      "end": 569
+                    }
+                  }
+                ],
+                "span": {
+                  "start": 507,
+                  "end": 569
+                }
+              }
+            ],
+            "span": {
+              "start": 473,
+              "end": 588
+            }
+          },
+          {
+            "kind": "Component",
+            "component": "OneRowSlot",
+            "attributes": [
+              {
+                "kind": "Prop",
+                "name": "label",
+                "value": {
+                  "code": "\"Row\"",
+                  "span": {
+                    "start": 613,
+                    "end": 618
+                  },
+                  "refs": []
+                },
+                "span": {
+                  "start": 607,
+                  "end": 618
+                }
+              }
+            ],
+            "fills": [
+              {
+                "slot": "default",
+                "children": [
+                  {
+                    "kind": "Element",
+                    "tag": "input",
+                    "attributes": [
+                      {
+                        "kind": "Static",
+                        "name": "type",
+                        "value": "number",
+                        "span": {
+                          "start": 635,
+                          "end": 648
+                        }
+                      },
+                      {
+                        "kind": "Static",
+                        "name": "aria-label",
+                        "value": "One",
+                        "span": {
+                          "start": 649,
+                          "end": 665
+                        }
+                      },
+                      {
+                        "kind": "Model",
+                        "value": {
+                          "code": "one.value",
+                          "span": {
+                            "start": 675,
+                            "end": 684
+                          },
+                          "refs": [
+                            {
+                              "kind": "Binding",
+                              "binding": "one@351",
+                              "span": {
+                                "start": 675,
+                                "end": 684
+                              }
+                            }
+                          ]
+                        },
+                        "control": "number",
+                        "span": {
+                          "start": 666,
+                          "end": 685
+                        }
+                      }
+                    ],
+                    "children": [],
+                    "span": {
+                      "start": 628,
+                      "end": 688
+                    }
+                  }
+                ],
+                "span": {
+                  "start": 628,
+                  "end": 688
+                }
+              }
+            ],
+            "span": {
+              "start": 595,
+              "end": 708
+            }
+          },
+          {
+            "kind": "Component",
+            "component": "MovedSlot",
+            "attributes": [
+              {
+                "kind": "Prop",
+                "name": "label",
+                "value": {
+                  "code": "\"Place\"",
+                  "span": {
+                    "start": 732,
+                    "end": 739
+                  },
+                  "refs": []
+                },
+                "span": {
+                  "start": 726,
+                  "end": 739
+                }
+              }
+            ],
+            "fills": [
+              {
+                "slot": "default",
+                "children": [
+                  {
+                    "kind": "Element",
+                    "tag": "input",
+                    "attributes": [
+                      {
+                        "kind": "Static",
+                        "name": "type",
+                        "value": "number",
+                        "span": {
+                          "start": 756,
+                          "end": 769
+                        }
+                      },
+                      {
+                        "kind": "Static",
+                        "name": "aria-label",
+                        "value": "Moved",
+                        "span": {
+                          "start": 770,
+                          "end": 788
+                        }
+                      },
+                      {
+                        "kind": "Model",
+                        "value": {
+                          "code": "moved.value",
+                          "span": {
+                            "start": 798,
+                            "end": 809
+                          },
+                          "refs": [
+                            {
+                              "kind": "Binding",
+                              "binding": "moved@390",
+                              "span": {
+                                "start": 798,
+                                "end": 809
+                              }
+                            }
+                          ]
+                        },
+                        "control": "number",
+                        "span": {
+                          "start": 789,
+                          "end": 810
+                        }
+                      }
+                    ],
+                    "children": [],
+                    "span": {
+                      "start": 749,
+                      "end": 813
+                    }
+                  }
+                ],
+                "span": {
+                  "start": 749,
+                  "end": 813
+                }
+              }
+            ],
+            "span": {
+              "start": 715,
+              "end": 832
+            }
+          },
+          {
+            "kind": "Element",
+            "tag": "output",
+            "attributes": [],
+            "children": [
+              {
+                "kind": "Text",
+                "value": "[",
+                "span": {
+                  "start": 847,
+                  "end": 857
+                }
+              },
+              {
+                "kind": "Interpolation",
+                "value": {
+                  "code": "both.value",
+                  "span": {
+                    "start": 858,
+                    "end": 868
+                  },
+                  "refs": [
+                    {
+                      "kind": "Binding",
+                      "binding": "both@311",
+                      "span": {
+                        "start": 858,
+                        "end": 868
+                      }
+                    }
+                  ]
+                },
+                "span": {
+                  "start": 857,
+                  "end": 869
+                }
+              },
+              {
+                "kind": "Text",
+                "value": "] [",
+                "span": {
+                  "start": 869,
+                  "end": 872
+                }
+              },
+              {
+                "kind": "Interpolation",
+                "value": {
+                  "code": "one.value",
+                  "span": {
+                    "start": 873,
+                    "end": 882
+                  },
+                  "refs": [
+                    {
+                      "kind": "Binding",
+                      "binding": "one@351",
+                      "span": {
+                        "start": 873,
+                        "end": 882
+                      }
+                    }
+                  ]
+                },
+                "span": {
+                  "start": 872,
+                  "end": 883
+                }
+              },
+              {
+                "kind": "Text",
+                "value": "] [",
+                "span": {
+                  "start": 883,
+                  "end": 886
+                }
+              },
+              {
+                "kind": "Interpolation",
+                "value": {
+                  "code": "moved.value",
+                  "span": {
+                    "start": 887,
+                    "end": 898
+                  },
+                  "refs": [
+                    {
+                      "kind": "Binding",
+                      "binding": "moved@390",
+                      "span": {
+                        "start": 887,
+                        "end": 898
+                      }
+                    }
+                  ]
+                },
+                "span": {
+                  "start": 886,
+                  "end": 899
+                }
+              },
+              {
+                "kind": "Text",
+                "value": "]",
+                "span": {
+                  "start": 899,
+                  "end": 907
+                }
+              }
+            ],
+            "span": {
+              "start": 839,
+              "end": 916
+            }
+          }
+        ],
+        "span": {
+          "start": 438,
+          "end": 931
+        }
+      }
+    }
+  ],
+  "exports": [
+    {
+      "kind": "default",
+      "name": "default",
+      "local": "Slots",
+      "span": {
+        "start": 269,
+        "end": 938
+      }
+    }
+  ],
+  "types": [],
+  "imports": [
+    {
+      "specifier": "./MovedSlot.uf.tsx",
+      "file": "MovedSlot.uf.tsx",
+      "api": {
+        "file": "MovedSlot.uf.tsx",
+        "components": [
+          {
+            "name": "MovedSlot",
+            "export": "default",
+            "props": [
+              {
+                "name": "label",
+                "optional": false,
+                "type": "string"
+              }
+            ],
+            "events": [],
+            "models": [],
+            "slots": [
+              {
+                "name": "default",
+                "optional": true,
+                "repeated": true
+              }
+            ],
+            "exposes": [],
+            "inheritAttrs": true,
+            "root": "element",
+            "rootTag": "div",
+            "fallthroughTag": "div",
+            "fallthroughOwn": {
+              "attributes": [],
+              "listeners": []
+            },
+            "refTag": "div",
+            "refFallthrough": true
+          }
+        ],
+        "keys": []
+      },
+      "names": [
+        {
+          "kind": "Component",
+          "imported": "default",
+          "local": "MovedSlot",
+          "span": {
+            "start": 52,
+            "end": 61
+          }
+        }
+      ],
+      "span": {
+        "start": 45,
+        "end": 88
+      }
+    },
+    {
+      "specifier": "./OneRowSlot.uf.tsx",
+      "file": "OneRowSlot.uf.tsx",
+      "api": {
+        "file": "OneRowSlot.uf.tsx",
+        "components": [
+          {
+            "name": "OneRowSlot",
+            "export": "default",
+            "props": [
+              {
+                "name": "label",
+                "optional": false,
+                "type": "string"
+              }
+            ],
+            "events": [],
+            "models": [],
+            "slots": [
+              {
+                "name": "default",
+                "optional": true,
+                "repeated": true
+              }
+            ],
+            "exposes": [],
+            "inheritAttrs": true,
+            "root": "element",
+            "rootTag": "div",
+            "fallthroughTag": "div",
+            "fallthroughOwn": {
+              "attributes": [],
+              "listeners": []
+            },
+            "refTag": "div",
+            "refFallthrough": true
+          }
+        ],
+        "keys": []
+      },
+      "names": [
+        {
+          "kind": "Component",
+          "imported": "default",
+          "local": "OneRowSlot",
+          "span": {
+            "start": 96,
+            "end": 106
+          }
+        }
+      ],
+      "span": {
+        "start": 89,
+        "end": 134
+      }
+    },
+    {
+      "specifier": "./TwiceSlot.uf.tsx",
+      "file": "TwiceSlot.uf.tsx",
+      "api": {
+        "file": "TwiceSlot.uf.tsx",
+        "components": [
+          {
+            "name": "TwiceSlot",
+            "export": "default",
+            "props": [
+              {
+                "name": "label",
+                "optional": false,
+                "type": "string"
+              }
+            ],
+            "events": [],
+            "models": [],
+            "slots": [
+              {
+                "name": "default",
+                "optional": true,
+                "repeated": true
+              }
+            ],
+            "exposes": [],
+            "inheritAttrs": true,
+            "root": "element",
+            "rootTag": "div",
+            "fallthroughTag": "div",
+            "fallthroughOwn": {
+              "attributes": [],
+              "listeners": []
+            },
+            "refTag": "div",
+            "refFallthrough": true
+          }
+        ],
+        "keys": []
+      },
+      "names": [
+        {
+          "kind": "Component",
+          "imported": "default",
+          "local": "TwiceSlot",
+          "span": {
+            "start": 142,
+            "end": 151
+          }
+        }
+      ],
+      "span": {
+        "start": 135,
+        "end": 178
+      }
+    }
+  ]
+}

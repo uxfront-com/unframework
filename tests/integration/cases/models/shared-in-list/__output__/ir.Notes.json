@@ -1,0 +1,641 @@
+{
+  "irVersion": 1,
+  "file": "models/shared-in-list/Notes.uf.tsx",
+  "components": [
+    {
+      "name": "Notes",
+      "span": {
+        "start": 108,
+        "end": 834
+      },
+      "props": [],
+      "types": [],
+      "bindings": [
+        {
+          "id": "title@150",
+          "name": "title",
+          "kind": "state",
+          "span": {
+            "start": 150,
+            "end": 155
+          }
+        },
+        {
+          "id": "place@175",
+          "name": "place",
+          "kind": "state",
+          "span": {
+            "start": 175,
+            "end": 180
+          }
+        },
+        {
+          "id": "count@204",
+          "name": "count",
+          "kind": "state",
+          "span": {
+            "start": 204,
+            "end": 209
+          }
+        },
+        {
+          "id": "story@245",
+          "name": "story",
+          "kind": "state",
+          "span": {
+            "start": 245,
+            "end": 250
+          }
+        },
+        {
+          "id": "rows@270",
+          "name": "rows",
+          "kind": "localConst",
+          "span": {
+            "start": 270,
+            "end": 274
+          }
+        },
+        {
+          "id": "row@350",
+          "name": "row",
+          "kind": "loopVar",
+          "span": {
+            "start": 350,
+            "end": 353
+          }
+        }
+      ],
+      "setup": [
+        {
+          "kind": "State",
+          "binding": "title@150",
+          "initial": {
+            "code": "\"\"",
+            "span": {
+              "start": 162,
+              "end": 164
+            },
+            "refs": []
+          },
+          "span": {
+            "start": 144,
+            "end": 166
+          }
+        },
+        {
+          "kind": "State",
+          "binding": "place@175",
+          "initial": {
+            "code": "\"Rome\"",
+            "span": {
+              "start": 187,
+              "end": 193
+            },
+            "refs": []
+          },
+          "span": {
+            "start": 169,
+            "end": 195
+          }
+        },
+        {
+          "kind": "State",
+          "binding": "count@204",
+          "type": {
+            "code": "number | string",
+            "span": {
+              "start": 216,
+              "end": 231
+            }
+          },
+          "initial": {
+            "code": "1",
+            "span": {
+              "start": 233,
+              "end": 234
+            },
+            "refs": []
+          },
+          "span": {
+            "start": 198,
+            "end": 236
+          }
+        },
+        {
+          "kind": "State",
+          "binding": "story@245",
+          "initial": {
+            "code": "\"\"",
+            "span": {
+              "start": 257,
+              "end": 259
+            },
+            "refs": []
+          },
+          "span": {
+            "start": 239,
+            "end": 261
+          }
+        },
+        {
+          "kind": "Const",
+          "binding": "rows@270",
+          "value": {
+            "code": "[\"a\", \"b\"]",
+            "span": {
+              "start": 277,
+              "end": 287
+            },
+            "refs": []
+          },
+          "span": {
+            "start": 264,
+            "end": 288
+          }
+        }
+      ],
+      "render": {
+        "kind": "Element",
+        "tag": "section",
+        "attributes": [
+          {
+            "kind": "Static",
+            "name": "aria-label",
+            "value": "Notes",
+            "span": {
+              "start": 313,
+              "end": 331
+            }
+          }
+        ],
+        "children": [
+          {
+            "kind": "For",
+            "source": {
+              "code": "rows",
+              "span": {
+                "start": 340,
+                "end": 344
+              },
+              "refs": [
+                {
+                  "kind": "Binding",
+                  "binding": "rows@270",
+                  "span": {
+                    "start": 340,
+                    "end": 344
+                  }
+                }
+              ]
+            },
+            "item": "row@350",
+            "key": {
+              "code": "row",
+              "span": {
+                "start": 376,
+                "end": 379
+              },
+              "refs": [
+                {
+                  "kind": "Binding",
+                  "binding": "row@350",
+                  "span": {
+                    "start": 376,
+                    "end": 379
+                  }
+                }
+              ]
+            },
+            "body": {
+              "kind": "Element",
+              "tag": "p",
+              "attributes": [],
+              "children": [
+                {
+                  "kind": "Element",
+                  "tag": "input",
+                  "attributes": [
+                    {
+                      "kind": "Bound",
+                      "name": "aria-label",
+                      "value": {
+                        "code": "`Title ${row}`",
+                        "span": {
+                          "start": 411,
+                          "end": 425
+                        },
+                        "refs": [
+                          {
+                            "kind": "Binding",
+                            "binding": "row@350",
+                            "span": {
+                              "start": 420,
+                              "end": 423
+                            }
+                          }
+                        ]
+                      },
+                      "span": {
+                        "start": 399,
+                        "end": 426
+                      }
+                    },
+                    {
+                      "kind": "Model",
+                      "value": {
+                        "code": "title.value",
+                        "span": {
+                          "start": 441,
+                          "end": 452
+                        },
+                        "refs": [
+                          {
+                            "kind": "Binding",
+                            "binding": "title@150",
+                            "span": {
+                              "start": 441,
+                              "end": 452
+                            }
+                          }
+                        ]
+                      },
+                      "control": "text",
+                      "trim": true,
+                      "span": {
+                        "start": 427,
+                        "end": 453
+                      }
+                    }
+                  ],
+                  "children": [],
+                  "span": {
+                    "start": 392,
+                    "end": 456
+                  }
+                },
+                {
+                  "kind": "Element",
+                  "tag": "input",
+                  "attributes": [
+                    {
+                      "kind": "Bound",
+                      "name": "aria-label",
+                      "value": {
+                        "code": "`Place ${row}`",
+                        "span": {
+                          "start": 486,
+                          "end": 500
+                        },
+                        "refs": [
+                          {
+                            "kind": "Binding",
+                            "binding": "row@350",
+                            "span": {
+                              "start": 495,
+                              "end": 498
+                            }
+                          }
+                        ]
+                      },
+                      "span": {
+                        "start": 474,
+                        "end": 501
+                      }
+                    },
+                    {
+                      "kind": "Model",
+                      "value": {
+                        "code": "place.value",
+                        "span": {
+                          "start": 516,
+                          "end": 527
+                        },
+                        "refs": [
+                          {
+                            "kind": "Binding",
+                            "binding": "place@175",
+                            "span": {
+                              "start": 516,
+                              "end": 527
+                            }
+                          }
+                        ]
+                      },
+                      "control": "text",
+                      "lazy": true,
+                      "span": {
+                        "start": 502,
+                        "end": 528
+                      }
+                    }
+                  ],
+                  "children": [],
+                  "span": {
+                    "start": 467,
+                    "end": 531
+                  }
+                },
+                {
+                  "kind": "Element",
+                  "tag": "input",
+                  "attributes": [
+                    {
+                      "kind": "Bound",
+                      "name": "aria-label",
+                      "value": {
+                        "code": "`Count ${row}`",
+                        "span": {
+                          "start": 561,
+                          "end": 575
+                        },
+                        "refs": [
+                          {
+                            "kind": "Binding",
+                            "binding": "row@350",
+                            "span": {
+                              "start": 570,
+                              "end": 573
+                            }
+                          }
+                        ]
+                      },
+                      "span": {
+                        "start": 549,
+                        "end": 576
+                      }
+                    },
+                    {
+                      "kind": "Model",
+                      "value": {
+                        "code": "count.value",
+                        "span": {
+                          "start": 593,
+                          "end": 604
+                        },
+                        "refs": [
+                          {
+                            "kind": "Binding",
+                            "binding": "count@204",
+                            "span": {
+                              "start": 593,
+                              "end": 604
+                            }
+                          }
+                        ]
+                      },
+                      "control": "text",
+                      "number": true,
+                      "span": {
+                        "start": 577,
+                        "end": 605
+                      }
+                    }
+                  ],
+                  "children": [],
+                  "span": {
+                    "start": 542,
+                    "end": 608
+                  }
+                },
+                {
+                  "kind": "Element",
+                  "tag": "textarea",
+                  "attributes": [
+                    {
+                      "kind": "Bound",
+                      "name": "aria-label",
+                      "value": {
+                        "code": "`Story ${row}`",
+                        "span": {
+                          "start": 641,
+                          "end": 655
+                        },
+                        "refs": [
+                          {
+                            "kind": "Binding",
+                            "binding": "row@350",
+                            "span": {
+                              "start": 650,
+                              "end": 653
+                            }
+                          }
+                        ]
+                      },
+                      "span": {
+                        "start": 629,
+                        "end": 656
+                      }
+                    },
+                    {
+                      "kind": "Model",
+                      "value": {
+                        "code": "story.value",
+                        "span": {
+                          "start": 671,
+                          "end": 682
+                        },
+                        "refs": [
+                          {
+                            "kind": "Binding",
+                            "binding": "story@245",
+                            "span": {
+                              "start": 671,
+                              "end": 682
+                            }
+                          }
+                        ]
+                      },
+                      "control": "textarea",
+                      "trim": true,
+                      "span": {
+                        "start": 657,
+                        "end": 683
+                      }
+                    }
+                  ],
+                  "children": [],
+                  "span": {
+                    "start": 619,
+                    "end": 686
+                  }
+                }
+              ],
+              "span": {
+                "start": 368,
+                "end": 699
+              }
+            },
+            "span": {
+              "start": 340,
+              "end": 708
+            }
+          },
+          {
+            "kind": "Element",
+            "tag": "output",
+            "attributes": [],
+            "children": [
+              {
+                "kind": "Text",
+                "value": "[",
+                "span": {
+                  "start": 724,
+                  "end": 734
+                }
+              },
+              {
+                "kind": "Interpolation",
+                "value": {
+                  "code": "title.value",
+                  "span": {
+                    "start": 735,
+                    "end": 746
+                  },
+                  "refs": [
+                    {
+                      "kind": "Binding",
+                      "binding": "title@150",
+                      "span": {
+                        "start": 735,
+                        "end": 746
+                      }
+                    }
+                  ]
+                },
+                "span": {
+                  "start": 734,
+                  "end": 747
+                }
+              },
+              {
+                "kind": "Text",
+                "value": "] [",
+                "span": {
+                  "start": 747,
+                  "end": 750
+                }
+              },
+              {
+                "kind": "Interpolation",
+                "value": {
+                  "code": "place.value",
+                  "span": {
+                    "start": 751,
+                    "end": 762
+                  },
+                  "refs": [
+                    {
+                      "kind": "Binding",
+                      "binding": "place@175",
+                      "span": {
+                        "start": 751,
+                        "end": 762
+                      }
+                    }
+                  ]
+                },
+                "span": {
+                  "start": 750,
+                  "end": 763
+                }
+              },
+              {
+                "kind": "Text",
+                "value": "] [",
+                "span": {
+                  "start": 763,
+                  "end": 766
+                }
+              },
+              {
+                "kind": "Interpolation",
+                "value": {
+                  "code": "count.value",
+                  "span": {
+                    "start": 767,
+                    "end": 778
+                  },
+                  "refs": [
+                    {
+                      "kind": "Binding",
+                      "binding": "count@204",
+                      "span": {
+                        "start": 767,
+                        "end": 778
+                      }
+                    }
+                  ]
+                },
+                "span": {
+                  "start": 766,
+                  "end": 779
+                }
+              },
+              {
+                "kind": "Text",
+                "value": "] [",
+                "span": {
+                  "start": 779,
+                  "end": 782
+                }
+              },
+              {
+                "kind": "Interpolation",
+                "value": {
+                  "code": "story.value",
+                  "span": {
+                    "start": 783,
+                    "end": 794
+                  },
+                  "refs": [
+                    {
+                      "kind": "Binding",
+                      "binding": "story@245",
+                      "span": {
+                        "start": 783,
+                        "end": 794
+                      }
+                    }
+                  ]
+                },
+                "span": {
+                  "start": 782,
+                  "end": 795
+                }
+              },
+              {
+                "kind": "Text",
+                "value": "]",
+                "span": {
+                  "start": 795,
+                  "end": 803
+                }
+              }
+            ],
+            "span": {
+              "start": 716,
+              "end": 812
+            }
+          }
+        ],
+        "span": {
+          "start": 304,
+          "end": 827
+        }
+      }
+    }
+  ],
+  "exports": [
+    {
+      "kind": "default",
+      "name": "default",
+      "local": "Notes",
+      "span": {
+        "start": 108,
+        "end": 834
+      }
+    }
+  ],
+  "types": []
+}
