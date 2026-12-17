@@ -18,19 +18,6 @@ async function shows(view: View<SharedFieldProps>, name: string, text: string, g
 	await expect.poll(() => element().value).toBe(text);
 }
 
-/** Selects a field's text and types over it, a step for each of `keys`. */
-async function typeOver(
-	view: View<SharedFieldProps>,
-	name: string,
-	keys: Array<string>,
-	group?: string,
-) {
-	await view.user.tripleClick(field(view, name, group));
-	for (const key of keys) {
-		await view.user.keyboard(key);
-	}
-}
-
 describeTargets("models/shared-in-list", () => {
 	it("mounts a list of number fields on one model", async () => {
 		const view = await mountScenario(SharedField, "rows");
@@ -41,11 +28,13 @@ describeTargets("models/shared-in-list", () => {
 
 	it("shows a number typed in either field in both", { requires: ["interactivity"] }, async () => {
 		const view = await mountScenario(SharedField, "rows");
-		await typeOver(view, "Many a", ["7"]);
+		await view.user.tripleClick(field(view, "Many a"));
+		await view.user.keyboard("7");
 		await view.expectParity("rows-first");
 		await shows(view, "Many a", "7");
 		await shows(view, "Many b", "7");
-		await typeOver(view, "Many b", ["8"]);
+		await view.user.tripleClick(field(view, "Many b"));
+		await view.user.keyboard("8");
 		await view.expectParity("rows-second");
 		await shows(view, "Many a", "8");
 		await shows(view, "Many b", "8");
@@ -53,7 +42,8 @@ describeTargets("models/shared-in-list", () => {
 
 	it("keeps a minus sign where it is typed", { requires: ["interactivity"] }, async () => {
 		const view = await mountScenario(SharedField, "rows");
-		await typeOver(view, "Many a", ["-"]);
+		await view.user.tripleClick(field(view, "Many a"));
+		await view.user.keyboard("-");
 		await view.expectParity("rows-sign");
 		await shows(view, "Many b", "");
 		await view.user.keyboard("5");
@@ -80,7 +70,8 @@ describeTargets("models/shared-in-list", () => {
 
 	it("shares a lazy field's text as it commits", { requires: ["interactivity"] }, async () => {
 		const view = await mountScenario(SharedField, "notes");
-		await typeOver(view, "Place a", ["Oslo{Tab}"]);
+		await view.user.tripleClick(field(view, "Place a"));
+		await view.user.keyboard("Oslo{Tab}");
 		await view.expectParity("notes-lazy");
 		await shows(view, "Place a", "Oslo");
 		await shows(view, "Place b", "Oslo");
@@ -88,7 +79,8 @@ describeTargets("models/shared-in-list", () => {
 
 	it("shares a number modifier's text", { requires: ["interactivity"] }, async () => {
 		const view = await mountScenario(SharedField, "notes");
-		await typeOver(view, "Count b", ["2.5"]);
+		await view.user.tripleClick(field(view, "Count b"));
+		await view.user.keyboard("2.5");
 		await view.expectParity("notes-number");
 		await shows(view, "Count a", "2.5");
 		await shows(view, "Count b", "2.5");
@@ -111,14 +103,17 @@ describeTargets("models/shared-in-list", () => {
 
 	it("keeps each row its field as rows move", { requires: ["interactivity"] }, async () => {
 		const view = await mountScenario(SharedField, "grid");
-		await typeOver(view, "a1", ["-", "5"]);
+		await view.user.tripleClick(field(view, "a1"));
+		await view.user.keyboard("-");
+		await view.user.keyboard("5");
 		await view.expectParity("grid-typed");
 		for (const name of ["a1", "a2", "b1", "b2"]) {
 			await shows(view, name, "-5");
 		}
 		await view.user.click(view.getByRole("button", { name: "Reverse" }));
 		await view.expectParity("grid-reversed");
-		await typeOver(view, "b2", ["2"]);
+		await view.user.tripleClick(field(view, "b2"));
+		await view.user.keyboard("2");
 		await view.expectParity("grid-reversed-typed");
 		for (const name of ["a1", "a2", "b1", "b2"]) {
 			await shows(view, name, "2");
@@ -139,11 +134,15 @@ describeTargets("models/shared-in-list", () => {
 
 	it("keeps a number typed in a slot's first copy", { requires: ["interactivity"] }, async () => {
 		const view = await mountScenario(SharedField, "slots");
-		await typeOver(view, "Both", ["-", "5"], "Twice first");
+		await view.user.tripleClick(field(view, "Both", "Twice first"));
+		await view.user.keyboard("-");
+		await view.user.keyboard("5");
 		await view.expectParity("slots-first-minus");
 		await shows(view, "Both", "-5", "Twice first");
 		await shows(view, "Both", "-5", "Twice second");
-		await typeOver(view, "Both", ["1", ".5"], "Twice first");
+		await view.user.tripleClick(field(view, "Both", "Twice first"));
+		await view.user.keyboard("1");
+		await view.user.keyboard(".5");
 		await view.expectParity("slots-first-point");
 		await shows(view, "Both", "1.5", "Twice first");
 		await shows(view, "Both", "1.5", "Twice second");
@@ -151,11 +150,15 @@ describeTargets("models/shared-in-list", () => {
 
 	it("keeps a number typed in a slot's second copy", { requires: ["interactivity"] }, async () => {
 		const view = await mountScenario(SharedField, "slots");
-		await typeOver(view, "Both", ["-", "5"], "Twice second");
+		await view.user.tripleClick(field(view, "Both", "Twice second"));
+		await view.user.keyboard("-");
+		await view.user.keyboard("5");
 		await view.expectParity("slots-second-minus");
 		await shows(view, "Both", "-5", "Twice first");
 		await shows(view, "Both", "-5", "Twice second");
-		await typeOver(view, "Both", ["1", ".5"], "Twice second");
+		await view.user.tripleClick(field(view, "Both", "Twice second"));
+		await view.user.keyboard("1");
+		await view.user.keyboard(".5");
 		await view.expectParity("slots-second-point");
 		await shows(view, "Both", "1.5", "Twice first");
 		await shows(view, "Both", "1.5", "Twice second");
@@ -163,23 +166,33 @@ describeTargets("models/shared-in-list", () => {
 
 	it("keeps a number typed in a slot's one copy", { requires: ["interactivity"] }, async () => {
 		const view = await mountScenario(SharedField, "slots");
-		await typeOver(view, "One", ["-", "5"]);
+		await view.user.tripleClick(field(view, "One"));
+		await view.user.keyboard("-");
+		await view.user.keyboard("5");
 		await view.expectParity("slots-one-minus");
 		await shows(view, "One", "-5");
-		await typeOver(view, "One", ["1", ".5"]);
+		await view.user.tripleClick(field(view, "One"));
+		await view.user.keyboard("1");
+		await view.user.keyboard(".5");
 		await view.expectParity("slots-one-point");
 		await shows(view, "One", "1.5");
-		await typeOver(view, "One", ["2e", "3"]);
+		await view.user.tripleClick(field(view, "One"));
+		await view.user.keyboard("2e");
+		await view.user.keyboard("3");
 		await view.expectParity("slots-one-exponent");
 		await shows(view, "One", "2e3");
 	});
 
 	it("shows the model where the slot moves", { requires: ["interactivity"] }, async () => {
 		const view = await mountScenario(SharedField, "slots");
-		await typeOver(view, "Moved", ["-", "5"]);
+		await view.user.tripleClick(field(view, "Moved"));
+		await view.user.keyboard("-");
+		await view.user.keyboard("5");
 		await view.expectParity("slots-moved-minus");
 		await shows(view, "Moved", "-5");
-		await typeOver(view, "Moved", ["1", ".5"]);
+		await view.user.tripleClick(field(view, "Moved"));
+		await view.user.keyboard("1");
+		await view.user.keyboard(".5");
 		await view.expectParity("slots-moved-point");
 		await shows(view, "Moved", "1.5");
 		await view.user.click(view.getByRole("button", { name: "Move Place" }));
@@ -195,13 +208,19 @@ describeTargets("models/shared-in-list", () => {
 
 	it("fills a repeated field's own template ref", { requires: ["interactivity"] }, async () => {
 		const view = await mountScenario(SharedField, "owned");
-		await typeOver(view, "One", ["-", "5"]);
-		await typeOver(view, "Both", ["-", "5"], "Twice first");
+		await view.user.tripleClick(field(view, "One"));
+		await view.user.keyboard("-");
+		await view.user.keyboard("5");
+		await view.user.tripleClick(field(view, "Both", "Twice first"));
+		await view.user.keyboard("-");
+		await view.user.keyboard("5");
 		await view.expectParity("owned-first");
 		await shows(view, "One", "-5");
 		await shows(view, "Both", "-5", "Twice first");
 		await shows(view, "Both", "-5", "Twice second");
-		await typeOver(view, "Both", ["-", "6"], "Twice second");
+		await view.user.tripleClick(field(view, "Both", "Twice second"));
+		await view.user.keyboard("-");
+		await view.user.keyboard("6");
 		await view.user.click(field(view, "Story", "Pages first"));
 		await view.user.keyboard("x y");
 		await view.expectParity("owned-second");
@@ -226,17 +245,27 @@ describeTargets("models/shared-in-list", () => {
 
 	it("keeps a number typed in a transition's field", { requires: ["interactivity"] }, async () => {
 		const view = await mountScenario(SharedField, "faded");
-		await typeOver(view, "One", ["-", "5"]);
-		await typeOver(view, "Both", ["-", "5"], "Twice first");
-		await typeOver(view, "Bare", ["-", "5"], "Bare first");
+		await view.user.tripleClick(field(view, "One"));
+		await view.user.keyboard("-");
+		await view.user.keyboard("5");
+		await view.user.tripleClick(field(view, "Both", "Twice first"));
+		await view.user.keyboard("-");
+		await view.user.keyboard("5");
+		await view.user.tripleClick(field(view, "Bare", "Bare first"));
+		await view.user.keyboard("-");
+		await view.user.keyboard("5");
 		await view.expectParity("faded-first");
 		await shows(view, "One", "-5");
 		await shows(view, "Both", "-5", "Twice first");
 		await shows(view, "Both", "-5", "Twice second");
 		await shows(view, "Bare", "-5", "Bare first");
 		await shows(view, "Bare", "-5", "Bare second");
-		await typeOver(view, "Both", ["-", "6"], "Twice second");
-		await typeOver(view, "Bare", ["-", "6"], "Bare second");
+		await view.user.tripleClick(field(view, "Both", "Twice second"));
+		await view.user.keyboard("-");
+		await view.user.keyboard("6");
+		await view.user.tripleClick(field(view, "Bare", "Bare second"));
+		await view.user.keyboard("-");
+		await view.user.keyboard("6");
 		await view.expectParity("faded-second");
 		await shows(view, "Both", "-6", "Twice first");
 		await shows(view, "Both", "-6", "Twice second");
