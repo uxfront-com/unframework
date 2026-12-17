@@ -112,7 +112,7 @@ catalog:
   "@qwik.dev/optimizer": 2.1.0-rc.11
   "@standard-schema/spec": ^1.1.0
   "@styleframe/runtime": 3.2.3
-  "@styleframe/theme": 3.11.0
+  "@styleframe/theme": 4.0.0
   "@sveltejs/package": 3.0.3
   "@sveltejs/vite-plugin-svelte": 7.3.2
   "@types/babel__core": ^7.20.5
