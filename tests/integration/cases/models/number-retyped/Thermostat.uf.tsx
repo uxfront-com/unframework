@@ -3,7 +3,7 @@ import { ref } from "@uxfront/unframework";
 import Offset from "./Offset.uf.tsx";
 
 // Each number field holds a number, and the person types another over it. The browser reads a
-// half-typed `-`, `1.` or `2e` as no text, so the model is empty until the number is whole.
+// half-typed `-` or `2e` as no text, and `1.` on macOS, so the model is empty until it is whole.
 export default function Thermostat() {
   const temp = ref<number | string>(1);
   const step = ref<number | string>(1);

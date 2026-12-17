@@ -45,8 +45,9 @@ describeTargets("models/number-retyped", () => {
 		const view = await mount(Thermostat);
 		await view.user.tripleClick(view.getByLabelText("Temperature"));
 		await view.user.keyboard("1");
-		await view.user.keyboard(".");
-		await view.user.keyboard("5");
+		// One step, so no trace holds a half-typed `1.`: Chromium reads it as "" on macOS and as "1"
+		// on Linux. The keys are still pressed one at a time, and each target renders between them.
+		await view.user.keyboard(".5");
 		await view.expectParity("point");
 		await shows(view, "Temperature", "1.5");
 		await holds(view, "Temperature", "1.5");

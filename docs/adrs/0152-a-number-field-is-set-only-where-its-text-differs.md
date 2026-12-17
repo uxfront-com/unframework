@@ -7,13 +7,13 @@
 
 ## Context
 
-The browser gives a half-typed `-`, `1.` or `2e` in an `<input type="number">` the value `""`, so
-its model becomes `""` too. Vue compares the field's value with the model, finds both empty and
+The browser gives a half-typed `-` or `2e` in an `<input type="number">` the value `""`, so its model
+becomes `""` too. Chromium gives `1.` that value on macOS, and `1` on Linux. Vue compares the field's value with the model, finds both empty and
 sets nothing.
 
 Angular and Qwik compare a bound value with the one they set last, never with the field. Typed over
 a `1`, a `-` changed the bound value from `"1"` to `""`. Both set `""`, which wiped the `-`, so `-5`
-became `5`, `1.5` became `5` and `2e0` became `0`.
+became `5`, `2e0` became `0` and, on macOS, `1.5` became `5`.
 
 ## Decision
 

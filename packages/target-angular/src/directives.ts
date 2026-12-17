@@ -160,7 +160,7 @@ export const NUMBER_TEXT_INPUT = "ufNumberText";
 /**
  * The directive that shows a number field its model's text (ADR-0152):
  * `<input type="number" [ufNumberText]="…">`, in place of `[value]`. The browser reads a half-typed
- * `-`, `1.` or `2e` as `""`, so the model is `""` too. Angular compares a bound value with the one
+ * `-` or `2e` as `""`, so the model is `""` too. Angular compares a bound value with the one
  * it bound last, never with the field, so `[value]` would set that `""` and wipe the sign. The
  * first text is always set: the server's field already reads as `""`, and needs its `value=""`.
  */
