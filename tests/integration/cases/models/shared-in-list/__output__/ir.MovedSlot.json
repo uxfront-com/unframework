@@ -1,0 +1,430 @@
+{
+  "irVersion": 1,
+  "file": "models/shared-in-list/MovedSlot.uf.tsx",
+  "components": [
+    {
+      "name": "MovedSlot",
+      "span": {
+        "start": 195,
+        "end": 764
+      },
+      "props": [
+        {
+          "name": "label",
+          "optional": false,
+          "type": {
+            "code": "string",
+            "span": {
+              "start": 249,
+              "end": 255
+            }
+          },
+          "binding": "label@231",
+          "span": {
+            "start": 242,
+            "end": 255
+          }
+        }
+      ],
+      "propsParameter": {
+        "form": "destructured",
+        "type": {
+          "code": "{ label: string }",
+          "span": {
+            "start": 240,
+            "end": 257
+          }
+        },
+        "span": {
+          "start": 229,
+          "end": 257
+        }
+      },
+      "types": [],
+      "slots": {
+        "binding": "slots@269",
+        "type": {
+          "code": "{ default?(): Element }",
+          "span": {
+            "start": 289,
+            "end": 312
+          }
+        },
+        "slots": [
+          {
+            "name": "default",
+            "optional": true,
+            "repeated": true,
+            "span": {
+              "start": 291,
+              "end": 310
+            }
+          }
+        ],
+        "span": {
+          "start": 263,
+          "end": 316
+        }
+      },
+      "bindings": [
+        {
+          "id": "label@231",
+          "name": "label",
+          "kind": "prop",
+          "span": {
+            "start": 231,
+            "end": 236
+          }
+        },
+        {
+          "id": "slots@269",
+          "name": "slots",
+          "kind": "slots",
+          "span": {
+            "start": 269,
+            "end": 274
+          }
+        },
+        {
+          "id": "moved@325",
+          "name": "moved",
+          "kind": "state",
+          "span": {
+            "start": 325,
+            "end": 330
+          }
+        }
+      ],
+      "setup": [
+        {
+          "kind": "State",
+          "binding": "moved@325",
+          "initial": {
+            "code": "false",
+            "span": {
+              "start": 337,
+              "end": 342
+            },
+            "refs": []
+          },
+          "span": {
+            "start": 319,
+            "end": 344
+          }
+        }
+      ],
+      "render": {
+        "kind": "Element",
+        "tag": "div",
+        "attributes": [],
+        "children": [
+          {
+            "kind": "If",
+            "branches": [
+              {
+                "condition": {
+                  "code": "!moved.value",
+                  "span": {
+                    "start": 373,
+                    "end": 385
+                  },
+                  "refs": [
+                    {
+                      "kind": "Binding",
+                      "binding": "moved@325",
+                      "span": {
+                        "start": 374,
+                        "end": 385
+                      }
+                    }
+                  ]
+                },
+                "children": [
+                  {
+                    "kind": "Element",
+                    "tag": "div",
+                    "attributes": [
+                      {
+                        "kind": "Static",
+                        "name": "role",
+                        "value": "group",
+                        "span": {
+                          "start": 404,
+                          "end": 416
+                        }
+                      },
+                      {
+                        "kind": "Bound",
+                        "name": "aria-label",
+                        "value": {
+                          "code": "`${label} top`",
+                          "span": {
+                            "start": 429,
+                            "end": 443
+                          },
+                          "refs": [
+                            {
+                              "kind": "Binding",
+                              "binding": "label@231",
+                              "span": {
+                                "start": 432,
+                                "end": 437
+                              }
+                            }
+                          ]
+                        },
+                        "span": {
+                          "start": 417,
+                          "end": 444
+                        }
+                      }
+                    ],
+                    "children": [
+                      {
+                        "kind": "SlotOutlet",
+                        "slot": "default",
+                        "fallback": [],
+                        "span": {
+                          "start": 456,
+                          "end": 475
+                        }
+                      }
+                    ],
+                    "span": {
+                      "start": 399,
+                      "end": 490
+                    }
+                  }
+                ],
+                "span": {
+                  "start": 373,
+                  "end": 498
+                }
+              }
+            ],
+            "span": {
+              "start": 373,
+              "end": 498
+            }
+          },
+          {
+            "kind": "Element",
+            "tag": "button",
+            "attributes": [
+              {
+                "kind": "Static",
+                "name": "type",
+                "value": "button",
+                "span": {
+                  "start": 514,
+                  "end": 527
+                }
+              },
+              {
+                "kind": "Event",
+                "event": "click",
+                "handler": {
+                  "kind": "Inline",
+                  "function": {
+                    "parameters": [],
+                    "body": {
+                      "code": "(moved.value = !moved.value)",
+                      "span": {
+                        "start": 543,
+                        "end": 571
+                      },
+                      "refs": [
+                        {
+                          "kind": "Write",
+                          "binding": "moved@325",
+                          "operator": "=",
+                          "span": {
+                            "start": 543,
+                            "end": 571
+                          },
+                          "target": {
+                            "start": 544,
+                            "end": 555
+                          },
+                          "value": {
+                            "start": 558,
+                            "end": 570
+                          },
+                          "arrowBody": true
+                        },
+                        {
+                          "kind": "Binding",
+                          "binding": "moved@325",
+                          "span": {
+                            "start": 559,
+                            "end": 570
+                          }
+                        }
+                      ]
+                    },
+                    "expression": true,
+                    "span": {
+                      "start": 537,
+                      "end": 571
+                    }
+                  },
+                  "span": {
+                    "start": 537,
+                    "end": 571
+                  }
+                },
+                "span": {
+                  "start": 528,
+                  "end": 572
+                }
+              }
+            ],
+            "children": [
+              {
+                "kind": "Text",
+                "value": "Move ",
+                "span": {
+                  "start": 573,
+                  "end": 587
+                }
+              },
+              {
+                "kind": "Interpolation",
+                "value": {
+                  "code": "label",
+                  "span": {
+                    "start": 588,
+                    "end": 593
+                  },
+                  "refs": [
+                    {
+                      "kind": "Binding",
+                      "binding": "label@231",
+                      "span": {
+                        "start": 588,
+                        "end": 593
+                      }
+                    }
+                  ]
+                },
+                "span": {
+                  "start": 587,
+                  "end": 594
+                }
+              }
+            ],
+            "span": {
+              "start": 506,
+              "end": 610
+            }
+          },
+          {
+            "kind": "If",
+            "branches": [
+              {
+                "condition": {
+                  "code": "moved.value",
+                  "span": {
+                    "start": 618,
+                    "end": 629
+                  },
+                  "refs": [
+                    {
+                      "kind": "Binding",
+                      "binding": "moved@325",
+                      "span": {
+                        "start": 618,
+                        "end": 629
+                      }
+                    }
+                  ]
+                },
+                "children": [
+                  {
+                    "kind": "Element",
+                    "tag": "div",
+                    "attributes": [
+                      {
+                        "kind": "Static",
+                        "name": "role",
+                        "value": "group",
+                        "span": {
+                          "start": 648,
+                          "end": 660
+                        }
+                      },
+                      {
+                        "kind": "Bound",
+                        "name": "aria-label",
+                        "value": {
+                          "code": "`${label} bottom`",
+                          "span": {
+                            "start": 673,
+                            "end": 690
+                          },
+                          "refs": [
+                            {
+                              "kind": "Binding",
+                              "binding": "label@231",
+                              "span": {
+                                "start": 676,
+                                "end": 681
+                              }
+                            }
+                          ]
+                        },
+                        "span": {
+                          "start": 661,
+                          "end": 691
+                        }
+                      }
+                    ],
+                    "children": [
+                      {
+                        "kind": "SlotOutlet",
+                        "slot": "default",
+                        "fallback": [],
+                        "span": {
+                          "start": 703,
+                          "end": 722
+                        }
+                      }
+                    ],
+                    "span": {
+                      "start": 643,
+                      "end": 737
+                    }
+                  }
+                ],
+                "span": {
+                  "start": 618,
+                  "end": 745
+                }
+              }
+            ],
+            "span": {
+              "start": 618,
+              "end": 745
+            }
+          }
+        ],
+        "span": {
+          "start": 360,
+          "end": 757
+        }
+      }
+    }
+  ],
+  "exports": [
+    {
+      "kind": "default",
+      "name": "default",
+      "local": "MovedSlot",
+      "span": {
+        "start": 195,
+        "end": 764
+      }
+    }
+  ],
+  "types": []
+}

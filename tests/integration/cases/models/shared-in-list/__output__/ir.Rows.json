@@ -1,0 +1,223 @@
+{
+  "irVersion": 1,
+  "file": "models/shared-in-list/Rows.uf.tsx",
+  "components": [
+    {
+      "name": "Rows",
+      "span": {
+        "start": 45,
+        "end": 319
+      },
+      "props": [],
+      "types": [],
+      "bindings": [
+        {
+          "id": "many@86",
+          "name": "many",
+          "kind": "state",
+          "span": {
+            "start": 86,
+            "end": 90
+          }
+        },
+        {
+          "id": "rows@109",
+          "name": "rows",
+          "kind": "localConst",
+          "span": {
+            "start": 109,
+            "end": 113
+          }
+        },
+        {
+          "id": "row@188",
+          "name": "row",
+          "kind": "loopVar",
+          "span": {
+            "start": 188,
+            "end": 191
+          }
+        }
+      ],
+      "setup": [
+        {
+          "kind": "State",
+          "binding": "many@86",
+          "initial": {
+            "code": "1",
+            "span": {
+              "start": 97,
+              "end": 98
+            },
+            "refs": []
+          },
+          "span": {
+            "start": 80,
+            "end": 100
+          }
+        },
+        {
+          "kind": "Const",
+          "binding": "rows@109",
+          "value": {
+            "code": "[\"a\", \"b\"]",
+            "span": {
+              "start": 116,
+              "end": 126
+            },
+            "refs": []
+          },
+          "span": {
+            "start": 103,
+            "end": 127
+          }
+        }
+      ],
+      "render": {
+        "kind": "Element",
+        "tag": "section",
+        "attributes": [
+          {
+            "kind": "Static",
+            "name": "aria-label",
+            "value": "Rows",
+            "span": {
+              "start": 152,
+              "end": 169
+            }
+          }
+        ],
+        "children": [
+          {
+            "kind": "For",
+            "source": {
+              "code": "rows",
+              "span": {
+                "start": 178,
+                "end": 182
+              },
+              "refs": [
+                {
+                  "kind": "Binding",
+                  "binding": "rows@109",
+                  "span": {
+                    "start": 178,
+                    "end": 182
+                  }
+                }
+              ]
+            },
+            "item": "row@188",
+            "key": {
+              "code": "row",
+              "span": {
+                "start": 218,
+                "end": 221
+              },
+              "refs": [
+                {
+                  "kind": "Binding",
+                  "binding": "row@188",
+                  "span": {
+                    "start": 218,
+                    "end": 221
+                  }
+                }
+              ]
+            },
+            "body": {
+              "kind": "Element",
+              "tag": "input",
+              "attributes": [
+                {
+                  "kind": "Static",
+                  "name": "type",
+                  "value": "number",
+                  "span": {
+                    "start": 223,
+                    "end": 236
+                  }
+                },
+                {
+                  "kind": "Bound",
+                  "name": "aria-label",
+                  "value": {
+                    "code": "`Many ${row}`",
+                    "span": {
+                      "start": 249,
+                      "end": 262
+                    },
+                    "refs": [
+                      {
+                        "kind": "Binding",
+                        "binding": "row@188",
+                        "span": {
+                          "start": 257,
+                          "end": 260
+                        }
+                      }
+                    ]
+                  },
+                  "span": {
+                    "start": 237,
+                    "end": 263
+                  }
+                },
+                {
+                  "kind": "Model",
+                  "value": {
+                    "code": "many.value",
+                    "span": {
+                      "start": 273,
+                      "end": 283
+                    },
+                    "refs": [
+                      {
+                        "kind": "Binding",
+                        "binding": "many@86",
+                        "span": {
+                          "start": 273,
+                          "end": 283
+                        }
+                      }
+                    ]
+                  },
+                  "control": "number",
+                  "span": {
+                    "start": 264,
+                    "end": 284
+                  }
+                }
+              ],
+              "children": [],
+              "span": {
+                "start": 206,
+                "end": 287
+              }
+            },
+            "span": {
+              "start": 178,
+              "end": 296
+            }
+          }
+        ],
+        "span": {
+          "start": 143,
+          "end": 312
+        }
+      }
+    }
+  ],
+  "exports": [
+    {
+      "kind": "default",
+      "name": "default",
+      "local": "Rows",
+      "span": {
+        "start": 45,
+        "end": 319
+      }
+    }
+  ],
+  "types": []
+}

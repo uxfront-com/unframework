@@ -1,0 +1,37 @@
+---
+import OneRowSlot from "./OneRowSlot.astro";
+import TwiceSlot from "./TwiceSlot.astro";
+import type { HTMLAttributes } from "astro/types";
+
+interface Props extends HTMLAttributes<"section"> {
+  class?: string;
+  style?: Record<string, string | number | undefined>;
+}
+
+const { class: className, style, "aria-label": ariaLabel, ...attrs } = Astro.props;
+
+const one = 1 as number | string;
+const both = 1 as number | string;
+const bare = 1 as number | string;
+const held = "" as string;
+---
+
+<section
+  aria-label={"aria-label" in Astro.props ? ariaLabel : "Faded"}
+  class:list={[className]}
+  style={style}
+  {...attrs}
+>
+  <OneRowSlot label="Row">
+    <input type="number" aria-label="One" value={one} />
+  </OneRowSlot>
+  <TwiceSlot label="Twice">
+    <input type="number" aria-label="Both" value={both} />
+  </TwiceSlot>
+  <TwiceSlot label="Bare">
+    <input type="number" aria-label="Bare" value={bare} />
+  </TwiceSlot>
+  <button type="button">Focus</button>
+  <button type="button">Check</button>
+  <output>[{one}] [{both}] [{bare}] {held}</output>
+</section>

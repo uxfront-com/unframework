@@ -1,0 +1,13 @@
+- main:
+  - region "Notes":
+    - paragraph:
+      - textbox "Title a"
+      - textbox "Place a": Rome
+      - textbox "Count a": "2.5"
+      - textbox "Story a"
+    - paragraph:
+      - textbox "Title b"
+      - textbox "Place b": Rome
+      - textbox "Count b": "2.5"
+      - textbox "Story b"
+    - status: "[] [Rome] [2.5] []"

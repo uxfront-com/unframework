@@ -1,0 +1,41 @@
+---
+import Faded from "./Faded.astro";
+import Grid from "./Grid.astro";
+import Notes from "./Notes.astro";
+import Owned from "./Owned.astro";
+import Rows from "./Rows.astro";
+import Slots from "./Slots.astro";
+import type { HTMLAttributes } from "astro/types";
+
+export interface SharedFieldProps {
+  part: "rows" | "notes" | "grid" | "slots" | "owned" | "faded";
+}
+
+interface Props extends SharedFieldProps, Omit<HTMLAttributes<"main">, "part"> {
+  class?: string;
+  style?: Record<string, string | number | undefined>;
+}
+
+const { part, class: className, style, ...attrs } = Astro.props;
+---
+
+<main class:list={[className]} style={style} {...attrs}>
+  {part === "rows" ? (
+    <Rows />
+  ) : null}
+  {part === "notes" ? (
+    <Notes />
+  ) : null}
+  {part === "grid" ? (
+    <Grid />
+  ) : null}
+  {part === "slots" ? (
+    <Slots />
+  ) : null}
+  {part === "owned" ? (
+    <Owned />
+  ) : null}
+  {part === "faded" ? (
+    <Faded />
+  ) : null}
+</main>

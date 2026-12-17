@@ -672,7 +672,7 @@ export class ShownModels {
 		}
 		const { names } = this.#plan;
 		const model = modelBindingName(attribute.value, this.#plan);
-		const type = CONTROL_TYPES[element.tag] ?? "HTMLInputElement";
+		const type = controlType(element);
 		const options = modelTextOptions(attribute);
 		const key = `${model} ${type} ${options ?? ""}`;
 		let signal = this.#controls.get(key);
@@ -714,6 +714,11 @@ const CONTROL_TYPES: Readonly<Record<string, string>> = {
 	textarea: "HTMLTextAreaElement",
 };
 
+/** The DOM type of a `v-model`'s control. */
+function controlType(element: ElementNode): string {
+	return CONTROL_TYPES[element.tag] ?? "HTMLInputElement";
+}
+
 /**
  * What the component's render declares before it returns (ADR-0054): the `const` a
  * `<component is>` renders, and the values form controls read in render.
@@ -744,6 +749,13 @@ export class RenderLocals {
 		const name = this.#plan.names.fresh(base);
 		const scope = local ? this.#scopes.at(-1) : this.#capturing();
 		(scope?.statements ?? this.statements).push(`const ${name} = ${code};`);
+		return name;
+	}
+
+	/** `const manyCopies = useConstant(…);`, in the component's body: no callback may call a hook. */
+	hook(base: string, code: string): string {
+		const name = this.#plan.names.fresh(base);
+		this.statements.push(`const ${name} = ${code};`);
 		return name;
 	}
 
@@ -867,11 +879,12 @@ export function fillExpressions(component: UfComponent, module: UfModule): Set<E
  * element, and any other as the DOM property, as Vue does (ADR-0058): so the control reads its
  * model in render, through a local. A text control listens to `input`, a lazy one to `change`; a
  * modifier or a number control's cast goes through `modelText`, which also keeps the person's own
- * text where it reads as the value, as Vue's `vModelText` does, through a ref to the control. A
- * checkbox binds `checked`, into an array through `toggle`; a radio is checked where the model
- * holds its value; a select's options are selected where the model holds theirs (./index.ts),
- * and a multiple one writes `selectedValues`. In a list in a fill, the listener is `$(…)`, as an
- * element's is there (`Listeners.explicit`).
+ * text where it reads as the value, as Vue's `vModelText` does, through a ref to the control, or
+ * through `modelCopies` where the control is `repeated` (ADR-0154). A checkbox binds `checked`,
+ * into an array through `toggle`; a radio is checked where the model holds its value; a select's
+ * options are selected where the model holds theirs (./index.ts), and a multiple one writes
+ * `selectedValues`. In a list in a fill, the listener is `$(…)`, as an element's is there
+ * (`Listeners.explicit`).
  */
 export function modelAttribute(
 	attribute: ModelAttribute,
@@ -881,6 +894,7 @@ export function modelAttribute(
 	locals: RenderLocals,
 	shown: ShownModels,
 	explicit: boolean,
+	repeated: RepeatedField | undefined,
 ): Array<JsxAttribute> {
 	const read = expressionCode(attribute.value, context);
 	const current = locals.current(read, modelBindingName(attribute.value, plan));
@@ -924,6 +938,13 @@ export function modelAttribute(
 				const reference = attribute.value.refs.find((each) => each.kind === "Binding");
 				const nullish = reference && mayHoldNullish(reference.binding, plan.component, plan.module);
 				return [prop("value", nullish ? `${current} ?? ""` : current), ...listener];
+			}
+			if (repeated) {
+				const base = modelBindingName(attribute.value, plan);
+				return [
+					...repeatedField(element, context, repeated, plan, locals, base, current, options),
+					...listener,
+				];
 			}
 			const modelText = plan.names.once("modelText");
 			const ref = controlRef(element, plan, locals, modelBindingName(attribute.value, plan));
@@ -1008,6 +1029,61 @@ export function modelListener(
 	}
 }
 
+/** A field whose one `v-model` the page may hold more than once at a time (ADR-0154). */
+export interface RepeatedField {
+	/** Whether it is a `<Transition>`'s child, whose helper hands a `ref` function an `Element`. */
+	inTransition: boolean;
+}
+
+/** Whether `modelText` runs a `v-model`: a text control's, with a modifier or a number's cast. */
+export function usesModelText(attribute: ModelAttribute): boolean {
+	return (
+		["text", "number", "textarea"].includes(attribute.control) &&
+		modelTextOptions(attribute) !== undefined
+	);
+}
+
+/**
+ * A repeated field's `ref` and `value` (ADR-0154). Its copies are a set no render follows: each
+ * copy's `ref` runs on every render, so a signal it wrote, and render read, would render forever.
+ * The field's own template ref is filled by the same `ref`, and never read here.
+ */
+function repeatedField(
+	element: ElementNode,
+	context: JsxContext,
+	repeated: RepeatedField,
+	plan: SetupPlan,
+	locals: RenderLocals,
+	base: string,
+	current: string,
+	options: string,
+): Array<JsxAttribute> {
+	const { names } = plan;
+	const type = controlType(element);
+	const copies = locals.hook(
+		`${base}Copies`,
+		`${names.core("useConstant")}((): Set<${type}> => new Set())`,
+	);
+	const helper = names.once("modelCopies");
+	const parameter = names.once("element");
+	const copy = repeated.inTransition ? `${parameter} as ${type}` : parameter;
+	const show = `${helper}.show(${copies}, ${copy}, ${current})`;
+	const own = element.attributes.find((attribute) => attribute.kind === "Ref");
+	const ref =
+		own?.kind === "Ref"
+			? `(${parameter}) => {\n${bindingOf(plan.component, own.binding).name}.value = ${copy};\n${show};\n}`
+			: `(${parameter}) => ${show}`;
+	return [
+		js.jsxAttribute("ref", js.jsxExpressionContainer(context.placeholders.expression(ref))),
+		js.jsxAttribute(
+			"value",
+			js.jsxExpressionContainer(
+				context.placeholders.expression(`${helper}.shown(${copies}, ${current}, ${options})`),
+			),
+		),
+	];
+}
+
 /** A text control's `modelText` options, from its modifiers and its type, or none. */
 function modelTextOptions(attribute: ModelAttribute): string | undefined {
 	const modifiers = [
@@ -1038,10 +1114,9 @@ function controlRef(
 	if (own?.kind === "Ref") {
 		return { name: bindingOf(plan.component, own.binding).name, attribute: false };
 	}
-	const textarea = element.tag === "textarea";
 	const name = locals.declare(
-		`${base}${textarea ? "Textarea" : "Input"}`,
-		`${plan.names.core("useSignal")}<${textarea ? "HTMLTextAreaElement" : "HTMLInputElement"}>()`,
+		`${base}${element.tag === "textarea" ? "Textarea" : "Input"}`,
+		`${plan.names.core("useSignal")}<${controlType(element)}>()`,
 	);
 	return { name, attribute: true };
 }

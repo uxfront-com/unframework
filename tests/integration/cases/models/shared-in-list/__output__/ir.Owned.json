@@ -1,0 +1,961 @@
+{
+  "irVersion": 1,
+  "file": "models/shared-in-list/Owned.uf.tsx",
+  "components": [
+    {
+      "name": "Owned",
+      "span": {
+        "start": 246,
+        "end": 1432
+      },
+      "props": [],
+      "types": [],
+      "bindings": [
+        {
+          "id": "one@288",
+          "name": "one",
+          "kind": "state",
+          "span": {
+            "start": 288,
+            "end": 291
+          }
+        },
+        {
+          "id": "both@327",
+          "name": "both",
+          "kind": "state",
+          "span": {
+            "start": 327,
+            "end": 331
+          }
+        },
+        {
+          "id": "story@367",
+          "name": "story",
+          "kind": "state",
+          "span": {
+            "start": 367,
+            "end": 372
+          }
+        },
+        {
+          "id": "oneField@392",
+          "name": "oneField",
+          "kind": "templateRef",
+          "span": {
+            "start": 392,
+            "end": 400
+          }
+        },
+        {
+          "id": "bothField@447",
+          "name": "bothField",
+          "kind": "templateRef",
+          "span": {
+            "start": 447,
+            "end": 456
+          }
+        },
+        {
+          "id": "storyField@503",
+          "name": "storyField",
+          "kind": "templateRef",
+          "span": {
+            "start": 503,
+            "end": 513
+          }
+        },
+        {
+          "id": "held@563",
+          "name": "held",
+          "kind": "state",
+          "span": {
+            "start": 563,
+            "end": 567
+          }
+        },
+        {
+          "id": "check@591",
+          "name": "check",
+          "kind": "localFn",
+          "span": {
+            "start": 591,
+            "end": 596
+          }
+        }
+      ],
+      "setup": [
+        {
+          "kind": "State",
+          "binding": "one@288",
+          "type": {
+            "code": "number | string",
+            "span": {
+              "start": 298,
+              "end": 313
+            }
+          },
+          "initial": {
+            "code": "1",
+            "span": {
+              "start": 315,
+              "end": 316
+            },
+            "refs": []
+          },
+          "span": {
+            "start": 282,
+            "end": 318
+          }
+        },
+        {
+          "kind": "State",
+          "binding": "both@327",
+          "type": {
+            "code": "number | string",
+            "span": {
+              "start": 338,
+              "end": 353
+            }
+          },
+          "initial": {
+            "code": "1",
+            "span": {
+              "start": 355,
+              "end": 356
+            },
+            "refs": []
+          },
+          "span": {
+            "start": 321,
+            "end": 358
+          }
+        },
+        {
+          "kind": "State",
+          "binding": "story@367",
+          "initial": {
+            "code": "\"\"",
+            "span": {
+              "start": 379,
+              "end": 381
+            },
+            "refs": []
+          },
+          "span": {
+            "start": 361,
+            "end": 383
+          }
+        },
+        {
+          "kind": "TemplateRef",
+          "binding": "oneField@392",
+          "type": {
+            "code": "HTMLInputElement",
+            "span": {
+              "start": 418,
+              "end": 434
+            }
+          },
+          "span": {
+            "start": 386,
+            "end": 438
+          }
+        },
+        {
+          "kind": "TemplateRef",
+          "binding": "bothField@447",
+          "type": {
+            "code": "HTMLInputElement",
+            "span": {
+              "start": 474,
+              "end": 490
+            }
+          },
+          "span": {
+            "start": 441,
+            "end": 494
+          }
+        },
+        {
+          "kind": "TemplateRef",
+          "binding": "storyField@503",
+          "type": {
+            "code": "HTMLTextAreaElement",
+            "span": {
+              "start": 531,
+              "end": 550
+            }
+          },
+          "span": {
+            "start": 497,
+            "end": 554
+          }
+        },
+        {
+          "kind": "State",
+          "binding": "held@563",
+          "initial": {
+            "code": "\"\"",
+            "span": {
+              "start": 574,
+              "end": 576
+            },
+            "refs": []
+          },
+          "span": {
+            "start": 557,
+            "end": 578
+          }
+        },
+        {
+          "kind": "Function",
+          "binding": "check@591",
+          "form": "declaration",
+          "function": {
+            "parameters": [],
+            "body": {
+              "code": "{\n    held.value = [bothField.value?.tagName, storyField.value?.tagName].join(\" \");\n  }",
+              "span": {
+                "start": 599,
+                "end": 686
+              },
+              "refs": [
+                {
+                  "kind": "Write",
+                  "binding": "held@563",
+                  "operator": "=",
+                  "span": {
+                    "start": 605,
+                    "end": 681
+                  },
+                  "target": {
+                    "start": 605,
+                    "end": 615
+                  },
+                  "value": {
+                    "start": 618,
+                    "end": 681
+                  }
+                },
+                {
+                  "kind": "Binding",
+                  "binding": "bothField@447",
+                  "span": {
+                    "start": 619,
+                    "end": 634
+                  }
+                },
+                {
+                  "kind": "Binding",
+                  "binding": "storyField@503",
+                  "span": {
+                    "start": 645,
+                    "end": 661
+                  }
+                }
+              ]
+            },
+            "span": {
+              "start": 596,
+              "end": 686
+            }
+          },
+          "span": {
+            "start": 582,
+            "end": 686
+          }
+        }
+      ],
+      "render": {
+        "kind": "Element",
+        "tag": "section",
+        "attributes": [
+          {
+            "kind": "Static",
+            "name": "aria-label",
+            "value": "Owned",
+            "span": {
+              "start": 712,
+              "end": 730
+            }
+          }
+        ],
+        "children": [
+          {
+            "kind": "Component",
+            "component": "OneRowSlot",
+            "attributes": [
+              {
+                "kind": "Prop",
+                "name": "label",
+                "value": {
+                  "code": "\"Row\"",
+                  "span": {
+                    "start": 756,
+                    "end": 761
+                  },
+                  "refs": []
+                },
+                "span": {
+                  "start": 750,
+                  "end": 761
+                }
+              }
+            ],
+            "fills": [
+              {
+                "slot": "default",
+                "children": [
+                  {
+                    "kind": "Element",
+                    "tag": "input",
+                    "attributes": [
+                      {
+                        "kind": "Static",
+                        "name": "type",
+                        "value": "number",
+                        "span": {
+                          "start": 778,
+                          "end": 791
+                        }
+                      },
+                      {
+                        "kind": "Static",
+                        "name": "aria-label",
+                        "value": "One",
+                        "span": {
+                          "start": 792,
+                          "end": 808
+                        }
+                      },
+                      {
+                        "kind": "Ref",
+                        "binding": "oneField@392",
+                        "span": {
+                          "start": 809,
+                          "end": 823
+                        }
+                      },
+                      {
+                        "kind": "Model",
+                        "value": {
+                          "code": "one.value",
+                          "span": {
+                            "start": 833,
+                            "end": 842
+                          },
+                          "refs": [
+                            {
+                              "kind": "Binding",
+                              "binding": "one@288",
+                              "span": {
+                                "start": 833,
+                                "end": 842
+                              }
+                            }
+                          ]
+                        },
+                        "control": "number",
+                        "span": {
+                          "start": 824,
+                          "end": 843
+                        }
+                      }
+                    ],
+                    "children": [],
+                    "span": {
+                      "start": 771,
+                      "end": 846
+                    }
+                  }
+                ],
+                "span": {
+                  "start": 771,
+                  "end": 846
+                }
+              }
+            ],
+            "span": {
+              "start": 738,
+              "end": 866
+            }
+          },
+          {
+            "kind": "Component",
+            "component": "TwiceSlot",
+            "attributes": [
+              {
+                "kind": "Prop",
+                "name": "label",
+                "value": {
+                  "code": "\"Twice\"",
+                  "span": {
+                    "start": 890,
+                    "end": 897
+                  },
+                  "refs": []
+                },
+                "span": {
+                  "start": 884,
+                  "end": 897
+                }
+              }
+            ],
+            "fills": [
+              {
+                "slot": "default",
+                "children": [
+                  {
+                    "kind": "Element",
+                    "tag": "input",
+                    "attributes": [
+                      {
+                        "kind": "Static",
+                        "name": "type",
+                        "value": "number",
+                        "span": {
+                          "start": 914,
+                          "end": 927
+                        }
+                      },
+                      {
+                        "kind": "Static",
+                        "name": "aria-label",
+                        "value": "Both",
+                        "span": {
+                          "start": 928,
+                          "end": 945
+                        }
+                      },
+                      {
+                        "kind": "Ref",
+                        "binding": "bothField@447",
+                        "span": {
+                          "start": 946,
+                          "end": 961
+                        }
+                      },
+                      {
+                        "kind": "Model",
+                        "value": {
+                          "code": "both.value",
+                          "span": {
+                            "start": 971,
+                            "end": 981
+                          },
+                          "refs": [
+                            {
+                              "kind": "Binding",
+                              "binding": "both@327",
+                              "span": {
+                                "start": 971,
+                                "end": 981
+                              }
+                            }
+                          ]
+                        },
+                        "control": "number",
+                        "span": {
+                          "start": 962,
+                          "end": 982
+                        }
+                      }
+                    ],
+                    "children": [],
+                    "span": {
+                      "start": 907,
+                      "end": 985
+                    }
+                  }
+                ],
+                "span": {
+                  "start": 907,
+                  "end": 985
+                }
+              }
+            ],
+            "span": {
+              "start": 873,
+              "end": 1004
+            }
+          },
+          {
+            "kind": "Component",
+            "component": "TwiceSlot",
+            "attributes": [
+              {
+                "kind": "Prop",
+                "name": "label",
+                "value": {
+                  "code": "\"Pages\"",
+                  "span": {
+                    "start": 1028,
+                    "end": 1035
+                  },
+                  "refs": []
+                },
+                "span": {
+                  "start": 1022,
+                  "end": 1035
+                }
+              }
+            ],
+            "fills": [
+              {
+                "slot": "default",
+                "children": [
+                  {
+                    "kind": "Element",
+                    "tag": "textarea",
+                    "attributes": [
+                      {
+                        "kind": "Static",
+                        "name": "aria-label",
+                        "value": "Story",
+                        "span": {
+                          "start": 1055,
+                          "end": 1073
+                        }
+                      },
+                      {
+                        "kind": "Ref",
+                        "binding": "storyField@503",
+                        "span": {
+                          "start": 1074,
+                          "end": 1090
+                        }
+                      },
+                      {
+                        "kind": "Model",
+                        "value": {
+                          "code": "story.value",
+                          "span": {
+                            "start": 1105,
+                            "end": 1116
+                          },
+                          "refs": [
+                            {
+                              "kind": "Binding",
+                              "binding": "story@367",
+                              "span": {
+                                "start": 1105,
+                                "end": 1116
+                              }
+                            }
+                          ]
+                        },
+                        "control": "textarea",
+                        "trim": true,
+                        "span": {
+                          "start": 1091,
+                          "end": 1117
+                        }
+                      }
+                    ],
+                    "children": [],
+                    "span": {
+                      "start": 1045,
+                      "end": 1120
+                    }
+                  }
+                ],
+                "span": {
+                  "start": 1045,
+                  "end": 1120
+                }
+              }
+            ],
+            "span": {
+              "start": 1011,
+              "end": 1139
+            }
+          },
+          {
+            "kind": "Element",
+            "tag": "button",
+            "attributes": [
+              {
+                "kind": "Static",
+                "name": "type",
+                "value": "button",
+                "span": {
+                  "start": 1154,
+                  "end": 1167
+                }
+              },
+              {
+                "kind": "Event",
+                "event": "click",
+                "handler": {
+                  "kind": "Inline",
+                  "function": {
+                    "parameters": [],
+                    "body": {
+                      "code": "oneField.value?.focus()",
+                      "span": {
+                        "start": 1183,
+                        "end": 1206
+                      },
+                      "refs": [
+                        {
+                          "kind": "Binding",
+                          "binding": "oneField@392",
+                          "span": {
+                            "start": 1183,
+                            "end": 1197
+                          }
+                        }
+                      ]
+                    },
+                    "expression": true,
+                    "span": {
+                      "start": 1177,
+                      "end": 1206
+                    }
+                  },
+                  "span": {
+                    "start": 1177,
+                    "end": 1206
+                  }
+                },
+                "span": {
+                  "start": 1168,
+                  "end": 1207
+                }
+              }
+            ],
+            "children": [
+              {
+                "kind": "Text",
+                "value": "Focus",
+                "span": {
+                  "start": 1208,
+                  "end": 1229
+                }
+              }
+            ],
+            "span": {
+              "start": 1146,
+              "end": 1238
+            }
+          },
+          {
+            "kind": "Element",
+            "tag": "button",
+            "attributes": [
+              {
+                "kind": "Static",
+                "name": "type",
+                "value": "button",
+                "span": {
+                  "start": 1253,
+                  "end": 1266
+                }
+              },
+              {
+                "kind": "Event",
+                "event": "click",
+                "handler": {
+                  "kind": "Function",
+                  "binding": "check@591",
+                  "span": {
+                    "start": 1276,
+                    "end": 1281
+                  }
+                },
+                "span": {
+                  "start": 1267,
+                  "end": 1282
+                }
+              }
+            ],
+            "children": [
+              {
+                "kind": "Text",
+                "value": "Check",
+                "span": {
+                  "start": 1283,
+                  "end": 1304
+                }
+              }
+            ],
+            "span": {
+              "start": 1245,
+              "end": 1313
+            }
+          },
+          {
+            "kind": "Element",
+            "tag": "output",
+            "attributes": [],
+            "children": [
+              {
+                "kind": "Text",
+                "value": "[",
+                "span": {
+                  "start": 1328,
+                  "end": 1338
+                }
+              },
+              {
+                "kind": "Interpolation",
+                "value": {
+                  "code": "one.value",
+                  "span": {
+                    "start": 1339,
+                    "end": 1348
+                  },
+                  "refs": [
+                    {
+                      "kind": "Binding",
+                      "binding": "one@288",
+                      "span": {
+                        "start": 1339,
+                        "end": 1348
+                      }
+                    }
+                  ]
+                },
+                "span": {
+                  "start": 1338,
+                  "end": 1349
+                }
+              },
+              {
+                "kind": "Text",
+                "value": "] [",
+                "span": {
+                  "start": 1349,
+                  "end": 1352
+                }
+              },
+              {
+                "kind": "Interpolation",
+                "value": {
+                  "code": "both.value",
+                  "span": {
+                    "start": 1353,
+                    "end": 1363
+                  },
+                  "refs": [
+                    {
+                      "kind": "Binding",
+                      "binding": "both@327",
+                      "span": {
+                        "start": 1353,
+                        "end": 1363
+                      }
+                    }
+                  ]
+                },
+                "span": {
+                  "start": 1352,
+                  "end": 1364
+                }
+              },
+              {
+                "kind": "Text",
+                "value": "] [",
+                "span": {
+                  "start": 1364,
+                  "end": 1367
+                }
+              },
+              {
+                "kind": "Interpolation",
+                "value": {
+                  "code": "story.value",
+                  "span": {
+                    "start": 1368,
+                    "end": 1379
+                  },
+                  "refs": [
+                    {
+                      "kind": "Binding",
+                      "binding": "story@367",
+                      "span": {
+                        "start": 1368,
+                        "end": 1379
+                      }
+                    }
+                  ]
+                },
+                "span": {
+                  "start": 1367,
+                  "end": 1380
+                }
+              },
+              {
+                "kind": "Text",
+                "value": "] ",
+                "span": {
+                  "start": 1380,
+                  "end": 1382
+                }
+              },
+              {
+                "kind": "Interpolation",
+                "value": {
+                  "code": "held.value",
+                  "span": {
+                    "start": 1383,
+                    "end": 1393
+                  },
+                  "refs": [
+                    {
+                      "kind": "Binding",
+                      "binding": "held@563",
+                      "span": {
+                        "start": 1383,
+                        "end": 1393
+                      }
+                    }
+                  ]
+                },
+                "span": {
+                  "start": 1382,
+                  "end": 1394
+                }
+              }
+            ],
+            "span": {
+              "start": 1320,
+              "end": 1410
+            }
+          }
+        ],
+        "span": {
+          "start": 703,
+          "end": 1425
+        }
+      }
+    }
+  ],
+  "exports": [
+    {
+      "kind": "default",
+      "name": "default",
+      "local": "Owned",
+      "span": {
+        "start": 246,
+        "end": 1432
+      }
+    }
+  ],
+  "types": [],
+  "imports": [
+    {
+      "specifier": "./OneRowSlot.uf.tsx",
+      "file": "OneRowSlot.uf.tsx",
+      "api": {
+        "file": "OneRowSlot.uf.tsx",
+        "components": [
+          {
+            "name": "OneRowSlot",
+            "export": "default",
+            "props": [
+              {
+                "name": "label",
+                "optional": false,
+                "type": "string"
+              }
+            ],
+            "events": [],
+            "models": [],
+            "slots": [
+              {
+                "name": "default",
+                "optional": true,
+                "repeated": true
+              }
+            ],
+            "exposes": [],
+            "inheritAttrs": true,
+            "root": "element",
+            "rootTag": "div",
+            "fallthroughTag": "div",
+            "fallthroughOwn": {
+              "attributes": [],
+              "listeners": []
+            },
+            "refTag": "div",
+            "refFallthrough": true
+          }
+        ],
+        "keys": []
+      },
+      "names": [
+        {
+          "kind": "Component",
+          "imported": "default",
+          "local": "OneRowSlot",
+          "span": {
+            "start": 68,
+            "end": 78
+          }
+        }
+      ],
+      "span": {
+        "start": 61,
+        "end": 106
+      }
+    },
+    {
+      "specifier": "./TwiceSlot.uf.tsx",
+      "file": "TwiceSlot.uf.tsx",
+      "api": {
+        "file": "TwiceSlot.uf.tsx",
+        "components": [
+          {
+            "name": "TwiceSlot",
+            "export": "default",
+            "props": [
+              {
+                "name": "label",
+                "optional": false,
+                "type": "string"
+              }
+            ],
+            "events": [],
+            "models": [],
+            "slots": [
+              {
+                "name": "default",
+                "optional": true,
+                "repeated": true
+              }
+            ],
+            "exposes": [],
+            "inheritAttrs": true,
+            "root": "element",
+            "rootTag": "div",
+            "fallthroughTag": "div",
+            "fallthroughOwn": {
+              "attributes": [],
+              "listeners": []
+            },
+            "refTag": "div",
+            "refFallthrough": true
+          }
+        ],
+        "keys": []
+      },
+      "names": [
+        {
+          "kind": "Component",
+          "imported": "default",
+          "local": "TwiceSlot",
+          "span": {
+            "start": 114,
+            "end": 123
+          }
+        }
+      ],
+      "span": {
+        "start": 107,
+        "end": 150
+      }
+    }
+  ]
+}

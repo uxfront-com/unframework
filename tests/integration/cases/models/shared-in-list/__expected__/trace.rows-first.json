@@ -1,0 +1,41 @@
+{
+  "version": 1,
+  "steps": [
+    {
+      "action": "tripleClick getByLabel('Many a')",
+      "dom": [
+        "<main>",
+        "  <section aria-label=\"Rows\">",
+        "    <input aria-label=\"Many a\" type=\"number\" uf:focused=\"\" uf:value=\"1\">",
+        "    <input aria-label=\"Many b\" type=\"number\" uf:value=\"1\">",
+        "  </section>",
+        "</main>"
+      ],
+      "aria": [
+        "- main:",
+        "  - region \"Rows\":",
+        "    - spinbutton \"Many a\": \"1\"",
+        "    - spinbutton \"Many b\": \"1\""
+      ],
+      "events": {}
+    },
+    {
+      "action": "keyboard \"7\"",
+      "dom": [
+        "<main>",
+        "  <section aria-label=\"Rows\">",
+        "    <input aria-label=\"Many a\" type=\"number\" uf:focused=\"\" uf:value=\"7\">",
+        "    <input aria-label=\"Many b\" type=\"number\" uf:value=\"7\">",
+        "  </section>",
+        "</main>"
+      ],
+      "aria": [
+        "- main:",
+        "  - region \"Rows\":",
+        "    - spinbutton \"Many a\": \"7\"",
+        "    - spinbutton \"Many b\": \"7\""
+      ],
+      "events": {}
+    }
+  ]
+}

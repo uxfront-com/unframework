@@ -99,14 +99,17 @@ import {
 	RenderLocals,
 	slotOutlet,
 	textOptionSelected,
+	usesModelText,
 	withLocals,
 	slotProp,
 } from "./composition.ts";
+import type { RepeatedField } from "./composition.ts";
 import { DIRECTIVE_HELPER, emitDirective, hooksCode, QwikDirectives } from "./directive.ts";
 import { qwikEventProp } from "./events.ts";
 import {
 	childFallthroughTag,
 	declaredBy,
+	importedApi,
 	restAttributesHelper,
 	sameSpan,
 	singleRoot,
@@ -115,6 +118,7 @@ import type { Passed } from "./fallthrough.ts";
 import { generatedInterface, typeParameterDeclaration } from "./generics.ts";
 import type { GeneratedInterface } from "./generics.ts";
 import {
+	modelCopiesHelper,
 	modelTextHelper,
 	nextTickHelper,
 	passModelHelper,
@@ -224,7 +228,7 @@ export const qwik: Target = defineTarget({
 		"model-modifiers": {
 			support: "emulated",
 			helper: "modelText",
-			note: "A `v-model`'s modifiers and a number control's cast follow Vue's `vModelText` through a shared helper, `modelText` (ADR-0054, ADR-0121).",
+			note: "A `v-model`'s modifiers and a number control's cast follow Vue's `vModelText` through a shared helper, `modelText` (ADR-0054, ADR-0121), and through `modelCopies` where a list or a slot prints the control more than once (ADR-0154).",
 		},
 		// Qwik's own props' rest (ADR-0118, ./fallthrough.ts): what a consumer passes and a component
 		// does not declare is `...attributes`, which its root, or the element that spreads the
@@ -449,9 +453,13 @@ export const qwik: Target = defineTarget({
 					);
 					return [printed.rest];
 				},
-				// A template ref beside a directive is filled by the directive's own `ref` (ADR-0099).
+				// A template ref beside a directive is filled by the directive's own `ref` (ADR-0099),
+				// and a repeated field's by the one that shows its model (ADR-0154).
 				refAttribute: (attribute, element, context) =>
-					directives.fillsTemplateRef(attribute)
+					directives.fillsTemplateRef(attribute) ||
+					element.attributes.some(
+						(other) => other.kind === "Model" && listeners.repeated.has(other),
+					)
 						? []
 						: refJsxAttribute(attribute, element, context),
 			},
@@ -482,6 +490,9 @@ export const qwik: Target = defineTarget({
 		}
 		for (const attribute of listsInFills(render, module)) {
 			listeners.explicit.add(attribute);
+		}
+		for (const [attribute, field] of repeatedFields(render, module)) {
+			listeners.repeated.set(attribute, field);
 		}
 		const setup = printSetup(plan);
 		const root = jsxNode(render, jsx);
@@ -1659,6 +1670,19 @@ function helpers(
 			found.push(passModelHelper(names.once("passModel"), names.core("Signal", { type: true })));
 		}
 	}
+	if (names.has("modelCopies")) {
+		if (shared) {
+			shared.set("modelCopies", names.once("modelCopies"));
+		} else {
+			found.push(
+				modelCopiesHelper(
+					names.once("modelCopies"),
+					names.once("modelText"),
+					names.once("TextModifiers"),
+				),
+			);
+		}
+	}
 	if (names.has("showModel")) {
 		if (shared) {
 			// Its module imports `modelText`, which the component may not call itself.
@@ -1849,6 +1873,7 @@ function qwikDialect(
 				locals,
 				listeners.shown,
 				listeners.explicit.has(attribute),
+				listeners.repeated.get(attribute),
 			),
 		// A `<component is>` that reads a list's item, or sits in a fill, is declared in that
 		// callback.
@@ -2138,6 +2163,62 @@ function listsInFills(
 		visit(child, false, false);
 	}
 	return found;
+}
+
+/**
+ * The text controls `modelText` runs that the page may hold more than once at a time (ADR-0154):
+ * those in a list, one around their component included, and in a fill of a slot the child may
+ * repeat (ADR-0126).
+ */
+function repeatedFields(
+	root: ElementNode | FragmentNode,
+	module: UfModule,
+): Map<ModelAttribute, RepeatedField> {
+	const found = new Map<ModelAttribute, RepeatedField>();
+	const visit = (node: RenderNode, repeated: boolean, inTransition: boolean): void => {
+		if (node.kind === "Element" && repeated) {
+			for (const attribute of node.attributes) {
+				if (attribute.kind === "Model" && usesModelText(attribute)) {
+					found.set(attribute, { inTransition });
+				}
+			}
+		}
+		if (node.kind === "Component" || node.kind === "Dynamic") {
+			for (const fill of node.fills ?? []) {
+				const repeats = candidatesOf(node).some((child) => repeatsSlot(module, child, fill.slot));
+				for (const child of fill.children) {
+					visit(child, repeated || repeats, false);
+				}
+			}
+			for (const child of node.kind === "Dynamic" ? node.children : []) {
+				visit(child, repeated, false);
+			}
+			return;
+		}
+		// A transition's child is an element, or a conditional of elements (ADR-0100).
+		const within = node.kind === "Transition" || (node.kind === "If" && inTransition);
+		for (const child of childrenOf(node)) {
+			visit(child, repeated || node.kind === "For", within);
+		}
+	};
+	for (const child of root.kind === "Fragment" ? root.children : [root]) {
+		visit(child, false, false);
+	}
+	return found;
+}
+
+/**
+ * Whether a child may render a slot more than once at a time, as its API says, or its declaration
+ * where the module declares it. A child whose API can't be read may.
+ */
+function repeatsSlot(module: UfModule, child: string, slot: string): boolean {
+	const api = importedApi(module, child);
+	if (api === undefined) {
+		return true;
+	}
+	const slots =
+		api === null ? module.components.find((each) => each.name === child)?.slots?.slots : api.slots;
+	return slots?.find((each) => each.name === slot)?.repeated === true;
 }
 
 /**

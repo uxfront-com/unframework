@@ -1,0 +1,85 @@
+{
+  "version": 1,
+  "steps": [
+    {
+      "action": "click getByLabel('Story b')",
+      "dom": [
+        "<main>",
+        "  <section aria-label=\"Notes\">",
+        "    <p>",
+        "      <input aria-label=\"Title a\" uf:value=\"\">",
+        "      <input aria-label=\"Place a\" uf:value=\"Rome\">",
+        "      <input aria-label=\"Count a\" uf:value=\"1\">",
+        "      <textarea aria-label=\"Story a\" uf:value=\"\"></textarea>",
+        "    </p>",
+        "    <p>",
+        "      <input aria-label=\"Title b\" uf:value=\"\">",
+        "      <input aria-label=\"Place b\" uf:value=\"Rome\">",
+        "      <input aria-label=\"Count b\" uf:value=\"1\">",
+        "      <textarea aria-label=\"Story b\" uf:focused=\"\" uf:value=\"\"></textarea>",
+        "    </p>",
+        "    <output>",
+        "      \"[] [Rome] [1] []\"",
+        "    </output>",
+        "  </section>",
+        "</main>"
+      ],
+      "aria": [
+        "- main:",
+        "  - region \"Notes\":",
+        "    - paragraph:",
+        "      - textbox \"Title a\"",
+        "      - textbox \"Place a\": Rome",
+        "      - textbox \"Count a\": \"1\"",
+        "      - textbox \"Story a\"",
+        "    - paragraph:",
+        "      - textbox \"Title b\"",
+        "      - textbox \"Place b\": Rome",
+        "      - textbox \"Count b\": \"1\"",
+        "      - textbox \"Story b\"",
+        "    - status: \"[] [Rome] [1] []\""
+      ],
+      "events": {}
+    },
+    {
+      "action": "keyboard \"x y\"",
+      "dom": [
+        "<main>",
+        "  <section aria-label=\"Notes\">",
+        "    <p>",
+        "      <input aria-label=\"Title a\" uf:value=\"\">",
+        "      <input aria-label=\"Place a\" uf:value=\"Rome\">",
+        "      <input aria-label=\"Count a\" uf:value=\"1\">",
+        "      <textarea aria-label=\"Story a\" uf:value=\"x y\"></textarea>",
+        "    </p>",
+        "    <p>",
+        "      <input aria-label=\"Title b\" uf:value=\"\">",
+        "      <input aria-label=\"Place b\" uf:value=\"Rome\">",
+        "      <input aria-label=\"Count b\" uf:value=\"1\">",
+        "      <textarea aria-label=\"Story b\" uf:focused=\"\" uf:value=\"x y\"></textarea>",
+        "    </p>",
+        "    <output>",
+        "      \"[] [Rome] [1] [x y]\"",
+        "    </output>",
+        "  </section>",
+        "</main>"
+      ],
+      "aria": [
+        "- main:",
+        "  - region \"Notes\":",
+        "    - paragraph:",
+        "      - textbox \"Title a\"",
+        "      - textbox \"Place a\": Rome",
+        "      - textbox \"Count a\": \"1\"",
+        "      - textbox \"Story a\": x y",
+        "    - paragraph:",
+        "      - textbox \"Title b\"",
+        "      - textbox \"Place b\": Rome",
+        "      - textbox \"Count b\": \"1\"",
+        "      - textbox \"Story b\": x y",
+        "    - status: \"[] [Rome] [1] [x y]\""
+      ],
+      "events": {}
+    }
+  ]
+}
