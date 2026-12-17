@@ -189,7 +189,7 @@ export function forwardedMembers(component: UfComponent): Array<string> {
 const CLEARED_ATTRIBUTES: ReadonlyArray<string> = ["id", "title"];
 
 /**
- * The attributes the host clears since the component has a public input of that name (ADR-0154): a
+ * The attributes the host clears since the component has a public input of that name (ADR-0155): a
  * prop, a model by its own name, or either passed on to its root component. Angular sets the input
  * a consumer's plain attribute names, and keeps the attribute on the host too. One that no input
  * takes stays there, where clearing it would lose it.

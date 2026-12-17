@@ -1,4 +1,4 @@
-# ADR-0154: An Angular host clears an `id` and a `title` its component declares
+# ADR-0155: An Angular host clears an `id` and a `title` its component declares
 
 - **Status:** Accepted
 - **Date:** 2026-12-17

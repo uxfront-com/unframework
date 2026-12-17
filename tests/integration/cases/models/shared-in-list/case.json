@@ -1,0 +1,12 @@
+{
+	"description": "One v-model printed more than once: in a list, in nested lists and in a slot the child may render more than once, with a template ref of the field's own and in a <Transition>. Every copy shows the model, and the one the person types in keeps its text. Each part mounts alone, since one that renders forever would hold the others' tests.",
+	"main": "SharedField.uf.tsx",
+	"ssr": {
+		"rows": { "props": { "part": "rows" } },
+		"notes": { "props": { "part": "notes" } },
+		"grid": { "props": { "part": "grid" } },
+		"slots": { "props": { "part": "slots" } },
+		"owned": { "props": { "part": "owned" } },
+		"faded": { "props": { "part": "faded" } }
+	}
+}

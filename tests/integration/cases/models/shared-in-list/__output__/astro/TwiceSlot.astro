@@ -1,0 +1,20 @@
+---
+import type { HTMLAttributes } from "astro/types";
+
+interface Props extends Omit<HTMLAttributes<"div">, "label"> {
+  label: string;
+  class?: string;
+  style?: Record<string, string | number | undefined>;
+}
+
+const { label, class: className, style, ...attrs } = Astro.props;
+---
+
+<div class:list={[className]} style={style} {...attrs}>
+  <div role="group" aria-label={`${label} first`}>
+    <slot />
+  </div>
+  <div role="group" aria-label={`${label} second`}>
+    <slot />
+  </div>
+</div>

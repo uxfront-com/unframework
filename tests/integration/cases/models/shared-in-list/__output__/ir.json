@@ -1,0 +1,653 @@
+{
+  "irVersion": 1,
+  "file": "models/shared-in-list/SharedField.uf.tsx",
+  "components": [
+    {
+      "name": "SharedField",
+      "span": {
+        "start": 387,
+        "end": 717
+      },
+      "props": [
+        {
+          "name": "part",
+          "optional": false,
+          "type": {
+            "code": "\"rows\" | \"notes\" | \"grid\" | \"slots\" | \"owned\" | \"faded\"",
+            "span": {
+              "start": 257,
+              "end": 312
+            }
+          },
+          "binding": "part@425",
+          "span": {
+            "start": 251,
+            "end": 313
+          }
+        }
+      ],
+      "propsParameter": {
+        "form": "destructured",
+        "type": {
+          "code": "SharedFieldProps",
+          "span": {
+            "start": 433,
+            "end": 449
+          }
+        },
+        "span": {
+          "start": 423,
+          "end": 449
+        }
+      },
+      "types": [
+        "SharedFieldProps"
+      ],
+      "bindings": [
+        {
+          "id": "part@425",
+          "name": "part",
+          "kind": "prop",
+          "span": {
+            "start": 425,
+            "end": 429
+          }
+        }
+      ],
+      "setup": [],
+      "render": {
+        "kind": "Element",
+        "tag": "main",
+        "attributes": [],
+        "children": [
+          {
+            "kind": "If",
+            "branches": [
+              {
+                "condition": {
+                  "code": "part === \"rows\"",
+                  "span": {
+                    "start": 482,
+                    "end": 497
+                  },
+                  "refs": [
+                    {
+                      "kind": "Binding",
+                      "binding": "part@425",
+                      "span": {
+                        "start": 482,
+                        "end": 486
+                      }
+                    }
+                  ]
+                },
+                "children": [
+                  {
+                    "kind": "Component",
+                    "component": "Rows",
+                    "attributes": [],
+                    "fills": [],
+                    "span": {
+                      "start": 501,
+                      "end": 509
+                    }
+                  }
+                ],
+                "span": {
+                  "start": 482,
+                  "end": 509
+                }
+              }
+            ],
+            "span": {
+              "start": 482,
+              "end": 509
+            }
+          },
+          {
+            "kind": "If",
+            "branches": [
+              {
+                "condition": {
+                  "code": "part === \"notes\"",
+                  "span": {
+                    "start": 518,
+                    "end": 534
+                  },
+                  "refs": [
+                    {
+                      "kind": "Binding",
+                      "binding": "part@425",
+                      "span": {
+                        "start": 518,
+                        "end": 522
+                      }
+                    }
+                  ]
+                },
+                "children": [
+                  {
+                    "kind": "Component",
+                    "component": "Notes",
+                    "attributes": [],
+                    "fills": [],
+                    "span": {
+                      "start": 538,
+                      "end": 547
+                    }
+                  }
+                ],
+                "span": {
+                  "start": 518,
+                  "end": 547
+                }
+              }
+            ],
+            "span": {
+              "start": 518,
+              "end": 547
+            }
+          },
+          {
+            "kind": "If",
+            "branches": [
+              {
+                "condition": {
+                  "code": "part === \"grid\"",
+                  "span": {
+                    "start": 556,
+                    "end": 571
+                  },
+                  "refs": [
+                    {
+                      "kind": "Binding",
+                      "binding": "part@425",
+                      "span": {
+                        "start": 556,
+                        "end": 560
+                      }
+                    }
+                  ]
+                },
+                "children": [
+                  {
+                    "kind": "Component",
+                    "component": "Grid",
+                    "attributes": [],
+                    "fills": [],
+                    "span": {
+                      "start": 575,
+                      "end": 583
+                    }
+                  }
+                ],
+                "span": {
+                  "start": 556,
+                  "end": 583
+                }
+              }
+            ],
+            "span": {
+              "start": 556,
+              "end": 583
+            }
+          },
+          {
+            "kind": "If",
+            "branches": [
+              {
+                "condition": {
+                  "code": "part === \"slots\"",
+                  "span": {
+                    "start": 592,
+                    "end": 608
+                  },
+                  "refs": [
+                    {
+                      "kind": "Binding",
+                      "binding": "part@425",
+                      "span": {
+                        "start": 592,
+                        "end": 596
+                      }
+                    }
+                  ]
+                },
+                "children": [
+                  {
+                    "kind": "Component",
+                    "component": "Slots",
+                    "attributes": [],
+                    "fills": [],
+                    "span": {
+                      "start": 612,
+                      "end": 621
+                    }
+                  }
+                ],
+                "span": {
+                  "start": 592,
+                  "end": 621
+                }
+              }
+            ],
+            "span": {
+              "start": 592,
+              "end": 621
+            }
+          },
+          {
+            "kind": "If",
+            "branches": [
+              {
+                "condition": {
+                  "code": "part === \"owned\"",
+                  "span": {
+                    "start": 630,
+                    "end": 646
+                  },
+                  "refs": [
+                    {
+                      "kind": "Binding",
+                      "binding": "part@425",
+                      "span": {
+                        "start": 630,
+                        "end": 634
+                      }
+                    }
+                  ]
+                },
+                "children": [
+                  {
+                    "kind": "Component",
+                    "component": "Owned",
+                    "attributes": [],
+                    "fills": [],
+                    "span": {
+                      "start": 650,
+                      "end": 659
+                    }
+                  }
+                ],
+                "span": {
+                  "start": 630,
+                  "end": 659
+                }
+              }
+            ],
+            "span": {
+              "start": 630,
+              "end": 659
+            }
+          },
+          {
+            "kind": "If",
+            "branches": [
+              {
+                "condition": {
+                  "code": "part === \"faded\"",
+                  "span": {
+                    "start": 668,
+                    "end": 684
+                  },
+                  "refs": [
+                    {
+                      "kind": "Binding",
+                      "binding": "part@425",
+                      "span": {
+                        "start": 668,
+                        "end": 672
+                      }
+                    }
+                  ]
+                },
+                "children": [
+                  {
+                    "kind": "Component",
+                    "component": "Faded",
+                    "attributes": [],
+                    "fills": [],
+                    "span": {
+                      "start": 688,
+                      "end": 697
+                    }
+                  }
+                ],
+                "span": {
+                  "start": 668,
+                  "end": 697
+                }
+              }
+            ],
+            "span": {
+              "start": 668,
+              "end": 697
+            }
+          }
+        ],
+        "span": {
+          "start": 468,
+          "end": 710
+        }
+      }
+    }
+  ],
+  "exports": [
+    {
+      "kind": "default",
+      "name": "default",
+      "local": "SharedField",
+      "span": {
+        "start": 387,
+        "end": 717
+      }
+    }
+  ],
+  "types": [
+    {
+      "name": "SharedFieldProps",
+      "exported": true,
+      "code": "interface SharedFieldProps {\n  part: \"rows\" | \"notes\" | \"grid\" | \"slots\" | \"owned\" | \"faded\";\n}",
+      "span": {
+        "start": 220,
+        "end": 315
+      }
+    }
+  ],
+  "imports": [
+    {
+      "specifier": "./Faded.uf.tsx",
+      "file": "Faded.uf.tsx",
+      "api": {
+        "file": "Faded.uf.tsx",
+        "components": [
+          {
+            "name": "Faded",
+            "export": "default",
+            "props": [],
+            "events": [],
+            "models": [],
+            "slots": [],
+            "exposes": [],
+            "inheritAttrs": true,
+            "root": "element",
+            "rootTag": "section",
+            "fallthroughTag": "section",
+            "fallthroughOwn": {
+              "attributes": [
+                {
+                  "name": "aria-label",
+                  "value": "Faded"
+                }
+              ],
+              "listeners": []
+            },
+            "refTag": "section",
+            "refFallthrough": true
+          }
+        ],
+        "keys": []
+      },
+      "names": [
+        {
+          "kind": "Component",
+          "imported": "default",
+          "local": "Faded",
+          "span": {
+            "start": 7,
+            "end": 12
+          }
+        }
+      ],
+      "span": {
+        "start": 0,
+        "end": 35
+      }
+    },
+    {
+      "specifier": "./Grid.uf.tsx",
+      "file": "Grid.uf.tsx",
+      "api": {
+        "file": "Grid.uf.tsx",
+        "components": [
+          {
+            "name": "Grid",
+            "export": "default",
+            "props": [],
+            "events": [],
+            "models": [],
+            "slots": [],
+            "exposes": [],
+            "inheritAttrs": true,
+            "root": "element",
+            "rootTag": "section",
+            "fallthroughTag": "section",
+            "fallthroughOwn": {
+              "attributes": [
+                {
+                  "name": "aria-label",
+                  "value": "Grid"
+                }
+              ],
+              "listeners": []
+            },
+            "refTag": "section",
+            "refFallthrough": true
+          }
+        ],
+        "keys": []
+      },
+      "names": [
+        {
+          "kind": "Component",
+          "imported": "default",
+          "local": "Grid",
+          "span": {
+            "start": 43,
+            "end": 47
+          }
+        }
+      ],
+      "span": {
+        "start": 36,
+        "end": 69
+      }
+    },
+    {
+      "specifier": "./Notes.uf.tsx",
+      "file": "Notes.uf.tsx",
+      "api": {
+        "file": "Notes.uf.tsx",
+        "components": [
+          {
+            "name": "Notes",
+            "export": "default",
+            "props": [],
+            "events": [],
+            "models": [],
+            "slots": [],
+            "exposes": [],
+            "inheritAttrs": true,
+            "root": "element",
+            "rootTag": "section",
+            "fallthroughTag": "section",
+            "fallthroughOwn": {
+              "attributes": [
+                {
+                  "name": "aria-label",
+                  "value": "Notes"
+                }
+              ],
+              "listeners": []
+            },
+            "refTag": "section",
+            "refFallthrough": true
+          }
+        ],
+        "keys": []
+      },
+      "names": [
+        {
+          "kind": "Component",
+          "imported": "default",
+          "local": "Notes",
+          "span": {
+            "start": 77,
+            "end": 82
+          }
+        }
+      ],
+      "span": {
+        "start": 70,
+        "end": 105
+      }
+    },
+    {
+      "specifier": "./Owned.uf.tsx",
+      "file": "Owned.uf.tsx",
+      "api": {
+        "file": "Owned.uf.tsx",
+        "components": [
+          {
+            "name": "Owned",
+            "export": "default",
+            "props": [],
+            "events": [],
+            "models": [],
+            "slots": [],
+            "exposes": [],
+            "inheritAttrs": true,
+            "root": "element",
+            "rootTag": "section",
+            "fallthroughTag": "section",
+            "fallthroughOwn": {
+              "attributes": [
+                {
+                  "name": "aria-label",
+                  "value": "Owned"
+                }
+              ],
+              "listeners": []
+            },
+            "refTag": "section",
+            "refFallthrough": true
+          }
+        ],
+        "keys": []
+      },
+      "names": [
+        {
+          "kind": "Component",
+          "imported": "default",
+          "local": "Owned",
+          "span": {
+            "start": 113,
+            "end": 118
+          }
+        }
+      ],
+      "span": {
+        "start": 106,
+        "end": 141
+      }
+    },
+    {
+      "specifier": "./Rows.uf.tsx",
+      "file": "Rows.uf.tsx",
+      "api": {
+        "file": "Rows.uf.tsx",
+        "components": [
+          {
+            "name": "Rows",
+            "export": "default",
+            "props": [],
+            "events": [],
+            "models": [],
+            "slots": [],
+            "exposes": [],
+            "inheritAttrs": true,
+            "root": "element",
+            "rootTag": "section",
+            "fallthroughTag": "section",
+            "fallthroughOwn": {
+              "attributes": [
+                {
+                  "name": "aria-label",
+                  "value": "Rows"
+                }
+              ],
+              "listeners": []
+            },
+            "refTag": "section",
+            "refFallthrough": true
+          }
+        ],
+        "keys": []
+      },
+      "names": [
+        {
+          "kind": "Component",
+          "imported": "default",
+          "local": "Rows",
+          "span": {
+            "start": 149,
+            "end": 153
+          }
+        }
+      ],
+      "span": {
+        "start": 142,
+        "end": 175
+      }
+    },
+    {
+      "specifier": "./Slots.uf.tsx",
+      "file": "Slots.uf.tsx",
+      "api": {
+        "file": "Slots.uf.tsx",
+        "components": [
+          {
+            "name": "Slots",
+            "export": "default",
+            "props": [],
+            "events": [],
+            "models": [],
+            "slots": [],
+            "exposes": [],
+            "inheritAttrs": true,
+            "root": "element",
+            "rootTag": "section",
+            "fallthroughTag": "section",
+            "fallthroughOwn": {
+              "attributes": [
+                {
+                  "name": "aria-label",
+                  "value": "Slots"
+                }
+              ],
+              "listeners": []
+            },
+            "refTag": "section",
+            "refFallthrough": true
+          }
+        ],
+        "keys": []
+      },
+      "names": [
+        {
+          "kind": "Component",
+          "imported": "default",
+          "local": "Slots",
+          "span": {
+            "start": 183,
+            "end": 188
+          }
+        }
+      ],
+      "span": {
+        "start": 176,
+        "end": 211
+      }
+    }
+  ]
+}

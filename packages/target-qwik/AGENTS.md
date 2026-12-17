@@ -28,7 +28,9 @@ as `<slot>Slot$`. A model is a prop and `on<Model>Change$`, read through a `useC
 written through a `$()` setter; form controls read their model through a local in render, so Qwik
 sets the property, and a `v-model` and a listener of its event share one prop, the model's handler
 first, and a focused lazy field keeps its text only until it commits (ADR-0150), and a
-half-typed `-` stays, since `modelText.shown` gives no value for text that reads as `""` (ADR-0152), and a model the component's own
+half-typed `-` stays, since `modelText.shown` gives no value for text that reads as `""` (ADR-0152), and such a
+field that a list or a `repeated` slot prints more than once goes through `modelCopies`, since a `ref`
+signal that render reads and every copy writes renders forever (ADR-0154), and a model the component's own
 code can write back is shown again by `showModel` in a task, or by `passModel` on a component (ADR-0153). Every component with one root takes `class`, `style` and its props' rest, typed
 `Omit<PropsOf<"button">, …>` (`PropsOf<typeof Base>` through a root component that isn't generic,
 which keeps the names passed on to its declarations, ADR-0130) and spread last on the root, so the
