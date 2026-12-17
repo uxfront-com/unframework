@@ -5,10 +5,8 @@ import type { Signal } from "@qwik.dev/core";
  * itself (ADR-0153). Qwik renders in a microtask, so the next task comes after that render.
  */
 export function passModel<T>(written: Signal<{ value: T } | undefined>, value: T): void {
-  const own = { value };
-  written.value = own;
+  written.value = { value };
   setTimeout(() => {
-    // The child may have written again since.
-    if (written.value === own) written.value = undefined;
+    written.value = undefined;
   });
 }

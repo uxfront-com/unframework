@@ -35,7 +35,8 @@ function ${name}(): (
         box.checked = Array.isArray(value) ? holds(box.value) : Boolean(value);
       } else if (control.type === "radio") {
         const { form, name } = control;
-        const root = form ?? (control.getRootNode() as ParentNode);
+        // A radio can belong to a form it isn't inside, through its form attribute.
+        const root = control.getRootNode() as ParentNode;
         for (const radio of root.querySelectorAll<HTMLInputElement>('input[type="radio"]')) {
           const grouped = radio === control || (name && radio.name === name && radio.form === form);
           if (grouped) radio.checked = holds(radio.value);

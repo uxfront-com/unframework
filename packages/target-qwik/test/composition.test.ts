@@ -614,6 +614,43 @@ export default function Field({ label, draft }: { label: string; draft: Draft })
 			expect(contents).toContain(guarded ? 'value={currentText ?? ""}' : "value={currentText}");
 		},
 	);
+
+	// A control's type and modifiers shape its signal and its task, so only alike controls share one.
+	it("gives unlike controls of one written-back model a signal each, and radios one", async () => {
+		const contents = await emitSource(
+			`import { ref, watch } from "@uxfront/unframework";
+
+export default function Note() {
+  const note = ref("");
+  watch(() => note.value, () => { note.value = ""; });
+  return (
+    <form>
+      <input v-model={note.value} />
+      <textarea v-model={note.value} />
+      <input v-model_trim={note.value} />
+      <input type="radio" name="note" value="a" v-model={note.value} />
+      <input type="radio" name="note" value="b" v-model={note.value} />
+    </form>
+  );
+}`,
+		);
+		const signals = [...contents.matchAll(/const (\w+) = useSignal<(HTML\w+)>\(\);/g)]
+			.map(([, name, type]) => ({ name, type }))
+			.filter(({ name }) => name!.startsWith("noteControl"));
+		expect(signals).toEqual([
+			{ name: "noteControl", type: "HTMLInputElement" },
+			{ name: "noteControl_1", type: "HTMLTextAreaElement" },
+			{ name: "noteControl_2", type: "HTMLInputElement" },
+		]);
+		const tasks = [
+			...contents.matchAll(/showModel\((noteControl\w*)\.value, track\(note\)(.*?)\);/g),
+		];
+		expect(tasks.map(([, name, options]) => [name, options])).toEqual([
+			["noteControl", ""],
+			["noteControl_1", ""],
+			["noteControl_2", ", { trim: true }"],
+		]);
+	});
 });
 
 describe("qwik target: replaced nodes", () => {

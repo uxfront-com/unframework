@@ -99,6 +99,23 @@ export function writeBackShapes(start: (name: string) => Promise<Shape>): void {
 			}
 		});
 
+		it.each(["loose salad", "joined soup"])(
+			"keeps each form's own radios, not %s",
+			async (label) => {
+				shape = await start("Radios");
+				await shape.act(() => userEvent.click(control(label)));
+				const checked = [...shape.container.querySelectorAll<HTMLInputElement>("input")].filter(
+					(radio) => radio.checked,
+				);
+				expect(checked.map((radio) => radio.ariaLabel)).toEqual([
+					"loose soup",
+					"inside salad",
+					"joined salad",
+				]);
+				expect(models()).toEqual(["soup", "salad", "salad"]);
+			},
+		);
+
 		it.each([
 			["list", 3, "p"],
 			["option", 4, "p"],
@@ -178,6 +195,16 @@ export function writeBackShapes(start: (name: string) => Promise<Shape>): void {
 			await type("spaced", "a ");
 			expect([control("signed").value, control("spaced").value]).toEqual(["-5", "a "]);
 			expect(models().slice(0, 2)).toEqual([-5, "a"]);
+		});
+
+		it("keeps a half-typed minus over a number", async () => {
+			shape = await start("Typing");
+			await type("signed", "5");
+			control("signed").select();
+			await shape.act(() => userEvent.keyboard("-"));
+			expect(control("signed").validity.badInput).toBe(true);
+			await shape.act(() => userEvent.keyboard("3"));
+			expect([control("signed").value, models()[0]]).toEqual(["-3", -3]);
 		});
 
 		it("empties a lazy field's draft only once the person commits it", async () => {

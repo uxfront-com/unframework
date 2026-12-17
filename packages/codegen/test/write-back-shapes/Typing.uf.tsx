@@ -5,6 +5,7 @@ export default function Typing() {
 	const signed = ref<number | string>("");
 	const spaced = ref("");
 	const late = ref("kept");
+	const cleared = ref("");
 	return (
 		<section>
 			<div
@@ -28,7 +29,14 @@ export default function Typing() {
 				<input aria-label="late" v-model_lazy={late.value} />
 				<button type="button">Next</button>
 			</div>
-			<output>{JSON.stringify([signed.value, spaced.value, late.value])}</output>
+			<div
+				onChange={() => {
+					cleared.value = "";
+				}}
+			>
+				<input aria-label="cleared" v-model_lazy={cleared.value} />
+			</div>
+			<output>{JSON.stringify([signed.value, spaced.value, late.value, cleared.value])}</output>
 		</section>
 	);
 }

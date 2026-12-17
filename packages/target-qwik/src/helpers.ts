@@ -146,7 +146,8 @@ function ${name}(
     box.checked = Array.isArray(value) ? holds(box.value) : Boolean(value);
   } else if (control.type === "radio") {
     const { form, name } = control;
-    const root = form ?? (control.getRootNode() as ParentNode);
+    // A radio can belong to a form it isn't inside, through its form attribute.
+    const root = control.getRootNode() as ParentNode;
     for (const radio of root.querySelectorAll<HTMLInputElement>('input[type="radio"]')) {
       const grouped = radio === control || (name && radio.name === name && radio.form === form);
       if (grouped) radio.checked = holds(radio.value);
@@ -169,11 +170,9 @@ export function passModelHelper(name: string, signal: string): string {
  * itself (ADR-0153). Qwik renders in a microtask, so the next task comes after that render.
  */
 function ${name}<T>(written: ${signal}<{ value: T } | undefined>, value: T): void {
-  const own = { value };
-  written.value = own;
+  written.value = { value };
   setTimeout(() => {
-    // The child may have written again since.
-    if (written.value === own) written.value = undefined;
+    written.value = undefined;
   });
 }`;
 }
