@@ -27,7 +27,7 @@ export class FramedNoteDefault {
 @Component({
   selector: "uf-framed-note",
   imports: [NgTemplateOutlet, ScopeAttributes, Fallthrough],
-  host: { "[attr.class]": "null", "[attr.style]": "'display: contents;'" },
+  host: { "[attr.class]": "null", "[attr.style]": "'display: contents;'", "[attr.title]": "null" },
   preserveWhitespaces: false,
   template: `
     @let title = this.title();

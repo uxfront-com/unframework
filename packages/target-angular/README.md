@@ -287,7 +287,7 @@ parent, so the composable's effects stay the component's view effects.
 | `defineModel("value", { default: 0 })`          | `readonly value = model<number>(0)`, read and written as a signal; `model<number>(0, { alias: "value" })` where its binding has another name                                                                                                                                                                                  |
 | `v-model:value={cups.value}`                    | `[(value)]="this.cups"`, on the signal                                                                                                                                                                                                                                                                                        |
 | `v-model` on a control                          | `#nameField [value]="this.name()" (input)="this.name.set(nameField.value)"`, `[checked]` and `(change)` for a box, `[selected]` on a select's options, and a bound `<textarea>` the `TextCaret` directive, which puts a hydrated field's caret after its text (ADR-0095)                                                      |
-| `class` and `style` on a component              | `[class]`, `[style]`: the child's `class` and `style` inputs, merged into its root; the host clears both; any other attribute and DOM listener in `[ufAttributes]` and `[ufListeners]` (ADR-0118)                                                                                                                             |
+| `class` and `style` on a component              | `[class]`, `[style]`: the child's `class` and `style` inputs, merged into its root; the host clears both, and an `id` or `title` the component has an input for (ADR-0156); any other attribute and DOM listener in `[ufAttributes]` and `[ufListeners]` (ADR-0118)                                                           |
 | `defineExpose({ focus })`, `ref={search}`       | `focus` public; `viewChild<{ focus(): void }>("search")`, read as `this.search()?.focus()`                                                                                                                                                                                                                                    |
 | `export const LocaleKey: InjectionKey<T>`       | `export const LocaleKey = new InjectionToken<T>("…")` in the module's main component's file                                                                                                                                                                                                                                   |
 | `provide(LocaleKey, locale)`                    | `providers: [{ provide: LocaleKey, useFactory: () => inject(LocaleProvider).locale() }]`; `useValue` for a constant                                                                                                                                                                                                           |
@@ -361,6 +361,11 @@ parent, so the composable's effects stay the component's view effects.
   map after the root's own, so a property the consumer leaves `undefined` removes the root's, as
   Vue's merge does. The host clears both with `[attr.class]` and `[attr.style]` bindings, keeping
   only `display: contents`.
+
+  It clears `id` and `title` the same way where the component has an input of that name: a prop, a
+  model, or one passed on to its root component (ADR-0156). Angular sets the input from a
+  hand-written consumer's plain attribute and keeps the attribute on the host too, where it would
+  repeat the root's `id`. One that no input takes stays on the host.
 
   Its other attributes and DOM listeners a consumer passes arrive in two more inputs, `ufAttributes`
   and `ufListeners`. The `Fallthrough` directive on its fallthrough element (its root, or the

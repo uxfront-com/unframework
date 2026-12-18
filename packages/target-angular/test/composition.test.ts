@@ -219,6 +219,45 @@ describe("the component's API", () => {
 		expect(files.get("basket.ts")).toContain('[(titleTemplate)]="this.open"');
 	});
 
+	it("clears the host's id and title where the root component declares them", () => {
+		const base = `export default function Base({ id, title }: { id?: string; title?: string }) {
+  return <section id={id} title={title}>x</section>;
+}`;
+		const passing = `import Base from "./Base.uf.tsx";
+export default function Toolbar() {
+  return <Base />;
+}`;
+		const code = emitModule(lowerWith(passing, { "./Base.uf.tsx": base }))[0]!.contents;
+		expect(code).toMatch(/"\[attr\.id\]": "null",\s+"\[attr\.title\]": "null"\s+\}/);
+	});
+
+	it("clears the host's title where the component sets its root component's own", () => {
+		const base = `export default function Base({ title }: { title?: string }) {
+  return <section title={title}>x</section>;
+}`;
+		const setting = `import Base from "./Base.uf.tsx";
+export default function Toolbar() {
+  return <Base title="Own" />;
+}`;
+		const code = emitModule(lowerWith(setting, { "./Base.uf.tsx": base }))[0]!.contents;
+		expect(code).toContain(`"[attr.title]": "null"`);
+		expect(code).not.toContain("[attr.id]");
+	});
+
+	it("clears the host's title where the root component has a model of that name", () => {
+		const base = `import { defineModel } from "@uxfront/unframework";
+export default function Base() {
+  const title = defineModel<string>("title");
+  return <p>{title.value}</p>;
+}`;
+		const passing = `import Base from "./Base.uf.tsx";
+export default function Toolbar() {
+  return <Base />;
+}`;
+		const code = emitModule(lowerWith(passing, { "./Base.uf.tsx": base }))[0]!.contents;
+		expect(code).toContain(`"[attr.title]": "null"`);
+	});
+
 	it("types a model with no default and an alias as `model<T>()` types it", () => {
 		expect(composedOf("Order").get("qty.ts")).toContain(
 			'readonly amount = model<(number) | undefined>(undefined, { alias: "value" });',

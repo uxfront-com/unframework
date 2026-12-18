@@ -6,7 +6,7 @@ import { Component, ElementRef, inject, input } from "@angular/core";
 @Component({
   selector: "uf-lead",
   imports: [Member, ScopeAttributes],
-  host: { "[attr.class]": "null", "[attr.style]": "'display: contents;'" },
+  host: { "[attr.class]": "null", "[attr.style]": "'display: contents;'", "[attr.id]": "null" },
   preserveWhitespaces: false,
   template: `
     @let id = this.id();
