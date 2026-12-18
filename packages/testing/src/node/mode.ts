@@ -4,8 +4,14 @@
 import { existsSync, readdirSync, rmSync } from "node:fs";
 import { join } from "node:path";
 
-import { BROWSER_ENGINES } from "../harness.ts";
-import type { BrowserEngine, CaseConfig, HarnessContext, PixelMode } from "../harness.ts";
+import { BROWSER_ENGINES, FRAME_MODES } from "../harness.ts";
+import type {
+	BrowserEngine,
+	CaseConfig,
+	FrameMode,
+	HarnessContext,
+	PixelMode,
+} from "../harness.ts";
 import type { QuarantineEntry } from "../layers.ts";
 
 /**
@@ -37,6 +43,8 @@ export interface HarnessMode {
 	baselineEnvironment?: string | null;
 	/** `UF_BROWSER`: the engine the browser projects run in; Chromium when absent. */
 	browser?: BrowserEngine;
+	/** `UF_FRAMES`: how the browser pages run their animation frames; the clock when absent (ADR-0155). */
+	frames?: FrameMode;
 }
 
 /** What {@link resolveHarnessMode} reads. */
@@ -92,6 +100,7 @@ export function resolveHarnessMode(input: ModeInput): HarnessMode {
 		throw new Error(`[uf] UF_PIXELS must be "baseline" or "live", not "${forced}".`);
 	}
 	const browser = resolveBrowser(env);
+	const frames = resolveFrames(env);
 	if (input.liveOnly) {
 		if (forced) {
 			throw new Error(
@@ -105,7 +114,7 @@ export function resolveHarnessMode(input: ModeInput): HarnessMode {
 				`[uf] This run has no committed baselines and runs in Chromium alone: UF_BROWSER=${browser} cannot apply.`,
 			);
 		}
-		return { update, pixels: "live", canary, ci, baselineEnvironment, browser };
+		return { update, pixels: "live", canary, ci, baselineEnvironment, browser, frames };
 	}
 	if (browser !== "chromium") {
 		// Every expectation, screenshot and geometry file was written by Chromium: another engine
@@ -120,7 +129,7 @@ export function resolveHarnessMode(input: ModeInput): HarnessMode {
 				`[uf] The committed baselines are Chromium's: ${browser} compares live, with the reference's capture in the same run. Unset UF_PIXELS.`,
 			);
 		}
-		return { update, pixels: "live", canary, ci, baselineEnvironment, browser };
+		return { update, pixels: "live", canary, ci, baselineEnvironment, browser, frames };
 	}
 	const pixels: PixelMode =
 		(forced as PixelMode | undefined) ??
@@ -147,7 +156,7 @@ export function resolveHarnessMode(input: ModeInput): HarnessMode {
 			`[uf] UF_UPDATE with baseline pixels would write the committed Linux baselines, which only ${BASELINE_ENVIRONMENT} writes (\`pnpm test:baselines\`); this run is ${baselineEnvironment ?? `on ${here}, outside it`}. Unset UF_PIXELS (or set it to live) to update everything else.`,
 		);
 	}
-	return { update, pixels, canary, ci, baselineEnvironment, browser };
+	return { update, pixels, canary, ci, baselineEnvironment, browser, frames };
 }
 
 /** The engine `UF_BROWSER` names, Chromium when it is unset. */
@@ -158,6 +167,16 @@ export function resolveBrowser(env: Readonly<Record<string, string | undefined>>
 		throw new Error(`[uf] UF_BROWSER must be chromium, firefox or webkit, not "${value}".`);
 	}
 	return browser;
+}
+
+/** The frame mode `UF_FRAMES` names, the clock when it is unset (ADR-0155). */
+export function resolveFrames(env: Readonly<Record<string, string | undefined>>): FrameMode {
+	const value = env.UF_FRAMES?.trim() || "clock";
+	const frames = FRAME_MODES.find((mode) => mode === value);
+	if (!frames) {
+		throw new Error(`[uf] UF_FRAMES must be clock or real, not "${value}".`);
+	}
+	return frames;
 }
 
 /** Whether `CI` is set to anything but `0` or `false`, as CI providers set it. */
@@ -319,6 +338,7 @@ export function createHarnessRun(options: HarnessRunOptions): HarnessContext {
 		canary: options.mode.canary,
 		baselineEnvironment: options.mode.baselineEnvironment ?? null,
 		browser: options.mode.browser ?? "chromium",
+		frames: options.mode.frames ?? "clock",
 		ledgerDir: join(scratch.ledger, runId),
 		liveDir: join(scratch.live, runId),
 		diffsDir: join(scratch.diffs, runId),

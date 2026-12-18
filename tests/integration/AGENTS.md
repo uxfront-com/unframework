@@ -14,6 +14,7 @@ pnpm --filter @unframework.dev/integration test -- --project 'browser:*' cases/s
 pnpm --filter @unframework.dev/integration test -- --project compile -t 'state/counter'        # one case, a node project
 UF_TARGETS=vue,react pnpm --filter @unframework.dev/integration test  # some targets only
 UF_BROWSER=firefox pnpm --filter @unframework.dev/integration test -- --project 'browser:*'   # the nightly's run, in firefox or webkit
+UF_FRAMES=real pnpm --filter @unframework.dev/integration test  # the browser's own frames, as the nightly runs, not the frame clock
 pnpm --filter @unframework.dev/integration budgets                   # L15: compile time and output size against budgets.json
 
 # Commands that write artefacts (never in CI)

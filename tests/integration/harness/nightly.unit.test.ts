@@ -40,6 +40,10 @@ describe("the nightly's browser job", () => {
 		);
 	});
 
+	it("keeps the browser's own frames in every job, so a difference the frame clock hides fails it (ADR-0155)", () => {
+		expect(WORKFLOW).toMatch(/^env:\n {2}UF_FRAMES: real$/m);
+	});
+
 	it("runs Firefox in one run of every target", () => {
 		expect(batchesOf("firefox")).toBeUndefined();
 		expect(WORKFLOW).toContain("browser: [firefox, webkit]");
