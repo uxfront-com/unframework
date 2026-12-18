@@ -473,6 +473,7 @@ export function createSlotDeclaration(
 	repeated = false,
 	inFill = false,
 	tested = false,
+	wrapped = false,
 ): SlotDeclaration {
 	return {
 		name,
@@ -482,6 +483,7 @@ export function createSlotDeclaration(
 		...(repeated ? { repeated: true as const } : {}),
 		...(inFill ? { inFill: true as const } : {}),
 		...(tested ? { tested: true as const } : {}),
+		...(wrapped ? { wrapped: true as const } : {}),
 		span: at,
 	};
 }

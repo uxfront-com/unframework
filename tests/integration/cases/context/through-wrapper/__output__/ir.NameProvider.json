@@ -1,0 +1,236 @@
+{
+  "irVersion": 1,
+  "file": "context/through-wrapper/NameProvider.uf.tsx",
+  "components": [
+    {
+      "name": "NameProvider",
+      "span": {
+        "start": 230,
+        "end": 546
+      },
+      "props": [
+        {
+          "name": "name",
+          "optional": false,
+          "type": {
+            "code": "string",
+            "span": {
+              "start": 285,
+              "end": 291
+            }
+          },
+          "binding": "name@269",
+          "span": {
+            "start": 279,
+            "end": 291
+          }
+        }
+      ],
+      "propsParameter": {
+        "form": "destructured",
+        "type": {
+          "code": "{ name: string }",
+          "span": {
+            "start": 277,
+            "end": 293
+          }
+        },
+        "span": {
+          "start": 267,
+          "end": 293
+        }
+      },
+      "types": [],
+      "slots": {
+        "binding": "slots@305",
+        "type": {
+          "code": "{ default?(): Element; title?(): Element }",
+          "span": {
+            "start": 325,
+            "end": 367
+          }
+        },
+        "slots": [
+          {
+            "name": "default",
+            "optional": true,
+            "span": {
+              "start": 327,
+              "end": 347
+            }
+          },
+          {
+            "name": "title",
+            "optional": true,
+            "span": {
+              "start": 348,
+              "end": 365
+            }
+          }
+        ],
+        "span": {
+          "start": 299,
+          "end": 371
+        }
+      },
+      "bindings": [
+        {
+          "id": "name@269",
+          "name": "name",
+          "kind": "prop",
+          "span": {
+            "start": 269,
+            "end": 273
+          }
+        },
+        {
+          "id": "slots@305",
+          "name": "slots",
+          "kind": "slots",
+          "span": {
+            "start": 305,
+            "end": 310
+          }
+        },
+        {
+          "id": "value@380",
+          "name": "value",
+          "kind": "derived",
+          "span": {
+            "start": 380,
+            "end": 385
+          }
+        }
+      ],
+      "setup": [
+        {
+          "kind": "Derived",
+          "binding": "value@380",
+          "getter": {
+            "parameters": [],
+            "body": {
+              "code": "name",
+              "span": {
+                "start": 403,
+                "end": 407
+              },
+              "refs": [
+                {
+                  "kind": "Binding",
+                  "binding": "name@269",
+                  "span": {
+                    "start": 403,
+                    "end": 407
+                  }
+                }
+              ]
+            },
+            "expression": true,
+            "span": {
+              "start": 397,
+              "end": 407
+            }
+          },
+          "span": {
+            "start": 374,
+            "end": 409
+          }
+        },
+        {
+          "kind": "Provide",
+          "key": "NameKey",
+          "value": {
+            "code": "value",
+            "span": {
+              "start": 429,
+              "end": 434
+            },
+            "refs": [
+              {
+                "kind": "Binding",
+                "binding": "value@380",
+                "span": {
+                  "start": 429,
+                  "end": 434
+                }
+              }
+            ]
+          },
+          "span": {
+            "start": 412,
+            "end": 436
+          }
+        }
+      ],
+      "render": {
+        "kind": "Element",
+        "tag": "div",
+        "attributes": [
+          {
+            "kind": "Static",
+            "name": "data-part",
+            "value": "provider",
+            "span": {
+              "start": 457,
+              "end": 477
+            }
+          }
+        ],
+        "children": [
+          {
+            "kind": "SlotOutlet",
+            "slot": "title",
+            "fallback": [],
+            "span": {
+              "start": 485,
+              "end": 502
+            }
+          },
+          {
+            "kind": "SlotOutlet",
+            "slot": "default",
+            "fallback": [],
+            "span": {
+              "start": 509,
+              "end": 528
+            }
+          }
+        ],
+        "span": {
+          "start": 452,
+          "end": 539
+        }
+      }
+    }
+  ],
+  "exports": [
+    {
+      "kind": "default",
+      "name": "default",
+      "local": "NameProvider",
+      "span": {
+        "start": 230,
+        "end": 546
+      }
+    }
+  ],
+  "types": [],
+  "keys": [
+    {
+      "name": "NameKey",
+      "description": "uf.through-wrapper.name",
+      "type": {
+        "code": "Ref<string>",
+        "span": {
+          "start": 179,
+          "end": 190
+        }
+      },
+      "ref": "Ref",
+      "span": {
+        "start": 144,
+        "end": 228
+      }
+    }
+  ]
+}

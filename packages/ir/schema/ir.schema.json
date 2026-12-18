@@ -717,6 +717,11 @@
           "const": true,
           "description": "Whether the component tests if its parent filled the slot, `slots.<name>` read as a value, or forwards it to a child (ADR-0144). Angular and Qwik render such a default slot as a template and the render prop `default$`, since neither can tell whether `<ng-content>` or `<Slot />` got content. Absent otherwise."
         },
+        "wrapped": {
+          "type": "boolean",
+          "const": true,
+          "description": "Whether the component renders the slot inside a fill of a child that calls `provide`, or of a child's slot that is itself `wrapped` (ADR-0157), at any depth. Angular renders such a default slot as a template, since `<ng-content>` resolves context from where its consumer wrote the content, outside the child that provides it. Absent otherwise."
+        },
         "span": {
           "$ref": "#/definitions/Span"
         }
@@ -3607,6 +3612,11 @@
           "type": "boolean",
           "const": true,
           "description": "Set when the component's setup awaits (ADR-0101), so a parent in another file knows: Vue's parent wraps it in `<Suspense>`. Absent otherwise."
+        },
+        "provides": {
+          "type": "boolean",
+          "const": true,
+          "description": "Set when the component's setup calls `provide` (ADR-0157), so a parent that renders a slot of its own in the component's fills marks that slot `wrapped`. Absent otherwise."
         }
       },
       "required": [
@@ -3657,6 +3667,11 @@
           "type": "boolean",
           "const": true,
           "description": "Whether the component tests if its parent filled the slot, or forwards it (ADR-0144), as `SlotDeclaration.tested`. Absent otherwise."
+        },
+        "wrapped": {
+          "type": "boolean",
+          "const": true,
+          "description": "Whether the component renders the slot inside a fill of a child that provides context (ADR-0157), as `SlotDeclaration.wrapped`. Absent otherwise."
         }
       },
       "required": [
