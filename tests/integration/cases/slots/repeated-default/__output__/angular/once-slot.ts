@@ -45,6 +45,7 @@ export class OnceSlotText {
       @if (this.textTemplate(); as template) {
         <ng-container
           [ngTemplateOutlet]="template"
+          [ngTemplateOutletInjector]="'outlet'"
           [ngTemplateOutletContext]="{ $implicit: { label: label }, label: label }"
         />
       }

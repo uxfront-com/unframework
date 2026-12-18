@@ -1,0 +1,16 @@
+---
+import NameProvider from "./NameProvider.astro";
+import type { HTMLAttributes } from "astro/types";
+
+interface Props extends Omit<HTMLAttributes<"div">, "name"> {
+  name: string;
+  class?: string;
+  style?: Record<string, string | number | undefined>;
+}
+
+const { name, class: className, style, ...attrs } = Astro.props;
+---
+
+<NameProvider name={name} class:list={[className]} style={style} {...attrs}>
+  <slot />
+</NameProvider>

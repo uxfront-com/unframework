@@ -589,6 +589,11 @@ export interface ComponentApi {
 	 * parent wraps it in `<Suspense>`. Absent otherwise.
 	 */
 	async?: true;
+	/**
+	 * Set when the component's setup calls `provide` (ADR-0157), so a parent that renders a slot
+	 * of its own in the component's fills marks that slot `wrapped`. Absent otherwise.
+	 */
+	provides?: true;
 }
 
 /**
@@ -722,6 +727,11 @@ export interface ApiSlot {
 	 * `SlotDeclaration.tested`. Absent otherwise.
 	 */
 	tested?: true;
+	/**
+	 * Whether the component renders the slot inside a fill of a child that provides context
+	 * (ADR-0157), as `SlotDeclaration.wrapped`. Absent otherwise.
+	 */
+	wrapped?: true;
 }
 
 /** An injection key of a child module's API. */
@@ -1622,6 +1632,13 @@ export interface SlotDeclaration {
 	 * `<Slot />` got content. Absent otherwise.
 	 */
 	tested?: true;
+	/**
+	 * Whether the component renders the slot inside a fill of a child that calls `provide`, or of
+	 * a child's slot that is itself `wrapped` (ADR-0157), at any depth. Angular renders such a
+	 * default slot as a template, since `<ng-content>` resolves context from where its consumer
+	 * wrote the content, outside the child that provides it. Absent otherwise.
+	 */
+	wrapped?: true;
 	span: Span;
 }
 

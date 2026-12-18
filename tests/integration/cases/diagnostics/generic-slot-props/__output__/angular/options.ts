@@ -46,6 +46,7 @@ export class OptionsOption {
           @if (this.optionTemplate(); as template) {
             <ng-container
               [ngTemplateOutlet]="template"
+              [ngTemplateOutletInjector]="'outlet'"
               [ngTemplateOutletContext]="{ $implicit: { option: option }, option: option }"
             />
           }

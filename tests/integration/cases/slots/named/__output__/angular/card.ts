@@ -51,7 +51,7 @@ export class CardFooter {
     >
       <header>
         @if (this.headerTemplate(); as template) {
-          <ng-container [ngTemplateOutlet]="template" />
+          <ng-container [ngTemplateOutlet]="template" [ngTemplateOutletInjector]="'outlet'" />
         }
       </header>
       <div class="body">
@@ -59,7 +59,7 @@ export class CardFooter {
       </div>
       <footer>
         @if (this.footerTemplate(); as template) {
-          <ng-container [ngTemplateOutlet]="template" />
+          <ng-container [ngTemplateOutlet]="template" [ngTemplateOutletInjector]="'outlet'" />
         }
       </footer>
     </article>

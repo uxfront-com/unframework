@@ -39,7 +39,10 @@ export class CardTitle {
       #ufElement
     >
       <h3>
-        @if (this.titleTemplate(); as template) {<ng-container [ngTemplateOutlet]="template" />} @else {Untitled}
+        @if (this.titleTemplate(); as template) {<ng-container
+          [ngTemplateOutlet]="template"
+          [ngTemplateOutletInjector]="'outlet'"
+        />} @else {Untitled}
       </h3>
       <ng-content>No body</ng-content>
     </div>

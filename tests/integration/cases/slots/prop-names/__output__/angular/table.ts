@@ -54,6 +54,7 @@ export class TableRow {
           @if (this.rowTemplate(); as template) {
             <ng-container
               [ngTemplateOutlet]="template"
+              [ngTemplateOutletInjector]="'outlet'"
               [ngTemplateOutletContext]="{ $implicit: { name: person.name, 'data-id': person.id, index: index }, name: person.name, dataId: person.id, index: index }"
             />
           }

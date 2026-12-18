@@ -43,13 +43,13 @@ export class ChoiceBody {
       @if (first) {
         <b>
           @if (this.bodyTemplate(); as template) {
-            <ng-container [ngTemplateOutlet]="template" />
+            <ng-container [ngTemplateOutlet]="template" [ngTemplateOutletInjector]="'outlet'" />
           }
         </b>
       } @else {
         <i>
           @if (this.bodyTemplate(); as template) {
-            <ng-container [ngTemplateOutlet]="template" />
+            <ng-container [ngTemplateOutlet]="template" [ngTemplateOutletInjector]="'outlet'" />
           }
         </i>
       }

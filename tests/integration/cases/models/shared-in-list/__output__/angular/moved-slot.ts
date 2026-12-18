@@ -43,7 +43,7 @@ export class MovedSlotDefault {
       @if (!moved) {
         <div role="group" [attr.aria-label]="label + ' top'">
           @if (this.defaultTemplate(); as template) {
-            <ng-container [ngTemplateOutlet]="template" />
+            <ng-container [ngTemplateOutlet]="template" [ngTemplateOutletInjector]="'outlet'" />
           }
         </div>
       }
@@ -51,7 +51,7 @@ export class MovedSlotDefault {
       @if (moved) {
         <div role="group" [attr.aria-label]="label + ' bottom'">
           @if (this.defaultTemplate(); as template) {
-            <ng-container [ngTemplateOutlet]="template" />
+            <ng-container [ngTemplateOutlet]="template" [ngTemplateOutletInjector]="'outlet'" />
           }
         </div>
       }

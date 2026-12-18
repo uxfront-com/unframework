@@ -47,6 +47,7 @@ export class FrameLabel {
       @if (this.labelTemplate(); as template) {
         <ng-container
           [ngTemplateOutlet]="template"
+          [ngTemplateOutletInjector]="'outlet'"
           [ngTemplateOutletContext]="{ $implicit: { text: 'Harbour at dusk' }, text: 'Harbour at dusk' }"
         />
       }

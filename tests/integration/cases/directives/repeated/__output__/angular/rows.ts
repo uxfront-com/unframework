@@ -44,7 +44,7 @@ export class RowsRow {
         @for (item of items; track item) {
           <li>
             @if (this.rowTemplate(); as template) {
-              <ng-container [ngTemplateOutlet]="template" />
+              <ng-container [ngTemplateOutlet]="template" [ngTemplateOutletInjector]="'outlet'" />
             }
           </li>
         }
