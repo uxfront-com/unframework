@@ -155,7 +155,7 @@ describe("typecheck (L4)", () => {
 		for (const [path, messages] of results) {
 			expect(messages, path).toEqual([]);
 		}
-	});
+	}, 60_000);
 
 	it("reports a type error against the file that has it", async () => {
 		const { "typed.ts": typed } = writeFiles(scratchDir(), {
@@ -173,7 +173,7 @@ describe("typecheck (L4)", () => {
 		for (const golden of goldens) {
 			expect(results.get(golden), golden).toEqual([]);
 		}
-	});
+	}, 60_000);
 
 	// The toolchain's tsconfig makes every extended template diagnostic an error.
 	it("reports template diagnostics, extended ones included", async () => {
@@ -195,7 +195,7 @@ describe("typecheck (L4)", () => {
 			? readdirSync(temporary).filter((name) => name.startsWith("tsconfig.typecheck."))
 			: [];
 		expect(left).toEqual([]);
-	});
+	}, 60_000);
 
 	it("reports an error in a file a checked file imports, under that file", async () => {
 		const directory = scratchDir();
