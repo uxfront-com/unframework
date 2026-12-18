@@ -1,4 +1,5 @@
-import { useModelText } from "./_unframework/useModelText";
+import { listen } from "./_unframework/listen";
+import { useModelDraft } from "./_unframework/useModelDraft";
 import { useRefusal } from "./useRefusal";
 import { type ComponentPropsWithRef, useEffect, useEffectEvent, useRef, useState } from "react";
 
@@ -42,13 +43,15 @@ export default function Signup({ className, style, ...attributes }: SignupAttrib
   });
   useEffect(() => () => onUnmount(), []);
 
-  const streetField = useModelText(
-    street,
-    (value) => {
-      streetRef.current = value;
-      setStreet(streetRef.current);
-    },
-    { lazy: true },
+  const [streetField, setStreetDraft] = useModelDraft(street);
+
+  const [streetListeners] = useState(
+    () => (element: Element | null) =>
+      listen(element, "change", (event) => {
+        streetRef.current = (event.currentTarget as HTMLInputElement).value;
+        setStreet(streetRef.current);
+        setStreetDraft(null);
+      }),
   );
 
   return (
@@ -57,8 +60,8 @@ export default function Signup({ className, style, ...attributes }: SignupAttrib
         type="text"
         aria-label="Promo"
         value={promo}
-        onChange={(event) => {
-          promoRef.current = event.target.value;
+        onInput={(event) => {
+          promoRef.current = event.currentTarget.value;
           setPromo(promoRef.current);
         }}
       />
@@ -66,17 +69,17 @@ export default function Signup({ className, style, ...attributes }: SignupAttrib
         type="text"
         aria-label="Alias"
         value={alias}
-        onChange={(event) => {
-          aliasRef.current = event.target.value;
+        onInput={(event) => {
+          aliasRef.current = event.currentTarget.value;
           setAlias(aliasRef.current);
         }}
       />
-      <input type="text" aria-label="Street" {...streetField} />
+      <input type="text" aria-label="Street" {...streetField} ref={streetListeners} />
       <input
         type="text"
         aria-label="City"
         value={city}
-        onChange={(event) => setCity(event.target.value)}
+        onInput={(event) => setCity(event.currentTarget.value)}
         onFocus={() => {
           streetRef.current = "";
           setStreet(streetRef.current);

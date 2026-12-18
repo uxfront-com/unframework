@@ -13,7 +13,7 @@ export default function Quantity({ className, style, ...attributes }: QuantityAt
       countRef.current = value;
       setCount(countRef.current);
     },
-    { number: true },
+    { number: true, owned: true },
   );
   const volumeField = useModelText(volume, setVolume, { number: true });
 

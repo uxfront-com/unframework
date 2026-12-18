@@ -11,6 +11,7 @@ import { setupPendingHelper } from "./async.ts";
 import { cxHelper, styleObjectHelper } from "./dialect.ts";
 import { mergeRefsHelper, useDirectiveHelper } from "./directive.ts";
 import {
+	fromSelectHelper,
 	listenHelper,
 	looseToNumberHelper,
 	modelDraftHelper,
@@ -44,7 +45,7 @@ const react = (imports: ImportSet) => (name: string) => imports.add("react", nam
 const reactType = (imports: ImportSet) => (name: string) =>
 	imports.add("react", name, { type: true });
 
-/** The module of `useModelText` and of the cast it calls, which a lazy field's own write calls too. */
+/** The module of `useModelText` and of the cast it calls, which a lazy field's write calls too. */
 const MODEL_TEXT: SharedHelper = {
 	file: "useModelText.ts",
 	code: (imports) =>
@@ -77,6 +78,11 @@ export const SHARED_HELPERS: Readonly<Record<string, SharedHelper>> = {
 			),
 	},
 	listen: { file: "listen.ts", code: () => exported(listenHelper("listen"), "listen") },
+	fromSelect: {
+		file: "fromSelect.ts",
+		code: (imports) =>
+			exported(fromSelectHelper("fromSelect", reactType(imports)("SyntheticEvent")), "fromSelect"),
+	},
 	useOnce: {
 		file: "useOnce.ts",
 		code: (imports) => exported(onceHelper("useOnce", react(imports)("useRef")), "useOnce"),

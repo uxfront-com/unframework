@@ -68,8 +68,8 @@ export default function Filters({
         Query
         <input
           type="text"
-          onChange={(event) => {
-            queryRef.current = event.target.value;
+          onInput={(event) => {
+            queryRef.current = event.currentTarget.value;
             setQuery(queryRef.current);
             if (inputOnce(event)) {
               onHeardRef.current?.(`first query ${queryRef.current}`);
@@ -86,8 +86,8 @@ export default function Filters({
           value={aliasField.value}
           onFocus={aliasField.onFocus}
           onBlur={aliasField.onBlur}
-          onChange={(event) => {
-            aliasField.onChange(event);
+          onInput={(event) => {
+            aliasField.onInput(event);
             if (!inputOnce_1(event)) return;
             onHeardRef.current?.(`first alias ${aliasRef.current}`);
           }}

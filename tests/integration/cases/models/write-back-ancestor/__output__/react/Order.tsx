@@ -1,5 +1,6 @@
 import Frame from "./Frame";
 import PhoneField from "./PhoneField";
+import { fromSelect } from "./_unframework/fromSelect";
 import { listen } from "./_unframework/listen";
 import { useModelText } from "./_unframework/useModelText";
 import { type ComponentPropsWithRef, useRef, useState } from "react";
@@ -22,19 +23,27 @@ export default function Order({ className, style, ...attributes }: OrderAttribut
   const [phone, setPhone] = useState("");
   const phoneRef = useRef(phone);
 
+  const [divChange] = useState(() => () => {
+    giftRef.current = false;
+    setGift(giftRef.current);
+  });
+
   const [divListeners] = useState(
     () => (element: Element | null) =>
-      listen(element, "change", () => {
-        giftRef.current = false;
-        setGift(giftRef.current);
+      listen(element, "change", (event) => {
+        if (!fromSelect(event)) divChange();
       }),
   );
 
+  const [divChange_1] = useState(() => () => {
+    sizeRef.current = "small";
+    setSize(sizeRef.current);
+  });
+
   const [divListeners_1] = useState(
     () => (element: Element | null) =>
-      listen(element, "change", () => {
-        sizeRef.current = "small";
-        setSize(sizeRef.current);
+      listen(element, "change", (event) => {
+        if (!fromSelect(event)) divChange_1();
       }),
   );
 
@@ -44,7 +53,7 @@ export default function Order({ className, style, ...attributes }: OrderAttribut
       floorRef.current = value;
       setFloor(floorRef.current);
     },
-    { number: true },
+    { number: true, owned: true },
   );
   const tagField = useModelText(
     tag,
@@ -52,7 +61,7 @@ export default function Order({ className, style, ...attributes }: OrderAttribut
       tagRef.current = value;
       setTag(tagRef.current);
     },
-    { trim: true },
+    { trim: true, owned: true },
   );
 
   return (
@@ -67,8 +76,8 @@ export default function Order({ className, style, ...attributes }: OrderAttribut
           type="text"
           aria-label="Note"
           value={note}
-          onChange={(event) => {
-            noteRef.current = event.target.value;
+          onInput={(event) => {
+            noteRef.current = event.currentTarget.value;
             setNote(noteRef.current);
           }}
         />
@@ -83,13 +92,18 @@ export default function Order({ className, style, ...attributes }: OrderAttribut
           type="text"
           aria-label="Remark"
           value={remark}
-          onChange={(event) => {
-            remarkRef.current = event.target.value;
+          onInput={(event) => {
+            remarkRef.current = event.currentTarget.value;
             setRemark(remarkRef.current);
           }}
         />
       </Frame>
-      <div ref={divListeners}>
+      <div
+        ref={divListeners}
+        onChange={(event) => {
+          if (fromSelect(event)) divChange();
+        }}
+      >
         <input
           type="checkbox"
           aria-label="Gift"
@@ -100,7 +114,12 @@ export default function Order({ className, style, ...attributes }: OrderAttribut
           }}
         />
       </div>
-      <div ref={divListeners_1}>
+      <div
+        ref={divListeners_1}
+        onChange={(event) => {
+          if (fromSelect(event)) divChange_1();
+        }}
+      >
         <select
           aria-label="Size"
           value={size}

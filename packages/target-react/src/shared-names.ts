@@ -4,6 +4,7 @@ export const SHARED_HELPER_NAMES: ReadonlyArray<string> = [
 	"cx",
 	"styleObject",
 	"listen",
+	"fromSelect",
 	"useOnce",
 	"useNextTick",
 	"useModelText",

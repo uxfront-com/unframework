@@ -30,9 +30,9 @@ export default function Field({
       <input
         type={type}
         value={value}
-        onChange={(event) => {
-          setLocalValue({ value: event.target.value });
-          onValueChange?.(event.target.value);
+        onInput={(event) => {
+          setLocalValue({ value: event.currentTarget.value });
+          onValueChange?.(event.currentTarget.value);
         }}
       />
     </label>

@@ -12,8 +12,8 @@ export default function StickyNote({ className, style, ...attributes }: StickyNo
         type="text"
         aria-label="Text"
         value={note ?? ""}
-        onChange={(event) => {
-          noteRef.current = event.target.value;
+        onInput={(event) => {
+          noteRef.current = event.currentTarget.value;
           setNote(noteRef.current);
         }}
       />
