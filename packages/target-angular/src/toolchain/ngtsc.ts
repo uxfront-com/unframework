@@ -51,6 +51,22 @@ export function strictOptions(compiler: AngularCompiler): CompilerOptions {
 }
 
 const DECLARATION = /\.d\.[cm]?ts$/;
+const NODE_MODULES = /\/node_modules(?:\/|$)/;
+
+/** `lookup`, answered once per path under node_modules and from `answers` after that. */
+function remembered<T>(answers: Map<string, T>, lookup: (path: string) => T): (path: string) => T {
+	return (path) => {
+		if (!NODE_MODULES.test(path)) {
+			return lookup(path);
+		}
+		if (answers.has(path)) {
+			return answers.get(path)!;
+		}
+		const answer = lookup(path);
+		answers.set(path, answer);
+		return answer;
+	};
+}
 
 /**
  * A compiler host that serves `contents(fileName)` from memory and everything else from disk.
@@ -58,18 +74,22 @@ const DECLARATION = /\.d\.[cm]?ts$/;
  * shims next to their component, and in a directory it believes missing, ngtsc silently skips
  * template type-checking. Declaration files under node_modules (TypeScript's libs, Angular's
  * typings) are parsed once per process and shared by every program: parsing them is most of a
- * cold compile.
+ * cold compile. The disk's answers under node_modules are kept per process too: every module's
+ * compile builds a new host, and resolving its imports again from disk took most of the rest.
  */
 export function createHost(
 	compiler: AngularCompiler,
 	options: CompilerOptions,
 	contents: (fileName: string) => string | undefined,
 ): CompilerHost {
-	const { ts, declarations } = compiler;
+	const { ts, declarations, lookups } = compiler;
 	const host = ts.createCompilerHost(options, true);
-	const fileExists = host.fileExists.bind(host);
-	const readFile = host.readFile.bind(host);
-	const directoryExists = host.directoryExists.bind(host);
+	const fileExists = remembered(lookups.fileExists, host.fileExists.bind(host));
+	const readFile = remembered(lookups.readFile, host.readFile.bind(host));
+	const directoryExists = remembered(lookups.directoryExists, host.directoryExists.bind(host));
+	if (host.realpath) {
+		host.realpath = remembered(lookups.realpath, host.realpath.bind(host));
+	}
 	const getSourceFile = host.getSourceFile.bind(host);
 	const directories = new Set<string>();
 	// TypeScript reads a file before it resolves anything relative to it, so a directory is
