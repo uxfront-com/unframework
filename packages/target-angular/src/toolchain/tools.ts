@@ -45,6 +45,7 @@ export interface CompilerHost {
 	fileExists(fileName: string): boolean;
 	readFile(fileName: string): string | undefined;
 	directoryExists(directoryName: string): boolean;
+	realpath?(path: string): string;
 	getSourceFile(
 		fileName: string,
 		languageVersion: unknown,
@@ -152,6 +153,16 @@ export interface AngularCompiler {
 	readonly angularScope: string;
 	/** Lib and node_modules declarations, parsed once per process: they never change in a run. */
 	readonly declarations: Map<string, SourceFile>;
+	/** What the disk said under node_modules, kept per process for the same reason. */
+	readonly lookups: DiskLookups;
+}
+
+/** The compiler host's disk answers for paths under node_modules, by the host method that asked. */
+export interface DiskLookups {
+	readonly fileExists: Map<string, boolean>;
+	readonly directoryExists: Map<string, boolean>;
+	readonly readFile: Map<string, string | undefined>;
+	readonly realpath: Map<string, string>;
 }
 
 /** The options of Analog's Vite plugin that this toolchain sets. */
@@ -241,7 +252,18 @@ async function importCompiler(toolchainDir: string): Promise<AngularCompiler> {
 				`install @angular/core there as a direct dependency.`,
 		);
 	}
-	return { ts, cli, angularScope, declarations: new Map() };
+	return {
+		ts,
+		cli,
+		angularScope,
+		declarations: new Map(),
+		lookups: {
+			fileExists: new Map(),
+			directoryExists: new Map(),
+			readFile: new Map(),
+			realpath: new Map(),
+		},
+	};
 }
 
 async function importViteTools(toolchainDir: string): Promise<AngularViteTools> {
