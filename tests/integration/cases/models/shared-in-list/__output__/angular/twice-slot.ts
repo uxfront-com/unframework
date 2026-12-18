@@ -40,12 +40,12 @@ export class TwiceSlotDefault {
     >
       <div role="group" [attr.aria-label]="label + ' first'">
         @if (this.defaultTemplate(); as template) {
-          <ng-container [ngTemplateOutlet]="template" />
+          <ng-container [ngTemplateOutlet]="template" [ngTemplateOutletInjector]="'outlet'" />
         }
       </div>
       <div role="group" [attr.aria-label]="label + ' second'">
         @if (this.defaultTemplate(); as template) {
-          <ng-container [ngTemplateOutlet]="template" />
+          <ng-container [ngTemplateOutlet]="template" [ngTemplateOutletInjector]="'outlet'" />
         }
       </div>
     </div>

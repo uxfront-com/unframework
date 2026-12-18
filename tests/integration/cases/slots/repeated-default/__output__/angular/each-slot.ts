@@ -47,6 +47,7 @@ export class EachSlotRow {
           @if (this.rowTemplate(); as template) {
             <ng-container
               [ngTemplateOutlet]="template"
+              [ngTemplateOutletInjector]="'outlet'"
               [ngTemplateOutletContext]="{ $implicit: { item: item }, item: item }"
             />
           }

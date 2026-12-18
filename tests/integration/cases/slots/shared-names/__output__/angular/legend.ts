@@ -61,9 +61,11 @@ export class LegendCaption {
         <li>
           <span>@if (this.swatchTemplate(); as template) {<ng-container
             [ngTemplateOutlet]="template"
+            [ngTemplateOutletInjector]="'outlet'"
             [ngTemplateOutletContext]="{ $implicit: { item: item }, item: item }"
           />}</span>&ngsp;<span>@if (this.captionTemplate(); as template) {<ng-container
             [ngTemplateOutlet]="template"
+            [ngTemplateOutletInjector]="'outlet'"
             [ngTemplateOutletContext]="{ $implicit: { item: item }, item: item }"
           />}</span>
         </li>

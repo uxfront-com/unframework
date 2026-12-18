@@ -41,13 +41,13 @@ export class FramedNoteDefault {
     >
       <header>
         @if (this.defaultTemplate(); as template) {
-          <ng-container [ngTemplateOutlet]="template" />
+          <ng-container [ngTemplateOutlet]="template" [ngTemplateOutletInjector]="'outlet'" />
         }
       </header>
       <p>{{ title }}</p>
       <footer>
         @if (this.defaultTemplate(); as template) {
-          <ng-container [ngTemplateOutlet]="template" />
+          <ng-container [ngTemplateOutlet]="template" [ngTemplateOutletInjector]="'outlet'" />
         }
       </footer>
     </article>

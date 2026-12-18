@@ -54,14 +54,14 @@ export class MemoDefault {
       @if (this.titleTemplate()) {
         <header class="title">
           @if (this.titleTemplate(); as template) {
-            <ng-container [ngTemplateOutlet]="template" />
+            <ng-container [ngTemplateOutlet]="template" [ngTemplateOutletInjector]="'outlet'" />
           }
         </header>
       }
       @if (this.defaultTemplate()) {
         <div class="body">
           @if (this.defaultTemplate(); as template) {
-            <ng-container [ngTemplateOutlet]="template" />
+            <ng-container [ngTemplateOutlet]="template" [ngTemplateOutletInjector]="'outlet'" />
           }
         </div>
       } @else {
