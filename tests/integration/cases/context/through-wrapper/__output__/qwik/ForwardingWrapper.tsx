@@ -14,18 +14,18 @@ export interface ForwardingWrapperSlots {
 
 export default component$<
   { name: string } & ForwardingWrapperSlots &
-    Omit<PropsOf<typeof NameProvider>, "name" | "default$" | "class" | "style"> & {
+    Omit<PropsOf<"section">, "name" | "default$" | "class" | "style"> & {
       class?: ClassList;
       style?: CSSProperties;
     }
 >(({ name, default$, class: className, style, ...attributes }) => {
   return (
-    <>
+    <section data-part="forwarding" class={className} style={style} {...attributes}>
       {default$ ? (
         <NameProvider name={name}>{default$?.()}</NameProvider>
       ) : (
         <NameProvider name={name} />
       )}
-    </>
+    </section>
   );
 });

@@ -6,7 +6,7 @@ export interface ForwardingWrapperSlots {
 }
 
 export type ForwardingWrapperAttributes = Omit<
-  ComponentPropsWithRef<typeof NameProvider>,
+  ComponentPropsWithRef<"section">,
   "name" | "children"
 >;
 
@@ -18,8 +18,8 @@ export default function ForwardingWrapper({
   ...attributes
 }: { name: string } & ForwardingWrapperSlots & ForwardingWrapperAttributes) {
   return (
-    <NameProvider name={name} className={className} style={style} {...attributes}>
-      {children}
-    </NameProvider>
+    <section data-part="forwarding" className={className} style={style} {...attributes}>
+      <NameProvider name={name}>{children}</NameProvider>
+    </section>
   );
 }

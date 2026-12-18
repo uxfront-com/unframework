@@ -7,9 +7,13 @@ export interface ForwardingWrapperSlots {
 
 export default function ForwardingWrapper(
   props: { name: string } & ForwardingWrapperSlots &
-    Omit<ComponentProps<typeof NameProvider>, "name" | "children">,
+    Omit<ComponentProps<"section">, "name" | "children" | "style"> & { style?: JSX.CSSProperties },
 ) {
   const [, others] = splitProps(props, ["name", "children"]);
 
-  return <NameProvider name={props.name} {...others} children={props.children} />;
+  return (
+    <section data-part="forwarding" {...others}>
+      <NameProvider name={props.name} children={props.children} />
+    </section>
+  );
 }

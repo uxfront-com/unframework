@@ -1,3 +1,4 @@
+import { Fallthrough } from "./_unframework/Fallthrough";
 import type { Listeners } from "./_unframework/Listeners";
 import { ScopeAttributes } from "./_unframework/ScopeAttributes";
 import NameProvider from "./name-provider";
@@ -7,7 +8,6 @@ import {
   Directive,
   ElementRef,
   TemplateRef,
-  computed,
   contentChild,
   inject,
   input,
@@ -27,36 +27,29 @@ export class ForwardingWrapperDefault {
 
 @Component({
   selector: "uf-forwarding-wrapper",
-  imports: [NameProvider, NgTemplateOutlet, ScopeAttributes],
+  imports: [NameProvider, NgTemplateOutlet, ScopeAttributes, Fallthrough],
   host: { "[attr.class]": "null", "[attr.style]": "'display: contents;'" },
   preserveWhitespaces: false,
   template: `
     @let name = this.name();
-    @if (this.defaultTemplate()) {
-      <uf-name-provider
-        [name]="name"
-        [class]="this.class()"
-        [style]="this.style()"
-        [ufAttributes]="this.ufAttributes()"
-        [ufListeners]="this.ufListeners()"
-        [ufScope]="this.host"
-        #ufElement
-      >
-        @if (this.defaultTemplate(); as template) {
-          <ng-container [ngTemplateOutlet]="template" [ngTemplateOutletInjector]="'outlet'" />
-        }
-      </uf-name-provider>
-    } @else {
-      <uf-name-provider
-        [name]="name"
-        [class]="this.class()"
-        [style]="this.style()"
-        [ufAttributes]="this.ufAttributes()"
-        [ufListeners]="this.ufListeners()"
-        [ufScope]="this.host"
-        #ufElement
-      />
-    }
+    <section
+      data-part="forwarding"
+      [class]="this.class()"
+      [style]="this.style()"
+      [ufFallthrough]="{ attributes: this.ufAttributes(), listeners: this.ufListeners() }"
+      [ufScope]="this.host"
+      #ufElement
+    >
+      @if (this.defaultTemplate()) {
+        <uf-name-provider [name]="name">
+          @if (this.defaultTemplate(); as template) {
+            <ng-container [ngTemplateOutlet]="template" [ngTemplateOutletInjector]="'outlet'" />
+          }
+        </uf-name-provider>
+      } @else {
+        <uf-name-provider [name]="name" />
+      }
+    </section>
     <ng-content select="[ufForwardingWrapperDefault]" />
   `,
 })
@@ -69,7 +62,6 @@ export default class ForwardingWrapper {
   protected readonly defaultTemplate = contentChild(ForwardingWrapperDefault, {
     read: TemplateRef,
   });
-  private readonly rootComponent = viewChild("ufElement", { read: NameProvider });
-  readonly ufElement = computed(() => this.rootComponent()?.ufElement());
+  readonly ufElement = viewChild<ElementRef<HTMLElement>>("ufElement");
   protected readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
 }

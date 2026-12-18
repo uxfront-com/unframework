@@ -6,9 +6,11 @@ const slots = defineSlots<{ default?(): unknown }>();
 </script>
 
 <template>
-  <NameProvider :name="name">
-    <template v-if="slots.default" #default>
-      <slot />
-    </template>
-  </NameProvider>
+  <section data-part="forwarding">
+    <NameProvider :name="name">
+      <template v-if="slots.default" #default>
+        <slot />
+      </template>
+    </NameProvider>
+  </section>
 </template>

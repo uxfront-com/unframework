@@ -6,7 +6,7 @@
       "name": "ForwardingWrapper",
       "span": {
         "start": 157,
-        "end": 357
+        "end": 421
       },
       "props": [
         {
@@ -89,7 +89,19 @@
       ],
       "setup": [],
       "render": {
-        "kind": "Fragment",
+        "kind": "Element",
+        "tag": "section",
+        "attributes": [
+          {
+            "kind": "Static",
+            "name": "data-part",
+            "value": "forwarding",
+            "span": {
+              "start": 309,
+              "end": 331
+            }
+          }
+        ],
         "children": [
           {
             "kind": "Component",
@@ -101,23 +113,23 @@
                 "value": {
                   "code": "name",
                   "span": {
-                    "start": 314,
-                    "end": 318
+                    "start": 359,
+                    "end": 363
                   },
                   "refs": [
                     {
                       "kind": "Binding",
                       "binding": "name@201",
                       "span": {
-                        "start": 314,
-                        "end": 318
+                        "start": 359,
+                        "end": 363
                       }
                     }
                   ]
                 },
                 "span": {
-                  "start": 308,
-                  "end": 319
+                  "start": 353,
+                  "end": 364
                 }
               }
             ],
@@ -127,20 +139,20 @@
                 "children": [],
                 "forward": "default",
                 "span": {
-                  "start": 320,
-                  "end": 339
+                  "start": 365,
+                  "end": 384
                 }
               }
             ],
             "span": {
-              "start": 294,
-              "end": 354
+              "start": 339,
+              "end": 399
             }
           }
         ],
         "span": {
-          "start": 294,
-          "end": 354
+          "start": 300,
+          "end": 414
         }
       }
     }
@@ -152,7 +164,7 @@
       "local": "ForwardingWrapper",
       "span": {
         "start": 157,
-        "end": 357
+        "end": 421
       }
     }
   ],

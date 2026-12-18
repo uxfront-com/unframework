@@ -6,14 +6,14 @@
   import type { ClassValue, SvelteHTMLElements } from "svelte/elements";
 
   type Props = Omit<
-    SvelteHTMLElements["div"],
-    "name" | "children" | "class" | "style" | "ref" | "title"
+    SvelteHTMLElements["section"],
+    "name" | "children" | "class" | "style" | "ref"
   > & {
     name: string;
     children?: Snippet;
     class?: ClassValue;
     style?: string;
-    ref?: HTMLElementTagNameMap["div"] | null;
+    ref?: HTMLElementTagNameMap["section"] | null;
   };
 
   let {
@@ -26,4 +26,6 @@
   }: Props = $props();
 </script>
 
-<NameProvider {name} {children} class={className} {style} bind:ref {...attributes} />
+<section data-part="forwarding" class={className} {style} bind:this={ref} {...attributes}>
+  <NameProvider {name} {children} />
+</section>

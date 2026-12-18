@@ -529,18 +529,19 @@
             ],
             "exposes": [],
             "inheritAttrs": true,
-            "root": "component",
-            "fallthroughTag": "div",
+            "root": "element",
+            "rootTag": "section",
+            "fallthroughTag": "section",
             "fallthroughOwn": {
               "attributes": [
                 {
                   "name": "data-part",
-                  "value": "provider"
+                  "value": "forwarding"
                 }
               ],
               "listeners": []
             },
-            "refTag": "div",
+            "refTag": "section",
             "refFallthrough": true
           }
         ],

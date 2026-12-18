@@ -5,5 +5,9 @@ import NameProvider from "./NameProvider.uf.tsx";
 
 export default function ForwardingWrapper({ name }: { name: string }) {
   const slots = defineSlots<{ default?(): Element }>();
-  return <NameProvider name={name}>{slots.default?.()}</NameProvider>;
+  return (
+    <section data-part="forwarding">
+      <NameProvider name={name}>{slots.default?.()}</NameProvider>
+    </section>
+  );
 }
