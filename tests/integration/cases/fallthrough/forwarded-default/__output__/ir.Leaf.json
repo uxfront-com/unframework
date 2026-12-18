@@ -1,0 +1,111 @@
+{
+  "irVersion": 1,
+  "file": "fallthrough/forwarded-default/Leaf.uf.tsx",
+  "components": [
+    {
+      "name": "Leaf",
+      "span": {
+        "start": 106,
+        "end": 297
+      },
+      "props": [],
+      "types": [],
+      "slots": {
+        "binding": "slots@146",
+        "type": {
+          "code": "{ default?(): Element }",
+          "span": {
+            "start": 166,
+            "end": 189
+          }
+        },
+        "slots": [
+          {
+            "name": "default",
+            "optional": true,
+            "span": {
+              "start": 168,
+              "end": 187
+            }
+          }
+        ],
+        "span": {
+          "start": 140,
+          "end": 193
+        }
+      },
+      "bindings": [
+        {
+          "id": "slots@146",
+          "name": "slots",
+          "kind": "slots",
+          "span": {
+            "start": 146,
+            "end": 151
+          }
+        }
+      ],
+      "setup": [],
+      "render": {
+        "kind": "Element",
+        "tag": "button",
+        "attributes": [
+          {
+            "kind": "Static",
+            "name": "type",
+            "value": "button",
+            "span": {
+              "start": 214,
+              "end": 227
+            }
+          },
+          {
+            "kind": "Static",
+            "name": "data-part",
+            "value": "leaf",
+            "span": {
+              "start": 228,
+              "end": 244
+            }
+          }
+        ],
+        "children": [
+          {
+            "kind": "SlotOutlet",
+            "slot": "default",
+            "fallback": [
+              {
+                "kind": "Text",
+                "value": "Empty",
+                "span": {
+                  "start": 271,
+                  "end": 278
+                }
+              }
+            ],
+            "span": {
+              "start": 249,
+              "end": 279
+            }
+          }
+        ],
+        "span": {
+          "start": 206,
+          "end": 291
+        }
+      }
+    }
+  ],
+  "exports": [
+    {
+      "kind": "default",
+      "name": "default",
+      "local": "Leaf",
+      "span": {
+        "start": 106,
+        "end": 297
+      }
+    }
+  ],
+  "types": []
+}

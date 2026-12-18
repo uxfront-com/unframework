@@ -1,0 +1,18 @@
+---
+import Forward from "./Forward.astro";
+import ObjectForward from "./ObjectForward.astro";
+import type { HTMLAttributes } from "astro/types";
+
+interface Props extends HTMLAttributes<"div"> {
+  class?: string;
+  style?: Record<string, string | number | undefined>;
+}
+
+const { class: className, style, ...attrs } = Astro.props;
+---
+
+<div class:list={[className]} style={style} {...attrs}>
+  <Forward id="forwarded" data-extra="yes">Run</Forward>
+  <ObjectForward id="object" data-extra="yes">Go</ObjectForward>
+  <Forward id="empty" data-extra="yes" />
+</div>
