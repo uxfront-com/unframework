@@ -1,0 +1,266 @@
+{
+  "irVersion": 1,
+  "file": "context/through-wrapper/BoxedWrapper.uf.tsx",
+  "components": [
+    {
+      "name": "BoxedWrapper",
+      "span": {
+        "start": 157,
+        "end": 401
+      },
+      "props": [
+        {
+          "name": "name",
+          "optional": false,
+          "type": {
+            "code": "string",
+            "span": {
+              "start": 212,
+              "end": 218
+            }
+          },
+          "binding": "name@196",
+          "span": {
+            "start": 206,
+            "end": 218
+          }
+        }
+      ],
+      "propsParameter": {
+        "form": "destructured",
+        "type": {
+          "code": "{ name: string }",
+          "span": {
+            "start": 204,
+            "end": 220
+          }
+        },
+        "span": {
+          "start": 194,
+          "end": 220
+        }
+      },
+      "types": [],
+      "slots": {
+        "binding": "slots@232",
+        "type": {
+          "code": "{ default?(): Element }",
+          "span": {
+            "start": 252,
+            "end": 275
+          }
+        },
+        "slots": [
+          {
+            "name": "default",
+            "optional": true,
+            "wrapped": true,
+            "span": {
+              "start": 254,
+              "end": 273
+            }
+          }
+        ],
+        "span": {
+          "start": 226,
+          "end": 279
+        }
+      },
+      "bindings": [
+        {
+          "id": "name@196",
+          "name": "name",
+          "kind": "prop",
+          "span": {
+            "start": 196,
+            "end": 200
+          }
+        },
+        {
+          "id": "slots@232",
+          "name": "slots",
+          "kind": "slots",
+          "span": {
+            "start": 232,
+            "end": 237
+          }
+        }
+      ],
+      "setup": [],
+      "render": {
+        "kind": "Fragment",
+        "children": [
+          {
+            "kind": "Component",
+            "component": "NameProvider",
+            "attributes": [
+              {
+                "kind": "Prop",
+                "name": "name",
+                "value": {
+                  "code": "name",
+                  "span": {
+                    "start": 315,
+                    "end": 319
+                  },
+                  "refs": [
+                    {
+                      "kind": "Binding",
+                      "binding": "name@196",
+                      "span": {
+                        "start": 315,
+                        "end": 319
+                      }
+                    }
+                  ]
+                },
+                "span": {
+                  "start": 309,
+                  "end": 320
+                }
+              }
+            ],
+            "fills": [
+              {
+                "slot": "default",
+                "children": [
+                  {
+                    "kind": "Element",
+                    "tag": "div",
+                    "attributes": [
+                      {
+                        "kind": "Static",
+                        "name": "data-part",
+                        "value": "box",
+                        "span": {
+                          "start": 333,
+                          "end": 348
+                        }
+                      }
+                    ],
+                    "children": [
+                      {
+                        "kind": "SlotOutlet",
+                        "slot": "default",
+                        "fallback": [],
+                        "span": {
+                          "start": 349,
+                          "end": 368
+                        }
+                      }
+                    ],
+                    "span": {
+                      "start": 328,
+                      "end": 374
+                    }
+                  }
+                ],
+                "span": {
+                  "start": 328,
+                  "end": 374
+                }
+              }
+            ],
+            "span": {
+              "start": 295,
+              "end": 394
+            }
+          }
+        ],
+        "span": {
+          "start": 295,
+          "end": 394
+        }
+      }
+    }
+  ],
+  "exports": [
+    {
+      "kind": "default",
+      "name": "default",
+      "local": "BoxedWrapper",
+      "span": {
+        "start": 157,
+        "end": 401
+      }
+    }
+  ],
+  "types": [],
+  "imports": [
+    {
+      "specifier": "./NameProvider.uf.tsx",
+      "file": "NameProvider.uf.tsx",
+      "api": {
+        "file": "NameProvider.uf.tsx",
+        "components": [
+          {
+            "name": "NameProvider",
+            "export": "default",
+            "props": [
+              {
+                "name": "name",
+                "optional": false,
+                "type": "string"
+              }
+            ],
+            "events": [],
+            "models": [],
+            "slots": [
+              {
+                "name": "default",
+                "optional": true
+              },
+              {
+                "name": "title",
+                "optional": true
+              }
+            ],
+            "exposes": [],
+            "inheritAttrs": true,
+            "root": "element",
+            "rootTag": "div",
+            "fallthroughTag": "div",
+            "fallthroughOwn": {
+              "attributes": [
+                {
+                  "name": "data-part",
+                  "value": "provider"
+                }
+              ],
+              "listeners": []
+            },
+            "refTag": "div",
+            "refFallthrough": true,
+            "provides": true
+          }
+        ],
+        "keys": [
+          {
+            "name": "NameKey",
+            "description": "uf.through-wrapper.name",
+            "type": "Ref<string>",
+            "ref": "Ref",
+            "references": [
+              "Ref"
+            ]
+          }
+        ]
+      },
+      "names": [
+        {
+          "kind": "Component",
+          "imported": "default",
+          "local": "NameProvider",
+          "span": {
+            "start": 113,
+            "end": 125
+          }
+        }
+      ],
+      "span": {
+        "start": 106,
+        "end": 155
+      }
+    }
+  ]
+}

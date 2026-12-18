@@ -279,8 +279,8 @@ parent, so the composable's effects stay the component's view effects.
 | `import Field from "./Field.uf.tsx"`, `<Field>` | `import Field from "./field"`, `imports: [Field]`, `<uf-field>`; a component that renders itself uses its own selector; two children of one name, or two children's slots of one directive attribute, are UF1104; a prop, model, event or exposed function whose Angular name another member, input or output takes is UF2003 |
 | `label="Name"`, `tone={tone.value}`             | `[label]="'Name'"`, `[tone]="tone"`: a static prop is bound too, so the host keeps no attribute                                                                                                                                                                                                                               |
 | `onClear={clear}`                               | `(clear)="clear($event)"`, the payload spread by the tuple rule; any other handler a method (`onPickedURL($event)`)                                                                                                                                                                                                           |
-| `{slots.default?.()}`, with fallback            | `<ng-content />`, `<ng-content>fallback</ng-content>`, and a `repeated` one, `@if (this.defaultTemplate(); as template) { <ng-container [ngTemplateOutlet]="template" /> } @else { fallback }` (ADR-0126)                                                                                                                     |
-| `{slots.title?.()}`, `{slots.item?.({ item })}` | `@if (this.itemTemplate(); as template) { <ng-container [ngTemplateOutlet]="template" [ngTemplateOutletContext]="…" /> }`, the alias a name the context reads none of                                                                                                                                                         |
+| `{slots.default?.()}`, with fallback            | `<ng-content />`, `<ng-content>fallback</ng-content>`, and a `repeated` one, `@if (this.defaultTemplate(); as template) { <ng-container [ngTemplateOutlet]="template" [ngTemplateOutletInjector]="'outlet'" /> } @else { fallback }` (ADR-0126, ADR-0157)                                                                     |
+| `{slots.title?.()}`, `{slots.item?.({ item })}` | `@if (this.itemTemplate(); as template) { <ng-container [ngTemplateOutlet]="template" [ngTemplateOutletInjector]="'outlet'" [ngTemplateOutletContext]="…" /> }`, the alias a name the context reads none of                                                                                                                   |
 | `defineSlots<…>()`                              | a directive per named or scoped slot, `ng-template[ufListItem]`, with `ngTemplateContextGuard`, read by `contentChild`, and exported as `ListItem` even where an import takes that name                                                                                                                                       |
 | a fill, `{{ item: ({ item }) => … }}`           | `<ng-template ufListItem let-item="item">`, its directive in `imports`                                                                                                                                                                                                                                                        |
 | `slots.title` as a condition                    | `this.titleTemplate()`, read from the class past any template variable                                                                                                                                                                                                                                                        |
@@ -295,8 +295,9 @@ parent, so the composable's effects stay the component's view effects.
 | `<component is={nested.value ? "h3" : "h2"}>`   | `@switch (nested ? 'h3' : 'h2') { @case ('h2') { <h2>…</h2> } … }`; a component candidate is matched by its name                                                                                                                                                                                                              |
 
 - **Slots.** The default slot without props is `<ng-content>`, unless the component may render it
-  more than once at a time (its declaration's `repeated`, ADR-0126) or tests or forwards it
-  (`tested`, ADR-0144). Every other slot, and that one,
+  more than once at a time (its declaration's `repeated`, ADR-0126), tests or forwards it
+  (`tested`, ADR-0144), or renders it inside a provider (`wrapped`, ADR-0157). Every other slot,
+  and that one,
   is a directive the file exports, `<Component><Slot>` with the selector
   `ng-template[uf<Component><Slot>]`. Its context guard types the consumer's `let-` variables (its
   props by name and whole as `$implicit`, and a prop no template variable can read, `"data-id"`,
@@ -388,7 +389,10 @@ parent, so the composable's effects stay the component's view effects.
   A consumer projected into its provider is created before the provider's inputs are set, and a
   provided value may read them (NG0950). A key of a ref (`InjectionKey<Ref<number>>`) holds
   `{ readonly value: number }`, and `refObject` makes it from the provided signal. Members a
-  provider's factory reads are public.
+  provider's factory reads are public. A consumer passed through a wrapper, a component that
+  renders a provider and passes its own slot into it, reads the provider the wrapper renders, as on
+  the other targets (ADR-0157): the wrapper's slot is a template (`wrapped`), and every consumer
+  template renders with its outlet's injector, `[ngTemplateOutletInjector]="'outlet'"`.
 
 ### Listeners (ADR-0047)
 

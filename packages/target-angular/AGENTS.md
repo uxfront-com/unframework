@@ -25,9 +25,11 @@ TypeScript 6 checks the output. Virtual modules go through our ngtsc step (ADR-0
 like the component, two children of one name, and two slots whose directives share an attribute
 filled in one template are UF1104. The default slot without props is `<ng-content>`, unless the
 component may render it more than once at a time (`repeated`, ADR-0126) or tests or forwards it
-(`tested`, ADR-0144); every other slot, a scoped default one and a `repeated` or `tested` one
+(`tested`, ADR-0144) or renders it inside a fill of a child that provides context (`wrapped`,
+ADR-0157); every other slot, a scoped default one and a `repeated` or `tested` one
 included, is an `ng-template` directive whose context guard types the consumer's `let-` variables
-(an empty context without props), rendered through `ngTemplateOutlet`; a forward into a child's
+(an empty context without props), rendered through `ngTemplateOutlet` with the outlet's injector, so its content reads context from
+where it renders (ADR-0157); a forward into a child's
 `<ng-content>` writes the child once per presence. Models are `model()` and `[(x)]`, aliased
 to the model's name where the binding has another; a native `v-model` binds `[value]` or
 `[checked]`, a select's options `[defaultSelected]` and then `[selected]`, so a hydrated option

@@ -206,7 +206,8 @@
               "listeners": []
             },
             "refTag": "section",
-            "refFallthrough": true
+            "refFallthrough": true,
+            "provides": true
           }
         ],
         "keys": [

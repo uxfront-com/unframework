@@ -69,23 +69,32 @@ export class FrameDefault {
             <uf-panel>
               @if (this.defaultTemplate(); as template) {
                 <ng-template ufPanelDefault>
-                  <ng-container [ngTemplateOutlet]="template" />
+                  <ng-container
+                    [ngTemplateOutlet]="template"
+                    [ngTemplateOutletInjector]="'outlet'"
+                  />
                 </ng-template>
               }
               @if (this.titleTemplate(); as template) {
                 <ng-template ufPanelTitle>
-                  <ng-container [ngTemplateOutlet]="template" />
+                  <ng-container
+                    [ngTemplateOutlet]="template"
+                    [ngTemplateOutletInjector]="'outlet'"
+                  />
                 </ng-template>
               }
             </uf-panel>
           } @case ("Card") {
             <uf-card>
               @if (this.defaultTemplate(); as template) {
-                <ng-container [ngTemplateOutlet]="template" />
+                <ng-container [ngTemplateOutlet]="template" [ngTemplateOutletInjector]="'outlet'" />
               }
               @if (this.titleTemplate(); as template) {
                 <ng-template ufCardTitle>
-                  <ng-container [ngTemplateOutlet]="template" />
+                  <ng-container
+                    [ngTemplateOutlet]="template"
+                    [ngTemplateOutletInjector]="'outlet'"
+                  />
                 </ng-template>
               }
             </uf-card>
@@ -97,7 +106,10 @@ export class FrameDefault {
             <uf-panel>
               @if (this.titleTemplate(); as template) {
                 <ng-template ufPanelTitle>
-                  <ng-container [ngTemplateOutlet]="template" />
+                  <ng-container
+                    [ngTemplateOutlet]="template"
+                    [ngTemplateOutletInjector]="'outlet'"
+                  />
                 </ng-template>
               }
             </uf-panel>
@@ -105,7 +117,10 @@ export class FrameDefault {
             <uf-card>
               @if (this.titleTemplate(); as template) {
                 <ng-template ufCardTitle>
-                  <ng-container [ngTemplateOutlet]="template" />
+                  <ng-container
+                    [ngTemplateOutlet]="template"
+                    [ngTemplateOutletInjector]="'outlet'"
+                  />
                 </ng-template>
               }
             </uf-card>

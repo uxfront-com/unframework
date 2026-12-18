@@ -1,0 +1,27 @@
+---
+import NameProvider from "./NameProvider.astro";
+import type { HTMLAttributes } from "astro/types";
+
+interface Props extends Omit<HTMLAttributes<"section">, "name"> {
+  name: string;
+  class?: string;
+  style?: Record<string, string | number | undefined>;
+}
+
+const { name, class: className, style, "data-part": dataPart, ...attrs } = Astro.props;
+---
+
+<section
+  data-part={"data-part" in Astro.props ? dataPart : "forwarding"}
+  class:list={[className]}
+  style={style}
+  {...attrs}
+>
+  {Astro.slots.has("default") ? (
+    <NameProvider name={name}>
+      <slot />
+    </NameProvider>
+  ) : (
+    <NameProvider name={name} />
+  )}
+</section>

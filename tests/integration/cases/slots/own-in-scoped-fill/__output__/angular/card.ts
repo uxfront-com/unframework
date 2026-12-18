@@ -49,7 +49,10 @@ export class CardHint {
       </ng-template>
       <ng-template ufCaptionHint let-text="text">
         <i>
-          @if (this.hintTemplate(); as template) {<ng-container [ngTemplateOutlet]="template" />} @else {{{ text.toLowerCase() }}}
+          @if (this.hintTemplate(); as template) {<ng-container
+            [ngTemplateOutlet]="template"
+            [ngTemplateOutletInjector]="'outlet'"
+          />} @else {{{ text.toLowerCase() }}}
         </i>
       </ng-template>
     </uf-caption>

@@ -43,7 +43,7 @@ export class CaptionedCaption {
     >
       <ng-template ufMemoDefault>
         @if (this.captionTemplate(); as template) {
-          <ng-container [ngTemplateOutlet]="template" />
+          <ng-container [ngTemplateOutlet]="template" [ngTemplateOutletInjector]="'outlet'" />
         }
       </ng-template>
     </uf-memo>

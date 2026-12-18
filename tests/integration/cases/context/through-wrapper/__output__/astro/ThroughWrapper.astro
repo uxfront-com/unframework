@@ -1,0 +1,47 @@
+---
+import BoxedWrapper from "./BoxedWrapper.astro";
+import ForwardingWrapper from "./ForwardingWrapper.astro";
+import NameProvider from "./NameProvider.astro";
+import NameReader from "./NameReader.astro";
+import NameWrapper from "./NameWrapper.astro";
+import OuterWrapper from "./OuterWrapper.astro";
+import TitledWrapper from "./TitledWrapper.astro";
+import type { HTMLAttributes } from "astro/types";
+
+interface Props extends HTMLAttributes<"div"> {
+  class?: string;
+  style?: Record<string, string | number | undefined>;
+}
+
+const { class: className, style, ...attrs } = Astro.props;
+---
+
+<div class:list={[className]} style={style} {...attrs}>
+  <NameProvider name="direct">
+    <NameReader />
+  </NameProvider>
+  <NameWrapper name="wrapped">
+    <NameReader />
+  </NameWrapper>
+  <ForwardingWrapper name="forwarded">
+    <NameReader />
+  </ForwardingWrapper>
+  <BoxedWrapper name="boxed">
+    <NameReader />
+  </BoxedWrapper>
+  <TitledWrapper name="titled">
+    <Fragment slot="title">
+      <NameReader />
+    </Fragment>
+  </TitledWrapper>
+  <OuterWrapper name="outer">
+    <NameReader />
+  </OuterWrapper>
+  <NameProvider name="shadowed">
+    <NameWrapper name="shadowing">
+      <NameReader />
+    </NameWrapper>
+  </NameProvider>
+  <NameWrapper name="unread" />
+  <NameReader />
+</div>

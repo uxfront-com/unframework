@@ -47,7 +47,7 @@ export class NoticeAction {
         </ng-content>
       </p>
       @if (this.actionTemplate(); as template) {
-        <ng-container [ngTemplateOutlet]="template" />
+        <ng-container [ngTemplateOutlet]="template" [ngTemplateOutletInjector]="'outlet'" />
       } @else {
         <span class="muted">No action</span>
       }

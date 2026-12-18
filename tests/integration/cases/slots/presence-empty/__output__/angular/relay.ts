@@ -43,7 +43,7 @@ export class RelayDefault {
     >
       @if (this.defaultTemplate(); as template) {
         <ng-template ufMemoDefault>
-          <ng-container [ngTemplateOutlet]="template" />
+          <ng-container [ngTemplateOutlet]="template" [ngTemplateOutletInjector]="'outlet'" />
         </ng-template>
       }
     </uf-memo>
