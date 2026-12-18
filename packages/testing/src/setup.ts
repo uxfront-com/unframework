@@ -2,6 +2,8 @@
 // file, and spec files may share a page (ADR-0092), so what it installs on the page installs once:
 // - determinism: the case's colour scheme and the startup assertions, for every spec file, and
 //   the bundled font and the motion and caret reset, once per page;
+// - frames: the frame clock, once per page, before anything mounts, unless the run keeps the
+//   browser's own frames (`UF_FRAMES=real`, ADR-0155);
 // - console capture from the moment this file loads, recorded as L13 for every test of a case,
 //   then failed on; a message logged outside a test is judged with the next test, and one
 //   logged after the last test is recorded on the file and fails it;
@@ -43,6 +45,7 @@ import {
 } from "./browser/console.ts";
 import { prepareSpecFile } from "./browser/determinism.ts";
 import { boundElementTimeout } from "./browser/element-timeout.ts";
+import { installFrameClock } from "./browser/frames.ts";
 import { isHydrateProject } from "./browser/hydrate.ts";
 import { installMatchers } from "./browser/matchers.ts";
 import { installNavigationGuard, takePreventedNavigations } from "./browser/navigation.ts";
@@ -62,6 +65,9 @@ if (hydrating) {
 	recordEveryLayerAs("L12");
 }
 
+if (inject("ufHarness").frames === "clock") {
+	installFrameClock();
+}
 installConsoleCapture();
 beginSpecFileConsole();
 boundElementTimeout();

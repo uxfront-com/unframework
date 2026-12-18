@@ -80,6 +80,7 @@ describe("resolveHarnessMode", () => {
 			ci: false,
 			baselineEnvironment: null,
 			browser: "chromium",
+			frames: "clock",
 		});
 		expect(resolve({}, "linux").pixels).toBe("live");
 	});
@@ -108,6 +109,7 @@ describe("resolveHarnessMode", () => {
 			ci: true,
 			baselineEnvironment: null,
 			browser: "chromium",
+			frames: "clock",
 		});
 	});
 
@@ -177,6 +179,25 @@ describe("resolveHarnessMode", () => {
 		);
 	});
 
+	it("runs the frame clock unless UF_FRAMES keeps the browser's frames (ADR-0155)", () => {
+		expect(resolve({}).frames).toBe("clock");
+		expect(resolve({ UF_FRAMES: "clock" }).frames).toBe("clock");
+		expect(resolve({ UF_FRAMES: " real " }).frames).toBe("real");
+		expect(resolve({ CI: "true", UF_FRAMES: "real" }, "linux").frames).toBe("real");
+		expect(resolve({ UF_BROWSER: "webkit", UF_FRAMES: "real" }).frames).toBe("real");
+		expect(
+			resolveHarnessMode({
+				env: { UF_FRAMES: "real" },
+				platform: "darwin",
+				argv: [],
+				liveOnly: true,
+			}).frames,
+		).toBe("real");
+		expect(() => resolve({ UF_FRAMES: "fake" })).toThrow(
+			/UF_FRAMES must be clock or real, not "fake"/,
+		);
+	});
+
 	it("compares live outside Chromium, in CI and in the baseline environment too", () => {
 		// The committed baselines are Chromium's: another engine compares with Vue in the same run.
 		for (const browser of ["firefox", "webkit"]) {
@@ -187,6 +208,7 @@ describe("resolveHarnessMode", () => {
 				ci: true,
 				baselineEnvironment: null,
 				browser,
+				frames: "clock",
 			});
 			expect(resolve({ ...container, UF_BROWSER: browser }, "linux").pixels).toBe("live");
 			expect(() => resolve({ UF_BROWSER: browser, UF_PIXELS: "baseline" })).toThrow(
@@ -429,6 +451,21 @@ describe("createHarnessRun", () => {
 			}).browser;
 		expect(run("cases-default")).toBe("chromium");
 		expect(run("cases-webkit", "webkit")).toBe("webkit");
+	});
+
+	it("gives every project the mode's frames, the clock when the mode names none", () => {
+		const root = mkdtempSync(join(tmpdir(), "uf-run-"));
+		const run = (name: string, frames?: "real") =>
+			createHarnessRun({
+				root,
+				casesDir: join(root, name),
+				reference: "vue",
+				mode: { update: false, pixels: "live", canary: null, ci: false, ...(frames && { frames }) },
+				quarantine: [],
+				cases: {},
+			}).frames;
+		expect(run("frames-default")).toBe("clock");
+		expect(run("frames-real", "real")).toBe("real");
 	});
 
 	it("applies an L10 entry only in the pixel mode it names", () => {

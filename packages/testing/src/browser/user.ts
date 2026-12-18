@@ -14,6 +14,7 @@ import type { Locator, UserEventWheelOptions } from "vitest/browser";
 import "../commands.ts";
 import type { InputRequest } from "../commands.ts";
 import { assertInteractive } from "./capabilities.ts";
+import { realFrames } from "./frames.ts";
 import { isCharacter, parseKeys } from "./keys.ts";
 import type { KeyInput } from "./keys.ts";
 import { teleportedTestId } from "./teleports.ts";
@@ -164,10 +165,16 @@ export function createUser(host: UserHost): ViewUser {
 	};
 }
 
-/** An input `ufInput` dispatches. */
+/**
+ * An input `ufInput` dispatches. Chromium dispatches a wheel event on a real frame, so a wheel
+ * input waits two of them under the frame clock (ADR-0155).
+ */
 function send(request: InputRequest): Input {
 	return async () => {
 		await commands.ufInput(request);
+		if (request.kind === "wheel") {
+			await realFrames();
+		}
 	};
 }
 

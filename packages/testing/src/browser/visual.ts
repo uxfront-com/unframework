@@ -8,6 +8,7 @@ import type { Locator } from "vitest/browser";
 
 import "../commands.ts";
 import type { CaptureRequest, CaptureResult, PixelTolerance } from "../visual-types.ts";
+import { realFrames } from "./frames.ts";
 import { captureGeometry } from "./geometry.ts";
 import { withMergedTextRuns } from "./text-runs.ts";
 
@@ -34,6 +35,9 @@ export async function captureVisual(
 	},
 	send: CaptureCommand = (request) => commands.ufVisualCapture(request),
 ): Promise<CaptureResult> {
+	// The screenshot keeps the browser's own frames under the frame clock (ADR-0155): the
+	// compositor has painted the settled DOM before the capture.
+	await realFrames();
 	const marker = `${Date.now().toString(36)}-${(markers += 1)}`;
 	const teleported = input.teleported ?? [];
 	// The font audit reads every element that carries the marker, and what it holds.

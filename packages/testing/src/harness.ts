@@ -75,6 +75,16 @@ export interface CaseConfig {
  */
 export type PixelMode = "baseline" | "live";
 
+/**
+ * How a browser page runs its animation frames (ADR-0155): `clock`, the harness runs each
+ * `requestAnimationFrame` callback as soon as the page is free, or `real`, the browser's own
+ * frames. `UF_FRAMES` sets it, `clock` by default.
+ */
+export type FrameMode = "clock" | "real";
+
+/** Every {@link FrameMode}, the first the default. */
+export const FRAME_MODES: ReadonlyArray<FrameMode> = ["clock", "real"];
+
 /** The run-wide harness context, provided to every project as `ufHarness`. */
 export interface HarnessContext {
 	/** Identifies this run: the scratch files of different runs never mix. */
@@ -105,6 +115,11 @@ export interface HarnessContext {
 	baselineEnvironment: string | null;
 	/** The engine the browser projects run in (`UF_BROWSER`). */
 	browser: BrowserEngine;
+	/**
+	 * How the browser pages run their animation frames (`UF_FRAMES`, ADR-0155). A context with
+	 * none runs the browser's own frames.
+	 */
+	frames?: FrameMode;
 	/** Update mode: where the reference records what it wrote in this run, for its followers. */
 	ledgerDir: string;
 	/** Live pixels: where the reference publishes its captures for this run. */

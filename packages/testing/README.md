@@ -158,6 +158,14 @@ of its `unframework.config.ts`, built from the pieces the corpus's harness uses.
   test gives a duration, in a `<style>` it appends to `<head>`. One still running after 2 seconds
   fails the settle.
 
+- **Frames run on a clock the harness drives** (ADR-0155): the page's `requestAnimationFrame`
+  queues its callback, and the harness runs every queued callback together, in a task of its own,
+  as soon as the page is free, after laying the page out. A settle waits two of these frames in
+  place of two real 16 ms frames. A wheel input and a screenshot still wait two real frames, and so
+  does every settle while the page holds a `ResizeObserver` or an `IntersectionObserver` that
+  observes anything, since only a real frame delivers them. `UF_FRAMES=real` keeps the browser's
+  own frames everywhere, as the nightly does.
+
 - **The focus after `client agreement`** (ADR-0101): a hydrate project's client render of the same
   props gives the focus back to the element that held it. That way a component that focuses as it
   mounts keeps the focus in the hydrated view.
@@ -500,7 +508,7 @@ handler is missing fails L9 before a later action or assertion can abort the tes
   `caseReferences`).
 
 - **The run:** `resolveHarnessMode` reads `UF_UPDATE`, `UF_PIXELS`, `UF_CANARY`,
-  `UF_BASELINE_ENVIRONMENT` and `UF_BROWSER`. It refuses writing in CI, and writing the visual
+  `UF_BASELINE_ENVIRONMENT`, `UF_BROWSER` and `UF_FRAMES` (`clock` or `real`, ADR-0155). It refuses writing in CI, and writing the visual
   baselines outside `BASELINE_ENVIRONMENT`. With `UF_BROWSER=firefox` or `webkit` it compares pixels
   live, in CI too, and refuses writing anything, since every committed artifact is Chromium's
   (ADR-0066).

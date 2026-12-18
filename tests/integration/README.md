@@ -470,6 +470,11 @@ of them (`--project`, `pnpm test:baselines:check`) is a partial run.
   `!important`, and removes in a `finally`. It reads the classes once a frame, or with a
   `MutationObserver` attached before the action, since `view.user` returns once the page has
   settled. Each case's sheet declares durations of 100 ms or less, which the reset turns off.
+- **Frames run on a clock the harness drives** (ADR-0155). A settle waits two of the clock's
+  frames, which run as soon as the page is free, not two real 16 ms frames. A wheel input, a
+  screenshot and a page that holds a `ResizeObserver` or an `IntersectionObserver` still wait real
+  frames. The nightly keeps real frames everywhere (`UF_FRAMES=real`), so a difference the clock
+  hides fails it.
 - **Check mode never writes.** A missing artefact fails with the command that creates it. CI is
   always in check mode, and `pnpm test:update` refuses to run there.
 - **One expectation, written once.** In update mode only the reference target writes the shared
