@@ -295,6 +295,35 @@ describe("a run of scripts/run.ts", () => {
 		expect(problems).toContain("raw size is above its budget");
 	});
 
+	it("fails a scheduled run whose lane never reported, naming its projects (ADR-0157)", () => {
+		const started = new Date();
+		const at = new Date(started.getTime() + 1).toISOString();
+		const lanes = TARGETS.map((target) => ALL.filter((project) => project.endsWith(`:${target}`)));
+		const node = ["compile", "harness"];
+		for (const projects of [node, ...lanes.slice(1)]) {
+			writeFileSync(
+				join(reportsDir, `parity-matrix.${runName(projects, ALL)}.json`),
+				partial(projects, at),
+			);
+		}
+		const scheduled = { ...run(started), requiredProjects: ALL };
+		expect(runSummary({}, scheduled)).toBe(1);
+		for (const project of lanes[0]!) {
+			expect(problems).toContain(
+				`${project}: did not run (no parity matrix of this run has its records): its process ended before it reported.`,
+			);
+		}
+		expect(problems).not.toContain("partial run");
+
+		writeFileSync(
+			join(reportsDir, `parity-matrix.${runName(lanes[0]!, ALL)}.json`),
+			partial(lanes[0]!, at),
+		);
+		problems = "";
+		expect(runSummary({}, scheduled)).toBe(0);
+		expect(problems).toBe("");
+	});
+
 	it("judges only the projects it selected, in CI's mode too (pnpm test:baselines:check)", () => {
 		const started = new Date();
 		const browser = ALL.filter((project) => project.startsWith("browser:"));

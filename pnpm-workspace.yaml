@@ -193,4 +193,6 @@ patchedDependencies:
   # closes a headless project's browser once it has no tests left, in a one-off run only: watch
   # mode and headed browsers keep Vitest's behaviour. Drop it once Vitest closes them itself. A
   # Vitest bump fails the install until the patch is made again for the new version or dropped.
+  # A lane of `pnpm test` needs it too: it closes the lane's browser project before its hydrate
+  # project opens pages, which held 24% to 32% more memory without it (ADR-0160).
   vitest@5.1.2: patches/vitest@5.1.2.patch

@@ -233,7 +233,9 @@ export interface ProjectEntry {
 }
 
 /** Every project `harnessProjects` makes, with its kind and target, in the same order. */
-export function projectEntries(setup: HarnessSetup): Array<ProjectEntry> {
+export function projectEntries(
+	setup: Pick<HarnessSetup, "targets" | "projectFilter" | "referencesOnly">,
+): Array<ProjectEntry> {
 	const extra = Object.keys(setup.referencesOnly ?? {}).filter(
 		(target) => !setup.targets.includes(target),
 	);
@@ -374,7 +376,7 @@ function projectPages(
 }
 
 /** Whether the caller sets the run's `maxWorkers`, which then sizes every project. */
-function callerWorkers(
+export function callerWorkers(
 	argv: ReadonlyArray<string>,
 	env: Readonly<Record<string, string | undefined>>,
 ): boolean {
