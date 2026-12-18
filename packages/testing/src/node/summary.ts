@@ -99,6 +99,12 @@ export interface SummaryJudgement {
 	 * subset someone chose. `writeSummary` defaults it to whether `CI` is set.
 	 */
 	requireComplete?: boolean | undefined;
+	/**
+	 * Projects that must have reported, in a run that may still be partial: those a scheduler
+	 * started in processes of their own (ADR-0157). One without records is a process that died
+	 * before it reported, never a subset someone chose.
+	 */
+	requiredProjects?: ReadonlyArray<string> | undefined;
 	/** The engine the browser projects ran in; Chromium by default. The Markdown names another. */
 	browser?: BrowserEngine | undefined;
 }
@@ -159,6 +165,7 @@ export function writeSummary(options: SummaryOptions): SummaryResult {
 	}
 	const result = summarise(partials, options.expected, {
 		requireComplete: options.requireComplete ?? isCI(process.env),
+		requiredProjects: options.requiredProjects,
 		browser: options.browser,
 	});
 	const name = summaryName(options.browser ?? "chromium");
@@ -206,6 +213,15 @@ export function summarise(
 		for (const [project, filters] of partialProjects) {
 			problems.push(
 				`${project}: only filtered runs ran it (${filters.join("; ")}), so not every cell is checked.`,
+			);
+		}
+	}
+	const ran = new Set(merged.projects);
+	for (const project of judgement.requiredProjects ?? []) {
+		// requireComplete names an expected project that did not run already.
+		if (!ran.has(project) && !(judgement.requireComplete && expected.projects.includes(project))) {
+			problems.push(
+				`${project}: did not run (no parity matrix of this run has its records): its process ended before it reported.`,
 			);
 		}
 	}

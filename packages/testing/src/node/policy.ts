@@ -18,6 +18,7 @@ import {
 	mkdirSync,
 	readdirSync,
 	readFileSync,
+	renameSync,
 	rmdirSync,
 	rmSync,
 	statSync,
@@ -195,7 +196,11 @@ export function settleArtefactDirectory(
 	};
 }
 
-/** Writes a file only when its contents change, so update runs leave mtimes alone. */
+/**
+ * Writes a file only when its contents change, so update runs leave mtimes alone. It writes a
+ * temporary file and renames it over the path, so a reader in another process of a scheduled
+ * run (ADR-0161) sees the old file or the new one, never half of one.
+ */
 export function writeIfChanged(path: string, contents: string | Uint8Array): boolean {
 	if (existsSync(path)) {
 		const current = readFileSync(path);
@@ -205,7 +210,9 @@ export function writeIfChanged(path: string, contents: string | Uint8Array): boo
 		}
 	}
 	mkdirSync(dirname(path), { recursive: true });
-	writeFileSync(path, contents);
+	const temporary = `${path}.${process.pid}.tmp`;
+	writeFileSync(temporary, contents);
+	renameSync(temporary, path);
 	return true;
 }
 
