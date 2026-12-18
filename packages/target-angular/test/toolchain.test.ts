@@ -439,6 +439,49 @@ describe("the compiler host", () => {
 		expect(later.fileExists(own!)).toBe(false);
 	});
 
+	it("remembers where a path under node_modules resolves through a link", async () => {
+		const compiler = await loadCompiler(context.toolchainDir);
+		const options = strictOptions(compiler);
+		const directory = scratchDir();
+		const { "first/index.d.ts": first } = writeFiles(directory, {
+			"first/index.d.ts": "export {};\n",
+			"second/index.d.ts": "export {};\n",
+		});
+		const link = join(directory, "node_modules", "library");
+		mkdirSync(join(directory, "node_modules"));
+		symlinkSync(join(directory, "first"), link);
+		const typings = join(link, "index.d.ts");
+		expect(createHost(compiler, options, () => undefined).realpath!(typings)).toBe(
+			realpathSync(first!),
+		);
+
+		rmSync(link);
+		symlinkSync(join(directory, "second"), link);
+
+		const later = createHost(compiler, options, () => undefined);
+		expect(later.realpath!(typings)).toBe(realpathSync(first!));
+	});
+
+	it("asks the disk again for a directory only named like node_modules", async () => {
+		const compiler = await loadCompiler(context.toolchainDir);
+		const options = strictOptions(compiler);
+		const directory = scratchDir();
+		const files = writeFiles(directory, {
+			"node_modules_x/index.d.ts": "export {};\n",
+			"my_node_modules/index.d.ts": "export {};\n",
+		});
+		const first = createHost(compiler, options, () => undefined);
+		for (const path of Object.values(files)) {
+			expect(first.fileExists(path), path).toBe(true);
+			rmSync(path);
+		}
+
+		const later = createHost(compiler, options, () => undefined);
+		for (const path of Object.values(files)) {
+			expect(later.fileExists(path), path).toBe(false);
+		}
+	});
+
 	it("serves in-memory files before the remembered disk", async () => {
 		const compiler = await loadCompiler(context.toolchainDir);
 		const options = strictOptions(compiler);
