@@ -1,9 +1,11 @@
 // The frame clock (ADR-0155). Headless Chromium runs frames at 60 Hz, and a settle waited two of
 // them, so pages spent most of their time waiting for frames. With the clock, the page's
-// `requestAnimationFrame` queues its callback, and the harness runs every queued callback in a
-// task of its own as soon as the page is free, after laying the page out as a frame's rendering
-// step would. A frame's callbacks still run together, after the task that requested them, and a
-// callback a callback requests waits for the next batch, as it waits for the next frame.
+// `requestAnimationFrame` queues its callback, and the harness runs the queue when a settle asks
+// for a frame: in a task of its own, at once, after laying the page out as a frame's rendering
+// step would. A frame's callbacks run together, and a callback a callback requests waits for the
+// next frame. The browser's next real frame runs the queue too, so a page that requests frames
+// between two settles still gets them, at most at the browser's rate: a component that requests
+// a frame from every frame never spins the page.
 //
 // Three things still wait on the browser's own frames, since only a real frame delivers them:
 // - a wheel input: Chromium dispatches wheel events on a real frame;
@@ -17,6 +19,25 @@
 /** The browser's own `requestAnimationFrame`, once the clock has replaced it. */
 let realFrame: ((callback: FrameRequestCallback) => number) | undefined;
 
+/** Runs the clock's queue as one frame, once the clock is installed. */
+let runFrame: (() => void) | undefined;
+
+/**
+ * One of the clock's frames: the queue runs in a task of its own, as soon as the page is free.
+ * Each frame has its own channel, so two settles at once each get theirs.
+ */
+async function clockFrame(run: () => void): Promise<void> {
+	const { port1, port2 } = new MessageChannel();
+	await new Promise<void>((resolve) => {
+		port1.onmessage = () => {
+			port1.close();
+			run();
+			resolve();
+		};
+		port2.postMessage(undefined);
+	});
+}
+
 /** The observers by the targets each observes now. One with a target holds real frames. */
 const observing = new Map<object, Set<Element>>();
 
@@ -29,14 +50,12 @@ export function installFrameClock(): void {
 	if (realFrame) {
 		return;
 	}
-	realFrame = window.requestAnimationFrame.bind(window);
-	const realCancel = window.cancelAnimationFrame.bind(window);
+	const real = window.requestAnimationFrame.bind(window);
+	realFrame = real;
 	let queue = new Map<number, FrameRequestCallback>();
 	let lastId = 0;
-	let scheduled = false;
-	const channel = new MessageChannel();
-	channel.port1.onmessage = () => {
-		scheduled = false;
+	let realPending = false;
+	runFrame = () => {
 		const batch = queue;
 		queue = new Map();
 		// A frame's rendering step lays the page out before its callbacks run.
@@ -54,17 +73,20 @@ export function installFrameClock(): void {
 	window.requestAnimationFrame = (callback) => {
 		lastId += 1;
 		queue.set(lastId, callback);
-		if (!scheduled) {
-			scheduled = true;
-			channel.port2.postMessage(undefined);
+		if (!realPending) {
+			realPending = true;
+			real(() => {
+				realPending = false;
+				runFrame?.();
+			});
 		}
 		return lastId;
 	};
-	// A handle the clock never gave is the browser's, from before the clock.
+	// Only the clock's own queue: every handle since the install is the clock's, and passing one
+	// that already ran on to the browser would cancel the real frame the clock waits for, since the
+	// browser numbers its frames the same way.
 	window.cancelAnimationFrame = (handle) => {
-		if (!queue.delete(handle)) {
-			realCancel(handle);
-		}
+		queue.delete(handle);
 	};
 	const NativeResize = window.ResizeObserver;
 	window.ResizeObserver = class extends NativeResize {
@@ -123,15 +145,20 @@ export function holdsObserver(): boolean {
 }
 
 /**
- * Two of the page's frames: the clock's, or the browser's own while the page holds an observer,
- * or where the clock is not installed.
+ * Two of the page's frames: the clock's, run at once, or the browser's own while the page holds
+ * an observer, or where the clock is not installed.
  */
 export async function nextFrames(): Promise<void> {
-	if (realFrame && holdsObserver()) {
+	if (!realFrame || !runFrame) {
+		await twoFrames(requestAnimationFrame);
+		return;
+	}
+	if (holdsObserver()) {
 		await twoFrames(realFrame);
 		return;
 	}
-	await twoFrames(requestAnimationFrame);
+	await clockFrame(runFrame);
+	await clockFrame(runFrame);
 }
 
 /**

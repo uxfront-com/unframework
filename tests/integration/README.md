@@ -471,7 +471,7 @@ of them (`--project`, `pnpm test:baselines:check`) is a partial run.
   `MutationObserver` attached before the action, since `view.user` returns once the page has
   settled. Each case's sheet declares durations of 100 ms or less, which the reset turns off.
 - **Frames run on a clock the harness drives** (ADR-0155). A settle waits two of the clock's
-  frames, which run as soon as the page is free, not two real 16 ms frames. A wheel input, a
+  frames, which it runs at once, not two real 16 ms frames. Between settles, real frames run them. A wheel input, a
   screenshot and a page that holds a `ResizeObserver` or an `IntersectionObserver` still wait real
   frames. The nightly keeps real frames everywhere (`UF_FRAMES=real`), so a difference the clock
   hides fails it.

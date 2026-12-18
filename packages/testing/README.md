@@ -159,9 +159,9 @@ of its `unframework.config.ts`, built from the pieces the corpus's harness uses.
   fails the settle.
 
 - **Frames run on a clock the harness drives** (ADR-0155): the page's `requestAnimationFrame`
-  queues its callback, and the harness runs every queued callback together, in a task of its own,
-  as soon as the page is free, after laying the page out. A settle waits two of these frames in
-  place of two real 16 ms frames. A wheel input and a screenshot still wait two real frames, and so
+  queues its callback, and a settle runs every queued callback together, in a task of its own, at
+  once, after laying the page out. A settle waits two of these frames in place of two real 16 ms
+  frames. Between settles, the browser's next real frame runs the queue. A wheel input and a screenshot still wait two real frames, and so
   does every settle while the page holds a `ResizeObserver` or an `IntersectionObserver` that
   observes anything, since only a real frame delivers them. `UF_FRAMES=real` keeps the browser's
   own frames everywhere, as the nightly does.

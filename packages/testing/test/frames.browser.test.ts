@@ -79,6 +79,47 @@ it("cancels a queued callback", async () => {
 	expect(ran).toBe(false);
 });
 
+it("runs a frame loop at most at the browser's rate between two settles", async () => {
+	let frames = 0;
+	let running = true;
+	const loop = () => {
+		frames += 1;
+		if (running) {
+			requestAnimationFrame(loop);
+		}
+	};
+	requestAnimationFrame(loop);
+	const started = performance.now();
+	await new Promise<void>((resolve) => {
+		setTimeout(resolve, 200);
+	});
+	const elapsed = performance.now() - started;
+	running = false;
+	// Real frames still run it between settles, but never faster than the browser's 60 Hz.
+	expect(frames).toBeGreaterThan(0);
+	expect(frames).toBeLessThanOrEqual(Math.ceil(elapsed / 16) + 2);
+	await settleFrame();
+});
+
+it("keeps running frames between settles after a handle that already ran is cancelled", async () => {
+	// Angular's scheduler cancels its frame once its timeout has won the race.
+	const handle = requestAnimationFrame(() => undefined);
+	await settleFrame();
+	// The clock's next real frame is pending, under a handle of the browser's.
+	requestAnimationFrame(() => undefined);
+	// Every handle that already ran, and any the browser numbered the same way.
+	for (let ran = 1; ran <= handle + 10_000; ran += 1) {
+		if (ran !== handle + 1) {
+			cancelAnimationFrame(ran);
+		}
+	}
+	await expect(
+		new Promise<void>((resolve) => {
+			requestAnimationFrame(() => resolve());
+		}),
+	).resolves.toBeUndefined();
+});
+
 it("lays the page out before a frame's callbacks run", async () => {
 	const element = box(40);
 	let width = 0;
