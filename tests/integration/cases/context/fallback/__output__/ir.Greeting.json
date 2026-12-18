@@ -240,7 +240,8 @@
               "listeners": []
             },
             "refTag": "div",
-            "refFallthrough": true
+            "refFallthrough": true,
+            "provides": true
           }
         ],
         "keys": [

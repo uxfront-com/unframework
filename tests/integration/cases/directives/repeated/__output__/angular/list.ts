@@ -46,6 +46,7 @@ export class ListItem {
           @if (this.itemTemplate(); as template) {
             <ng-container
               [ngTemplateOutlet]="template"
+              [ngTemplateOutletInjector]="'outlet'"
               [ngTemplateOutletContext]="{ $implicit: { item: item }, item: item }"
             />
           }

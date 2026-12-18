@@ -1,0 +1,245 @@
+{
+  "irVersion": 1,
+  "file": "context/through-wrapper/NameWrapper.uf.tsx",
+  "components": [
+    {
+      "name": "NameWrapper",
+      "span": {
+        "start": 157,
+        "end": 370
+      },
+      "props": [
+        {
+          "name": "name",
+          "optional": false,
+          "type": {
+            "code": "string",
+            "span": {
+              "start": 211,
+              "end": 217
+            }
+          },
+          "binding": "name@195",
+          "span": {
+            "start": 205,
+            "end": 217
+          }
+        }
+      ],
+      "propsParameter": {
+        "form": "destructured",
+        "type": {
+          "code": "{ name: string }",
+          "span": {
+            "start": 203,
+            "end": 219
+          }
+        },
+        "span": {
+          "start": 193,
+          "end": 219
+        }
+      },
+      "types": [],
+      "slots": {
+        "binding": "slots@231",
+        "type": {
+          "code": "{ default?(): Element }",
+          "span": {
+            "start": 251,
+            "end": 274
+          }
+        },
+        "slots": [
+          {
+            "name": "default",
+            "optional": true,
+            "wrapped": true,
+            "span": {
+              "start": 253,
+              "end": 272
+            }
+          }
+        ],
+        "span": {
+          "start": 225,
+          "end": 278
+        }
+      },
+      "bindings": [
+        {
+          "id": "name@195",
+          "name": "name",
+          "kind": "prop",
+          "span": {
+            "start": 195,
+            "end": 199
+          }
+        },
+        {
+          "id": "slots@231",
+          "name": "slots",
+          "kind": "slots",
+          "span": {
+            "start": 231,
+            "end": 236
+          }
+        }
+      ],
+      "setup": [],
+      "render": {
+        "kind": "Fragment",
+        "children": [
+          {
+            "kind": "Component",
+            "component": "NameProvider",
+            "attributes": [
+              {
+                "kind": "Prop",
+                "name": "name",
+                "value": {
+                  "code": "name",
+                  "span": {
+                    "start": 308,
+                    "end": 312
+                  },
+                  "refs": [
+                    {
+                      "kind": "Binding",
+                      "binding": "name@195",
+                      "span": {
+                        "start": 308,
+                        "end": 312
+                      }
+                    }
+                  ]
+                },
+                "span": {
+                  "start": 302,
+                  "end": 313
+                }
+              }
+            ],
+            "fills": [
+              {
+                "slot": "default",
+                "children": [
+                  {
+                    "kind": "SlotOutlet",
+                    "slot": "default",
+                    "fallback": [],
+                    "span": {
+                      "start": 332,
+                      "end": 349
+                    }
+                  }
+                ],
+                "span": {
+                  "start": 317,
+                  "end": 349
+                }
+              }
+            ],
+            "span": {
+              "start": 288,
+              "end": 367
+            }
+          }
+        ],
+        "span": {
+          "start": 288,
+          "end": 367
+        }
+      }
+    }
+  ],
+  "exports": [
+    {
+      "kind": "default",
+      "name": "default",
+      "local": "NameWrapper",
+      "span": {
+        "start": 157,
+        "end": 370
+      }
+    }
+  ],
+  "types": [],
+  "imports": [
+    {
+      "specifier": "./NameProvider.uf.tsx",
+      "file": "NameProvider.uf.tsx",
+      "api": {
+        "file": "NameProvider.uf.tsx",
+        "components": [
+          {
+            "name": "NameProvider",
+            "export": "default",
+            "props": [
+              {
+                "name": "name",
+                "optional": false,
+                "type": "string"
+              }
+            ],
+            "events": [],
+            "models": [],
+            "slots": [
+              {
+                "name": "default",
+                "optional": true
+              },
+              {
+                "name": "title",
+                "optional": true
+              }
+            ],
+            "exposes": [],
+            "inheritAttrs": true,
+            "root": "element",
+            "rootTag": "div",
+            "fallthroughTag": "div",
+            "fallthroughOwn": {
+              "attributes": [
+                {
+                  "name": "data-part",
+                  "value": "provider"
+                }
+              ],
+              "listeners": []
+            },
+            "refTag": "div",
+            "refFallthrough": true,
+            "provides": true
+          }
+        ],
+        "keys": [
+          {
+            "name": "NameKey",
+            "description": "uf.through-wrapper.name",
+            "type": "Ref<string>",
+            "ref": "Ref",
+            "references": [
+              "Ref"
+            ]
+          }
+        ]
+      },
+      "names": [
+        {
+          "kind": "Component",
+          "imported": "default",
+          "local": "NameProvider",
+          "span": {
+            "start": 113,
+            "end": 125
+          }
+        }
+      ],
+      "span": {
+        "start": 106,
+        "end": 155
+      }
+    }
+  ]
+}

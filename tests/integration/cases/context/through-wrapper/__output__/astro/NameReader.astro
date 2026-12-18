@@ -1,0 +1,22 @@
+---
+import type { NameKey } from "./NameProvider.astro";
+import { injectContext } from "./_unframework/context";
+import type { HTMLAttributes } from "astro/types";
+
+interface Props extends HTMLAttributes<"span"> {
+  class?: string;
+  style?: Record<string, string | number | undefined>;
+}
+
+const { class: className, style, "data-part": dataPart, ...attrs } = Astro.props;
+
+const none = "none" as string;
+const name = injectContext("uf.through-wrapper.name", none) as NameKey;
+---
+
+<span
+  data-part={"data-part" in Astro.props ? dataPart : "consumer"}
+  class:list={[className]}
+  style={style}
+  {...attrs}
+>{name}</span>

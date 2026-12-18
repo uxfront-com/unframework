@@ -1,0 +1,213 @@
+{
+  "irVersion": 1,
+  "file": "context/through-wrapper/NameReader.uf.tsx",
+  "components": [
+    {
+      "name": "NameReader",
+      "span": {
+        "start": 103,
+        "end": 266
+      },
+      "props": [],
+      "types": [],
+      "bindings": [
+        {
+          "id": "none@150",
+          "name": "none",
+          "kind": "state",
+          "span": {
+            "start": 150,
+            "end": 154
+          }
+        },
+        {
+          "id": "name@178",
+          "name": "name",
+          "kind": "context",
+          "span": {
+            "start": 178,
+            "end": 182
+          }
+        }
+      ],
+      "setup": [
+        {
+          "kind": "State",
+          "binding": "none@150",
+          "initial": {
+            "code": "\"none\"",
+            "span": {
+              "start": 161,
+              "end": 167
+            },
+            "refs": []
+          },
+          "span": {
+            "start": 144,
+            "end": 169
+          }
+        },
+        {
+          "kind": "Inject",
+          "binding": "name@178",
+          "key": "NameKey",
+          "fallback": {
+            "code": "none",
+            "span": {
+              "start": 201,
+              "end": 205
+            },
+            "refs": [
+              {
+                "kind": "Binding",
+                "binding": "none@150",
+                "span": {
+                  "start": 201,
+                  "end": 205
+                }
+              }
+            ]
+          },
+          "span": {
+            "start": 172,
+            "end": 207
+          }
+        }
+      ],
+      "render": {
+        "kind": "Element",
+        "tag": "span",
+        "attributes": [
+          {
+            "kind": "Static",
+            "name": "data-part",
+            "value": "consumer",
+            "span": {
+              "start": 223,
+              "end": 243
+            }
+          }
+        ],
+        "children": [
+          {
+            "kind": "Interpolation",
+            "value": {
+              "code": "name.value",
+              "span": {
+                "start": 245,
+                "end": 255
+              },
+              "refs": [
+                {
+                  "kind": "Binding",
+                  "binding": "name@178",
+                  "span": {
+                    "start": 245,
+                    "end": 255
+                  }
+                }
+              ]
+            },
+            "span": {
+              "start": 244,
+              "end": 256
+            }
+          }
+        ],
+        "span": {
+          "start": 217,
+          "end": 263
+        }
+      }
+    }
+  ],
+  "exports": [
+    {
+      "kind": "default",
+      "name": "default",
+      "local": "NameReader",
+      "span": {
+        "start": 103,
+        "end": 266
+      }
+    }
+  ],
+  "types": [],
+  "imports": [
+    {
+      "specifier": "./NameProvider.uf.tsx",
+      "file": "NameProvider.uf.tsx",
+      "api": {
+        "file": "NameProvider.uf.tsx",
+        "components": [
+          {
+            "name": "NameProvider",
+            "export": "default",
+            "props": [
+              {
+                "name": "name",
+                "optional": false,
+                "type": "string"
+              }
+            ],
+            "events": [],
+            "models": [],
+            "slots": [
+              {
+                "name": "default",
+                "optional": true
+              },
+              {
+                "name": "title",
+                "optional": true
+              }
+            ],
+            "exposes": [],
+            "inheritAttrs": true,
+            "root": "element",
+            "rootTag": "div",
+            "fallthroughTag": "div",
+            "fallthroughOwn": {
+              "attributes": [
+                {
+                  "name": "data-part",
+                  "value": "provider"
+                }
+              ],
+              "listeners": []
+            },
+            "refTag": "div",
+            "refFallthrough": true,
+            "provides": true
+          }
+        ],
+        "keys": [
+          {
+            "name": "NameKey",
+            "description": "uf.through-wrapper.name",
+            "type": "Ref<string>",
+            "ref": "Ref",
+            "references": [
+              "Ref"
+            ]
+          }
+        ]
+      },
+      "names": [
+        {
+          "kind": "Key",
+          "imported": "NameKey",
+          "local": "NameKey",
+          "span": {
+            "start": 62,
+            "end": 69
+          }
+        }
+      ],
+      "span": {
+        "start": 53,
+        "end": 101
+      }
+    }
+  ]
+}

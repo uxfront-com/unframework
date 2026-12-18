@@ -44,6 +44,7 @@ export class RowListDefault {
       @for (item of items; track item) {
         <li>{{ item }}&ngsp;@if (this.defaultTemplate(); as template) {<ng-container
           [ngTemplateOutlet]="template"
+          [ngTemplateOutletInjector]="'outlet'"
         />}</li>
       }
     </ul>

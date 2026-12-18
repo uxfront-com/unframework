@@ -43,7 +43,7 @@ export class WrapperRow {
       <uf-rows>
         @if (this.rowTemplate(); as template) {
           <ng-template ufRowsRow>
-            <ng-container [ngTemplateOutlet]="template" />
+            <ng-container [ngTemplateOutlet]="template" [ngTemplateOutletInjector]="'outlet'" />
           </ng-template>
         }
       </uf-rows>

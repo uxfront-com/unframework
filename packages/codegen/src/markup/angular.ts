@@ -756,6 +756,17 @@ function slotAttribute(tag: string, slot: string): string {
 }
 
 /**
+ * A consumer's template renders with the injector of its outlet (ADR-0157): its content reads
+ * context from where it renders, a provider the component or a child renders around it included,
+ * then from where the consumer wrote it, as on Vue. The outlet's chain holds the declaration's,
+ * since the component that declares a template is an ancestor of the one that renders it.
+ */
+const OUTLET_INJECTOR: PrintedAttribute = {
+	name: "[ngTemplateOutletInjector]",
+	text: `[ngTemplateOutletInjector]="'outlet'"`,
+};
+
+/**
  * A fill of a child's slot (ADR-0056): the default slot's content as it is, projected into the
  * child's `<ng-content>`; any other slot, a scoped one, or a default one the child renders more
  * than once at a time or tests (`template`, ADR-0126, ADR-0144), an `<ng-template>` its directive selects, with a `let-` variable per name its parameter declares (`let-item="item"`, the whole
@@ -769,7 +780,10 @@ function fillPiece({ fill, parameter, presence, template }: PrintedFill, tag: st
 		const outlet: MarkupPiece = {
 			kind: "tag",
 			tag: "ng-container",
-			attributes: [{ name: "[ngTemplateOutlet]", text: `[ngTemplateOutlet]="template"` }],
+			attributes: [
+				{ name: "[ngTemplateOutlet]", text: `[ngTemplateOutlet]="template"` },
+				OUTLET_INJECTOR,
+			],
 		};
 		const projected = fill.slot === "default" && !template;
 		return {
@@ -854,6 +868,7 @@ function slotOutletPiece({ node, props, template }: PrintedSlotOutlet): MarkupPi
 	const alias = unreadName("template", context ?? "");
 	const attributes: Array<PrintedAttribute> = [
 		{ name: "[ngTemplateOutlet]", text: `[ngTemplateOutlet]="${alias}"` },
+		OUTLET_INJECTOR,
 	];
 	if (context !== undefined) {
 		attributes.push({

@@ -48,6 +48,7 @@ export class EachActionDefault {
               <span class="each-fill">
                 @if (this.defaultTemplate(); as template) {<ng-container
                   [ngTemplateOutlet]="template"
+                  [ngTemplateOutletInjector]="'outlet'"
                 />} @else {{{ item }}}
               </span>
             </ng-template>
@@ -66,6 +67,7 @@ export class EachActionDefault {
               <span class="each-fill">
                 @if (this.defaultTemplate(); as template) {<ng-container
                   [ngTemplateOutlet]="template"
+                  [ngTemplateOutletInjector]="'outlet'"
                 />} @else {{{ item }}}
               </span>
             </ng-template>

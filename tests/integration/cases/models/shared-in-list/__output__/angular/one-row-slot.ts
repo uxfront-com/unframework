@@ -41,7 +41,7 @@ export class OneRowSlotDefault {
       @for (row of rows; track row) {
         <div role="group" [attr.aria-label]="label + ' ' + row">
           @if (this.defaultTemplate(); as template) {
-            <ng-container [ngTemplateOutlet]="template" />
+            <ng-container [ngTemplateOutlet]="template" [ngTemplateOutletInjector]="'outlet'" />
           }
         </div>
       }

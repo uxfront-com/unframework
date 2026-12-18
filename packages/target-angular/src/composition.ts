@@ -99,9 +99,12 @@ export function usesDirective(slot: string, scoped: boolean, template = false): 
 	return slot !== "default" || scoped || template;
 }
 
-/** Whether a slot without props is a template: `repeated` (ADR-0126) or `tested` (ADR-0144). */
-function isTemplate(slot: { repeated?: true; tested?: true } | undefined): boolean {
-	return slot?.repeated === true || slot?.tested === true;
+/**
+ * Whether a slot without props is a template: `repeated` (ADR-0126), `tested` (ADR-0144) or
+ * `wrapped` (ADR-0157), since a template renders with the injector of where it renders.
+ */
+function isTemplate(slot: { repeated?: true; tested?: true; wrapped?: true } | undefined): boolean {
+	return slot?.repeated === true || slot?.tested === true || slot?.wrapped === true;
 }
 
 /** Whether the component's own default slot is a template its consumer passes. */
