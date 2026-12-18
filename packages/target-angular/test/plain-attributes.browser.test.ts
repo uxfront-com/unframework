@@ -1,4 +1,4 @@
-// What a hand-written consumer's plain `id` and `title` do in Chromium (ADR-0155). Angular sets
+// What a hand-written consumer's plain `id` and `title` do in Chromium (ADR-0156). Angular sets
 // the input a static attribute names and keeps the attribute on the host too, where a
 // `popovertarget` finds it first and the browser shows a `title` as a tooltip. So a component that
 // declares the prop clears its host's, and one that does not leaves it there.

@@ -3,11 +3,14 @@
 import type { QuarantineEntry } from "@unframework.dev/testing/node";
 
 /** The cases whose control shows its model, with a false warning in the console (UXF-1600). */
-const FALSE_WARNINGS: ReadonlyArray<QuarantineEntry> = [
-	"models/write-back-ancestor",
-	"models/write-back-choice",
-].flatMap((name) =>
-	(["L12", "L13"] as const).map((layer) => ({
+const FALSE_WARNINGS: ReadonlyArray<QuarantineEntry> = (
+	[
+		["models/listener-around", ["L13"]],
+		["models/write-back-ancestor", ["L12", "L13"]],
+		["models/write-back-choice", ["L12", "L13"]],
+	] as const
+).flatMap(([name, layers]) =>
+	layers.map((layer) => ({
 		case: name,
 		target: "solid2",
 		layer,

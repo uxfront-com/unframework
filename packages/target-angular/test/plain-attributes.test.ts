@@ -1,4 +1,4 @@
-// A hand-written consumer's plain `id` and `title` in the server's markup (ADR-0155), where a
+// A hand-written consumer's plain `id` and `title` in the server's markup (ADR-0156), where a
 // `popovertarget` works before any script runs, so the host must not hold the `id` there either.
 import { expect, it } from "vitest";
 

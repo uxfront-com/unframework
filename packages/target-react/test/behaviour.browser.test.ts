@@ -79,6 +79,9 @@ const button = (name: string) =>
 const field = (name?: string) =>
 	container.querySelector<HTMLInputElement>(name ? `input[aria-label="${name}"]` : "input")!;
 
+const select = (name: string) =>
+	container.querySelector<HTMLSelectElement>(`select[aria-label="${name}"]`)!;
+
 /**
  * Mounts a component under `<StrictMode>` at the root, inside `act` as the adapter does: React
  * 19 runs each effect, its cleanup and the effect again on mount only for a root's StrictMode, not
@@ -443,6 +446,96 @@ describe("react output in the browser", () => {
 			expect(field().value).toBe(shown.at(-1));
 		},
 	);
+
+	it("writes a lazy field on Enter before a listener around it, which empties it", async () => {
+		await start(await component("LazyAround"), []);
+		for (const log of ["5", "5,5"]) {
+			await act(() => userEvent.fill(field(), "5"));
+			await act(() => userEvent.keyboard("{Enter}"));
+			expect(field().value).toBe("");
+			expect(container.querySelector("output")!.textContent).toBe(`${log}|`);
+		}
+		expect(logged).toEqual([]);
+	});
+
+	it("shows what a watcher left in a lazy field each time Enter commits it", async () => {
+		await start(await component("LazyWatch"), []);
+		for (const text of ["abc", "abd"]) {
+			await act(() => userEvent.fill(field(), text));
+			await act(() => userEvent.keyboard("{Enter}"));
+			expect(field().value).toBe("ab");
+		}
+		expect(logged).toEqual([]);
+	});
+
+	it("writes a select, then runs its own listener and those around it, from the inside out", async () => {
+		await start(await component("SelectAround"), ["heard"]);
+		const heard = () => events.splice(0).map(([, line]) => line);
+		await act(() => userEvent.selectOptions(select("Size"), "b"));
+		expect(heard()).toEqual(["own b", "inner b", "once", "outer b change"]);
+		// A listener that runs once has run, whichever control it heard.
+		await act(() => userEvent.click(field("Agree")));
+		expect(heard()).toEqual(["inner b", "outer b change"]);
+		await act(() => userEvent.selectOptions(select("Held"), "b"));
+		expect(heard()).toEqual([]);
+		expect(logged).toEqual([]);
+	});
+
+	it("hears each control of its own row once, and no select rendered elsewhere", async () => {
+		await start(await component("SelectRows"), ["heard"]);
+		for (const row of ["x", "y"]) {
+			await act(() => userEvent.selectOptions(select(`Size ${row}`), "b"));
+			await act(() => userEvent.click(field(`Agree ${row}`)));
+		}
+		await act(() =>
+			userEvent.selectOptions(document.querySelector('select[aria-label="Away"]')!, "b"),
+		);
+		expect(events.map(([, line]) => line)).toEqual(["x", "x", "y", "y"]);
+	});
+
+	it("writes a child's field before a listener around the child, which resets it", async () => {
+		await start(await component("ChildrenAround"), ["heard"]);
+		await act(() => userEvent.selectOptions(select("Size"), "b"));
+		await act(() => userEvent.fill(field("Code"), "5"));
+		await act(() => userEvent.tab());
+		await act(() => userEvent.fill(field("Note"), "5"));
+		expect(events.map(([, line]) => line)).toEqual(["b", "5", "5"]);
+		expect([select("Size").value, field("Code").value, field("Note").value]).toEqual(["a", "", ""]);
+		expect(logged).toEqual([]);
+	});
+
+	it("runs a root's own change listener, then its consumer's, for a select and a checkbox", async () => {
+		const heard: Array<string> = [];
+		mounted = await mount(await component("ChangeRoot"), container, {
+			props: {
+				onHeard: (line: string) => void heard.push(line),
+				onChange: () => void heard.push("consumer"),
+			},
+		});
+		await act(() => userEvent.selectOptions(select("Size"), "b"));
+		expect(heard.splice(0)).toEqual(["own b", "consumer"]);
+		// React runs the consumer's `onChange` of a checkbox from the click, before the DOM's `change`.
+		await act(() => userEvent.click(field("Agree")));
+		expect(heard.toSorted()).toEqual(["consumer", "own b"]);
+	});
+
+	it("shows what a listener around a modified field corrects, and keeps the typing it leaves", async () => {
+		await start(await component("TrimAround"), []);
+		const output = () => container.querySelector("output")!.textContent;
+		await act(() => userEvent.type(field("Tag"), "a "));
+		expect([field("Tag").value, output()]).toEqual(["a ", "a|"]);
+		await act(() => userEvent.fill(field("Tag"), "none"));
+		expect([field("Tag").value, output()]).toEqual(["", "|"]);
+		await act(() => userEvent.fill(field("Tag"), "none"));
+		expect([field("Tag").value, output()]).toEqual(["", "|"]);
+		await act(() => userEvent.type(field("Seats"), "1."));
+		expect([field("Seats").value, output()]).toEqual(["1.", "|1"]);
+		for (const text of ["12", "123"]) {
+			await act(() => userEvent.fill(field("Seats"), text));
+			expect([field("Seats").value, output()]).toEqual(["9", "|9"]);
+		}
+		expect(logged).toEqual([]);
+	});
 
 	it("calls the model callback of the latest render after the await of the value it writes", async () => {
 		const first = vi.fn();

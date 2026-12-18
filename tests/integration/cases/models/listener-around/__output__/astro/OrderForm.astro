@@ -1,0 +1,57 @@
+---
+import type { HTMLAttributes } from "astro/types";
+
+interface Props extends HTMLAttributes<"section"> {
+  class?: string;
+  style?: Record<string, string | number | undefined>;
+}
+
+const { class: className, style, "aria-label": ariaLabel, ...attrs } = Astro.props;
+
+const plain = "" as string;
+const trimmed = "" as string;
+const number = "" as string | number;
+const notes = "" as string;
+const lazy = "" as string;
+const size = "a" as string;
+const agreed = false as boolean;
+const log = [] as string[];
+---
+
+<section
+  aria-label={"aria-label" in Astro.props ? ariaLabel : "Order"}
+  class:list={[className]}
+  style={style}
+  {...attrs}
+>
+  <div>
+    <input type="text" aria-label="Plain" value={plain} />
+  </div>
+  <div>
+    <input type="text" aria-label="Trimmed" value={trimmed} />
+  </div>
+  <div>
+    <input type="text" aria-label="Number" value={number} />
+  </div>
+  <div>
+    <textarea aria-label="Notes">{notes}</textarea>
+  </div>
+  <div>
+    <input type="text" aria-label="Lazy" value={lazy} />
+  </div>
+  <div>
+    <select aria-label="Size">
+      <option value="a" selected={size === "a"}>a</option>
+      <option value="b" selected={size === "b"}>b</option>
+    </select>
+  </div>
+  <div>
+    <input type="checkbox" aria-label="Agreed" checked={agreed} />
+  </div>
+  <output>[{plain}] [{trimmed}] [{number}] [{notes}] [{lazy}] [{size}] [{agreed ? "yes" : "no"}]</output>
+  <ol aria-label="Log">
+    {log.map((line) => (
+      <li>{line}</li>
+    ))}
+  </ol>
+</section>

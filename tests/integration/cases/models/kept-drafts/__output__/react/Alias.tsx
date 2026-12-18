@@ -1,5 +1,7 @@
-import { useModelText } from "./_unframework/useModelText";
-import { type ComponentPropsWithRef, useState } from "react";
+import { listen } from "./_unframework/listen";
+import { mergeRefs } from "./_unframework/mergeRefs";
+import { useModelDraft } from "./_unframework/useModelDraft";
+import { type ComponentPropsWithRef, useLayoutEffect, useMemo, useRef, useState } from "react";
 
 export interface AliasModels {
   value?: string;
@@ -17,38 +19,39 @@ export default function Alias({
   className,
   style,
   onInput,
-  onFocus,
-  onBlur,
+  ref,
   ...attributes
 }: AliasModels & AliasAttributes) {
+  const onValueChangeRef = useRef(onValueChange);
+  useLayoutEffect(() => {
+    onValueChangeRef.current = onValueChange;
+  });
+
   const [localValue, setLocalValue] = useState<{ value: string }>({ value: "" });
   const value = valueProp === undefined ? localValue.value : valueProp;
 
-  const valueField = useModelText(
-    value,
-    (value_1) => {
-      setLocalValue({ value: value_1 });
-      onValueChange?.(value_1);
-    },
-    { lazy: true },
+  const [valueField, setValueDraft] = useModelDraft(value);
+
+  const [inputListeners] = useState(
+    () => (element: Element | null) =>
+      listen(element, "change", (event) => {
+        setLocalValue({ value: (event.currentTarget as HTMLInputElement).value });
+        onValueChangeRef.current?.((event.currentTarget as HTMLInputElement).value);
+        setValueDraft(null);
+      }),
   );
+
+  const rootRef = useMemo(() => mergeRefs(inputListeners, ref), [inputListeners, ref]);
 
   return (
     <input
       type="text"
       value={valueField.value}
       onInput={(event) => {
-        valueField.onChange(event);
+        valueField.onInput(event);
         onInput?.(event);
       }}
-      onFocus={(event) => {
-        valueField.onFocus();
-        onFocus?.(event);
-      }}
-      onBlur={(event) => {
-        valueField.onBlur();
-        onBlur?.(event);
-      }}
+      ref={rootRef}
       className={className}
       style={style}
       {...attributes}

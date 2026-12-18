@@ -42,7 +42,7 @@ the root, or on the props' rest's element, through `Renderer2`, the consumer's w
 that element binds an attribute of the same name itself, it binds the consumer's value from the
 record (`fallthrough`, emulated, ADR-0118). A parent binds both on the host, a root component passes
 them on, and a hand-written consumer's plain attribute stays on the host, but for an `id` or `title`
-the component has an input for, which the host clears (`clearedAttributes`, ADR-0155). A prop, model
+the component has an input for, which the host clears (`clearedAttributes`, ADR-0156). A prop, model
 or event passed on to a root component's declarations is an input, a model or an output of the
 component's own, typed `ReturnType<Base["tone"]>`, and bound on the root component. One it sets
 itself, or its root holds

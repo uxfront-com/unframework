@@ -27,6 +27,24 @@ function ${name}<K extends keyof HTMLElementEventMap>(
 }
 
 /**
+ * `event-semantics`: which `change` events an element with a bubble `change` listener hears in
+ * React's own dispatch (ADR-0155). A `<select>`'s `v-model` writes in its `onChange`, which React
+ * runs from its root, after every native listener: so an element around one hears it in an
+ * `onChange` of its own, and hears every other control natively. React also sends an event through
+ * a portal to what renders it, where the DOM doesn't: `contains` leaves that one out.
+ */
+export function fromSelectHelper(name: string, SyntheticEvent: string): string {
+	return `/**
+ * Whether an event comes from a \`<select>\` in the element that listens. React runs the select's own
+ * \`onChange\` after every native listener, so the element hears this one in its \`onChange\`.
+ */
+function ${name}(event: Event | ${SyntheticEvent}): boolean {
+  const target = event.target as Element;
+  return target.localName === "select" && (event.currentTarget as Element).contains(target);
+}`;
+}
+
+/**
  * `event-once`: the guard of a listener that runs once (`onClickOnce`). It remembers each
  * element it ran for, as a native listener added with `{ once: true }` is removed from its own
  * element only: in a list, every row's runs once.
@@ -198,31 +216,33 @@ export interface ModelTextNames extends ModelDraftNames {
  * (ADR-0054), as Vue's `vModelText` binds them. The field shows what the person typed, which
  * `trim` and `number` change before they write it, so the hook keeps the field's text as state of
  * its own and gives back the props of a controlled field (React keeps its `value` attribute in
- * step, ADR-0058). It writes on every edit, or as the field loses focus for `lazy` (where a
- * text field's `change` fires), trims there too, and shows a new state unless the focused field already means it.
- * Its `onChange` takes the event of either prop it is called from: a root's `onInput` too, whose
- * `target` React types as any `EventTarget` (ADR-0149). The handlers give back what shows the
- * model again after the field's listeners, which may write it back to the value the last render
- * had: no render brings the hook a new value then (ADR-0150).
+ * step, ADR-0058). It writes on every edit, trims the text as the field loses focus too, and shows
+ * a new state unless the focused field already means it. Code that runs after the write may write
+ * the model back to the value the last render had, and no render brings the hook a new value then.
+ * So for a state the component owns, the hook counts its own write as the value it last showed, and
+ * the next render differs (ADR-0155). A parent may apply a `defineModel`'s change late, which looks
+ * the same, so there `onInput` gives back what shows the model after the field's own listeners
+ * (ADR-0150).
  */
 export function modelTextHelper(name: string, names: ModelTextNames): string {
 	return `/**
- * Binds a text field to state as Vue's \`v-model\` does with its modifiers: it writes on each edit
- * (as the field loses focus when \`lazy\`), trimmed and cast to a number as asked, and shows a new
- * state unless the focused field already means it. Gives back the field's props, whose \`onChange\`
- * and \`onBlur\` return a function that shows the state a listener left.
+ * Binds a text field to state as Vue's \`v-model\` does with its modifiers: it writes on each edit,
+ * trimmed and cast to a number as asked, and shows a new state unless the focused field already
+ * means it. \`owned\` says the state is the component's own, so a write that another undoes in the
+ * same event shows too. Gives back the field's props, whose \`onInput\` returns a function that
+ * shows the state a listener left.
  */
 function ${name}<T>(
   value: T,
   write: (value: T) => void,
-  options: { lazy?: boolean; trim?: boolean; number?: boolean } = {},
+  options: { trim?: boolean; number?: boolean; owned?: boolean } = {},
 ): {
   value: string;
-  onChange: (
+  onInput: (
     event: ${names.SyntheticEvent}<HTMLInputElement | HTMLTextAreaElement>,
   ) => (value: T) => void;
   onFocus: () => void;
-  onBlur: () => (value: T) => void;
+  onBlur: () => void;
 } {
   const [text, setText] = ${names.useState}(() => String(value ?? ""));
   const [shown, setShown] = ${names.useState}(value);
@@ -245,26 +265,26 @@ function ${name}<T>(
   }
   return {
     value: text,
-    onChange: (event: ${names.SyntheticEvent}<HTMLInputElement | HTMLTextAreaElement>) => {
+    onInput: (event: ${names.SyntheticEvent}<HTMLInputElement | HTMLTextAreaElement>) => {
       const typed = event.currentTarget.value;
+      const next = read(typed);
       setText(typed);
-      if (!options.lazy) write(read(typed));
-      return (next: T) => show(next, typed, focused);
+      if (options.owned) setShown(next);
+      write(next);
+      return (left: T) => show(left, typed, focused);
     },
     onFocus: () => setFocused(true),
     onBlur: () => {
       setFocused(false);
-      // The native \`change\` of a text field: it fires as the field loses focus.
-      const typed = options.trim ? text.trim() : text;
-      if (options.trim) setText(typed);
-      if (options.lazy) write(read(text));
-      return (next: T) => show(next, typed, false);
+      // The native \`change\` of a text field, where Vue trims its text: it fires as the field loses
+      // focus.
+      if (options.trim) setText(text.trim());
     },
   };
 }`;
 }
 
-/** The cast of a number field's text, which `modelText` and a lazy field's own write call. */
+/** The cast of a number field's text, which `modelText` and a lazy field's write call. */
 export function looseToNumberHelper(name: string): string {
 	return `/** Vue's \`looseToNumber\`: the number a text starts with, or the text where it starts with none. */
 function ${name}(text: string): number | string {
@@ -274,9 +294,9 @@ function ${name}(text: string): number | string {
 }
 
 /**
- * `model-modifiers`: what a lazy field shows where its own `change` listener writes the model
- * first (ADR-0149). The field keeps what the person types as a draft, and shows its state once
- * the listener clears the draft, whatever the component's own listeners wrote to the state: the
+ * `model-modifiers`: what a lazy field shows, whose native `change` listener writes the model
+ * first (ADR-0149, ADR-0155). The field keeps what the person types as a draft, and shows its state
+ * once the listener clears the draft, whatever the component's own listeners wrote to the state: the
  * cleared draft renders the field even where the state ends as it was, as Vue sets a field's value
  * after each commit.
  */
@@ -288,7 +308,7 @@ export function modelDraftHelper(name: string, names: ModelDraftNames): string {
 function ${name}(value: unknown): [
   {
     value: string;
-    onChange: (event: ${names.SyntheticEvent}<HTMLInputElement | HTMLTextAreaElement>) => void;
+    onInput: (event: ${names.SyntheticEvent}<HTMLInputElement | HTMLTextAreaElement>) => void;
   },
   (draft: null) => void,
 ] {
@@ -301,7 +321,7 @@ function ${name}(value: unknown): [
   return [
     {
       value: draft ?? String(value ?? ""),
-      onChange: (event) => setDraft(event.currentTarget.value),
+      onInput: (event) => setDraft(event.currentTarget.value),
     },
     setDraft,
   ];

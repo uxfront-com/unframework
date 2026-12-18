@@ -194,7 +194,7 @@ export default class TodoList {
 
 /** File name → source. */
 export const M2_SOURCES: Readonly<Record<string, string>> = {
-	// What a hand-written consumer passes as plain text (ADR-0155): a root that takes both props, a
+	// What a hand-written consumer passes as plain text (ADR-0156): a root that takes both props, a
 	// fragment that takes both and no fallthrough, a model named `title`, and neither declared.
 	"PlainPanel.uf.tsx": `export default function PlainPanel({ id, title }: { id?: string; title?: string }) {
   return (
