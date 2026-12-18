@@ -52,9 +52,6 @@ const config: ViteUserConfig = defineConfig({
 			{
 				...browser,
 				plugins: [corpusOutputs(), ...(browser.plugins ?? [])],
-				// The dependency scanner cannot load the virtual modules the tests import: it scans no
-				// test file, and the toolchain lists what the adapter and the components import.
-				optimizeDeps: { ...browser.optimizeDeps, entries: [] },
 				test: {
 					...browser.test,
 					name: "browser",
