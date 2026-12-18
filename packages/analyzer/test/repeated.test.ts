@@ -487,3 +487,112 @@ describe("slots a component tests or forwards (ADR-0144)", () => {
 		});
 	});
 });
+
+describe("slots a component renders inside a provider (ADR-0157)", () => {
+	const PROVIDES =
+		'import { defineSlots, provide } from "@uxfront/unframework";\nimport type { Element, InjectionKey } from "@uxfront/unframework";\n';
+
+	/** A component that provides a key and renders its slots once, named `name`. */
+	function provider(file: string, name = "Provider", provides = true): ModuleApi {
+		const { api, diagnostics } = analyze(
+			parseModule(
+				file,
+				`${PROVIDES}export const Key: InjectionKey<string> = Symbol("key");\nexport default function ${name}() {\n  const slots = defineSlots<{ default?(): Element; title?(): Element }>();\n  ${provides ? 'provide(Key, "value");\n  ' : ""}return <div>{slots.title?.()}{slots.default?.()}</div>;\n}`,
+			),
+		);
+		expect(codes(diagnostics)).toEqual([]);
+		return { ...api!, file };
+	}
+
+	/** The slots a component renders inside a provider, from its API and its declaration. */
+	function wrapped(
+		source: string,
+		imports: ReadonlyMap<string, ModuleApi>,
+		name = "Test",
+	): Array<string> {
+		const result = run(`${API}${source}`, "Test.uf.tsx", { imports });
+		expect(codes(result.diagnostics)).toEqual([]);
+		const api = result.api!.components.find((each) => each.name === name)!;
+		const fromApi = api.slots.flatMap((slot) => (slot.wrapped ? [slot.name] : []));
+		const component = result.module!.components.find((each) => each.name === name)!;
+		const declared = (component.slots?.slots ?? []).flatMap((slot) =>
+			slot.wrapped ? [slot.name] : [],
+		);
+		expect(declared).toEqual(fromApi);
+		return fromApi;
+	}
+
+	const imports = new Map([["./Provider.uf.tsx", provider("Provider.uf.tsx")]]);
+	const parent = (fill: string) =>
+		`import Provider from "./Provider.uf.tsx";\n${component(`<Provider>${fill}</Provider>`)}`;
+
+	it("names a component that calls `provide` in its API, and only it", () => {
+		expect(imports.get("./Provider.uf.tsx")!.components[0]!.provides).toBe(true);
+		expect(provider("Plain.uf.tsx", "Plain", false).components[0]).not.toHaveProperty("provides");
+	});
+
+	it("sets it for a slot in a default fill, a forward, an element and a named fill", () => {
+		expect(wrapped(parent("{{ default: () => slots.default?.() }}"), imports)).toEqual(["default"]);
+		expect(wrapped(parent("{slots.default?.()}"), imports)).toEqual(["default"]);
+		expect(wrapped(parent("<section><b>{slots.default?.()}</b></section>"), imports)).toEqual([
+			"default",
+		]);
+		expect(wrapped(parent("{{ title: slots.title }}"), imports)).toEqual(["title"]);
+		expect(wrapped(parent("{{ title: () => <b>{slots.default?.()}</b> }}"), imports)).toEqual([
+			"default",
+		]);
+	});
+
+	it("sets nothing for a slot outside the provider, or in a child that doesn't provide", () => {
+		expect(
+			wrapped(
+				`import Provider from "./Provider.uf.tsx";\n${component("<div><Provider />{slots.default?.()}</div>")}`,
+				imports,
+			),
+		).toEqual([]);
+		expect(
+			wrapped(
+				`import Plain from "./Plain.uf.tsx";\n${component("<Plain>{{ default: () => slots.default?.() }}</Plain>")}`,
+				new Map([["./Plain.uf.tsx", provider("Plain.uf.tsx", "Plain", false)]]),
+			),
+		).toEqual([]);
+	});
+
+	it("sets it through a wrapper of a wrapper, in another file and in the same one", () => {
+		const { api, diagnostics } = analyze(
+			parseModule(
+				"Wrapper.uf.tsx",
+				`${API}import Provider from "./Provider.uf.tsx";\n${component("<Provider>{{ default: () => slots.default?.() }}</Provider>").replace("Test", "Wrapper")}`,
+			),
+			{ imports },
+		);
+		expect(codes(diagnostics)).toEqual([]);
+		expect(api!.components[0]!.slots.find((slot) => slot.name === "default")).toEqual({
+			name: "default",
+			optional: true,
+			wrapped: true,
+		});
+		expect(
+			wrapped(
+				`import Wrapper from "./Wrapper.uf.tsx";\n${component("<Wrapper><i>{slots.default?.()}</i></Wrapper>")}`,
+				new Map([["./Wrapper.uf.tsx", { ...api!, file: "Wrapper.uf.tsx" }]]),
+			),
+		).toEqual(["default"]);
+		// The outer component comes first, so its flag settles in a later round.
+		expect(
+			wrapped(
+				`import Provider from "./Provider.uf.tsx";\nexport default ${component("<Inner><i>{slots.default?.()}</i></Inner>").replace("export default ", "")}\n${component("<Provider>{slots.default?.()}</Provider>").replace("export default function Test", "function Inner")}`,
+				imports,
+			),
+		).toEqual(["default"]);
+	});
+
+	it("keeps two outlets in the branches of one conditional inside a provider once each", () => {
+		expect(
+			repeated(
+				parent("<b>{on ? <i>{slots.default?.()}</i> : <u>{slots.default?.()}</u>}</b>"),
+				imports,
+			),
+		).toEqual([]);
+	});
+});
