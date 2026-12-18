@@ -1768,6 +1768,43 @@
         }
       }
     },
+    "context/through-wrapper": {
+      "time": 22.54,
+      "sizes": {
+        "react": {
+          "raw": 5852,
+          "gzip": 3274
+        },
+        "vue": {
+          "raw": 3523,
+          "gzip": 2373
+        },
+        "svelte": {
+          "raw": 6141,
+          "gzip": 3508
+        },
+        "solid": {
+          "raw": 3397,
+          "gzip": 2101
+        },
+        "solid2": {
+          "raw": 3686,
+          "gzip": 2317
+        },
+        "angular": {
+          "raw": 20833,
+          "gzip": 8764
+        },
+        "qwik": {
+          "raw": 6836,
+          "gzip": 4705
+        },
+        "astro": {
+          "raw": 5753,
+          "gzip": 3356
+        }
+      }
+    },
     "control-flow/conditional-text": {
       "time": 2.91,
       "sizes": {
