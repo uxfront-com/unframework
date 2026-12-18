@@ -1,8 +1,9 @@
 // The frame clock (ADR-0155). Headless Chromium runs frames at 60 Hz, and a settle waited two of
 // them, so pages spent most of their time waiting for frames. With the clock, the page's
 // `requestAnimationFrame` queues its callback, and the harness runs the queue when a settle asks
-// for a frame: in a task of its own, at once, after laying the page out as a frame's rendering
-// step would. A frame's callbacks run together, and a callback a callback requests waits for the
+// for a frame: in a task of its own, at once. The settle has computed the page's style by then
+// (`settleAnimations` reads the page's animations), and a callback that reads layout lays the
+// page out itself, as in a real frame. A frame's callbacks run together, and a callback a callback requests waits for the
 // next frame. The browser's next real frame runs the queue too, so a page that requests frames
 // between two settles still gets them, at most at the browser's rate: a component that requests
 // a frame from every frame never spins the page.
@@ -15,6 +16,8 @@
 //
 // `UF_FRAMES=real` keeps the browser's frames everywhere, and the nightly runs that way, so a
 // difference the clock hides fails it.
+
+import type { FrameMode } from "../harness.ts";
 
 /** The browser's own `requestAnimationFrame`, once the clock has replaced it. */
 let realFrame: ((callback: FrameRequestCallback) => number) | undefined;
@@ -42,6 +45,16 @@ async function clockFrame(run: () => void): Promise<void> {
 const observing = new Map<object, Set<Element>>();
 
 /**
+ * Installs the frame clock where the run's frame mode is `clock`. `real`, and a context that
+ * names no mode, keep the browser's own frames: the nightly runs `real` (ADR-0155).
+ */
+export function installFrames(mode: FrameMode | undefined): void {
+	if (mode === "clock") {
+		installFrameClock();
+	}
+}
+
+/**
  * Replaces the page's `requestAnimationFrame` and `cancelAnimationFrame` with the clock, and
  * tracks the page's `ResizeObserver` and `IntersectionObserver` targets. Spec files share a page
  * (ADR-0092), so it installs once, before anything mounts; every later call does nothing.
@@ -58,8 +71,6 @@ export function installFrameClock(): void {
 	runFrame = () => {
 		const batch = queue;
 		queue = new Map();
-		// A frame's rendering step lays the page out before its callbacks run.
-		void document.documentElement.offsetHeight;
 		const now = performance.now();
 		for (const callback of batch.values()) {
 			try {

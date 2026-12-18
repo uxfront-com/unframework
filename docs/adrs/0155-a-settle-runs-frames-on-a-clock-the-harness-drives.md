@@ -27,8 +27,9 @@ Nothing in a settle needs a real frame, but for three things Chromium delivers o
 - **The clock.** The setup file replaces the page's `requestAnimationFrame` and
   `cancelAnimationFrame` once per page, before anything mounts (`installFrameClock`,
   `browser/frames.ts`). A request queues its callback. A settle runs the queue twice, each time
-  in a `MessageChannel` task of its own, at once: it lays the page out first, as a frame's
-  rendering step does, and passes every callback one timestamp. A callback that a callback
+  in a `MessageChannel` task of its own, at once, and passes every callback one timestamp. The
+  settle has computed the page's style by then, since `settleAnimations` reads the page's
+  animations, so a transition a callback starts runs from it as in a real frame. A callback that a callback
   requests runs in the next one, as it would in the next frame. A callback's error is reported as
   a frame reports it, and the others still run.
 - **Between settles, the browser's frames run the queue.** A request with none pending asks the

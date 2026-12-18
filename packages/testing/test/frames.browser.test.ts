@@ -2,17 +2,21 @@
 // still waits the browser's own frames while the page holds a ResizeObserver or an
 // IntersectionObserver, which only a real frame delivers.
 import { afterEach, beforeAll, expect, it } from "vitest";
+import { page } from "vitest/browser";
 
 import { settleFrame } from "../src/browser/determinism.ts";
 import {
 	frameClockInstalled,
 	holdsObserver,
 	installFrameClock,
+	installFrames,
 	realFrames,
 } from "../src/browser/frames.ts";
+import { captureVisual } from "../src/browser/visual.ts";
+import type { CaptureRequest, CaptureResult } from "../src/visual-types.ts";
 
 beforeAll(() => {
-	installFrameClock();
+	installFrames("clock");
 });
 
 afterEach(() => {
@@ -36,10 +40,11 @@ function frameTime(): number {
 	return Number(document.timeline.currentTime);
 }
 
-it("installs once, however often it is called", () => {
+it("installs the clock where the run's frame mode is the clock, once however often it is called", () => {
+	expect(frameClockInstalled()).toBe(true);
 	const installed = requestAnimationFrame;
 	installFrameClock();
-	expect(frameClockInstalled()).toBe(true);
+	installFrames("clock");
 	expect(requestAnimationFrame).toBe(installed);
 });
 
@@ -120,13 +125,21 @@ it("keeps running frames between settles after a handle that already ran is canc
 	).resolves.toBeUndefined();
 });
 
-it("lays the page out before a frame's callbacks run", async () => {
+it("computes the page's style before a frame's callbacks run, as a frame's rendering step does", async () => {
+	// A transition starts only from a computed style: written and undone within one task, the
+	// opacity never changes, as a component's two-frame enter (ADR-0100) depends on.
 	const element = box(40);
-	let width = 0;
-	requestAnimationFrame(() => (width = element.getBoundingClientRect().width));
-	element.style.width = "80px";
+	element.style.setProperty("transition", "opacity 50ms linear", "important");
+	// The transition starts from this computed opacity.
+	expect(getComputedStyle(element).opacity).toBe("1");
+	let started = 0;
+	element.addEventListener("transitionrun", () => (started += 1));
+	element.style.opacity = "0";
+	requestAnimationFrame(() => {
+		element.style.opacity = "1";
+	});
 	await settleFrame();
-	expect(width).toBe(80);
+	expect(started).toBeGreaterThan(0);
 });
 
 it("reports a callback's error and runs the frame's other callbacks", async () => {
@@ -195,4 +208,29 @@ it("waits two of the browser's own frames for a wheel input or a screenshot", as
 	const before = frameTime();
 	await realFrames();
 	expect(frameTime()).toBeGreaterThan(before);
+});
+
+it("waits two of the browser's own frames before a screenshot", async ({ task }) => {
+	const container = box(40);
+	container.textContent = "Captured";
+	await settleFrame();
+	const before = frameTime();
+	let sentAt: number | undefined;
+	const send = async (_request: CaptureRequest): Promise<CaptureResult> => {
+		sentAt = frameTime();
+		return {
+			pass: true,
+			mode: "check+live",
+			role: "reference",
+			outcome: "published-reference",
+			message: "",
+			attachments: [],
+		};
+	};
+	await captureVisual(
+		task,
+		{ case: "frames/capture", name: "default", container, locator: page.elementLocator(container) },
+		send,
+	);
+	expect(sentAt).toBeGreaterThan(before);
 });
