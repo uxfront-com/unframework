@@ -13,6 +13,7 @@ import {
 	referenceJobPages,
 	scheduledRun,
 	scheduleRun,
+	scopeSchedule,
 	withoutProjectOptions,
 } from "../scripts/lanes.ts";
 import type { Job, RunInput, Schedule } from "../scripts/lanes.ts";
@@ -197,6 +198,60 @@ describe("scheduleRun", () => {
 		expect(
 			schedule(["--project", "browser:*"], { mode: firefox, env: { UF_LANES: "2" } }).pool,
 		).toBe(2);
+	});
+});
+
+describe("scopeSchedule", () => {
+	const REASON = "only react changed since HEAD (012345678)";
+
+	it("keeps the node job, the reference job and the kept lanes, and reports each other lane", () => {
+		const full = schedule();
+		const result = scopeSchedule(full, ["react"], REASON);
+		expect(result.node).toEqual(full.node);
+		expect(result.reference).toEqual(full.reference);
+		expect(result.pool).toBe(full.pool);
+		expect(result.lanes).toEqual([lane(full, "react")]);
+		expect(result.notRun).toEqual(
+			LANE_ORDER.filter((name) => name !== "react").map((name) => ({
+				lane: name,
+				projects: lane(full, name).projects,
+				reason: REASON,
+			})),
+		);
+		// The summary requires exactly what the started jobs run.
+		const started = [full.reference!, full.node!, ...result.lanes].flatMap((job) => job.projects);
+		expect(result.projects.toSorted()).toEqual([...new Set(started)].toSorted());
+		// Every project of the full run either runs or is in a lane reported as not run.
+		expect(
+			[...result.projects, ...result.notRun.flatMap((each) => each.projects)].toSorted(),
+		).toEqual([...new Set([...full.projects, "browser:react"])].toSorted());
+	});
+
+	it("still requires a case reference's browser project the reference job runs, its lane dropped", () => {
+		const result = scopeSchedule(schedule(), ["svelte"], REASON);
+		expect(result.notRun.map((each) => each.lane)).toContain("react");
+		expect(result.projects).toContain("browser:react");
+		expect(result.projects).not.toContain("toolchain:react");
+	});
+
+	it("keeps two lanes for two targets, and every lane when it keeps them all", () => {
+		const full = schedule();
+		expect(scopeSchedule(full, ["vue", "react"], REASON).lanes.map((each) => each.name)).toEqual([
+			"react",
+			"vue",
+		]);
+		const all = scopeSchedule(full, LANE_ORDER, REASON);
+		expect(all).toEqual(full);
+		expect(all.notRun).toEqual([]);
+	});
+
+	it("leaves a schedule with no lanes to start as the node and reference jobs alone", () => {
+		const result = scopeSchedule(schedule(), [], REASON);
+		expect(result.lanes).toEqual([]);
+		expect(result.notRun).toHaveLength(LANE_ORDER.length);
+		expect(result.projects.toSorted()).toEqual(
+			["browser:react", "browser:vue", "compile", "harness"].toSorted(),
+		);
 	});
 });
 

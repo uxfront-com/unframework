@@ -419,6 +419,14 @@ and Vitest's `Tests` line. The summary then requires a matrix of every project t
 so a lane that died fails the run by name. A run of one target's projects, like CI's jobs, is one
 process as before.
 
+A local run is scoped by what changed since the merge base of `UF_SCOPE` (`origin/main` by
+default) and HEAD (ADR-0166). A change inside `packages/target-<name>/src/`, outside its
+`toolchain/`, keeps that target's lane; the node job and the reference job always run. A doc no
+test reads is ignored, and any other file runs every lane. The run prints its scope in a
+`[uf:scope]` line, and the summary lists each lane it left out as `not run: <lane> (<projects>),
+<reason>`, in its output and in `parity-matrix.md`. CI, an update run, a run that names its projects
+or sets `UF_TARGETS`, and `UF_SCOPE=all` run every lane.
+
 No project caches transformed modules across runs (`fsModuleCache: false`, ADR-0129): the cache's
 key leaves out the compiler's sources and `UF_CANARY`, so a run would test modules an earlier run
 compiled.

@@ -88,9 +88,18 @@ export type Schedule =
 			lanes: Array<Job>;
 			/** How many lanes run at once. */
 			pool: number;
-			/** Every project the run selected, each in one job: the summary requires them. */
+			/** Every project the run starts, each in one job: the summary requires them. */
 			projects: Array<string>;
+			/** The lanes a scoped local run left out (ADR-0166), each with its projects and why. */
+			notRun: Array<NotRun>;
 	  };
+
+/** A lane a scoped run left out. */
+export interface NotRun {
+	lane: string;
+	projects: Array<string>;
+	reason: string;
+}
 
 /** What {@link scheduleRun} reads. */
 export interface RunInput {
@@ -267,6 +276,34 @@ export function scheduleRun(input: RunInput): Schedule {
 		lanes,
 		pool,
 		projects: selected.map((entry) => entry.name),
+		notRun: [],
+	};
+}
+
+/**
+ * The schedule without the lanes of every target but `keep` (ADR-0166): each one left out is in
+ * `notRun`, with `reason`, and its projects leave `projects`. The node job and the reference job
+ * stay, so a follower's L10 still finds the reference's captures on disk.
+ */
+export function scopeSchedule(
+	schedule: Extract<Schedule, { kind: "lanes" }>,
+	keep: ReadonlyArray<string>,
+	reason: string,
+): Extract<Schedule, { kind: "lanes" }> {
+	const dropped = schedule.lanes.filter((lane) => !keep.includes(lane.name));
+	const gone = new Set(dropped.flatMap((lane) => lane.projects));
+	// A project the reference job runs too, like a case reference's browser project, still runs.
+	for (const project of schedule.reference?.projects ?? []) {
+		gone.delete(project);
+	}
+	return {
+		...schedule,
+		lanes: schedule.lanes.filter((lane) => keep.includes(lane.name)),
+		projects: schedule.projects.filter((project) => !gone.has(project)),
+		notRun: [
+			...schedule.notRun,
+			...dropped.map((lane) => ({ lane: lane.name, projects: lane.projects, reason })),
+		],
 	};
 }
 

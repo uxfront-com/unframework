@@ -75,12 +75,15 @@ A change to the compiler is done when the corpus is green on every target, not w
 code (plan P1). Before you open a pull request:
 
 1. `pnpm check-types && pnpm lint && pnpm format:check`
-2. `pnpm test:full`. It runs what CI's test jobs run: every package's tests, the whole corpus, the
+2. `pnpm test:full`. It runs what CI's test jobs run: every package's tests, the corpus, the
    `bench` project, the e2e apps, and the sample design system's tests and visual suite from
    tarballs. It leaves out the CI jobs it
    can't stand in for, and `pnpm test:full --list` names each with its reason. The `bench` step
    measures each case's compile time against `basics/hello` in the same run, so run `test:full`
-   with nothing else busy on the machine.
+   with nothing else busy on the machine. The corpus step is scoped by what changed since
+   `origin/main`: a change inside one target's `src` runs only that target's lane, and the summary
+   lists every other lane as not run. `UF_SCOPE=all pnpm test:full` runs every lane, and CI always
+   does (ADR-0166).
    The jobs it leaves out:
    - `check`: format, lint and types, which step 1 runs.
    - `changes`: CI's gate. `test:full` runs every step.

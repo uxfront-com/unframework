@@ -9,6 +9,7 @@
 // job, which runs them in three Vitest runs and merges their matrices here (ADR-0081). It
 // expects only the `browser:` projects, the layers every browser test records and the cases
 // with a spec, and in CI it still requires all of them, so a batch that never reported fails.
+import { appendFileSync } from "node:fs";
 import { join } from "node:path";
 
 import { CAPABILITY_NAMES } from "@unframework.dev/codegen";
@@ -25,6 +26,7 @@ import { reportsDirOf } from "../harness/paths.ts";
 import { BENCH_PROJECT, parityProjects, projectNames } from "../harness/projects.ts";
 import { LIVE_LAYERS } from "../harness/quarantine.ts";
 import { selectTargets } from "../harness/targets.ts";
+import type { NotRun } from "./lanes.ts";
 import { isCI } from "./vitest.ts";
 
 /** What to summarise, and how strictly. */
@@ -52,6 +54,11 @@ export interface SummaryRun {
 	 * the cases a browser project loads. The other projects and layers are not judged.
 	 */
 	browserOnly?: boolean | undefined;
+	/**
+	 * The lanes a scoped local run left out (ADR-0166): each is printed and written into the
+	 * Markdown as not run, never as passed, and the run is partial.
+	 */
+	notRun?: ReadonlyArray<NotRun> | undefined;
 }
 
 /**
@@ -110,10 +117,21 @@ export function runSummary(env: NodeJS.ProcessEnv, run: SummaryRun): number {
 		console.error(error instanceof Error ? error.message : String(error));
 		return 1;
 	}
-	if (!result.problems.length) {
-		process.stdout.write(
-			`[uf:summary] The parity matrix is green${result.complete ? "" : " (partial run)"}: ${where}\n`,
+	const notRun = run.notRun ?? [];
+	if (notRun.length) {
+		const lines = notRun.map(
+			({ lane, projects, reason }) => `not run: ${lane} (${projects.join(", ")}), ${reason}`,
 		);
+		appendFileSync(where, `\n### Not run\n\n${lines.map((line) => `- ${line}`).join("\n")}\n`);
+		process.stdout.write(lines.map((line) => `[uf:summary] ${line}\n`).join(""));
+	}
+	if (!result.problems.length) {
+		const partial = notRun.length
+			? ` (partial run, ${notRun.length} lane(s) not run)`
+			: result.complete
+				? ""
+				: " (partial run)";
+		process.stdout.write(`[uf:summary] The parity matrix is green${partial}: ${where}\n`);
 		return 0;
 	}
 	console.error(
