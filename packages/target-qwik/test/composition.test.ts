@@ -496,6 +496,38 @@ function Shelf() {
 			}
 		});
 
+		it("keeps it out of the props a wrapper passes on to its root", async () => {
+			const contents = await emitSource(
+				`import { defineSlots } from "@uxfront/unframework";
+import type { Element } from "@uxfront/unframework";
+
+export default function Toaster() {
+  return <Base>{{ action: () => <button type="button">Undo</button> }}</Base>;
+}
+
+function Base() {
+  const slots = defineSlots<{ action?(): Element }>();
+  return <div>{slots.action?.()}</div>;
+}`,
+				{ fallthrough: true },
+			);
+			expect(contents).toContain('Omit<PropsOf<typeof Base>, "class" | "style" | "actionSlot$">');
+		});
+
+		it("keeps it out of the rest when the component never renders it", async () => {
+			const contents = await emitSource(
+				`import { defineSlots } from "@uxfront/unframework";
+import type { Element } from "@uxfront/unframework";
+
+export default function Quiet() {
+  const slots = defineSlots<{ action?(): Element }>();
+  return <div>Quiet</div>;
+}`,
+				{ fallthrough: true },
+			);
+			expect(contents).toContain("actionSlot$: _actionSlot$");
+		});
+
 		it("reports two slots the qwik target would pass as one prop", () => {
 			const module = lower(`import { defineSlots } from "@uxfront/unframework";
 import type { Element } from "@uxfront/unframework";
