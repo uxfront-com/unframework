@@ -1,15 +1,15 @@
-# ADR-0158: A lane takes its pages from the lane count
+# ADR-0160: A lane takes its pages from the lane count
 
 - **Status:** Accepted
 - **Date:** 2026-12-18
-- **Plan:** §7.3, §7.6; ADR-0157; amends ADR-0092 (`referencePages`) and ADR-0129 (`groupPages`)
+- **Plan:** §7.3, §7.6; ADR-0159; amends ADR-0092 (`referencePages`) and ADR-0129 (`groupPages`)
   for the processes of `pnpm test`; CI's jobs and the canaries keep both
 
 ## Context
 
 ADR-0092 gives the reference's browser project more pages while it runs alone, and ADR-0129 sizes
 a group's page budget by its projects. Both size a project within one Vitest run of every project.
-A lane of ADR-0157 holds one target, and the pool decides how many run at once, so the pages are a
+A lane of ADR-0159 holds one target, and the pool decides how many run at once, so the pages are a
 matter of the pool's memory, not of a group. UXF-1643's research (Q7) measured 6 pages a lane with
 3 lanes, and 4 with 2.
 

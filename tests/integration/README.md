@@ -370,7 +370,7 @@ signal, or a hydration it could not finish), `ids` (the raw ids of the server's 
 A hydrate project captures no pixels and writes nothing: it compares with the shared
 expectations, Vue's included, so an update run runs it after every project that writes them. A
 run of several targets gives each target a process of its own (below), where the hydrate project
-runs right after its own browser project (ADR-0159). A single Vitest run of several targets in
+runs right after its own browser project (ADR-0161). A single Vitest run of several targets in
 Chromium, as CI's jobs and the canaries make, still runs the hydrate projects after every browser
 project, because every page project's browser commands go through that run's main process
 (ADR-0120). A spec must mount its case's main
@@ -395,18 +395,18 @@ So `pnpm test:canaries` runs a canary's node projects before its page projects, 
 their own (`canaryRuns`).
 
 `pnpm test` (`scripts/run.ts`) splits a run of several targets into Vitest processes
-(`scripts/lanes.ts`, ADR-0157), since one process holding every project made its main process the
+(`scripts/lanes.ts`, ADR-0159), since one process holding every project made its main process the
 limit:
 
 - **The reference job** runs `browser:vue`, then each case reference's browser project on its own
   cases, so every follower has their captures. They go to disk, under the run's `.live/<run>/`,
-  where a follower in another process reads them (ADR-0161). An update run puts `compile`, the
+  where a follower in another process reads them (ADR-0163). An update run puts `compile`, the
   toolchains and those targets' `ssr` projects in it too. With baseline pixels there is none.
 - **The node job** runs `compile` and `harness` beside it.
 - **Lanes:** once the reference job ends, one process per target runs that target's `toolchain`,
   `ssr`, `browser` and `hydrate` projects, slowest target first. `UF_LANES` sets how many run at
   once: 3 by default in Chromium, 1 in another engine. Each lane opens 2 pages per lane of the
-  pool (`--maxWorkers`, ADR-0158), and the reference job the pool's total.
+  pool (`--maxWorkers`, ADR-0160), and the reference job the pool's total.
 
 Each process prints its output whole when it ends, after a line with its start, end, exit status
 and Vitest's `Tests` line. The summary then requires a matrix of every project the run selected,
@@ -491,7 +491,7 @@ of them (`--project`, `pnpm test:baselines:check`) is a partial run.
   `!important`, and removes in a `finally`. It reads the classes once a frame, or with a
   `MutationObserver` attached before the action, since `view.user` returns once the page has
   settled. Each case's sheet declares durations of 100 ms or less, which the reset turns off.
-- **Frames run on a clock the harness drives** (ADR-0155). A settle waits two of the clock's
+- **Frames run on a clock the harness drives** (ADR-0158). A settle waits two of the clock's
   frames, which it runs at once, not two real 16 ms frames. Between settles, real frames run them. A wheel input, a
   screenshot and a page that holds a `ResizeObserver` or an `IntersectionObserver` still wait real
   frames. The nightly keeps real frames everywhere (`UF_FRAMES=real`), so a difference the clock

@@ -5,7 +5,7 @@
 // ran it and captured no such scenario". Commands run in Vitest's main process, so every browser
 // project of a process shares this record, as they share the reference's captures. A case's
 // reference also leaves a mark in the run's live directory, which a follower in another process
-// of a scheduled run reads (ADR-0161).
+// of a scheduled run reads (ADR-0163).
 import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 

@@ -1,8 +1,8 @@
-# ADR-0160: A lane closes its browser project before its hydrate project
+# ADR-0162: A lane closes its browser project before its hydrate project
 
 - **Status:** Accepted
 - **Date:** 2026-12-18
-- **Plan:** §7.3, §7.6; ADR-0157, ADR-0159; amends ADR-0135, whose patch stays and now serves the
+- **Plan:** §7.3, §7.6; ADR-0159, ADR-0161; amends ADR-0135, whose patch stays and now serves the
   lanes too
 
 ## Context

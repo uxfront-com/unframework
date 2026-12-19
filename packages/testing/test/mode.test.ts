@@ -179,7 +179,7 @@ describe("resolveHarnessMode", () => {
 		);
 	});
 
-	it("runs the frame clock unless UF_FRAMES keeps the browser's frames (ADR-0155)", () => {
+	it("runs the frame clock unless UF_FRAMES keeps the browser's frames (ADR-0158)", () => {
 		expect(resolve({}).frames).toBe("clock");
 		expect(resolve({ UF_FRAMES: "clock" }).frames).toBe("clock");
 		expect(resolve({ UF_FRAMES: " real " }).frames).toBe("real");
@@ -432,7 +432,7 @@ describe("createHarnessRun", () => {
 		expect(Object.keys(second.cases)).toEqual(["basics/hello", "basics/new"]);
 	});
 
-	it("takes a scheduler's run id, whose scratch output stays while the scheduler runs (ADR-0157)", () => {
+	it("takes a scheduler's run id, whose scratch output stays while the scheduler runs (ADR-0159)", () => {
 		const root = mkdtempSync(join(tmpdir(), "uf-run-"));
 		// The scheduler is this test's parent: it runs as long as the test does.
 		const runId = `kx3-${process.ppid}`;

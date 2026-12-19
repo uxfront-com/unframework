@@ -295,7 +295,7 @@ describe("a run of scripts/run.ts", () => {
 		expect(problems).toContain("raw size is above its budget");
 	});
 
-	it("fails a scheduled run whose lane never reported, naming its projects (ADR-0157)", () => {
+	it("fails a scheduled run whose lane never reported, naming its projects (ADR-0159)", () => {
 		const started = new Date();
 		const at = new Date(started.getTime() + 1).toISOString();
 		const lanes = TARGETS.map((target) => ALL.filter((project) => project.endsWith(`:${target}`)));

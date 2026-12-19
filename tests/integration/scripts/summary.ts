@@ -38,7 +38,7 @@ export interface SummaryRun {
 	 */
 	requireComplete: boolean;
 	/**
-	 * The projects a scheduled run started in processes of its own (ADR-0157): each must have
+	 * The projects a scheduled run started in processes of its own (ADR-0159): each must have
 	 * reported, though the run may be partial.
 	 */
 	requiredProjects?: ReadonlyArray<string> | undefined;

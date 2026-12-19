@@ -88,7 +88,7 @@ interface ReferenceCapture {
  * Per process: the reference's captures in this run, by run, case and scenario. Commands run in
  * Vitest's main process, so every browser project of a process shares this. A scheduled run's
  * followers run in other processes, so the reference also records each capture on disk, under
- * the run's live directory, and that record is what they read (ADR-0161).
+ * the run's live directory, and that record is what they read (ADR-0163).
  */
 const STATE = Symbol.for("unframework.visual.references");
 
@@ -582,7 +582,7 @@ async function fontAudit(
 
 /**
  * The name of a target's browser project in this run, or none when the run leaves it out: in
- * this process, or in another process of a scheduled run (`referenceProjects`, ADR-0157).
+ * this process, or in another process of a scheduled run (`referenceProjects`, ADR-0159).
  */
 function browserProjectOf(context: VisualCommandContext, target: string): string | undefined {
 	return (

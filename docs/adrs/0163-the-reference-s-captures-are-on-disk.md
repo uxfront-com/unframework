@@ -1,8 +1,8 @@
-# ADR-0161: The reference's captures are on disk
+# ADR-0163: The reference's captures are on disk
 
 - **Status:** Accepted
 - **Date:** 2026-12-18
-- **Plan:** §7.2 L10, §7.3; ADR-0057, ADR-0091, ADR-0157; amends ADR-0019 (the reference's
+- **Plan:** §7.2 L10, §7.3; ADR-0057, ADR-0091, ADR-0159; amends ADR-0019 (the reference's
   captures in the same run reach the followers in memory) and ADR-0091 (which spec files the
   reference finished, in memory)
 
@@ -10,7 +10,7 @@
 
 ADR-0019 has the reference's browser project publish its live capture, and each follower compare
 with it, through a map in Vitest's main process. ADR-0091 keeps which spec files the reference
-finished the same way. ADR-0157 runs each target in a process of its own, so neither reaches a
+finished the same way. ADR-0159 runs each target in a process of its own, so neither reaches a
 follower.
 
 ## Decision

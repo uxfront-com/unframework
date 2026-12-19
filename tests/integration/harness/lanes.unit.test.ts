@@ -1,4 +1,4 @@
-// How `scripts/run.ts` splits a run into processes (ADR-0157): the reference job, the node job and
+// How `scripts/run.ts` splits a run into processes (ADR-0159): the reference job, the node job and
 // one lane per target, from the run's selection and mode.
 import { execFileSync } from "node:child_process";
 

@@ -3,7 +3,7 @@
 // - determinism: the case's colour scheme and the startup assertions, for every spec file, and
 //   the bundled font and the motion and caret reset, once per page;
 // - frames: the frame clock, once per page, before anything mounts, unless the run keeps the
-//   browser's own frames (`UF_FRAMES=real`, ADR-0155);
+//   browser's own frames (`UF_FRAMES=real`, ADR-0158);
 // - console capture from the moment this file loads, recorded as L13 for every test of a case,
 //   then failed on; a message logged outside a test is judged with the next test, and one
 //   logged after the last test is recorded on the file and fails it;

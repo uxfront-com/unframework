@@ -3,7 +3,7 @@
 // to Vitest (`pnpm test -- --project compile`).
 //
 // A run of several targets is one process per target, a lane, from a pool of UF_LANES, after the
-// reference's job (ADR-0157, `scripts/lanes.ts`). Each process's output prints whole when it
+// reference's job (ADR-0159, `scripts/lanes.ts`). Each process's output prints whole when it
 // ends, after a line that says what it ran and how. A run of one target's projects is one
 // process, its output as it comes.
 //

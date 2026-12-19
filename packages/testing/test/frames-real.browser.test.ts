@@ -1,4 +1,4 @@
-// `UF_FRAMES=real`, which the nightly runs (ADR-0155): the page keeps the browser's own frames, and
+// `UF_FRAMES=real`, which the nightly runs (ADR-0158): the page keeps the browser's own frames, and
 // so does a harness context that names no frame mode.
 import { expect, it } from "vitest";
 

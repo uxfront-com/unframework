@@ -43,7 +43,7 @@ export interface HarnessMode {
 	baselineEnvironment?: string | null;
 	/** `UF_BROWSER`: the engine the browser projects run in; Chromium when absent. */
 	browser?: BrowserEngine;
-	/** `UF_FRAMES`: how the browser pages run their animation frames; the clock when absent (ADR-0155). */
+	/** `UF_FRAMES`: how the browser pages run their animation frames; the clock when absent (ADR-0158). */
 	frames?: FrameMode;
 }
 
@@ -169,7 +169,7 @@ export function resolveBrowser(env: Readonly<Record<string, string | undefined>>
 	return browser;
 }
 
-/** The frame mode `UF_FRAMES` names, the clock when it is unset (ADR-0155). */
+/** The frame mode `UF_FRAMES` names, the clock when it is unset (ADR-0158). */
 export function resolveFrames(env: Readonly<Record<string, string | undefined>>): FrameMode {
 	const value = env.UF_FRAMES?.trim() || "clock";
 	const frames = FRAME_MODES.find((mode) => mode === value);
@@ -233,7 +233,7 @@ export type ProjectKind =
  *   and beside the hydrate projects a follower's test took 30 s or more, against 13 s after them.
  *   In Firefox and WebKit they run after the last browser project. A lane of a scheduled run
  *   holds one target's projects, so there its hydrate project runs right after its own browser
- *   project (ADR-0159).
+ *   project (ADR-0161).
  */
 export function groupOrder(
 	kind: ProjectKind,
@@ -297,7 +297,7 @@ export interface HarnessRunOptions {
 	/** The font families a live capture may take (`HarnessContext.liveFonts`, ADR-0105). */
 	liveFonts?: ReadonlyArray<string>;
 	/**
-	 * The run's id, when a scheduler runs it as several processes (ADR-0157): each process takes
+	 * The run's id, when a scheduler runs it as several processes (ADR-0159): each process takes
 	 * the scheduler's, `<time>-<scheduler pid>`, so they share the scratch directories and none
 	 * removes them while the scheduler runs. Each process makes its own when absent.
 	 */

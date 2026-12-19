@@ -167,7 +167,7 @@ export function createUser(host: UserHost): ViewUser {
 
 /**
  * An input `ufInput` dispatches. Chromium dispatches a wheel event on a real frame, so a wheel
- * input waits two of them under the frame clock (ADR-0155).
+ * input waits two of them under the frame clock (ADR-0158).
  */
 function send(request: InputRequest): Input {
 	return async () => {
