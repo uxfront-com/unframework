@@ -6,7 +6,7 @@ import { fileURLToPath } from "node:url";
 
 import { createOptimizer } from "@qwik.dev/optimizer";
 import { formatOutput } from "@unframework.dev/codegen";
-import type { Diagnostic, EmitContext } from "@unframework.dev/codegen";
+import type { EmitContext } from "@unframework.dev/codegen";
 import { afterAll, describe, expect, it } from "vitest";
 
 import { STRIPPED_CONTEXT_NAMES } from "../src/composition.ts";
@@ -504,7 +504,7 @@ export default function Bar() {
   const slots = defineSlots<{ action?(): Element; actionSlot?(): Element }>();
   return <div>{slots.action?.()}{slots.actionSlot?.()}</div>;
 }`);
-			const reported: Array<Diagnostic> = [];
+			const reported: Array<Parameters<EmitContext["report"]>[0]> = [];
 			const files = target.emit(module.components[0]!, {
 				module,
 				options: undefined,
