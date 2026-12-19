@@ -1,0 +1,280 @@
+{
+  "irVersion": 1,
+  "file": "fallthrough/forwarded-default/Page.uf.tsx",
+  "components": [
+    {
+      "name": "Page",
+      "span": {
+        "start": 93,
+        "end": 343
+      },
+      "props": [],
+      "types": [],
+      "bindings": [],
+      "setup": [],
+      "render": {
+        "kind": "Element",
+        "tag": "div",
+        "attributes": [],
+        "children": [
+          {
+            "kind": "Component",
+            "component": "Forward",
+            "attributes": [
+              {
+                "kind": "Static",
+                "name": "id",
+                "value": "forwarded",
+                "span": {
+                  "start": 156,
+                  "end": 170
+                }
+              },
+              {
+                "kind": "Static",
+                "name": "data-extra",
+                "value": "yes",
+                "span": {
+                  "start": 171,
+                  "end": 187
+                }
+              }
+            ],
+            "fills": [
+              {
+                "slot": "default",
+                "children": [
+                  {
+                    "kind": "Text",
+                    "value": "Run",
+                    "span": {
+                      "start": 188,
+                      "end": 200
+                    }
+                  }
+                ],
+                "span": {
+                  "start": 188,
+                  "end": 200
+                }
+              }
+            ],
+            "span": {
+              "start": 147,
+              "end": 210
+            }
+          },
+          {
+            "kind": "Component",
+            "component": "ObjectForward",
+            "attributes": [
+              {
+                "kind": "Static",
+                "name": "id",
+                "value": "object",
+                "span": {
+                  "start": 229,
+                  "end": 240
+                }
+              },
+              {
+                "kind": "Static",
+                "name": "data-extra",
+                "value": "yes",
+                "span": {
+                  "start": 241,
+                  "end": 257
+                }
+              }
+            ],
+            "fills": [
+              {
+                "slot": "default",
+                "children": [
+                  {
+                    "kind": "Text",
+                    "value": "Go",
+                    "span": {
+                      "start": 258,
+                      "end": 269
+                    }
+                  }
+                ],
+                "span": {
+                  "start": 258,
+                  "end": 269
+                }
+              }
+            ],
+            "span": {
+              "start": 214,
+              "end": 285
+            }
+          },
+          {
+            "kind": "Component",
+            "component": "Forward",
+            "attributes": [
+              {
+                "kind": "Static",
+                "name": "id",
+                "value": "empty",
+                "span": {
+                  "start": 298,
+                  "end": 308
+                }
+              },
+              {
+                "kind": "Static",
+                "name": "data-extra",
+                "value": "yes",
+                "span": {
+                  "start": 309,
+                  "end": 325
+                }
+              }
+            ],
+            "fills": [],
+            "span": {
+              "start": 289,
+              "end": 328
+            }
+          }
+        ],
+        "span": {
+          "start": 138,
+          "end": 337
+        }
+      }
+    }
+  ],
+  "exports": [
+    {
+      "kind": "default",
+      "name": "default",
+      "local": "Page",
+      "span": {
+        "start": 93,
+        "end": 343
+      }
+    }
+  ],
+  "types": [],
+  "imports": [
+    {
+      "specifier": "./Forward.uf.tsx",
+      "file": "Forward.uf.tsx",
+      "api": {
+        "file": "Forward.uf.tsx",
+        "components": [
+          {
+            "name": "Forward",
+            "export": "default",
+            "props": [],
+            "events": [],
+            "models": [],
+            "slots": [
+              {
+                "name": "default",
+                "optional": true,
+                "tested": true
+              }
+            ],
+            "exposes": [],
+            "inheritAttrs": true,
+            "root": "component",
+            "fallthroughTag": "button",
+            "fallthroughOwn": {
+              "attributes": [
+                {
+                  "name": "type",
+                  "value": "button"
+                },
+                {
+                  "name": "data-part",
+                  "value": "leaf"
+                }
+              ],
+              "listeners": []
+            },
+            "refTag": "button",
+            "refFallthrough": true
+          }
+        ],
+        "keys": []
+      },
+      "names": [
+        {
+          "kind": "Component",
+          "imported": "default",
+          "local": "Forward",
+          "span": {
+            "start": 7,
+            "end": 14
+          }
+        }
+      ],
+      "span": {
+        "start": 0,
+        "end": 39
+      }
+    },
+    {
+      "specifier": "./ObjectForward.uf.tsx",
+      "file": "ObjectForward.uf.tsx",
+      "api": {
+        "file": "ObjectForward.uf.tsx",
+        "components": [
+          {
+            "name": "ObjectForward",
+            "export": "default",
+            "props": [],
+            "events": [],
+            "models": [],
+            "slots": [
+              {
+                "name": "default",
+                "optional": true
+              }
+            ],
+            "exposes": [],
+            "inheritAttrs": true,
+            "root": "component",
+            "fallthroughTag": "button",
+            "fallthroughOwn": {
+              "attributes": [
+                {
+                  "name": "type",
+                  "value": "button"
+                },
+                {
+                  "name": "data-part",
+                  "value": "leaf"
+                }
+              ],
+              "listeners": []
+            },
+            "refTag": "button",
+            "refFallthrough": true
+          }
+        ],
+        "keys": []
+      },
+      "names": [
+        {
+          "kind": "Component",
+          "imported": "default",
+          "local": "ObjectForward",
+          "span": {
+            "start": 47,
+            "end": 60
+          }
+        }
+      ],
+      "span": {
+        "start": 40,
+        "end": 91
+      }
+    }
+  ]
+}
