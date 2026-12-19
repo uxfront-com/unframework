@@ -45,6 +45,7 @@ import type {
 	ModelBindingAttribute,
 	ModelItem,
 	RenderNode,
+	SlotDeclaration,
 	SlotFill,
 	SlotOutletNode,
 	Span,
@@ -114,10 +115,7 @@ export function planComposition(
 		props === undefined ? names.fresh(name) : `${props}.${prop}`;
 	const slots = new Map<string, string>();
 	for (const slot of renderedSlots(component)) {
-		// Qwik's lint takes a call of Qwik City's `action$` or `loader$` names for a loader
-		// (`qwik/loader-location`): such a slot's local takes another name.
-		const name = LOADER_NAMES.has(slotProp(slot)) ? `${slot}Slot$` : slotProp(slot);
-		slots.set(slot, local(slotProp(slot), name));
+		slots.set(slot, local(slotProp(slot)));
 	}
 	const written = new Set<BindingId>();
 	for (const { code, context } of codeOf(component)) {
@@ -217,19 +215,71 @@ export function declaredProps(component: UfComponent): Set<string> {
 	return declared;
 }
 
-/** The names `qwik/loader-location` takes for Qwik City's loaders and actions. */
-const LOADER_NAMES: ReadonlySet<string> = new Set([
-	"loader$",
-	"routeLoader$",
-	"routeAction$",
-	"routeHandler$",
-	"action$",
-	"globalAction$",
-]);
+/**
+ * The context names Qwik's Vite plugin strips from an app's build, as `stripCtxName`: a `$`
+ * segment whose name starts with one becomes a no-op QRL, whose call throws `Code(Q14)`. The
+ * client build strips the first list and the server build the second (`@qwik.dev/core`
+ * 2.0.0-rc.5, `dist/optimizer.mjs:578` and `:587`, applied at `:932`). A `lib` build strips
+ * nothing, so only a source build shows it (ADR-0158).
+ */
+export const STRIPPED_CONTEXT_NAMES: {
+	readonly client: ReadonlyArray<string>;
+	readonly server: ReadonlyArray<string>;
+} = {
+	client: [
+		"useServer",
+		"route",
+		"server",
+		"action$",
+		"loader$",
+		"zod$",
+		"validator$",
+		"globalAction$",
+	],
+	server: ["useClient", "useBrowser", "useVisibleTask", "client", "browser", "event$"],
+};
 
-/** The QRL prop of a slot rendered as a render prop: `title$`, `item$`. */
+/** Whether an app's client or server build strips a `$` prop of this name. */
+function stripped(prop: string): boolean {
+	return [...STRIPPED_CONTEXT_NAMES.client, ...STRIPPED_CONTEXT_NAMES.server].some((name) =>
+		prop.startsWith(name),
+	);
+}
+
+/**
+ * The QRL prop of a slot rendered as a render prop: `title$`, `item$`. A name an app's build
+ * strips takes `<slot>Slot$`, like `actionSlot$`, and `slot<Slot>$`, like `slotRoute$`, where
+ * the slot's own name starts with a stripped one (ADR-0158). The component and its consumers
+ * compute it from the slot's name alone.
+ */
 export function slotProp(slot: string): string {
-	return `${slot}$`;
+	for (const prop of [`${slot}$`, `${slot}Slot$`]) {
+		if (!stripped(prop)) {
+			return prop;
+		}
+	}
+	return `slot${capitalized(slot)}$`;
+}
+
+/**
+ * The first two of a component's render-prop slots that `slotProp` gives one name, like `action`
+ * and `actionSlot`, which the qwik target reports (ADR-0158).
+ */
+export function slotPropClash(
+	component: UfComponent,
+): [SlotDeclaration, SlotDeclaration] | undefined {
+	const seen = new Map<string, SlotDeclaration>();
+	for (const slot of component.slots?.slots ?? []) {
+		if (!isRenderProp(component, slot.name)) {
+			continue;
+		}
+		const earlier = seen.get(slotProp(slot.name));
+		if (earlier) {
+			return [earlier, slot];
+		}
+		seen.set(slotProp(slot.name), slot);
+	}
+	return undefined;
 }
 
 /** The change callback of a model, by ADR-0012's names: `onValueChange$`. */

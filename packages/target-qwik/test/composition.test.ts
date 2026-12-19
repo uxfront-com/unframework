@@ -1,13 +1,15 @@
 // Composition's shapes in Qwik (ADR-0053 to ADR-0055, ./src/composition.ts): what each construct
 // emits. The corpus runs them through every layer; these pin the forms.
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
+import { createOptimizer } from "@qwik.dev/optimizer";
 import { formatOutput } from "@unframework.dev/codegen";
 import type { EmitContext } from "@unframework.dev/codegen";
 import { afterAll, describe, expect, it } from "vitest";
 
+import { STRIPPED_CONTEXT_NAMES } from "../src/composition.ts";
 import target from "../src/index.ts";
 import { toolchain } from "../src/toolchain/index.ts";
 import { emitSource, lower } from "./lower.ts";
@@ -416,6 +418,140 @@ export default function Card() {
 		expect(contents).toContain("{title$ ? <hr /> : null}");
 		expect(contents).toContain("{item$?.({ n: 1 })}");
 		expect(contents).toContain("<Slot>\n");
+	});
+
+	// Qwik's Vite plugin strips, from an app's build, each `$` segment whose name starts with one
+	// of its context names, so a fill passed as `action$` renders nothing and its call throws
+	// `Code(Q14)` (ADR-0158).
+	describe("a slot named like a context name an app's build strips", () => {
+		const shelf = `import { defineSlots } from "@uxfront/unframework";
+import type { Element } from "@uxfront/unframework";
+
+export default function Page() {
+  return (
+    <Shelf>
+      {{
+        action: () => <button type="button">Undo</button>,
+        route: () => <a href="/">Home</a>,
+        client: () => <i>Client</i>,
+        title: () => <b>Title</b>,
+      }}
+    </Shelf>
+  );
+}
+
+function Shelf() {
+  const slots = defineSlots<{ action?(): Element; route?(): Element; client?(): Element; title?(): Element }>();
+  return <div>{slots.action?.()}{slots.route?.()}{slots.client?.()}{slots.title?.()}</div>;
+}`;
+
+		it("passes it under a name the build keeps", async () => {
+			const contents = await emitSource(shelf);
+			expect(contents).toContain('actionSlot$={() => <button type="button">Undo</button>}');
+			expect(contents).toContain('slotRoute$={() => <a href="/">Home</a>}');
+			expect(contents).toContain("slotClient$={() => <i>Client</i>}");
+			expect(contents).toContain("title$={() => <b>Title</b>}");
+			const child = await emitSource(
+				shelf
+					.replace(/export default function Page[\s\S]*?\n}\n\n/, "")
+					.replace("function Shelf", "export default function Shelf"),
+			);
+			expect(child).toContain("actionSlot$?: QRL<() => JSXOutput>;");
+			expect(child).toContain("slotRoute$?: QRL<() => JSXOutput>;");
+			expect(child).toContain("{actionSlot$?.()}");
+		});
+
+		it.each(["client", "server"] as const)(
+			"keeps every fill in an app's %s build",
+			async (build) => {
+				const contents = await emitSource(shelf);
+				const optimizer = await createOptimizer();
+				const { modules } = await optimizer.transformModules({
+					input: [{ path: "Page.tsx", code: contents }],
+					srcDir: scratch,
+					entryStrategy: { type: "segment" },
+					minify: "none",
+					transpileTs: true,
+					transpileJsx: true,
+					explicitExtensions: true,
+					mode: "prod",
+					isServer: build === "server",
+					stripCtxName: [...STRIPPED_CONTEXT_NAMES[build]],
+				});
+				const noops = modules.flatMap(({ code }) => code.match(/_noopQrl\w*\([^)]*\)/g) ?? []);
+				expect(noops).toEqual([]);
+			},
+			CHECKED,
+		);
+
+		it("strips the context names Qwik's Vite plugin strips", () => {
+			const plugin = readFileSync(
+				fileURLToPath(
+					new URL("../node_modules/@qwik.dev/core/dist/optimizer.mjs", import.meta.url),
+				),
+				"utf8",
+			).replaceAll(/\s+/g, "");
+			for (const names of Object.values(STRIPPED_CONTEXT_NAMES)) {
+				expect(plugin).toContain(JSON.stringify(names));
+			}
+		});
+
+		it("keeps it out of the props a wrapper passes on to its root", async () => {
+			const contents = await emitSource(
+				`import { defineSlots } from "@uxfront/unframework";
+import type { Element } from "@uxfront/unframework";
+
+export default function Toaster() {
+  return <Base>{{ action: () => <button type="button">Undo</button> }}</Base>;
+}
+
+function Base() {
+  const slots = defineSlots<{ action?(): Element }>();
+  return <div>{slots.action?.()}</div>;
+}`,
+				{ fallthrough: true },
+			);
+			expect(contents).toContain('Omit<PropsOf<typeof Base>, "class" | "style" | "actionSlot$">');
+		});
+
+		it("keeps it out of the rest when the component never renders it", async () => {
+			const contents = await emitSource(
+				`import { defineSlots } from "@uxfront/unframework";
+import type { Element } from "@uxfront/unframework";
+
+export default function Quiet() {
+  const slots = defineSlots<{ action?(): Element }>();
+  return <div>Quiet</div>;
+}`,
+				{ fallthrough: true },
+			);
+			expect(contents).toContain("actionSlot$: _actionSlot$");
+		});
+
+		it("reports two slots the qwik target would pass as one prop", () => {
+			const module = lower(`import { defineSlots } from "@uxfront/unframework";
+import type { Element } from "@uxfront/unframework";
+
+export default function Bar() {
+  const slots = defineSlots<{ action?(): Element; actionSlot?(): Element }>();
+  return <div>{slots.action?.()}{slots.actionSlot?.()}</div>;
+}`);
+			const reported: Array<Parameters<EmitContext["report"]>[0]> = [];
+			const files = target.emit(module.components[0]!, {
+				module,
+				options: undefined,
+				report: (diagnostic) => void reported.push(diagnostic),
+			});
+			expect(files).toEqual([]);
+			expect(reported).toEqual([
+				expect.objectContaining({
+					code: "UF1002",
+					severity: "error",
+					message:
+						"The slots `action` and `actionSlot` are both the qwik prop `actionSlot$`: an app's Qwik build strips a prop named `action$`, so the qwik target passes the slot `action` as `actionSlot$`, a name the other slot takes.",
+				}),
+			]);
+		});
 	});
 
 	// Qwik's scheduler loops when a signal in a `<Slot>`'s fallback changes in the update that

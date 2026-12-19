@@ -102,6 +102,7 @@ import {
 	usesModelText,
 	withLocals,
 	slotProp,
+	slotPropClash,
 } from "./composition.ts";
 import type { RepeatedField } from "./composition.ts";
 import { DIRECTIVE_HELPER, emitDirective, hooksCode, QwikDirectives } from "./directive.ts";
@@ -330,7 +331,22 @@ export const qwik: Target = defineTarget({
 				help: "Do the work in the composable, or have the argument write state the component declares, which a watcher of it reads.",
 			});
 		}
-		if (renderCalls.length || selfReads.length) {
+		// Two slots `slotProp` gives one prop, like `action` and `actionSlot`, would be one prop to
+		// a consumer: reported, never emitted (ADR-0158).
+		const clash = slotPropClash(component);
+		if (clash) {
+			const [first, second] = clash;
+			const prop = slotProp(first.name);
+			const renamed = prop === `${first.name}$` ? second : first;
+			context.report({
+				code: "UF1002",
+				severity: "error",
+				message: `The slots \`${first.name}\` and \`${second.name}\` are both the qwik prop \`${prop}\`: an app's Qwik build strips a prop named \`${renamed.name}$\`, so the qwik target passes the slot \`${renamed.name}\` as \`${prop}\`, a name the other slot takes.`,
+				span: second.span,
+				help: `Rename one of the two slots.`,
+			});
+		}
+		if (renderCalls.length || selfReads.length || clash) {
 			return [];
 		}
 		// Every name the source declares or reads is taken before the output names its own, but for
