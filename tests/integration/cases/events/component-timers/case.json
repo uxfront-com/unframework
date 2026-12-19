@@ -1,0 +1,4 @@
+{
+	"description": "Inline handlers on a component that read the client globals `setTimeout` and `queueMicrotask`, on an event it declares and on a native one, beside one the template holds.",
+	"main": "Scheduler.uf.tsx"
+}
