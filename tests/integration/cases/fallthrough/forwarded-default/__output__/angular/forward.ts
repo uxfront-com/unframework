@@ -41,7 +41,7 @@ export class ForwardDefault {
         #ufElement
       >
         @if (this.defaultTemplate(); as template) {
-          <ng-container [ngTemplateOutlet]="template" />
+          <ng-container [ngTemplateOutlet]="template" [ngTemplateOutletInjector]="'outlet'" />
         }
       </uf-leaf>
     } @else {
