@@ -4,7 +4,7 @@ import Notice from "../../../../../integration/cases/slots/fallback/__output__/q
 
 export const Consumer = component$(() => {
 	return (
-		<Notice label="Build" action$={() => <a href="#logs">Logs</a>}>
+		<Notice label="Build" actionSlot$={() => <a href="#logs">Logs</a>}>
 			Failed.
 		</Notice>
 	);
