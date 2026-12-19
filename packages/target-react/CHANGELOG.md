@@ -1,5 +1,15 @@
 # @unframework.dev/target-react
 
+## 0.8.2
+
+### Patch Changes
+
+- 854794b: Write a bound field before the listeners around it on React. An `onInput` or `onChange` on an element around a field, like a form's, read the value from before the edit, and what it wrote back was lost. Now it reads the new value, and the field shows what it left, as on Vue. Text fields write in `onInput` in place of `onChange`, and a `v-model_lazy` field writes on the DOM's `change` in place of `blur`, so Enter commits it. An element that listens to `change` also hears a `<select>` in its `onChange`, through a new shared helper, `_unframework/fromSelect.ts`. It no longer hears a `<select>` that React didn't render, like one set with `innerHTML`. A lazy field in a child component shows the old value until a parent that applies the change late does so, as a plain field does. A bound control whose own listener types its event, like `onChange={(event: Event) => …}` on a `<select>`, now passes React's type check. A test that fires a lone `change` event on a text field, as `fireEvent.change` does, has to fire `input`, and one that fires a lone `blur` on a lazy field has to fire `change`.
+- Updated dependencies [1805eb9]
+- Updated dependencies [616ecda]
+  - @unframework.dev/ir@0.10.0
+  - @unframework.dev/codegen@0.9.0
+
 ## 0.8.1
 
 ### Patch Changes
