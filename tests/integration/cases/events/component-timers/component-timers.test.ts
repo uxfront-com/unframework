@@ -3,7 +3,8 @@
 // and on a native one that falls through to its root (`click`, ADR-0118). Vue's template reads
 // only the component's bindings and a short list of globals, so such a handler runs from the
 // script (ADR-0047), where the timer starts; in the template it threw
-// `_ctx.setTimeout is not a function`. A handler the template holds stays there.
+// `_ctx.setTimeout is not a function`. A handler the template holds stays there. Each step
+// settles over two animation frames, after the timer and the microtask have run.
 import { describeTargets, it, mount } from "@unframework.dev/testing";
 import { expect } from "vitest";
 
@@ -21,16 +22,13 @@ describeTargets("events/component-timers", () => {
 		{ requires: ["interactivity"] },
 		async () => {
 			const view = await mount(Scheduler);
-			const entries = view.getByRole("list", { name: "Log" }).getByRole("listitem");
 			await view.user.click(view.getByRole("button", { name: "Later" }));
-			await expect.element(entries.first()).toHaveTextContent("timer Later");
 			await view.user.click(view.getByRole("button", { name: "Soon" }));
-			await expect.element(entries.nth(2)).toHaveTextContent("microtask Soon");
 			await view.user.click(view.getByRole("button", { name: "Native" }));
-			await expect.element(entries.nth(3)).toHaveTextContent("timer click");
 			await view.user.click(view.getByRole("button", { name: "Plain" }));
-			await expect.element(entries.nth(4)).toHaveTextContent("plain Plain");
 			await view.expectParity("used");
+			const entries = view.getByRole("list", { name: "Log" }).getByRole("listitem");
+			await expect.element(entries.nth(4)).toHaveTextContent("plain Plain");
 			expect(entries.elements().map((entry) => entry.textContent)).toEqual([
 				"timer Later",
 				"now Soon",
