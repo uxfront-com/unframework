@@ -9,7 +9,7 @@ export default component$<
 >(({ build, class: className, style, ...attributes }) => {
   return (
     <div class={className} style={style} {...attributes}>
-      <Notice label="Build" action$={() => <a href="#logs">See the logs</a>}>
+      <Notice label="Build" actionSlot$={() => <a href="#logs">See the logs</a>}>
         Build {build} failed.
       </Notice>
       <Notice label="Deploy" />
