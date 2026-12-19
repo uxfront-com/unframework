@@ -1,5 +1,18 @@
 # @unframework.dev/target-qwik
 
+## 0.7.2
+
+### Patch Changes
+
+- 616ecda: Show a control's model again on Angular and Qwik when other code writes it back to the value it had: a watcher, a listener on an element around the control, a component's consumer, or the own listener of a checkbox, a radio or a `<select>`. The control kept what the person entered, and the model said something else. Now it shows the model, as on Vue, and so does a component's `v-model:name`. Text that nothing writes back stays as typed. Only a component whose own code can write the model back gets new code. Angular's output gets `_unframework/injectShowModel.ts`, in place of `showModelText.ts`, and `injectShowChildModel.ts`. Qwik's gets `_unframework/showModel.ts` and `passModel.ts`. `@unframework.dev/codegen` exports `writeBacks`, which finds those models, and its type `AnyModelAttribute`.
+- 79754ac: Keep a minus sign, a decimal point or an `e` typed over a number in an `<input type="number">` with a `v-model`. The field lost it on Angular and Qwik, so `-5` became `5`, `2e0` became `0` and, in Chromium on macOS, `1.5` became `5`, in the field and in the model. Now both hold the number that was typed, as on Vue. Angular's output binds `[ufNumberText]` in place of `[value]` on a number field, through a new directive, `_unframework/NumberText.ts`. In Qwik's output, `shown` of `_unframework/modelText.ts` returns `undefined` where the field is to keep text that reads as empty.
+- a0d23e5: Keep the attributes, `class`, `style` and ref a consumer passes to a component whose root is a child it forwards its default slot into, as in `<Leaf class="tag">{slots.default?.()}</Leaf>`. The Qwik output used to drop them from both of the branches it prints for a filled and an empty forward, with no warning; now both branches take them, as the other targets already do.
+- f017b24: Stop Qwik from freezing the page when a list, or a slot that its component renders more than once, prints a number field or a text field with a `v-model` modifier. Every copy wrote its element into one signal that the component reads, so it rendered forever. Now the page mounts and an edit to one field shows in the others, as on Vue, and the field being typed in keeps a half-typed `-`. The output of such a field imports a new shared helper, `_unframework/modelCopies.ts`. A field printed once compiles to the same output as before.
+- Updated dependencies [1805eb9]
+- Updated dependencies [616ecda]
+  - @unframework.dev/ir@0.10.0
+  - @unframework.dev/codegen@0.9.0
+
 ## 0.7.1
 
 ### Patch Changes
