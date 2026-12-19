@@ -351,6 +351,12 @@ mouse, the keys, the focus, the clock and the colour scheme. A console message l
 file's last test, once its `afterAll` hooks have run, is judged with the next file's first test and
 names the case it came after.
 
+A page still keeps what every file it ran loaded, so it retires after `FILES_PER_PAGE` spec files
+(12, in `harness/projects.ts`): it closes, and a new page takes the next file (ADR-0164). This
+holds a page's memory flat as the corpus grows, in every page project and every run. A fresh
+tester frame alone doesn't: Chromium keeps what a closed frame held. The setting reaches Vitest
+through the repository's Vitest patch, as `browser.ufFilesPerPage`.
+
 A page that keeps two cases' modules also keeps their Angular components, so two components that
 Angular gives one ID warn NG0912 there. Angular's ID hashes a component's selector and compiled
 shape, not its template. The Angular page projects' last setup file reports each spec file's
