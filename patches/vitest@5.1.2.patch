@@ -1,5 +1,5 @@
 diff --git a/dist/chunks/index.6pLw0FLK.js b/dist/chunks/index.6pLw0FLK.js
-index 9d3cebdca220b524b371f1d1674f69647f8eccf0..1ae58a5f2f056d8cb834e136bb8b8744b7319461 100644
+index 9d3cebdca220b524b371f1d1674f69647f8eccf0..6be37ca8957352d3395e5a1d54176b3794cf5934 100644
 --- a/dist/chunks/index.6pLw0FLK.js
 +++ b/dist/chunks/index.6pLw0FLK.js
 @@ -4376,9 +4376,9 @@ function createBrowserPool(vitest) {
@@ -29,3 +29,86 @@ index 9d3cebdca220b524b371f1d1674f69647f8eccf0..1ae58a5f2f056d8cb834e136bb8b8744
  				schedule();
  				// the finished instance released its share of the page budget
  				activeWorkers.forEach((active) => active.grow());
+@@ -4573,6 +4579,8 @@ class BrowserWorker {
+ 	// every page this worker opened or adopted, busy ones are running a file
+ 	sessions = /* @__PURE__ */ new Set();
+ 	busySessions = /* @__PURE__ */ new Set();
++	// Unframework's patch (its ADR-0164): the spec files each open page has run
++	pageFiles = /* @__PURE__ */ new Map();
+ 	openingSessions = /* @__PURE__ */ new Set();
+ 	readySessions;
+ 	started = false;
+@@ -4812,7 +4820,8 @@ class BrowserWorker {
+ 			}).then(async () => {
+ 				debug$1?.("[%s] test %s finished running", sessionId, file);
+ 				await maybeCollectChromiumGarbage(this.project, sessionId);
+-				this.runNextTest(method, sessionId);
++				if (this.retiresPage(sessionId)) await this.retirePage(method, sessionId);
++				else this.runNextTest(method, sessionId);
+ 			}).catch((error) => {
+ 				// if user cancels the test run manually, ignore the error and exit gracefully
+ 				if (this.project.vitest.isCancelling && error instanceof BrowserConnectionError) {
+@@ -4825,6 +4834,44 @@ class BrowserWorker {
+ 			});
+ 		}).catch((err) => this.reject(err, sessionId));
+ 	}
++	// Unframework's patch (its ADR-0164): a page's memory grows with the spec files it runs, even
++	// with a fresh tester frame for each, since Chromium keeps what a closed frame held. After
++	// `browser.ufFilesPerPage` files the page and its context close, and a new page takes the next
++	// file, so a page's memory stays flat as the files grow. Unset, a page lives as long as its
++	// project's browser.
++	retiresPage(sessionId) {
++		const limit = this.project.config.browser.ufFilesPerPage;
++		if (!limit) return false;
++		const files = (this.pageFiles.get(sessionId) ?? 0) + 1;
++		this.pageFiles.set(sessionId, files);
++		return files >= limit && this._queue.length > 0;
++	}
++	async retirePage(method, sessionId) {
++		debug$1?.("[%s] retiring the page after %d files", sessionId, this.pageFiles.get(sessionId));
++		this.pageFiles.delete(sessionId);
++		// the new page takes the old one's place, so the page count and the busy state hold
++		const replacement = crypto.randomUUID();
++		this.sessions.add(replacement);
++		this.openingSessions.add(replacement);
++		this.sessions.delete(sessionId);
++		this.busySessions.delete(sessionId);
++		const orchestrator = this.orchestrators.get(sessionId);
++		this.orchestrators.delete(sessionId);
++		// a closed session ignores its page's last connections (`closedSessionIds`)
++		this.project.vitest._browserSessions.close(sessionId);
++		orchestrator?.$close();
++		try {
++			await closeSessionPage(this.project, sessionId);
++			await this.openPage(replacement, { parallel: this._parallel });
++		} catch (error) {
++			this.openingSessions.delete(replacement);
++			this.sessions.delete(replacement);
++			this.reject(new Error(`Failed to replace a page of the "${this.project.name}" project after ${this.project.config.browser.ufFilesPerPage} spec files.`, { cause: error }));
++			return;
++		}
++		this.openingSessions.delete(replacement);
++		this.runNextTest(method, replacement);
++	}
+ 	async setBreakpoint(sessionId, file) {
+ 		if (!this.project.config.inspector.waitForDebugger) return;
+ 		const provider = this.project.browser?.provider;
+@@ -4844,6 +4891,18 @@ class BrowserWorker {
+ 		});
+ 	}
+ }
++// Unframework's patch (its ADR-0164): closes one session's page. A provider has no API for it,
++// and Playwright's, the one the patch supports, opens a context for each page.
++async function closeSessionPage(project, sessionId) {
++	const provider = project.browser?.provider;
++	if (provider?.name !== "playwright") throw new Error(`\`browser.ufFilesPerPage\` needs the playwright provider, not ${provider?.name}.`);
++	const page = provider.pages.get(sessionId);
++	const context = provider.contexts.get(sessionId);
++	provider.pages.delete(sessionId);
++	provider.contexts.delete(sessionId);
++	if (context && context !== provider.persistentContext) await context.close();
++	else await page?.close();
++}
+ function shouldIgnoreDebugger(provider, browser) {
+ 	if (provider === "webdriverio") return browser !== "chrome" && browser !== "edge";
+ 	return browser !== "chromium";
