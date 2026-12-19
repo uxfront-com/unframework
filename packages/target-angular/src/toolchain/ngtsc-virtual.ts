@@ -8,7 +8,9 @@
 // The compile itself runs in a worker (ngtsc-worker): Vitest serves every project's transforms
 // from one main thread, and a compile there would stall all of them while it runs. The workers
 // are a small pool, so the compiles that several test files ask for at once run at once
-// (ADR-0093).
+// (ADR-0093). The pool compiles each module once per process: the ssr, browser and hydrate
+// projects' plugins ask for the same module, and get the first compile's outcome (ADR-0165).
+import { createHash } from "node:crypto";
 import { availableParallelism } from "node:os";
 import { dirname, extname, resolve } from "node:path";
 import { Worker } from "node:worker_threads";
@@ -55,7 +57,11 @@ export interface UnframeworkApi {
 
 /** One compile, as the worker receives it. */
 export interface CompileRequest {
-	/** The plugin it comes from: each plugin's compiles reuse its own previous program. */
+	/**
+	 * The plugin it comes from: each plugin's compiles reuse its own previous program. It is not
+	 * part of what a compile's outcome depends on, since every plugin compiles with one set of
+	 * options.
+	 */
 	plugin: number;
 	id: string;
 	/**
@@ -93,7 +99,8 @@ export type WorkerReply = { request: number } & ({ compiled: Compiled } | { fail
  * strict options L3 checks with, failing the module on any error (template type errors included)
  * and passing warnings to Vite. Compiles run in a pool of workers (`compilePool`), as many at once
  * as it has workers, and each worker's compiles for a plugin reuse its previous program, so each
- * worker analyses the libraries once. `declarations` are the ambient declarations each program
+ * worker analyses the libraries once. A module that another plugin on the same compiler already
+ * compiled, from the same sources, gets that compile's outcome. `declarations` are the ambient declarations each program
  * reads beside the module (`ToolchainContext.declarations`).
  */
 export function ngtscVirtual(
@@ -288,6 +295,11 @@ export function poolSize(parallelism: number = availableParallelism()): number {
  * Each thread compiles one request at a time, in the order it gets them. A thread holds the
  * process open only while a compile waits on it. A thread that dies fails only the compiles it
  * holds, or exits, and the next compile starts another in its place.
+ *
+ * A request whose content, all but its plugin, matches an earlier one gets the earlier one's
+ * outcome, or waits for it, and reaches no thread (ADR-0165). The key is the text the worker
+ * compiles, so a module whose source changed compiles again. An outcome lives as long as the pool,
+ * one process: a compile that failed or whose thread died is not kept.
  */
 export function compilePool(start: () => CompileThread, size: number): CompilePool {
 	if (!Number.isInteger(size) || size < 1) {
@@ -299,6 +311,7 @@ export function compilePool(start: () => CompileThread, size: number): CompilePo
 	}
 	const slots: Array<Slot> = [];
 	let nextRequest = 0;
+	const outcomes = new Map<string, Promise<Compiled>>();
 
 	function open(): Slot {
 		const thread = start();
@@ -347,17 +360,29 @@ export function compilePool(start: () => CompileThread, size: number): CompilePo
 		return slots.reduce((least, slot) => (slot.pending.size < least.pending.size ? slot : least));
 	}
 
+	function send(request: CompileRequest): Promise<Compiled> {
+		const slot = pick();
+		const number = nextRequest++;
+		if (!slot.pending.size) {
+			slot.thread.ref();
+		}
+		return new Promise((fulfil, reject) => {
+			slot.pending.set(number, { resolve: fulfil, reject });
+			slot.thread.postMessage({ ...request, request: number } satisfies WorkerRequest);
+		});
+	}
+
 	return {
 		compile(request) {
-			const slot = pick();
-			const number = nextRequest++;
-			if (!slot.pending.size) {
-				slot.thread.ref();
+			const key = contentKey(request);
+			const kept = outcomes.get(key);
+			if (kept) {
+				return kept;
 			}
-			return new Promise((fulfil, reject) => {
-				slot.pending.set(number, { resolve: fulfil, reject });
-				slot.thread.postMessage({ ...request, request: number } satisfies WorkerRequest);
-			});
+			const outcome = send(request);
+			outcomes.set(key, outcome);
+			outcome.catch(() => outcomes.delete(key));
+			return outcome;
 		},
 		release(plugin) {
 			for (const { thread } of slots) {
@@ -368,6 +393,13 @@ export function compilePool(start: () => CompileThread, size: number): CompilePo
 			return slots.length;
 		},
 	};
+}
+
+/** What a compile's outcome depends on: everything in `request` but the plugin that sent it. */
+function contentKey({ id, sources, children, declarations }: CompileRequest): string {
+	return createHash("sha256")
+		.update(JSON.stringify([id, sources, children, declarations]))
+		.digest("base64");
 }
 
 let nextPlugin = 0;

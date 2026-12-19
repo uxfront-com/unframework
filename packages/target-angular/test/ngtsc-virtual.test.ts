@@ -418,6 +418,32 @@ describe("ngtscVirtual", () => {
 		await expect(unserved.transform(id("Card"), styled)).rejects.toThrow(/Card\.uf\.tsx\.css/);
 	});
 
+	// One process compiles a module once, whichever project's plugin asks for it (ADR-0165).
+	it("compiles the new text of a module whose source changed", async () => {
+		const first = await ngtscPlugin();
+		const second = await ngtscPlugin();
+		const before = await first.transform(id("Edited"), component("Edited", "<p>before</p>"));
+		const again = await second.transform(id("Edited"), component("Edited", "<p>before</p>"));
+		const after = await second.transform(id("Edited"), component("Edited", "<p>after</p>"));
+		expect(again.code).toBe(before.code);
+		expect(before.code).toContain("before");
+		expect(after.code).toContain("after");
+		expect(after.code).not.toContain("before");
+	});
+
+	it("compiles a valid module after one ngtsc rejected, in the same worker", async () => {
+		const { transform } = await ngtscPlugin();
+		await expect(transform(id("Rejected"), component("Rejected", "<p>x</span>"))).rejects.toThrow(
+			/NG5002/,
+		);
+		await expect(transform(id("Rejected"), component("Rejected", "<p>x</span>"))).rejects.toThrow(
+			/NG5002/,
+		);
+		await expect(transform(id("Valid"), component("Valid", "<p>ok</p>"))).resolves.toMatchObject({
+			code: expect.stringContaining("ɵɵdefineComponent"),
+		});
+	});
+
 	it("refuses to run without the unframework plugin", async () => {
 		const plugin = ngtscVirtual(await loadCompiler(context.toolchainDir));
 		expect(() =>
@@ -581,6 +607,69 @@ describe("compilePool", () => {
 		threads[0]!.emit("message", { request: number, failure: "boom" } satisfies WorkerReply);
 		await expect(a).rejects.toBe("boom");
 		expect(pool.threads).toBe(1);
+	});
+
+	it("sends a module that two plugins compile to a thread once, and gives both its outcome", async () => {
+		const { pool, threads } = fakePool(2);
+		const ssr = pool.compile({ ...request(0, "A"), sources: [["A", "a"]] });
+		const browser = pool.compile({ ...request(1, "A"), sources: [["A", "a"]] });
+		expect(threads.flatMap((thread) => thread.compiles.map(({ id }) => id))).toEqual(["A"]);
+		threads[0]!.reply("A", "a");
+		expect(await ssr).toEqual(compiled("a"));
+		expect(await browser).toEqual(compiled("a"));
+		const hydrate = pool.compile({ ...request(2, "A"), sources: [["A", "a"]] });
+		expect(await hydrate).toEqual(compiled("a"));
+		expect(threads.flatMap((thread) => thread.compiles)).toHaveLength(1);
+	});
+
+	it("compiles a module again when anything the worker reads differs", async () => {
+		const { pool, threads } = fakePool(1);
+		const base: CompileRequest = {
+			...request(0, "A"),
+			sources: [["A", "a"]],
+			children: [["A\0./b", "B"]],
+			declarations: ["/d.d.ts"],
+		};
+		const variants: Array<CompileRequest> = [
+			base,
+			{ ...base, id: "A2" },
+			{ ...base, sources: [["A", "a, edited"]] },
+			{
+				...base,
+				sources: [
+					["A", "a"],
+					["A.css", "p {}"],
+				],
+			},
+			{ ...base, children: [["A\0./b", "B2"]] },
+			{ ...base, declarations: [] },
+		];
+		const pending = variants.map((variant) => pool.compile(variant));
+		expect(threads[0]!.compiles).toHaveLength(variants.length);
+		for (const { request: number } of threads[0]!.compiles) {
+			threads[0]!.emit("message", {
+				request: number,
+				compiled: compiled("a"),
+			} satisfies WorkerReply);
+		}
+		await Promise.all(pending);
+	});
+
+	it("keeps no outcome of a compile that failed, or whose thread died", async () => {
+		const { pool, threads } = fakePool(1);
+		const a = pool.compile(request(0, "A"));
+		threads[0]!.emit("error", new Error("out of memory"));
+		await expect(a).rejects.toThrow("out of memory");
+		const again = pool.compile(request(1, "A"));
+		expect(threads).toHaveLength(2);
+		const { request: number } = threads[1]!.compiles[0]!;
+		threads[1]!.emit("message", { request: number, failure: "boom" } satisfies WorkerReply);
+		await expect(again).rejects.toBe("boom");
+		const third = pool.compile(request(2, "A"));
+		expect(threads[1]!.compiles).toHaveLength(2);
+		const { request: last } = threads[1]!.compiles[1]!;
+		threads[1]!.emit("message", { request: last, compiled: compiled("a") } satisfies WorkerReply);
+		expect(await third).toEqual(compiled("a"));
 	});
 
 	it.each([0, -1, 1.5, Number.NaN])("refuses a size of %d", (size) => {
