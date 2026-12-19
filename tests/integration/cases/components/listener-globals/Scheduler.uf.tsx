@@ -16,7 +16,7 @@ export default function Scheduler() {
         label="Soon"
         onSave={(label) => {
           record(`now ${label}`);
-          queueMicrotask(() => record(`microtask ${label}`));
+          requestAnimationFrame(() => record(`frame ${label}`));
         }}
       />
       <Saver label="Native" onClick={() => setTimeout(() => record("timer click"), 0)} />

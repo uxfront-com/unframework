@@ -1348,7 +1348,7 @@ export default function Scheduler() {
   return (
     <section>
       <Saver label="Later" onSave={(label) => setTimeout(() => record(label), 0)} />
-      <Saver label="Soon" onSave={(label) => { record(label); queueMicrotask(() => record(label)); }} />
+      <Saver label="Soon" onSave={(label) => { record(label); requestAnimationFrame(() => record(label)); }} />
       <Saver label="Native" onClick={(event) => setTimeout(() => record(event.type), 0)} />
       <Saver label="Plain" onSave={(label) => record(label)} />
     </section>
@@ -1374,7 +1374,7 @@ export default function Scheduler() {
 						"",
 						"function onSave_1(label: string) {",
 						"  record(label);",
-						"  queueMicrotask(() => record(label));",
+						"  requestAnimationFrame(() => record(label));",
 						"}",
 						"",
 						"function onClick(event: PointerEvent) {",

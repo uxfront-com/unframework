@@ -1,16 +1,16 @@
-// events/component-timers: a consumer's inline handlers on a component may read the client's
-// globals, like `setTimeout` and `queueMicrotask`, on an event the component declares (`save`)
+// components/listener-globals: a consumer's inline handlers on a component may read the client's
+// globals, like `setTimeout` and `requestAnimationFrame`, on an event the component declares (`save`)
 // and on a native one that falls through to its root (`click`, ADR-0118). Vue's template reads
 // only the component's bindings and a short list of globals, so such a handler runs from the
 // script (ADR-0047), where the timer starts; in the template it threw
 // `_ctx.setTimeout is not a function`. A handler the template holds stays there. Each step
-// settles over two animation frames, after the timer and the microtask have run.
+// settles over two animation frames, after the timer and the frame have run.
 import { describeTargets, it, mount } from "@unframework.dev/testing";
 import { expect } from "vitest";
 
 import Scheduler from "./Scheduler.uf.tsx";
 
-describeTargets("events/component-timers", () => {
+describeTargets("components/listener-globals", () => {
 	it("renders the buttons and an empty log", async () => {
 		const view = await mount(Scheduler);
 		await view.expectParity("initial");
@@ -18,7 +18,7 @@ describeTargets("events/component-timers", () => {
 	});
 
 	it(
-		"runs the handlers that start a timer and queue a microtask",
+		"runs the handlers that start a timer and request a frame",
 		{ requires: ["interactivity"] },
 		async () => {
 			const view = await mount(Scheduler);
@@ -32,7 +32,7 @@ describeTargets("events/component-timers", () => {
 			expect(entries.elements().map((entry) => entry.textContent)).toEqual([
 				"timer Later",
 				"now Soon",
-				"microtask Soon",
+				"frame Soon",
 				"timer click",
 				"plain Plain",
 			]);
