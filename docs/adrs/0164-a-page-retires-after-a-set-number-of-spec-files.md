@@ -39,6 +39,21 @@ With half the pages, so twice the files a page, as at twice today's corpus: 826 
 retirement (275 MiB a page) and 646 MiB with a page every 12 files (215 MiB a page), in 128.5 s and
 133.8 s. Every run passed all 1,546 tests.
 
+Then interleaved at a quieter load of 5 to 10, the same Svelte lane twice in each order, and
+Angular's lane, the slowest, once each:
+
+| Lane    | Retirement         | Wall           | Chromium peak        |
+| ------- | ------------------ | -------------- | -------------------- |
+| Svelte  | None               | 68.1 s, 69.0 s | 1,425 MiB, 1,441 MiB |
+| Svelte  | The page, every 12 | 71.9 s, 71.6 s | 1,175 MiB, 1,166 MiB |
+| Svelte  | The page, every 24 | 71.6 s, 68.8 s | 1,258 MiB, 1,272 MiB |
+| Angular | None               | 133.6 s        | 1,674 MiB            |
+| Angular | The page, every 12 | 133.7 s        | 1,301 MiB            |
+
+A full `pnpm test` with 3 lanes took 324 s on the base and 306 s with a page every 12 files, at 4.3
+and 2.6 other cores, with the parity matrix unchanged (`scripts/matrix-diff.ts`: 0 of 50,280
+cells differ).
+
 ## Decision
 
 - A page project's page runs `FILES_PER_PAGE` spec files, 12, then closes with its browser context,
@@ -49,8 +64,8 @@ retirement (275 MiB a page) and 646 MiB with a page every 12 files (215 MiB a pa
 - The repository's Vitest patch does it, through a project's `browser.ufFilesPerPage`. Unset, a page
   lives as long as its project's browser, as Vitest does. It supports the Playwright provider alone,
   the one the harness uses, and any other fails the run.
-- 12 is the knee of the measurement: 22% under no retirement, where 24 gave 13% and 6 gave 24% with
-  twice the new pages.
+- 12 is the knee of the measurement: 18% to 22% under no retirement, where 24 gave 12% and 6 gave
+  24% with twice the new pages. It cost Svelte's lane about 4% of its time, and Angular's none.
 
 ## Consequences
 
@@ -61,8 +76,8 @@ retirement (275 MiB a page) and 646 MiB with a page every 12 files (215 MiB a pa
 
 **Negative:**
 
-- Each retirement opens a page and loads the testing setup and the framework again. The runs above
-  showed no wall time beyond the shared machine's noise, but nothing measured it on a quiet one.
+- Each retirement opens a page and loads the testing setup and the framework again: about 4% of
+  Svelte's lane. Single full runs on the shared machine varied more than that, from 306 s to 402 s.
 - The patch reaches into Playwright's provider for the page and its context, since Vitest has no API
   to close one page. A Vitest bump has to make it again, as ADR-0135 already says.
 

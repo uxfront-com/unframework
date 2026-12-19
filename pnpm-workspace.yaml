@@ -196,5 +196,5 @@ patchedDependencies:
   # A lane of `pnpm test` needs it too: it closes the lane's browser project before its hydrate
   # project opens pages, which held 24% to 32% more memory without it (ADR-0162).
   # It also retires a page after `browser.ufFilesPerPage` spec files, which the harness sets: a page
-  # keeps what each file loaded, and on a lane's 6 pages a limit of 12 held 22% less (ADR-0164).
+  # keeps what each file loaded, and on a lane's 6 pages a limit of 12 held 18% to 22% less (ADR-0164).
   vitest@5.1.2: patches/vitest@5.1.2.patch
