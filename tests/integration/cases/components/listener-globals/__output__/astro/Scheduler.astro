@@ -1,0 +1,30 @@
+---
+import Saver from "./Saver.astro";
+import type { HTMLAttributes } from "astro/types";
+
+interface Props extends HTMLAttributes<"section"> {
+  class?: string;
+  style?: Record<string, string | number | undefined>;
+}
+
+const { class: className, style, "aria-label": ariaLabel, ...attrs } = Astro.props;
+
+const log = [] as string[];
+---
+
+<section
+  aria-label={"aria-label" in Astro.props ? ariaLabel : "Scheduler"}
+  class:list={[className]}
+  style={style}
+  {...attrs}
+>
+  <Saver label="Later" />
+  <Saver label="Soon" />
+  <Saver label="Native" />
+  <Saver label="Plain" />
+  <ol aria-label="Log">
+    {log.map((entry) => (
+      <li>{entry}</li>
+    ))}
+  </ol>
+</section>
