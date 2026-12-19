@@ -449,7 +449,7 @@ describe("summarise", () => {
 		expect(result.markdown).toContain("Incomplete: 1 project(s) did not run (browser:vue)");
 	});
 
-	it("fails a required project that never reported, in a partial run too (ADR-0159)", () => {
+	it("fails a required project that never reported, in a partial run too (ADR-0160)", () => {
 		const result = summarise([compile], expected, { requiredProjects: ["compile", "browser:vue"] });
 		expect(result.complete).toBe(false);
 		expect(result.problems).toEqual([

@@ -474,7 +474,7 @@ describe("ParityReporter", () => {
 		);
 	});
 
-	it("reports under the reports directory's lock, and releases it (ADR-0159)", () => {
+	it("reports under the reports directory's lock, and releases it (ADR-0160)", () => {
 		const reporter = new ParityReporter({ reportsDir });
 		reporter.onInit(vitest(["compile"]));
 		reporter.onTestRunEnd([testModule("compile", [test("compile")])], [], "passed");

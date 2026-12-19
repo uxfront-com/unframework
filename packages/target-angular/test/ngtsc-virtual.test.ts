@@ -418,7 +418,7 @@ describe("ngtscVirtual", () => {
 		await expect(unserved.transform(id("Card"), styled)).rejects.toThrow(/Card\.uf\.tsx\.css/);
 	});
 
-	// One process compiles a module once, whichever project's plugin asks for it (ADR-0165).
+	// One process compiles a module once, whichever project's plugin asks for it (ADR-0166).
 	it("compiles the new text of a module whose source changed", async () => {
 		const first = await ngtscPlugin();
 		const second = await ngtscPlugin();

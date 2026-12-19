@@ -1,13 +1,13 @@
-# ADR-0166: A local run is scoped by what changed
+# ADR-0167: A local run is scoped by what changed
 
 - **Status:** Accepted
 - **Date:** 2026-12-19
-- **Plan:** §7.3, §7.6; ADR-0084, ADR-0159; amends ADR-0159, whose local run always starts every
+- **Plan:** §7.3, §7.6; ADR-0084, ADR-0160; amends ADR-0160, whose local run always starts every
   lane
 
 ## Context
 
-ADR-0159 splits `pnpm test` into the reference job, the node job and one lane per target. A change
+ADR-0160 splits `pnpm test` into the reference job, the node job and one lane per target. A change
 inside one target's `src` still starts all eight lanes, so a one-target change waits for every
 target's toolchain, server and browser projects: about 490 s on the shared Mac, where that
 target's own lane and the jobs every lane needs take about 130 s (UXF-1643's design, "Estimates

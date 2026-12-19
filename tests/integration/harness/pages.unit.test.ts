@@ -1,4 +1,4 @@
-// Every page project of the corpus retires its page after FILES_PER_PAGE spec files (ADR-0164).
+// Every page project of the corpus retires its page after FILES_PER_PAGE spec files (ADR-0165).
 // The Vitest patch's own behavior runs in a browser, in the testing package's
 // test/pages.test.ts, since this project runs where no browser is installed.
 import { describe, expect, inject, it } from "vitest";

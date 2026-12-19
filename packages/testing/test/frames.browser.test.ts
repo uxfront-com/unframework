@@ -1,4 +1,4 @@
-// The frame clock (ADR-0158): a settle runs the page's frames as soon as the page is free, and
+// The frame clock (ADR-0159): a settle runs the page's frames as soon as the page is free, and
 // still waits the browser's own frames while the page holds a ResizeObserver or an
 // IntersectionObserver, which only a real frame delivers.
 import { afterEach, beforeAll, expect, it } from "vitest";

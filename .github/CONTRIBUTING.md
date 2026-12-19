@@ -83,7 +83,7 @@ code (plan P1). Before you open a pull request:
    with nothing else busy on the machine. The corpus step is scoped by what changed since
    `origin/main`: a change inside one target's `src` runs only that target's lane, and the summary
    lists every other lane as not run. `UF_SCOPE=all pnpm test:full` runs every lane, and CI always
-   does (ADR-0166).
+   does (ADR-0167).
    The jobs it leaves out:
    - `check`: format, lint and types, which step 1 runs.
    - `changes`: CI's gate. `test:full` runs every step.

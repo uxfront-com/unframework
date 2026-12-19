@@ -1,4 +1,4 @@
-// Whether a local run scopes its lanes by what changed (ADR-0166): the conditions that turn it off,
+// Whether a local run scopes its lanes by what changed (ADR-0167): the conditions that turn it off,
 // the path rules, and what git can't answer.
 import { execFileSync } from "node:child_process";
 

@@ -35,7 +35,7 @@ export async function captureVisual(
 	},
 	send: CaptureCommand = (request) => commands.ufVisualCapture(request),
 ): Promise<CaptureResult> {
-	// The screenshot keeps the browser's own frames under the frame clock (ADR-0158): the
+	// The screenshot keeps the browser's own frames under the frame clock (ADR-0159): the
 	// compositor has painted the settled DOM before the capture.
 	await realFrames();
 	const marker = `${Date.now().toString(36)}-${(markers += 1)}`;

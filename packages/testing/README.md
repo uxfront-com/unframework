@@ -158,7 +158,7 @@ of its `unframework.config.ts`, built from the pieces the corpus's harness uses.
   test gives a duration, in a `<style>` it appends to `<head>`. One still running after 2 seconds
   fails the settle.
 
-- **Frames run on a clock the harness drives** (ADR-0158): the page's `requestAnimationFrame`
+- **Frames run on a clock the harness drives** (ADR-0159): the page's `requestAnimationFrame`
   queues its callback, and a settle runs every queued callback together, in a task of its own, at
   once. A settle waits two of these frames in place of two real 16 ms
   frames. Between settles, the browser's next real frame runs the queue. A wheel input and a screenshot still wait two real frames, and so
@@ -508,7 +508,7 @@ handler is missing fails L9 before a later action or assertion can abort the tes
   `caseReferences`).
 
 - **The run:** `resolveHarnessMode` reads `UF_UPDATE`, `UF_PIXELS`, `UF_CANARY`,
-  `UF_BASELINE_ENVIRONMENT`, `UF_BROWSER` and `UF_FRAMES` (`clock` or `real`, ADR-0158). It refuses writing in CI, and writing the visual
+  `UF_BASELINE_ENVIRONMENT`, `UF_BROWSER` and `UF_FRAMES` (`clock` or `real`, ADR-0159). It refuses writing in CI, and writing the visual
   baselines outside `BASELINE_ENVIRONMENT`. With `UF_BROWSER=firefox` or `webkit` it compares pixels
   live, in CI too, and refuses writing anything, since every committed artifact is Chromium's
   (ADR-0066).

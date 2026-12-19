@@ -1,8 +1,8 @@
-# ADR-0164: A page retires after a set number of spec files
+# ADR-0165: A page retires after a set number of spec files
 
 - **Status:** Accepted
 - **Date:** 2026-12-19
-- **Plan:** §7.3, §7.6; ADR-0159, ADR-0160; amends ADR-0092 (a page lives as long as its
+- **Plan:** §7.3, §7.6; ADR-0160, ADR-0161; amends ADR-0092 (a page lives as long as its
   project's browser) and ADR-0135 (the Vitest patch does more than close a finished browser)
 
 ## Context
@@ -10,7 +10,7 @@
 ADR-0092 runs a page project's spec files one after another on each tester page, and the page
 keeps every file's modules. So a page's memory grows with the files it runs, and the files grow
 with the corpus: 183 spec files on 1 November, 289 on 17 December (UXF-1643's research, Q9). Lanes
-(ADR-0159) fix how many pages a run holds, so this growth was the one part of a run's memory left
+(ADR-0160) fix how many pages a run holds, so this growth was the one part of a run's memory left
 to grow with the corpus (UXF-1643's decision, change 7).
 
 Vitest 5.1.2 has no option for it. Its browser pool keeps a page until its project's browser closes,

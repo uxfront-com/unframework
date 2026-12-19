@@ -1,9 +1,9 @@
-# ADR-0167: CI runs one job per target lane
+# ADR-0168: CI runs one job per target lane
 
 - **Status:** Accepted
 - **Date:** 2026-12-19
-- **Plan:** §7.3, §7.9; ADR-0062, ADR-0161, ADR-0166; amends ADR-0084 (one `Integration: toolchain`
-  job), ADR-0095 (a hydrate job per target) and ADR-0159 (CI's jobs keep ADR-0018's single run)
+- **Plan:** §7.3, §7.9; ADR-0062, ADR-0162, ADR-0167; amends ADR-0084 (one `Integration: toolchain`
+  job), ADR-0095 (a hydrate job per target) and ADR-0160 (CI's jobs keep ADR-0018's single run)
 
 ## Context
 
@@ -11,11 +11,11 @@ CI ran a pull request's corpus in 19 integration jobs: `Integration: compile`, o
 `Integration: toolchain` job for every target's toolchain project (ADR-0084), one
 `Integration: SSR` job for every target's server project, and a browser job and a hydrate job per
 target (ADR-0095). Each job spends about a minute on setup: the container, Node with the pnpm store
-and `pnpm install`. Locally, ADR-0159 already runs each target's `toolchain`, `ssr`, `browser` and
-`hydrate` projects as one lane, one process, and ADR-0161 orders a target's hydrate project after
+and `pnpm install`. Locally, ADR-0160 already runs each target's `toolchain`, `ssr`, `browser` and
+`hydrate` projects as one lane, one process, and ADR-0162 orders a target's hydrate project after
 its own browser project in that process.
 
-Since the frame clock (ADR-0158) and one Angular program per process (ADR-0165), Angular's slowest
+Since the frame clock (ADR-0159) and one Angular program per process (ADR-0166), Angular's slowest
 kinds, its browser and hydrate steps, take 136 s and 118 s on CI's runners (UXF-1643's PR #395).
 One job can run a whole lane inside the ten-minute job limit. CI compares pixels with the committed
 Linux baselines (ADR-0062), never with a reference target's captures, so a lane in CI needs no
@@ -34,7 +34,7 @@ reference job.
   `visual-diffs-<target>` artefact the browser job uploaded. `Parity matrix` and `Merge gate` need
   it in place of the four jobs.
 - It calls Vitest directly, not `scripts/run.ts`: for one target the scheduler builds one process
-  with the same projects (`kind: "single"`), and CI is never scoped (ADR-0166).
+  with the same projects (`kind: "single"`), and CI is never scoped (ADR-0167).
 - `Integration: compile`, `Bench`, `Baselines`, the canaries, the triggers and `nightly.yml` are
   unchanged.
 - A lane that outgrows ten minutes gets a lower `--maxWorkers` or shards, as the job's comment
@@ -44,7 +44,7 @@ It amends three records, and the rest of each stands:
 
 - It amends ADR-0084, whose one `Integration: toolchain` job runs every target's toolchain project.
 - It amends ADR-0095, which adds a hydrate job per target.
-- It amends ADR-0159, whose CI jobs keep ADR-0018's single run: CI's lane job is a single run of
+- It amends ADR-0160, whose CI jobs keep ADR-0018's single run: CI's lane job is a single run of
   one target's projects.
 
 ## Consequences

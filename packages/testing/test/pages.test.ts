@@ -1,4 +1,4 @@
-// A page retires after a set number of spec files (the corpus's ADR-0164), end to end through the
+// A page retires after a set number of spec files (the corpus's ADR-0165), end to end through the
 // repository's Vitest patch, with the browser `parityBrowser` configures: a project's page runs
 // `browser.ufFilesPerPage` files, then closes with its context, and a new page takes the next file.
 // The corpus sets the limit (`FILES_PER_PAGE`); its harness project runs where no browser is

@@ -158,7 +158,7 @@ export function runsTests(
 
 /**
  * Whether a path, as `git diff` writes it, is documentation that no test reads: what `runsTests`
- * lets a change skip the tests for, and what a scoped local run ignores (ADR-0166).
+ * lets a change skip the tests for, and what a scoped local run ignores (ADR-0167).
  */
 export function isUntestedDoc(
 	file: string,

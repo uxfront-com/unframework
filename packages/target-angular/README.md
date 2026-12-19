@@ -577,7 +577,7 @@ Tests and tooling build, check and run the Angular output through three subpaths
     composables' modules, so its template is checked against the composable's types (ADR-0069). It
     reads the shared helper modules too, and they compile ahead of time separately (ADR-0121). A
     process compiles each module once: a Vite server that asks for a module another one in the same
-    process compiled, from the same sources, gets that compile's outcome (ADR-0165).
+    process compiled, from the same sources, gets that compile's outcome (ADR-0166).
 
     The linker runs over the pre-bundled framework in the browser and over the packages the SSR
     module graph inlines on the server, so no JIT compiler runs.

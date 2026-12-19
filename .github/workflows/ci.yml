@@ -127,10 +127,10 @@ jobs:
           overwrite: true
           retention-days: 7
 
-  # One job per target lane (ADR-0167): L3, L4 and L5 (the framework's compiler, type checker and
+  # One job per target lane (ADR-0168): L3, L4 and L5 (the framework's compiler, type checker and
   # lint rules over every case), L6 (its server renderer against the shared SSR expectations), L7,
   # L8, L9, L10, L11 and L13 in Chromium, then L12 (every spec again, each mount the server's HTML
-  # of its case, hydrated, ADR-0095), in one Vitest process, as a local lane runs them (ADR-0159).
+  # of its case, hydrated, ADR-0095), in one Vitest process, as a local lane runs them (ADR-0160).
   # The job runs in the Playwright image that generates the Linux baselines (`pnpm
   # test:baselines`), so fonts and rendering libraries are the same, and its pixels compare with
   # the committed baselines, so it needs no reference lane.

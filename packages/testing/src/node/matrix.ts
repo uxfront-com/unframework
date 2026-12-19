@@ -548,7 +548,7 @@ export function mergeMatrices(partials: ReadonlyArray<PartialMatrix>): {
 			// By project name, as one run's matrix lists them, whichever run ended first: where two
 			// projects record one cell alike, as `compile` and a browser project record a case with
 			// no output, the cell reads the same from one run as from a scheduled run's lanes
-			// (ADR-0159) or CI's jobs.
+			// (ADR-0160) or CI's jobs.
 			cases: mergeCells(
 				[...latest.entries()]
 					.sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))

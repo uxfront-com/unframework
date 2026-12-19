@@ -1,4 +1,4 @@
-# ADR-0158: A settle runs frames on a clock the harness drives
+# ADR-0159: A settle runs frames on a clock the harness drives
 
 - **Status:** Accepted
 - **Date:** 2026-12-18

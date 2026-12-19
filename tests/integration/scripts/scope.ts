@@ -1,4 +1,4 @@
-// Whether a local run of `scripts/run.ts` runs only the lanes a change can affect (ADR-0166). A
+// Whether a local run of `scripts/run.ts` runs only the lanes a change can affect (ADR-0167). A
 // change inside one target's `src` runs `compile`, the reference job and that target's lane; the
 // other lanes are reported as not run, with the reason. A change to anything shared runs every
 // lane, and CI is never scoped. Scoping never fails a run: when it can't tell, every lane runs.

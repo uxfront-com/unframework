@@ -1,14 +1,14 @@
-# ADR-0159: A run is one process per target, from a pool
+# ADR-0160: A run is one process per target, from a pool
 
-- **Status:** Accepted, amended by ADR-0167
+- **Status:** Accepted, amended by ADR-0168
 - **Date:** 2026-12-18
-- **Plan:** §7.3, §7.6; ADR-0057, ADR-0081, ADR-0091, ADR-0158; supersedes ADR-0018's one Vitest
+- **Plan:** §7.3, §7.6; ADR-0057, ADR-0081, ADR-0091, ADR-0159; supersedes ADR-0018's one Vitest
   run for `pnpm test`, which CI's jobs and the canaries keep
 
 ## Context
 
 ADR-0018 runs every project of the corpus in one Vitest run, so the reference's captures reach the
-followers in memory. Once a settle stopped waiting for real frames (ADR-0158), that run's main
+followers in memory. Once a settle stopped waiting for real frames (ADR-0159), that run's main
 process became the limit: every page project's browser commands go through it. Measured on the
 shared Mac (UXF-1643's research, Q5 and Q7), one process per target, the reference's captures on
 disk, took a full run from 490 s to 279 s with 3 processes at once, and to 413 s and 8.0 GiB with 2.

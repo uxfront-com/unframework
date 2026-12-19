@@ -1,13 +1,13 @@
-# ADR-0165: Angular compiles each module once per process
+# ADR-0166: Angular compiles each module once per process
 
 - **Status:** Accepted
 - **Date:** 2026-12-19
-- **Plan:** §7.3, §8.2, P2, R5; ADR-0129, ADR-0159; amends ADR-0027 (each `ngtscVirtual` plugin
+- **Plan:** §7.3, §8.2, P2, R5; ADR-0129, ADR-0160; amends ADR-0027 (each `ngtscVirtual` plugin
   compiles the modules it transforms) and ADR-0093 (the pool compiles every request it gets)
 
 ## Context
 
-Since ADR-0159 a target's lane runs in one process, so Angular's `ssr`, `browser` and `hydrate`
+Since ADR-0160 a target's lane runs in one process, so Angular's `ssr`, `browser` and `hydrate`
 projects share one compile pool (ADR-0093). Each project's Vite server still has its own
 `ngtscVirtual` plugin, and the pool compiled every request a plugin sent. The three projects ask for
 the same modules, with the same generated source, so each module compiled three times. Angular's

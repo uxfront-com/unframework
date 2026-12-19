@@ -199,7 +199,7 @@ export function settleArtefactDirectory(
 /**
  * Writes a file only when its contents change, so update runs leave mtimes alone. It writes a
  * temporary file and renames it over the path, so a reader in another process of a scheduled
- * run (ADR-0163) sees the old file or the new one, never half of one.
+ * run (ADR-0164) sees the old file or the new one, never half of one.
  */
 export function writeIfChanged(path: string, contents: string | Uint8Array): boolean {
 	if (existsSync(path)) {

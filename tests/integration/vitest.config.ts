@@ -7,7 +7,7 @@
 //   UF_TARGETS=vue,react restrict the targets
 //   UF_BROWSER=…         `chromium` (default), `firefox` or `webkit`: the browser projects' engine;
 //                        outside Chromium, pixels are live and nothing is written (ADR-0066)
-//   UF_RUN_ID, UF_RUN_REFERENCES  set by `scripts/run.ts` for each of its processes (ADR-0159)
+//   UF_RUN_ID, UF_RUN_REFERENCES  set by `scripts/run.ts` for each of its processes (ADR-0160)
 import { join } from "node:path";
 
 import {
@@ -64,7 +64,7 @@ const harness = createHarnessRun({
 	mode,
 	quarantine: [...QUARANTINE],
 	cases: caseConfigs(cases),
-	// A lane of `scripts/run.ts` shares the scheduler's run (ADR-0159).
+	// A lane of `scripts/run.ts` shares the scheduler's run (ADR-0160).
 	...scheduledRun(process.env),
 });
 

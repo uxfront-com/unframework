@@ -3,13 +3,13 @@
 // to Vitest (`pnpm test -- --project compile`).
 //
 // A run of several targets is one process per target, a lane, from a pool of UF_LANES, after the
-// reference's job (ADR-0159, `scripts/lanes.ts`). Each process's output prints whole when it
+// reference's job (ADR-0160, `scripts/lanes.ts`). Each process's output prints whole when it
 // ends, after a line that says what it ran and how. A run of one target's projects is one
 // process, its output as it comes.
 //
 // A local run scopes its lanes by what changed since the merge base of UF_SCOPE (`origin/main` by
 // default) and HEAD: a change inside one target's `src` runs that target's lane, and the summary
-// lists every other lane as not run (ADR-0166, `scripts/scope.ts`). CI is never scoped, and
+// lists every other lane as not run (ADR-0167, `scripts/scope.ts`). CI is never scoped, and
 // UF_SCOPE=all runs every lane.
 //
 // `--update` sets UF_UPDATE=1 (ADR-0029): the compile project writes the goldens and the
@@ -51,7 +51,7 @@ const scheduled = scheduleRun({
 });
 const schedule = scheduled.kind === "lanes" ? scoped(scheduled) : scheduled;
 
-/** The lanes schedule without the lanes the change can't affect, its scope printed (ADR-0166). */
+/** The lanes schedule without the lanes the change can't affect, its scope printed (ADR-0167). */
 function scoped(lanes: Extract<Schedule, { kind: "lanes" }>): Extract<Schedule, { kind: "lanes" }> {
 	const scope = resolveScope({
 		args,

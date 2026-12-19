@@ -190,7 +190,7 @@ function describeAnimation(animation: Animation): string {
 /**
  * Waits for what a capture depends on: the fonts, the target's settle hook, the page's running
  * animations and two frames, which are the frame clock's unless the page holds an observer
- * (ADR-0158).
+ * (ADR-0159).
  */
 export async function settleFrame(targetSettle?: () => Promise<void>): Promise<void> {
 	await installDeterminism();

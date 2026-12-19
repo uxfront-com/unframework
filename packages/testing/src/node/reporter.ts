@@ -222,7 +222,7 @@ export class ParityReporter {
 			const reportsDir = this.#options.reportsDir;
 			mkdirSync(reportsDir, { recursive: true });
 			const file = join(reportsDir, `parity-matrix.${matrix.run}.json`);
-			// The lanes of a scheduled run report side by side (ADR-0159): each one writes its matrix
+			// The lanes of a scheduled run report side by side (ADR-0160): each one writes its matrix
 			// whole, and rewrites the others' under the lock, so none reads half a matrix or loses
 			// another's rewrite.
 			const lines = withReportsLock(reportsDir, () => {

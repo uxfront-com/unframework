@@ -1,4 +1,4 @@
-// The frame clock (ADR-0158). Headless Chromium runs frames at 60 Hz, and a settle waited two of
+// The frame clock (ADR-0159). Headless Chromium runs frames at 60 Hz, and a settle waited two of
 // them, so pages spent most of their time waiting for frames. With the clock, the page's
 // `requestAnimationFrame` queues its callback, and the harness runs the queue when a settle asks
 // for a frame: in a task of its own, at once. The settle has computed the page's style by then
@@ -46,7 +46,7 @@ const observing = new Map<object, Set<Element>>();
 
 /**
  * Installs the frame clock where the run's frame mode is `clock`. `real`, and a context that
- * names no mode, keep the browser's own frames: the nightly runs `real` (ADR-0158).
+ * names no mode, keep the browser's own frames: the nightly runs `real` (ADR-0159).
  */
 export function installFrames(mode: FrameMode | undefined): void {
 	if (mode === "clock") {

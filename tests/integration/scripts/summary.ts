@@ -40,7 +40,7 @@ export interface SummaryRun {
 	 */
 	requireComplete: boolean;
 	/**
-	 * The projects a scheduled run started in processes of its own (ADR-0159): each must have
+	 * The projects a scheduled run started in processes of its own (ADR-0160): each must have
 	 * reported, though the run may be partial.
 	 */
 	requiredProjects?: ReadonlyArray<string> | undefined;
@@ -55,7 +55,7 @@ export interface SummaryRun {
 	 */
 	browserOnly?: boolean | undefined;
 	/**
-	 * The lanes a scoped local run left out (ADR-0166): each is printed and written into the
+	 * The lanes a scoped local run left out (ADR-0167): each is printed and written into the
 	 * Markdown as not run, never as passed, and the run is partial.
 	 */
 	notRun?: ReadonlyArray<NotRun> | undefined;

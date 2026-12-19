@@ -1,15 +1,15 @@
-# ADR-0161: Hydrate runs after its own browser project
+# ADR-0162: Hydrate runs after its own browser project
 
 - **Status:** Accepted
 - **Date:** 2026-12-18
-- **Plan:** §7.2 L12, §7.3, §7.6; ADR-0095, ADR-0159; supersedes ADR-0120 for the processes of
+- **Plan:** §7.2 L12, §7.3, §7.6; ADR-0095, ADR-0160; supersedes ADR-0120 for the processes of
   `pnpm test`
 
 ## Context
 
 ADR-0120 runs the hydrate projects after every browser follower, because every page project's
 browser commands went through one Vitest main process, and beside the hydrate projects a
-follower's test took more than twice as long. A lane of ADR-0159 is a process of its own, with
+follower's test took more than twice as long. A lane of ADR-0160 is a process of its own, with
 one target's browser and hydrate projects, so that contention is gone. UXF-1643's research (Q5)
 measured hydrate falling from 155 s to 95 s once each target ran in its own process.
 
@@ -31,7 +31,7 @@ measured hydrate falling from 155 s to 95 s once each target ran in its own proc
 **Negative:**
 
 - A lane runs its browser and hydrate projects one after the other, so ADR-0135's patch closes the
-  browser project's browser before the hydrate project's pages open (ADR-0162).
+  browser project's browser before the hydrate project's pages open (ADR-0163).
 
 ## Alternatives considered
 

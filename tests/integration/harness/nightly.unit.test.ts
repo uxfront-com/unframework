@@ -40,7 +40,7 @@ describe("the nightly's browser job", () => {
 		);
 	});
 
-	it("keeps the browser's own frames in every job, so a difference the frame clock hides fails it (ADR-0158)", () => {
+	it("keeps the browser's own frames in every job, so a difference the frame clock hides fails it (ADR-0159)", () => {
 		expect(WORKFLOW).toMatch(/^env:\n {2}UF_FRAMES: real$/m);
 	});
 

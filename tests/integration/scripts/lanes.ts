@@ -1,4 +1,4 @@
-// How `scripts/run.ts` splits a run into processes (ADR-0159). One Vitest process holding every
+// How `scripts/run.ts` splits a run into processes (ADR-0160). One Vitest process holding every
 // project made its main process the limit once pages stopped waiting for frames (UXF-1643's
 // research, Q5). So a run of several targets is:
 //
@@ -9,7 +9,7 @@
 //   the node job       `compile`, `harness` (and `bench`) beside it, outside update runs
 //   lanes              one process per target, from a pool of UF_LANES, started once the
 //                      reference job ends: that target's toolchain, ssr, browser and hydrate
-//                      projects, hydrate after its own browser project (ADR-0161)
+//                      projects, hydrate after its own browser project (ADR-0162)
 //
 // With baseline pixels nothing compares with the reference's capture, so there is no reference
 // job and the lanes start at once. A run of one target's projects is one process, as before.
@@ -32,7 +32,7 @@ import { REFERENCE, selectTargets } from "../harness/targets.ts";
 export const LANES_ENV = "UF_LANES";
 /** The scheduler's run id, which every process of the run takes (`createHarnessRun`). */
 export const RUN_ID_ENV = "UF_RUN_ID";
-/** The targets whose browser project the reference job holds, for the lanes (ADR-0163). */
+/** The targets whose browser project the reference job holds, for the lanes (ADR-0164). */
 export const RUN_REFERENCES_ENV = "UF_RUN_REFERENCES";
 
 /**
@@ -42,7 +42,7 @@ export const RUN_REFERENCES_ENV = "UF_RUN_REFERENCES";
  */
 export const DEFAULT_LANES = 3;
 
-/** The pages each lane opens per lane of the pool: 6 with 3 lanes, 4 with 2, as measured (ADR-0160). */
+/** The pages each lane opens per lane of the pool: 6 with 3 lanes, 4 with 2, as measured (ADR-0161). */
 export const PAGES_PER_LANE = 2;
 
 /**
@@ -90,7 +90,7 @@ export type Schedule =
 			pool: number;
 			/** Every project the run starts, each in one job: the summary requires them. */
 			projects: Array<string>;
-			/** The lanes a scoped local run left out (ADR-0166), each with its projects and why. */
+			/** The lanes a scoped local run left out (ADR-0167), each with its projects and why. */
 			notRun: Array<NotRun>;
 	  };
 
@@ -281,7 +281,7 @@ export function scheduleRun(input: RunInput): Schedule {
 }
 
 /**
- * The schedule without the lanes of every target but `keep` (ADR-0166): each one left out is in
+ * The schedule without the lanes of every target but `keep` (ADR-0167): each one left out is in
  * `notRun`, with `reason`, and its projects leave `projects`. The node job and the reference job
  * stay, so a follower's L10 still finds the reference's captures on disk.
  */

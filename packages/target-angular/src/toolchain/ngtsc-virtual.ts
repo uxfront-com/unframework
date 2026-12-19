@@ -9,7 +9,7 @@
 // from one main thread, and a compile there would stall all of them while it runs. The workers
 // are a small pool, so the compiles that several test files ask for at once run at once
 // (ADR-0093). The pool compiles each module once per process: the ssr, browser and hydrate
-// projects' plugins ask for the same module, and get the first compile's outcome (ADR-0165).
+// projects' plugins ask for the same module, and get the first compile's outcome (ADR-0166).
 import { createHash } from "node:crypto";
 import { availableParallelism } from "node:os";
 import { dirname, extname, resolve } from "node:path";
@@ -297,7 +297,7 @@ export function poolSize(parallelism: number = availableParallelism()): number {
  * holds, or exits, and the next compile starts another in its place.
  *
  * A request whose content, all but its plugin, matches an earlier one gets the earlier one's
- * outcome, or waits for it, and reaches no thread (ADR-0165). The key is the text the worker
+ * outcome, or waits for it, and reaches no thread (ADR-0166). The key is the text the worker
  * compiles, so a module whose source changed compiles again. An outcome lives as long as the pool,
  * one process: a compile that failed or whose thread died is not kept.
  */

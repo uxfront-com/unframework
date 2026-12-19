@@ -33,7 +33,7 @@ index 9d3cebdca220b524b371f1d1674f69647f8eccf0..ba0f61638d6c6766a1c23e9bd7a91146
  	// every page this worker opened or adopted, busy ones are running a file
  	sessions = /* @__PURE__ */ new Set();
  	busySessions = /* @__PURE__ */ new Set();
-+	// Unframework's patch (its ADR-0164): the spec files each open page has run
++	// Unframework's patch (its ADR-0165): the spec files each open page has run
 +	pageFiles = /* @__PURE__ */ new Map();
  	openingSessions = /* @__PURE__ */ new Set();
  	readySessions;
@@ -52,7 +52,7 @@ index 9d3cebdca220b524b371f1d1674f69647f8eccf0..ba0f61638d6c6766a1c23e9bd7a91146
  			});
  		}).catch((err) => this.reject(err, sessionId));
  	}
-+	// Unframework's patch (its ADR-0164): a page's memory grows with the spec files it runs, even
++	// Unframework's patch (its ADR-0165): a page's memory grows with the spec files it runs, even
 +	// with a fresh tester frame for each, since Chromium keeps what a closed frame held. After
 +	// `browser.ufFilesPerPage` files the page and its context close, and a new page takes the next
 +	// file, so a page's memory stays flat as the files grow. Unset, a page lives as long as its
@@ -98,7 +98,7 @@ index 9d3cebdca220b524b371f1d1674f69647f8eccf0..ba0f61638d6c6766a1c23e9bd7a91146
  		});
  	}
  }
-+// Unframework's patch (its ADR-0164): closes one session's page. A provider has no API for it,
++// Unframework's patch (its ADR-0165): closes one session's page. A provider has no API for it,
 +// and Playwright's, the one the patch supports, opens a context for each page.
 +async function closeSessionPage(project, sessionId) {
 +	const provider = project.browser?.provider;

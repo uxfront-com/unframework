@@ -101,7 +101,7 @@ export interface SummaryJudgement {
 	requireComplete?: boolean | undefined;
 	/**
 	 * Projects that must have reported, in a run that may still be partial: those a scheduler
-	 * started in processes of their own (ADR-0159). One without records is a process that died
+	 * started in processes of their own (ADR-0160). One without records is a process that died
 	 * before it reported, never a subset someone chose.
 	 */
 	requiredProjects?: ReadonlyArray<string> | undefined;
