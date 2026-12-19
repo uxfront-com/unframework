@@ -201,7 +201,11 @@ Components, slots, fallthrough and `defineExpose` (ADR-0053, ADR-0054) are Vue's
   `defineOptions({ name: "Tree" })` instead of importing its own file, which
   `import/no-self-import` rejects, and which Vue resolves as a self-reference.
 - a component's props and events are hyphenated in the template (`:item-label`, `@level-change`),
-  as `vue/attribute-hyphenation` and `vue/v-on-event-hyphenation` ask.
+  as `vue/attribute-hyphenation` and `vue/v-on-event-hyphenation` ask. A listener on a child keeps
+  its inline handler in the template where the template can read it
+  (`@save="(label) => record(label)"`). One that reads anything else, like `setTimeout`, moves to
+  a script function the template names (`@save="onSave"`), its unannotated parameter typed with
+  the child's payload, as does a native listener's on a child (`@click="onClick"`).
 - `defineSlots<{ default?(): unknown; item?(props: P): unknown }>()`, bound as `slots` only where
   the template tests or forwards a slot, through `<component :is>` too. Slots render as
   `<slot>`, a scoped slot's props key by key, the fallback as its content. Fills are the

@@ -1213,6 +1213,43 @@
         }
       }
     },
+    "components/listener-globals": {
+      "time": 8.07,
+      "sizes": {
+        "react": {
+          "raw": 2187,
+          "gzip": 1143
+        },
+        "vue": {
+          "raw": 1136,
+          "gzip": 733
+        },
+        "svelte": {
+          "raw": 1795,
+          "gzip": 1058
+        },
+        "solid": {
+          "raw": 1505,
+          "gzip": 874
+        },
+        "solid2": {
+          "raw": 1654,
+          "gzip": 956
+        },
+        "angular": {
+          "raw": 5668,
+          "gzip": 2444
+        },
+        "qwik": {
+          "raw": 2776,
+          "gzip": 2097
+        },
+        "astro": {
+          "raw": 1138,
+          "gzip": 713
+        }
+      }
+    },
     "components/local-sibling": {
       "time": 2.96,
       "sizes": {

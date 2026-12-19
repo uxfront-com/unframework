@@ -1,0 +1,218 @@
+{
+  "irVersion": 1,
+  "file": "components/listener-globals/Saver.uf.tsx",
+  "components": [
+    {
+      "name": "Saver",
+      "span": {
+        "start": 126,
+        "end": 353
+      },
+      "props": [
+        {
+          "name": "label",
+          "optional": false,
+          "type": {
+            "code": "string",
+            "span": {
+              "start": 176,
+              "end": 182
+            }
+          },
+          "binding": "label@158",
+          "span": {
+            "start": 169,
+            "end": 182
+          }
+        }
+      ],
+      "propsParameter": {
+        "form": "destructured",
+        "type": {
+          "code": "{ label: string }",
+          "span": {
+            "start": 167,
+            "end": 184
+          }
+        },
+        "span": {
+          "start": 156,
+          "end": 184
+        }
+      },
+      "types": [],
+      "emits": {
+        "binding": "emit@196",
+        "type": {
+          "code": "{ save: [label: string] }",
+          "span": {
+            "start": 215,
+            "end": 240
+          }
+        },
+        "events": [
+          {
+            "name": "save",
+            "parameters": [
+              {
+                "name": "label",
+                "type": {
+                  "code": "string",
+                  "span": {
+                    "start": 231,
+                    "end": 237
+                  }
+                },
+                "span": {
+                  "start": 224,
+                  "end": 237
+                }
+              }
+            ],
+            "span": {
+              "start": 217,
+              "end": 238
+            }
+          }
+        ],
+        "span": {
+          "start": 190,
+          "end": 244
+        }
+      },
+      "bindings": [
+        {
+          "id": "label@158",
+          "name": "label",
+          "kind": "prop",
+          "span": {
+            "start": 158,
+            "end": 163
+          }
+        },
+        {
+          "id": "emit@196",
+          "name": "emit",
+          "kind": "emit",
+          "span": {
+            "start": 196,
+            "end": 200
+          }
+        }
+      ],
+      "setup": [],
+      "render": {
+        "kind": "Element",
+        "tag": "button",
+        "attributes": [
+          {
+            "kind": "Static",
+            "name": "type",
+            "value": "button",
+            "span": {
+              "start": 268,
+              "end": 281
+            }
+          },
+          {
+            "kind": "Event",
+            "event": "click",
+            "handler": {
+              "kind": "Inline",
+              "function": {
+                "parameters": [],
+                "body": {
+                  "code": "emit(\"save\", label)",
+                  "span": {
+                    "start": 297,
+                    "end": 316
+                  },
+                  "refs": [
+                    {
+                      "kind": "Emit",
+                      "binding": "emit@196",
+                      "event": "save",
+                      "span": {
+                        "start": 297,
+                        "end": 316
+                      },
+                      "arguments": [
+                        {
+                          "start": 310,
+                          "end": 315
+                        }
+                      ]
+                    },
+                    {
+                      "kind": "Binding",
+                      "binding": "label@158",
+                      "span": {
+                        "start": 310,
+                        "end": 315
+                      }
+                    }
+                  ]
+                },
+                "expression": true,
+                "span": {
+                  "start": 291,
+                  "end": 316
+                }
+              },
+              "span": {
+                "start": 291,
+                "end": 316
+              }
+            },
+            "span": {
+              "start": 282,
+              "end": 317
+            }
+          }
+        ],
+        "children": [
+          {
+            "kind": "Interpolation",
+            "value": {
+              "code": "label",
+              "span": {
+                "start": 326,
+                "end": 331
+              },
+              "refs": [
+                {
+                  "kind": "Binding",
+                  "binding": "label@158",
+                  "span": {
+                    "start": 326,
+                    "end": 331
+                  }
+                }
+              ]
+            },
+            "span": {
+              "start": 325,
+              "end": 332
+            }
+          }
+        ],
+        "span": {
+          "start": 260,
+          "end": 346
+        }
+      }
+    }
+  ],
+  "exports": [
+    {
+      "kind": "default",
+      "name": "default",
+      "local": "Saver",
+      "span": {
+        "start": 126,
+        "end": 353
+      }
+    }
+  ],
+  "types": []
+}
