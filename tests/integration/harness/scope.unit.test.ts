@@ -86,7 +86,11 @@ describe("lanesFor", () => {
 	});
 
 	it("ignores the docs no test reads, and keeps the ones a test reads", () => {
-		const docs = [".changeset/probe.md", "docs/adrs/0001-x.md", "packages/target-react/README.md"];
+		const docs = [
+			".changeset/probe.md",
+			"docs/adrs/0001-x.md",
+			"packages/no-such-package/README.md",
+		];
 		expect(lanesFor([REACT, ...docs], TARGETS, () => true)).toEqual({ targets: ["react"] });
 		expect(lanesFor(docs, TARGETS, () => true)).toEqual({ none: true });
 		expect(lanesFor([], TARGETS)).toEqual({ none: true });
@@ -94,8 +98,8 @@ describe("lanesFor", () => {
 			path: ".github/CONTRIBUTING.md",
 		});
 		// A deleted package README fails tests/repo's template test.
-		expect(lanesFor([REACT, "packages/target-react/README.md"], TARGETS, () => false)).toEqual({
-			path: "packages/target-react/README.md",
+		expect(lanesFor([REACT, "packages/no-such-package/README.md"], TARGETS, () => false)).toEqual({
+			path: "packages/no-such-package/README.md",
 		});
 	});
 });
@@ -103,10 +107,10 @@ describe("lanesFor", () => {
 describe("isUntestedDoc", () => {
 	it("is the per-file rule runsTests applies", () => {
 		const files = [
-			"docs/plan.md",
+			"docs/no-such-page.md",
 			".github/CONTRIBUTING.md",
 			"apps/web/content/changelog/x.md",
-			"packages/ir/README.md",
+			"packages/no-such-package/README.md",
 			"packages/ir/src/types.ts",
 			String.raw`"docs/caf\303\251.md"`,
 		];
@@ -147,7 +151,7 @@ describe("resolveScope", () => {
 	});
 
 	it("runs every lane when nothing but untested docs changed", () => {
-		expect(resolveScope(input(), changed(["docs/plan.md"]))).toEqual({
+		expect(resolveScope(input(), changed(["docs/no-such-page.md"]))).toEqual({
 			kind: "every",
 			reason: "no change since origin/main (012345678) outside the docs no test reads",
 		});
