@@ -1,5 +1,17 @@
 # @unframework.dev/compiler
 
+## 0.5.3
+
+### Patch Changes
+
+- Updated dependencies [d03b732]
+- Updated dependencies [2bb1180]
+- Updated dependencies [d03b732]
+- Updated dependencies [6c5ffd6]
+  - @unframework.dev/target-angular@0.8.1
+  - @unframework.dev/target-vue@0.5.2
+  - @unframework.dev/target-qwik@0.8.0
+
 ## 0.5.2
 
 ### Patch Changes
