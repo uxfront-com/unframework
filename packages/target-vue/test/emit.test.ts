@@ -1392,6 +1392,70 @@ export default function Scheduler() {
 				),
 			);
 		});
+
+		// A `<component is>` over components takes its candidates' listeners: the handler moves as on
+		// one child, typed with the payload of the first candidate that declares the event.
+		it("moves a listener on a `<component is>` over components to the script", async () => {
+			const files = await emitFormatted(
+				lower(`
+import { defineEmits, ref } from "@uxfront/unframework";
+
+function Saver({ label }: { label: string }) {
+  const emit = defineEmits<{ save: [label: string] }>();
+  return <button type="button" onClick={() => emit("save", label)}>{label}</button>;
+}
+
+function Keeper({ label }: { label: string }) {
+  const emit = defineEmits<{ save: [label: string] }>();
+  return <a href="#keep" onClick={() => emit("save", label)}>{label}</a>;
+}
+
+export default function Switcher() {
+  const wide = ref(true);
+  function record(line: string) {
+    wide.value = line.length > 2;
+  }
+  return <component is={wide.value ? Saver : Keeper} label="Later" onSave={(label) => setTimeout(() => record(label), 0)} />;
+}`),
+			);
+			const switcher = files.find((file) => file.path === "Switcher.vue")?.contents;
+			expect(switcher).toContain(
+				["function onSave(label: string) {", "  setTimeout(() => record(label), 0);", "}"].join(
+					"\n",
+				),
+			);
+			expect(switcher).toContain('@save="onSave"');
+			expect(switcher).not.toContain('setTimeout(() => record(label), 0)"');
+		});
+
+		// An optional payload member is an optional parameter: `label: string` would not take the
+		// `undefined` the child's `defineEmits` lets it pass, and vue-tsc rejects `@save="onSave"`.
+		it("types a moved handler's parameter optional where the child's payload member is", async () => {
+			const files = await emitFormatted(
+				lower(`
+import { defineEmits, ref } from "@uxfront/unframework";
+
+function Saver({ label }: { label?: string }) {
+  const emit = defineEmits<{ save: [label?: string] }>();
+  return <button type="button" onClick={() => emit("save", label)}>Save</button>;
+}
+
+export default function Scheduler() {
+  const log = ref<string[]>([]);
+  function record(line: string) {
+    log.value = [...log.value, line];
+  }
+  return <Saver onSave={(label) => setTimeout(() => record(label ?? "none"), 0)} />;
+}`),
+			);
+			expect(files.find((file) => file.path === "Scheduler.vue")?.contents).toContain(
+				[
+					"function onSave(label?: string) {",
+					'  setTimeout(() => record(label ?? "none"), 0);',
+					"}",
+				].join("\n"),
+			);
+		});
 	});
 
 	describe("models, context and <component is> (ADR-0054)", () => {
