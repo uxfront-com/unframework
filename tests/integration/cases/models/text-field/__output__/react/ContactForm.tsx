@@ -13,15 +13,19 @@ export default function ContactForm({ className, style, ...attributes }: Contact
         Name{" "}
         <input
           value={name}
-          onChange={(event) => {
-            nameRef.current = event.target.value;
+          onInput={(event) => {
+            nameRef.current = event.currentTarget.value;
             setName(nameRef.current);
           }}
         />
       </label>
       <label>
         Email{" "}
-        <input type="email" value={email} onChange={(event) => setEmail(event.target.value)} />
+        <input
+          type="email"
+          value={email}
+          onInput={(event) => setEmail(event.currentTarget.value)}
+        />
       </label>
       <output>
         {name} at {email || "no address"}

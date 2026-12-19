@@ -1,3 +1,5 @@
+import { listen } from "./_unframework/listen";
+import { useModelDraft } from "./_unframework/useModelDraft";
 import { useModelText } from "./_unframework/useModelText";
 import { type ComponentPropsWithRef, useEffect, useEffectEvent, useRef, useState } from "react";
 
@@ -117,6 +119,17 @@ export default function Booking({ className, style, ...attributes }: BookingAttr
     setVoucher(voucherRef.current);
   }
 
+  const [codeField, setCodeDraft] = useModelDraft(code);
+
+  const [codeListeners] = useState(
+    () => (element: Element | null) =>
+      listen(element, "change", (event) => {
+        codeRef.current = (event.currentTarget as HTMLInputElement).value;
+        setCode(codeRef.current);
+        setCodeDraft(null);
+      }),
+  );
+
   const [commentCaret] = useState(() => (element: HTMLTextAreaElement | null) => {
     if (element) {
       const text = element.value;
@@ -125,21 +138,13 @@ export default function Booking({ className, style, ...attributes }: BookingAttr
     }
   });
 
-  const codeField = useModelText(
-    code,
-    (value) => {
-      codeRef.current = value;
-      setCode(codeRef.current);
-    },
-    { lazy: true },
-  );
   const floorField = useModelText(
     floor,
     (value) => {
       floorRef.current = value;
       setFloor(floorRef.current);
     },
-    { number: true },
+    { number: true, owned: true },
   );
   const tagField = useModelText(
     tag,
@@ -147,7 +152,7 @@ export default function Booking({ className, style, ...attributes }: BookingAttr
       tagRef.current = value;
       setTag(tagRef.current);
     },
-    { trim: true },
+    { trim: true, owned: true },
   );
 
   return (
@@ -156,8 +161,8 @@ export default function Booking({ className, style, ...attributes }: BookingAttr
         type="text"
         aria-label="Note"
         value={note}
-        onChange={(event) => {
-          noteRef.current = event.target.value;
+        onInput={(event) => {
+          noteRef.current = event.currentTarget.value;
           setNote(noteRef.current);
         }}
       />
@@ -165,8 +170,8 @@ export default function Booking({ className, style, ...attributes }: BookingAttr
         type="text"
         aria-label="Voucher"
         value={voucher}
-        onChange={(event) => {
-          voucherRef.current = event.target.value;
+        onInput={(event) => {
+          voucherRef.current = event.currentTarget.value;
           setVoucher(voucherRef.current);
           refuseVoucher();
         }}
@@ -174,13 +179,13 @@ export default function Booking({ className, style, ...attributes }: BookingAttr
       <textarea
         aria-label="Comment"
         value={comment}
-        onChange={(event) => {
-          commentRef.current = event.target.value;
+        onInput={(event) => {
+          commentRef.current = event.currentTarget.value;
           setComment(commentRef.current);
         }}
         ref={commentCaret}
       />
-      <input type="text" aria-label="Code" {...codeField} />
+      <input type="text" aria-label="Code" {...codeField} ref={codeListeners} />
       <select
         aria-label="Seat"
         value={seat}

@@ -1,0 +1,13 @@
+- region "Order":
+  - textbox "Plain"
+  - textbox "Trimmed"
+  - textbox "Number"
+  - textbox "Notes"
+  - textbox "Lazy"
+  - combobox "Size":
+    - option "a" [selected]
+    - option "b"
+  - checkbox "Agreed"
+  - status: "[] [] [] [] [] [a] [no]"
+  - list "Log":
+    - listitem: size b

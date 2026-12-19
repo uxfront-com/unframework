@@ -1,0 +1,5 @@
+{
+	"description": "A wrapper renders a provider and passes its own slots into it: content passed through the wrapper reads the provider's value, through a fill, a forward, an element, a named slot and a wrapper of a wrapper, and the nearest provider wins.",
+	"main": "ThroughWrapper.uf.tsx",
+	"requires": "Every test reads what a provider passes down, which a target without `context` renders as the fallback (ADR-0054)."
+}

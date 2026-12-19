@@ -50,12 +50,15 @@ export class PanelDefault {
       #ufElement
     >
       <h4>
-        @if (this.titleTemplate(); as template) {<ng-container [ngTemplateOutlet]="template" />} @else {Untitled}
+        @if (this.titleTemplate(); as template) {<ng-container
+          [ngTemplateOutlet]="template"
+          [ngTemplateOutletInjector]="'outlet'"
+        />} @else {Untitled}
       </h4>
       @if (this.defaultTemplate()) {
         <div class="body">
           @if (this.defaultTemplate(); as template) {
-            <ng-container [ngTemplateOutlet]="template" />
+            <ng-container [ngTemplateOutlet]="template" [ngTemplateOutletInjector]="'outlet'" />
           }
         </div>
       }

@@ -9,7 +9,7 @@ export interface ArticleHeaderProps {
 
 @Component({
   selector: "uf-article-header",
-  host: { style: "display: contents" },
+  host: { style: "display: contents", "[attr.title]": "null" },
   preserveWhitespaces: false,
   template: `
     @let title = this.title();

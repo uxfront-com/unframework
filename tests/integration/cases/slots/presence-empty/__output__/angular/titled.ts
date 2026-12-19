@@ -43,7 +43,7 @@ export class TitledDefault {
     >
       @if (this.defaultTemplate(); as template) {
         <ng-template ufMemoTitle>
-          <ng-container [ngTemplateOutlet]="template" />
+          <ng-container [ngTemplateOutlet]="template" [ngTemplateOutletInjector]="'outlet'" />
         </ng-template>
       }
     </uf-memo>

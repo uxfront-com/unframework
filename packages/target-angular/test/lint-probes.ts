@@ -194,6 +194,32 @@ export default class TodoList {
 
 /** File name → source. */
 export const M2_SOURCES: Readonly<Record<string, string>> = {
+	// What a hand-written consumer passes as plain text (ADR-0156): a root that takes both props, a
+	// fragment that takes both and no fallthrough, a model named `title`, and neither declared.
+	"PlainPanel.uf.tsx": `export default function PlainPanel({ id, title }: { id?: string; title?: string }) {
+  return (
+    <div id={id} title={title} popover="auto">
+      <h2>{title}</h2>
+    </div>
+  );
+}`,
+	"PlainHeading.uf.tsx": `export default function PlainHeading({ id, title }: { id?: string; title?: string }) {
+  return (
+    <>
+      <h2 id={id}>{title}</h2>
+      <p>Below the heading</p>
+    </>
+  );
+}`,
+	"PlainField.uf.tsx": `import { defineModel } from "@uxfront/unframework";
+
+export default function PlainField() {
+  const text = defineModel<string>("title");
+  return <input aria-label="Name" v-model={text.value} />;
+}`,
+	"PlainButton.uf.tsx": `export default function PlainButton({ label }: { label: string }) {
+  return <button type="button">{label}</button>;
+}`,
 	"Seeded.uf.tsx": `import { computed, ref } from "@uxfront/unframework";
 
 export interface SeededProps {

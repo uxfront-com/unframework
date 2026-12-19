@@ -12,7 +12,7 @@ export interface ArticleProps {
 @Component({
   selector: "uf-article",
   imports: [ScopeAttributes, Fallthrough, TrustedHtmlPipe],
-  host: { "[attr.class]": "null", "[attr.style]": "'display: contents;'" },
+  host: { "[attr.class]": "null", "[attr.style]": "'display: contents;'", "[attr.title]": "null" },
   preserveWhitespaces: false,
   template: `
     @let title = this.title();

@@ -185,6 +185,27 @@ export function forwardedMembers(component: UfComponent): Array<string> {
 		: [];
 }
 
+/** The attributes a host clears where an input takes them: on a host, each affects the page. */
+const CLEARED_ATTRIBUTES: ReadonlyArray<string> = ["id", "title"];
+
+/**
+ * The attributes the host clears since the component has a public input of that name (ADR-0156): a
+ * prop, a model by its own name, or either passed on to its root component. Angular sets the input
+ * a consumer's plain attribute names, and keeps the attribute on the host too. One that no input
+ * takes stays there, where clearing it would lose it.
+ */
+export function clearedAttributes(
+	component: UfComponent,
+	passed: PassedOn | undefined,
+): Array<string> {
+	const inputs = new Set([
+		...component.props.map(({ name }) => name),
+		...component.setup.flatMap((item) => (item.kind === "Model" ? [item.name] : [])),
+		...(passed ? [...passed.props, ...passed.models].map(({ name }) => name) : []),
+	]);
+	return CLEARED_ATTRIBUTES.filter((name) => inputs.has(name));
+}
+
 /** How a component takes what its consumer passes it. */
 export interface FallthroughPlan {
 	/**

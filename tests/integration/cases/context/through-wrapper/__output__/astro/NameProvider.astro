@@ -1,0 +1,28 @@
+---
+import ContextScope from "./_unframework/ContextScope.astro";
+import type { HTMLAttributes } from "astro/types";
+
+export type NameKey = string;
+
+interface Props extends Omit<HTMLAttributes<"div">, "name"> {
+  name: string;
+  class?: string;
+  style?: Record<string, string | number | undefined>;
+}
+
+const { name, class: className, style, "data-part": dataPart, ...attrs } = Astro.props;
+
+const value = name;
+---
+
+<ContextScope entries={[["uf.through-wrapper.name", value]]}>
+  <div
+    data-part={"data-part" in Astro.props ? dataPart : "provider"}
+    class:list={[className]}
+    style={style}
+    {...attrs}
+  >
+    <slot name="title" />
+    <slot />
+  </div>
+</ContextScope>

@@ -40,7 +40,7 @@ export default function Offset({
       aria-label="Offset"
       value={offsetField.value}
       onInput={(event) => {
-        offsetField.onChange(event);
+        offsetField.onInput(event);
         onInput?.(event);
       }}
       onFocus={(event) => {

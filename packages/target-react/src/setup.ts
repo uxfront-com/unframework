@@ -1156,7 +1156,7 @@ export function withEventTypes(
 /** The annotation of an event parameter for the ways its events reach it. */
 export function eventParameterType(
 	plan: ReactPlan,
-	parameter: Parameter,
+	parameter: Pick<Parameter, "type" | "event">,
 	modes: ReadonlySet<ListenerMode>,
 ): string {
 	const dom = parameter.type?.code ?? parameter.event!;

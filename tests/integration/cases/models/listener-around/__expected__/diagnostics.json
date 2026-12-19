@@ -1,0 +1,19 @@
+[
+  {
+    "code": "UF4001",
+    "severity": "info",
+    "message": "The astro target does not support interactivity: Astro components render on the server only, and each render is a new instance: event handlers, template refs, watchers and lifecycle hooks never run, and state keeps its initial value.",
+    "file": "models/listener-around/OrderForm.uf.tsx",
+    "start": {
+      "line": 20,
+      "column": 12,
+      "offset": 541
+    },
+    "end": {
+      "line": 20,
+      "column": 81,
+      "offset": 610
+    },
+    "target": "astro"
+  }
+]

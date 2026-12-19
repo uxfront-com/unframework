@@ -1242,14 +1242,6 @@ function passThrough(
 	printed: PrintedPassed,
 ): { message: string; span: Span; help: string } | undefined {
 	const { fallthrough } = plan.composition;
-	// A `<component is>` root's branches each take it, one of which shows (ADR-0122).
-	const roots = (): Array<JsxElementNode> => {
-		if (passed.tags) {
-			return rootElements(root);
-		}
-		const element = rootElement(root);
-		return element ? [element] : [];
-	};
 	if (passed.rest !== undefined) {
 		const found = printed.rest ? elementHolding(root, printed.rest) : undefined;
 		// The rest spread on a component leaves the `class` and the `style` to the root
@@ -1258,7 +1250,8 @@ function passThrough(
 		if (fallthrough && merged) {
 			mergeFallthrough(merged, fallthrough);
 		}
-		for (const target of found ? [found] : roots()) {
+		// Each element the root renders takes it, one of which shows (`rootElements`).
+		for (const target of found ? [found] : rootElements(root)) {
 			if (fallthrough && !merged) {
 				mergeFallthrough(target, fallthrough);
 			}
@@ -1274,7 +1267,7 @@ function passThrough(
 	if (!passed.rootRef) {
 		return undefined;
 	}
-	for (const element of roots()) {
+	for (const element of rootElements(root)) {
 		const problem = passRef(element, plan, passed, printed);
 		if (problem) {
 			return problem;
@@ -1391,7 +1384,8 @@ function isJsxElement(node: object): node is JsxElementNode {
  * The elements a root renders, one of which shows: the root element, the only child of a
  * fragment (a component at the root, or a `<component is>` a sibling never follows), and each
  * branch of the ternary a `<component is>` with listeners writes, one element per tag
- * (`candidateBranches`, ADR-0119).
+ * (`candidateBranches`, ADR-0119), and each presence branch of a root component the default slot
+ * is forwarded into (`presenceBranches`, ADR-0144).
  */
 function rootElements(node: AstExpression | JsxChild): Array<JsxElementNode> {
 	switch (node.type) {

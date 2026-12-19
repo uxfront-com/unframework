@@ -1267,6 +1267,7 @@ export function declareSetup(context: SetupContext): Setup {
 					ownSlots.get(name)?.repeated === true,
 					ownSlots.get(name)?.inFill === true,
 					ownSlots.get(name)?.tested === true,
+					ownSlots.get(name)?.wrapped === true,
 				),
 			);
 		}

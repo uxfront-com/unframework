@@ -19,7 +19,7 @@ import {
   selector: "uf-panel",
   imports: [Badge, ScopeAttributes, Fallthrough],
   providers: [{ provide: ToneKey, useValue: "calm" }],
-  host: { "[attr.class]": "null", "[attr.style]": "'display: contents;'" },
+  host: { "[attr.class]": "null", "[attr.style]": "'display: contents;'", "[attr.id]": "null" },
   preserveWhitespaces: false,
   template: `
     @if (resolved()) {

@@ -7,7 +7,7 @@ import { Component, ElementRef, ViewEncapsulation, inject, input, viewChild } fr
 @Component({
   selector: "uf-article",
   imports: [Note, ScopeAttributes, Fallthrough],
-  host: { "[attr.class]": "null", "[attr.style]": "'display: contents;'" },
+  host: { "[attr.class]": "null", "[attr.style]": "'display: contents;'", "[attr.title]": "null" },
   preserveWhitespaces: false,
   template: `
     @let title = this.title();
