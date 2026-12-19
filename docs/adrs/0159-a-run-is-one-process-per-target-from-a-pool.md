@@ -1,6 +1,6 @@
 # ADR-0159: A run is one process per target, from a pool
 
-- **Status:** Accepted
+- **Status:** Accepted, amended by ADR-0167
 - **Date:** 2026-12-18
 - **Plan:** §7.3, §7.6; ADR-0057, ADR-0081, ADR-0091, ADR-0158; supersedes ADR-0018's one Vitest
   run for `pnpm test`, which CI's jobs and the canaries keep

@@ -152,10 +152,7 @@ describe("CI's parity job", () => {
 	it("waits for every job that runs harness projects, which together run each project once", () => {
 		expect(runs.map((run) => run.name)).toEqual([
 			"integration-compile",
-			"integration-toolchains",
-			"integration-ssr",
-			...TARGETS.map((target) => `integration-browser (${target})`),
-			...TARGETS.map((target) => `integration-hydrate (${target})`),
+			...TARGETS.map((target) => `integration-lane (${target})`),
 			"bench",
 		]);
 		expect(runs.flatMap((run) => run.projects).toSorted()).toEqual(PARITY.toSorted());
@@ -205,11 +202,11 @@ describe("CI's parity job", () => {
 		},
 	);
 
-	it("accepts browser jobs in shards (plan §7.9) once every shard reported", () => {
+	it("accepts lane jobs in shards (plan §7.9) once every shard reported", () => {
 		const count = 2;
 		for (const run of runs) {
 			const name = runName(run.projects, ALL);
-			if (run.job !== "integration-browser") {
+			if (run.job !== "integration-lane") {
 				writeFileSync(
 					join(reportsDir, `parity-matrix.${name}.json`),
 					partial(run.projects, new Date().toISOString()),
@@ -230,7 +227,8 @@ describe("CI's parity job", () => {
 		expect(runSummary(ci, { ...parityJob(ci), reportsDir })).toBe(0);
 		expect(problems).toBe("");
 
-		unlinkSync(join(reportsDir, "parity-matrix.browser-vue+shard-2-of-2.json"));
+		const vue = runs.find((run) => run.name === "integration-lane (vue)")!;
+		unlinkSync(join(reportsDir, `parity-matrix.${runName(vue.projects, ALL)}+shard-2-of-2.json`));
 		expect(runSummary(ci, { ...parityJob(ci), reportsDir })).toBe(1);
 		expect(problems).toContain(
 			"browser:vue: only filtered runs ran it (shard 1/2 without shard 2/2), so not every cell is checked.",
