@@ -173,13 +173,7 @@ export const FULL_STEPS: ReadonlyArray<Step> = [
 		commands: [
 			{ command: "pnpm", args: ["exec", "turbo", "run", "test", `--filter=${INTEGRATION}`] },
 		],
-		jobs: [
-			"integration-compile",
-			"integration-toolchains",
-			"integration-ssr",
-			"integration-browser",
-			"integration-hydrate",
-		],
+		jobs: ["integration-compile", "integration-lane"],
 	},
 	{
 		name: "bench",

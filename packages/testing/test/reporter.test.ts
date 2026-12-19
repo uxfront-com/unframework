@@ -1,9 +1,11 @@
+import { spawn } from "node:child_process";
 import {
 	existsSync,
 	mkdirSync,
 	mkdtempSync,
 	readdirSync,
 	readFileSync,
+	utimesSync,
 	writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
@@ -15,7 +17,13 @@ import type { HarnessContext } from "../src/harness.ts";
 import type { QuarantineEntry, UfLayerMeta } from "../src/layers.ts";
 import { buildPartialMatrix, MATRIX_VERSION, stringifyMatrix } from "../src/node/matrix.ts";
 import type { PartialMatrix } from "../src/node/matrix.ts";
-import { ParityReporter, readPartialMatrices, runName, testKey } from "../src/node/reporter.ts";
+import {
+	ParityReporter,
+	readPartialMatrices,
+	runName,
+	testKey,
+	withReportsLock,
+} from "../src/node/reporter.ts";
 import { summarise } from "../src/node/summary.ts";
 
 let root: string;
@@ -466,6 +474,24 @@ describe("ParityReporter", () => {
 		);
 	});
 
+	it("reports under the reports directory's lock, and releases it (ADR-0160)", () => {
+		const reporter = new ParityReporter({ reportsDir });
+		reporter.onInit(vitest(["compile"]));
+		reporter.onTestRunEnd([testModule("compile", [test("compile")])], [], "passed");
+		expect(readdirSync(reportsDir)).toEqual(["parity-matrix.compile.json"]);
+	});
+
+	it("takes over a lock a reporter that died left behind", () => {
+		const lock = join(reportsDir, ".reporting.lock");
+		mkdirSync(lock, { recursive: true });
+		const old = new Date(Date.now() - 120_000);
+		utimesSync(lock, old, old);
+		const reporter = new ParityReporter({ reportsDir });
+		reporter.onInit(vitest(["compile"]));
+		reporter.onTestRunEnd([testModule("compile", [test("compile")])], [], "passed");
+		expect(readdirSync(reportsDir)).toEqual(["parity-matrix.compile.json"]);
+	});
+
 	it("leaves an engine's merged matrix alone: it is no partial matrix", () => {
 		mkdirSync(reportsDir, { recursive: true });
 		const merged = JSON.stringify({ version: 5, run: "merged", projects: [], cases: {}, runs: [] });
@@ -752,6 +778,36 @@ describe("ParityReporter", () => {
 		expect(() => new ParityReporter({ reportsDir }).onTestRunEnd([], [], "passed")).toThrow(
 			/before onInit/,
 		);
+	});
+});
+
+describe("withReportsLock", () => {
+	it("waits while another process holds the lock, then runs", async () => {
+		const lock = join(reportsDir, ".reporting.lock");
+		mkdirSync(lock, { recursive: true });
+		const holder = spawn(process.execPath, [
+			"-e",
+			`setTimeout(() => require("node:fs").rmSync(${JSON.stringify(lock)}, { recursive: true }), 400)`,
+		]);
+		const exited = new Promise((resolve) => {
+			holder.on("exit", resolve);
+		});
+		const started = Date.now();
+		const held = withReportsLock(reportsDir, () => existsSync(lock));
+		expect(held).toBe(true);
+		expect(Date.now() - started).toBeGreaterThanOrEqual(300);
+		expect(existsSync(lock)).toBe(false);
+		await exited;
+	});
+
+	it("releases the lock when the work throws", () => {
+		mkdirSync(reportsDir, { recursive: true });
+		expect(() =>
+			withReportsLock(reportsDir, () => {
+				throw new Error("boom");
+			}),
+		).toThrow("boom");
+		expect(existsSync(join(reportsDir, ".reporting.lock"))).toBe(false);
 	});
 });
 

@@ -127,76 +127,20 @@ jobs:
           overwrite: true
           retention-days: 7
 
-  # L3, L4 and L5: one framework-compiler pass, one type-checker run and one lint run (oxlint, and
-  # ESLint for the template languages) per target over every case. One job runs every target's
-  # project: each takes seconds, and a job of its own spent most of its time on setup (ADR-0084).
-  integration-toolchains:
-    name: "Integration: toolchain"
-    needs: changes
-    if: ${{ !cancelled() && needs.changes.outputs.source != 'false' && needs.changes.outputs.tests != 'false' }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    steps:
-      - name: Checkout
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-
-      - name: Setup
-        uses: uxfront-com/.github/.github/actions/setup@35f7cdaf9b3c62c04b411c6c454c6f75ae43e54b # main
-
-      - name: Toolchain projects
-        run: pnpm --filter @unframework.dev/integration exec vitest run --project "toolchain:*"
-
-      - name: Upload the parity results
-        if: ${{ !cancelled() }}
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: parity-toolchain
-          path: tests/integration/.reports
-          include-hidden-files: true
-          if-no-files-found: error
-          overwrite: true
-          retention-days: 7
-
-  # L6: each target's server renderer against the shared SSR expectations.
-  integration-ssr:
-    name: "Integration: SSR"
-    needs: changes
-    if: ${{ !cancelled() && needs.changes.outputs.source != 'false' && needs.changes.outputs.tests != 'false' }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    steps:
-      - name: Checkout
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-
-      - name: Setup
-        uses: uxfront-com/.github/.github/actions/setup@35f7cdaf9b3c62c04b411c6c454c6f75ae43e54b # main
-
-      - name: SSR projects
-        run: pnpm --filter @unframework.dev/integration exec vitest run --project "ssr:*"
-
-      - name: Upload the parity results
-        if: ${{ !cancelled() }}
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: parity-ssr
-          path: tests/integration/.reports
-          include-hidden-files: true
-          if-no-files-found: error
-          overwrite: true
-          retention-days: 7
-
-  # L7, L8, L9, L10, L11 and L13 in Chromium. The job runs in the Playwright image that generates the
-  # Linux baselines (`pnpm test:baselines`), so fonts and rendering libraries are the same.
-  # Not sharded while the corpus fits the job's ten minutes. To shard (plan §7.9), add a
-  # `shard` dimension to the matrix, pass `--shard ${{ matrix.shard }}/<n>` and put the shard in
-  # the artefact's name: the reporter names each shard's matrix apart, and the parity job counts
-  # a project as run in full once shards 1 to n all reported (harness/summary.unit.test.ts).
-  integration-browser:
-    name: "Integration: browser (${{ matrix.target }})"
+  # One job per target lane (ADR-0168): L3, L4 and L5 (the framework's compiler, type checker and
+  # lint rules over every case), L6 (its server renderer against the shared SSR expectations), L7,
+  # L8, L9, L10, L11 and L13 in Chromium, then L12 (every spec again, each mount the server's HTML
+  # of its case, hydrated, ADR-0095), in one Vitest process, as a local lane runs them (ADR-0160).
+  # The job runs in the Playwright image that generates the Linux baselines (`pnpm
+  # test:baselines`), so fonts and rendering libraries are the same, and its pixels compare with
+  # the committed baselines, so it needs no reference lane.
+  # Not sharded while every lane fits the job's ten minutes. To shard (plan §7.9), add a `shard`
+  # dimension to the matrix, pass `--shard ${{ matrix.shard }}/<n>` and put the shard in the
+  # artefact's name. A shard splits the lane's toolchain and SSR projects too. The reporter names
+  # each shard's matrix apart, and the parity job counts a project as run in full once shards 1 to
+  # n all reported (harness/summary.unit.test.ts).
+  integration-lane:
+    name: "Integration: lane (${{ matrix.target }})"
     needs: changes
     if: ${{ !cancelled() && needs.changes.outputs.source != 'false' && needs.changes.outputs.tests != 'false' }}
     runs-on: ubuntu-latest
@@ -216,14 +160,14 @@ jobs:
       - name: Setup
         uses: uxfront-com/.github/.github/actions/setup@35f7cdaf9b3c62c04b411c6c454c6f75ae43e54b # main
 
-      - name: Browser project
-        run: pnpm --filter @unframework.dev/integration exec vitest run --project "browser:${{ matrix.target }}"
+      - name: Lane projects
+        run: pnpm --filter @unframework.dev/integration exec vitest run --project "toolchain:${{ matrix.target }}" --project "ssr:${{ matrix.target }}" --project "browser:${{ matrix.target }}" --project "hydrate:${{ matrix.target }}"
 
       - name: Upload the parity results
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: parity-browser-${{ matrix.target }}
+          name: parity-lane-${{ matrix.target }}
           path: tests/integration/.reports
           include-hidden-files: true
           if-no-files-found: error
@@ -244,51 +188,13 @@ jobs:
           overwrite: true
           retention-days: 7
 
-  # L12 in Chromium (ADR-0095): every spec again, each mount the server's HTML of its case,
-  # hydrated. It captures no pixels, so it needs no baselines, and runs beside the browser jobs.
-  # Not sharded while the corpus fits the job's ten minutes; shard it as the browser job says.
-  integration-hydrate:
-    name: "Integration: hydrate (${{ matrix.target }})"
-    needs: changes
-    if: ${{ !cancelled() && needs.changes.outputs.source != 'false' && needs.changes.outputs.tests != 'false' }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    container:
-      image: mcr.microsoft.com/playwright:v1.65.1-noble
-    strategy:
-      fail-fast: false
-      matrix:
-        target: [react, vue, svelte, solid, solid2, angular, qwik, astro]
-    steps:
-      - name: Checkout
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-
-      - name: Setup
-        uses: uxfront-com/.github/.github/actions/setup@35f7cdaf9b3c62c04b411c6c454c6f75ae43e54b # main
-
-      - name: Hydrate project
-        run: pnpm --filter @unframework.dev/integration exec vitest run --project "hydrate:${{ matrix.target }}"
-
-      - name: Upload the parity results
-        if: ${{ !cancelled() }}
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: parity-hydrate-${{ matrix.target }}
-          path: tests/integration/.reports
-          include-hidden-files: true
-          if-no-files-found: error
-          overwrite: true
-          retention-days: 7
-
   # The Linux screenshots and geometry, generated where CI compares them (ADR-0062): `pnpm
   # test:baselines`' update run, in the same image on a real x64 runner, without Docker. It runs on
   # a pull request and by hand, never on a push to main or in the merge queue, whose runs no one
   # downloads baselines from (ADR-0123). The baselines that changed or are new go up as the
   # `baselines` artefact, which `pnpm test:baselines:download` copies into the cases; with none,
   # nothing is uploaded. CI never commits, and a baseline that differs fails no PR here:
-  # `Integration: browser` does. The job fails only where the update run fails, a DOM, ARIA, trace
+  # `Integration: lane` does. The job fails only where the update run fails, a DOM, ARIA, trace
   # or server HTML expectation among them that reads otherwise on Linux. The script installs into
   # its own copy of the checkout, as the container does, so the job sets up neither pnpm nor Node.
   # The artefact's directory is under the checkout's .reports, which that copy leaves out.
@@ -555,16 +461,7 @@ jobs:
   # runs harness projects; harness/summary.unit.test.ts reads them from this file.
   parity:
     name: Parity matrix
-    needs:
-      [
-        changes,
-        integration-compile,
-        integration-toolchains,
-        integration-ssr,
-        integration-browser,
-        integration-hydrate,
-        bench,
-      ]
+    needs: [changes, integration-compile, integration-lane, bench]
     if: ${{ !cancelled() && needs.changes.outputs.source != 'false' && needs.changes.outputs.tests != 'false' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -763,10 +660,7 @@ jobs:
         check,
         unit,
         integration-compile,
-        integration-toolchains,
-        integration-ssr,
-        integration-browser,
-        integration-hydrate,
+        integration-lane,
         baselines,
         changes,
         canaries,

@@ -153,14 +153,22 @@ export function runsTests(
 	exists: (path: string) => boolean = inCheckout,
 ): boolean {
 	const paths = files.filter((file) => file !== "").map(unquote);
+	return paths.length === 0 || paths.some((path) => !isUntestedDoc(path, exists));
+}
+
+/**
+ * Whether a path, as `git diff` writes it, is documentation that no test reads: what `runsTests`
+ * lets a change skip the tests for, and what a scoped local run ignores (ADR-0167).
+ */
+export function isUntestedDoc(
+	file: string,
+	exists: (path: string) => boolean = inCheckout,
+): boolean {
+	const path = unquote(file);
 	return (
-		paths.length === 0 ||
-		paths.some(
-			(path) =>
-				!DOCS_PATTERNS.some((pattern) => pattern.test(path)) ||
-				TESTED_DOCS_PATTERNS.some((pattern) => pattern.test(path)) ||
-				(PACKAGE_README.test(path) && !exists(path)),
-		)
+		DOCS_PATTERNS.some((pattern) => pattern.test(path)) &&
+		!TESTED_DOCS_PATTERNS.some((pattern) => pattern.test(path)) &&
+		!(PACKAGE_README.test(path) && !exists(path))
 	);
 }
 

@@ -1,8 +1,10 @@
 import {
 	existsSync,
+	mkdirSync,
 	readdirSync,
 	readFileSync,
 	realpathSync,
+	rmSync,
 	symlinkSync,
 	writeFileSync,
 } from "node:fs";
@@ -14,7 +16,7 @@ import { afterAll, describe, expect, it } from "vitest";
 
 import manifest from "../package.json" with { type: "json" };
 import { toolchain } from "../src/toolchain/index.ts";
-import { strictOptions } from "../src/toolchain/ngtsc.ts";
+import { createHost, strictOptions } from "../src/toolchain/ngtsc.ts";
 import { loadCompiler } from "../src/toolchain/tools.ts";
 import {
 	component,
@@ -397,5 +399,100 @@ describe("the toolchain's tsconfig", () => {
 			resolve(base, target),
 		);
 		expect(resolved).toEqual((paths as Record<string, Array<string>>)["@angular/*"]);
+	});
+});
+
+// Each module's compile builds a new host, and resolving its imports again from disk was most of
+// Angular's compile time. node_modules never changes in a run, so its lookups are kept per process.
+describe("the compiler host", () => {
+	it("answers lookups under node_modules from memory in every later host", async () => {
+		const compiler = await loadCompiler(context.toolchainDir);
+		const options = strictOptions(compiler);
+		const directory = scratchDir();
+		const { "own.ts": own } = writeFiles(directory, { "own.ts": "export {};\n" });
+		const { "typings.d.ts": typings } = writeFiles(join(directory, "node_modules", "library"), {
+			"typings.d.ts": "export declare const one: 1;\n",
+		});
+		const absent = join(directory, "node_modules", "library", "absent.d.ts");
+		const added = join(directory, "node_modules", "added");
+		const first = createHost(compiler, options, () => undefined);
+		expect(first.fileExists(typings!)).toBe(true);
+		expect(first.readFile(typings!)).toBe("export declare const one: 1;\n");
+		expect(first.directoryExists(added)).toBe(false);
+		expect(first.realpath!(typings!)).toBe(realpathSync(typings!));
+		expect(first.fileExists(absent)).toBe(false);
+		expect(first.fileExists(own!)).toBe(true);
+
+		const real = realpathSync(typings!);
+		rmSync(typings!);
+		writeFileSync(absent, "export {};\n");
+		mkdirSync(added);
+		rmSync(own!);
+
+		const later = createHost(compiler, options, () => undefined);
+		expect(later.fileExists(typings!)).toBe(true);
+		expect(later.readFile(typings!)).toBe("export declare const one: 1;\n");
+		expect(later.directoryExists(added)).toBe(false);
+		expect(later.realpath!(typings!)).toBe(real);
+		expect(later.fileExists(absent)).toBe(false);
+		// Outside node_modules, the disk still answers.
+		expect(later.fileExists(own!)).toBe(false);
+	});
+
+	it("remembers where a path under node_modules resolves through a link", async () => {
+		const compiler = await loadCompiler(context.toolchainDir);
+		const options = strictOptions(compiler);
+		const directory = scratchDir();
+		const { "first/index.d.ts": first } = writeFiles(directory, {
+			"first/index.d.ts": "export {};\n",
+			"second/index.d.ts": "export {};\n",
+		});
+		const link = join(directory, "node_modules", "library");
+		mkdirSync(join(directory, "node_modules"));
+		symlinkSync(join(directory, "first"), link);
+		const typings = join(link, "index.d.ts");
+		expect(createHost(compiler, options, () => undefined).realpath!(typings)).toBe(
+			realpathSync(first!),
+		);
+
+		rmSync(link);
+		symlinkSync(join(directory, "second"), link);
+
+		const later = createHost(compiler, options, () => undefined);
+		expect(later.realpath!(typings)).toBe(realpathSync(first!));
+	});
+
+	it("asks the disk again for a directory only named like node_modules", async () => {
+		const compiler = await loadCompiler(context.toolchainDir);
+		const options = strictOptions(compiler);
+		const directory = scratchDir();
+		const files = writeFiles(directory, {
+			"node_modules_x/index.d.ts": "export {};\n",
+			"my_node_modules/index.d.ts": "export {};\n",
+		});
+		const first = createHost(compiler, options, () => undefined);
+		for (const path of Object.values(files)) {
+			expect(first.fileExists(path), path).toBe(true);
+			rmSync(path);
+		}
+
+		const later = createHost(compiler, options, () => undefined);
+		for (const path of Object.values(files)) {
+			expect(later.fileExists(path), path).toBe(false);
+		}
+	});
+
+	it("serves in-memory files before the remembered disk", async () => {
+		const compiler = await loadCompiler(context.toolchainDir);
+		const options = strictOptions(compiler);
+		const directory = scratchDir();
+		const { "typings.d.ts": typings } = writeFiles(join(directory, "node_modules", "library"), {
+			"typings.d.ts": "on disk\n",
+		});
+		createHost(compiler, options, () => undefined).readFile(typings!);
+		const host = createHost(compiler, options, (fileName) =>
+			resolve(fileName) === typings ? "in memory\n" : undefined,
+		);
+		expect(host.readFile(typings!)).toBe("in memory\n");
 	});
 });

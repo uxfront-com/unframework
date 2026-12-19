@@ -152,10 +152,7 @@ describe("CI's parity job", () => {
 	it("waits for every job that runs harness projects, which together run each project once", () => {
 		expect(runs.map((run) => run.name)).toEqual([
 			"integration-compile",
-			"integration-toolchains",
-			"integration-ssr",
-			...TARGETS.map((target) => `integration-browser (${target})`),
-			...TARGETS.map((target) => `integration-hydrate (${target})`),
+			...TARGETS.map((target) => `integration-lane (${target})`),
 			"bench",
 		]);
 		expect(runs.flatMap((run) => run.projects).toSorted()).toEqual(PARITY.toSorted());
@@ -205,11 +202,11 @@ describe("CI's parity job", () => {
 		},
 	);
 
-	it("accepts browser jobs in shards (plan §7.9) once every shard reported", () => {
+	it("accepts lane jobs in shards (plan §7.9) once every shard reported", () => {
 		const count = 2;
 		for (const run of runs) {
 			const name = runName(run.projects, ALL);
-			if (run.job !== "integration-browser") {
+			if (run.job !== "integration-lane") {
 				writeFileSync(
 					join(reportsDir, `parity-matrix.${name}.json`),
 					partial(run.projects, new Date().toISOString()),
@@ -230,7 +227,8 @@ describe("CI's parity job", () => {
 		expect(runSummary(ci, { ...parityJob(ci), reportsDir })).toBe(0);
 		expect(problems).toBe("");
 
-		unlinkSync(join(reportsDir, "parity-matrix.browser-vue+shard-2-of-2.json"));
+		const vue = runs.find((run) => run.name === "integration-lane (vue)")!;
+		unlinkSync(join(reportsDir, `parity-matrix.${runName(vue.projects, ALL)}+shard-2-of-2.json`));
 		expect(runSummary(ci, { ...parityJob(ci), reportsDir })).toBe(1);
 		expect(problems).toContain(
 			"browser:vue: only filtered runs ran it (shard 1/2 without shard 2/2), so not every cell is checked.",
@@ -293,6 +291,77 @@ describe("a run of scripts/run.ts", () => {
 		writeFileSync(join(reportsDir, "parity-matrix.bench.json"), JSON.stringify(matrix));
 		expect(runSummary({}, run(started))).toBe(1);
 		expect(problems).toContain("raw size is above its budget");
+	});
+
+	it("fails a scheduled run whose lane never reported, naming its projects (ADR-0160)", () => {
+		const started = new Date();
+		const at = new Date(started.getTime() + 1).toISOString();
+		const lanes = TARGETS.map((target) => ALL.filter((project) => project.endsWith(`:${target}`)));
+		const node = ["compile", "harness"];
+		for (const projects of [node, ...lanes.slice(1)]) {
+			writeFileSync(
+				join(reportsDir, `parity-matrix.${runName(projects, ALL)}.json`),
+				partial(projects, at),
+			);
+		}
+		const scheduled = { ...run(started), requiredProjects: ALL };
+		expect(runSummary({}, scheduled)).toBe(1);
+		for (const project of lanes[0]!) {
+			expect(problems).toContain(
+				`${project}: did not run (no parity matrix of this run has its records): its process ended before it reported.`,
+			);
+		}
+		expect(problems).not.toContain("partial run");
+
+		writeFileSync(
+			join(reportsDir, `parity-matrix.${runName(lanes[0]!, ALL)}.json`),
+			partial(lanes[0]!, at),
+		);
+		problems = "";
+		expect(runSummary({}, scheduled)).toBe(0);
+		expect(problems).toBe("");
+	});
+
+	it("lists each lane a scoped run left out as not run, never as passed (ADR-0167)", () => {
+		const started = new Date();
+		const at = new Date(started.getTime() + 1).toISOString();
+		const kept = ["compile", "harness", ...ALL.filter((project) => project.endsWith(":react"))];
+		writeFileSync(join(reportsDir, `parity-matrix.${runName(kept, ALL)}.json`), partial(kept, at));
+		const dropped = TARGETS.filter((target) => target !== "react");
+		const notRun = dropped.map((target) => ({
+			lane: target,
+			projects: ALL.filter((project) => project.endsWith(`:${target}`)),
+			reason: "only react changed since HEAD (012345678)",
+		}));
+		const out = vi.mocked(process.stdout.write);
+		expect(runSummary({}, { ...run(started), requiredProjects: kept, notRun })).toBe(0);
+		expect(problems).toBe("");
+		const printed = out.mock.calls.map(([chunk]) => String(chunk)).join("");
+		const markdown = readFileSync(join(reportsDir, "parity-matrix.md"), "utf8");
+		for (const { lane, projects, reason } of notRun) {
+			const line = `not run: ${lane} (${projects.join(", ")}), ${reason}`;
+			expect(printed).toContain(`[uf:summary] ${line}\n`);
+			expect(markdown).toContain(`- ${line}\n`);
+		}
+		expect(markdown).toContain("\n### Not run\n");
+		expect(printed).toContain(
+			`[uf:summary] The parity matrix is green (partial run, ${dropped.length} lane(s) not run)`,
+		);
+		expect(printed).not.toMatch(/green(?! \(partial run, )/);
+	});
+
+	it("says nothing of lanes not run when a run left none out", () => {
+		const started = new Date();
+		writeFileSync(
+			join(reportsDir, "parity-matrix.all.json"),
+			partial(ALL, new Date(started.getTime() + 1).toISOString()),
+		);
+		const out = vi.mocked(process.stdout.write);
+		expect(runSummary({}, { ...run(started), notRun: [] })).toBe(0);
+		const printed = out.mock.calls.map(([chunk]) => String(chunk)).join("");
+		expect(printed).not.toContain("not run");
+		expect(printed).toContain("[uf:summary] The parity matrix is green: ");
+		expect(readFileSync(join(reportsDir, "parity-matrix.md"), "utf8")).not.toContain("Not run");
 	});
 
 	it("judges only the projects it selected, in CI's mode too (pnpm test:baselines:check)", () => {

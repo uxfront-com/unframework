@@ -14,6 +14,10 @@ pnpm --filter @unframework.dev/integration test -- --project 'browser:*' cases/s
 pnpm --filter @unframework.dev/integration test -- --project compile -t 'state/counter'        # one case, a node project
 UF_TARGETS=vue,react pnpm --filter @unframework.dev/integration test  # some targets only
 UF_BROWSER=firefox pnpm --filter @unframework.dev/integration test -- --project 'browser:*'   # the nightly's run, in firefox or webkit
+UF_FRAMES=real pnpm --filter @unframework.dev/integration test  # the browser's own frames, as the nightly runs, not the frame clock
+UF_LANES=2 pnpm --filter @unframework.dev/integration test   # 2 target processes at once, not 3: less memory, more time (ADR-0160)
+UF_SCOPE=all pnpm --filter @unframework.dev/integration test   # every lane, whatever changed (ADR-0167)
+UF_SCOPE=HEAD pnpm --filter @unframework.dev/integration test  # scope by uncommitted and untracked files alone
 pnpm --filter @unframework.dev/integration budgets                   # L15: compile time and output size against budgets.json
 
 # Commands that write artefacts (never in CI)
@@ -28,13 +32,16 @@ pnpm test:budgets:update -- --missing # measure only the cases with no budget, s
 pnpm test:budgets:update -- --case state/counter   # measure only that case; repeatable
 ```
 
-A run that names a project, applies a filter or sets `UF_TARGETS` is a partial run. Its summary
+A local run is scoped by what changed since the merge base of `origin/main` (or `UF_SCOPE`) and
+HEAD: a change inside one target's `src` runs that target's lane, and its summary lists every other
+lane as `not run`, with the reason. Anything else that changed runs every lane, and CI is never
+scoped (ADR-0167). A run that names a project, applies a filter or sets `UF_TARGETS` is a partial run. Its summary
 judges only what ran. `UF_TARGETS` still runs a case on the target the case names as its own
 reference (ADR-0057). CI's parity job requires every (case, target, layer) cell.
 
 The matrix is in
 `tests/integration/.reports/parity-matrix.md`, visual diffs in `.reports/diffs` and failure
-screenshots in `.reports/failures`, which CI's `Integration: browser (<target>)` uploads as
+screenshots in `.reports/failures`, which CI's `Integration: lane (<target>)` uploads as
 `visual-diffs-<target>` when it fails. A path filter drops the `compile`, `ssr` and `toolchain`
 projects, whose test files sit in `harness/`, not in a case's folder, so use `-t` for those.
 

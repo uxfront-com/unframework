@@ -75,6 +75,16 @@ export interface CaseConfig {
  */
 export type PixelMode = "baseline" | "live";
 
+/**
+ * How a browser page runs its animation frames (ADR-0159): `clock`, the harness runs each
+ * `requestAnimationFrame` callback as soon as the page is free, or `real`, the browser's own
+ * frames. `UF_FRAMES` sets it, `clock` by default.
+ */
+export type FrameMode = "clock" | "real";
+
+/** Every {@link FrameMode}, the first the default. */
+export const FRAME_MODES: ReadonlyArray<FrameMode> = ["clock", "real"];
+
 /** The run-wide harness context, provided to every project as `ufHarness`. */
 export interface HarnessContext {
 	/** Identifies this run: the scratch files of different runs never mix. */
@@ -105,10 +115,25 @@ export interface HarnessContext {
 	baselineEnvironment: string | null;
 	/** The engine the browser projects run in (`UF_BROWSER`). */
 	browser: BrowserEngine;
+	/**
+	 * How the browser pages run their animation frames (`UF_FRAMES`, ADR-0159). A context with
+	 * none runs the browser's own frames.
+	 */
+	frames?: FrameMode;
 	/** Update mode: where the reference records what it wrote in this run, for its followers. */
 	ledgerDir: string;
-	/** Live pixels: where the reference publishes its captures for this run. */
+	/**
+	 * Live pixels: where the reference publishes its captures for this run, with a record of each
+	 * capture and of the spec files it finished, which a follower in another process reads
+	 * (ADR-0164).
+	 */
 	liveDir: string;
+	/**
+	 * The browser project of each reference target that another process of the run holds, by
+	 * target: a scheduled run gives its lanes the reference's (ADR-0160). A follower then tells a
+	 * reference that never finished a case from one that is not in the run.
+	 */
+	referenceProjects?: Readonly<Record<string, string>>;
 	/** Where this run's failed visual comparisons leave their reference, actual and diff images. */
 	diffsDir: string;
 	quarantine: Array<QuarantineEntry>;

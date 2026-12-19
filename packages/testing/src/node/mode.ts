@@ -4,8 +4,14 @@
 import { existsSync, readdirSync, rmSync } from "node:fs";
 import { join } from "node:path";
 
-import { BROWSER_ENGINES } from "../harness.ts";
-import type { BrowserEngine, CaseConfig, HarnessContext, PixelMode } from "../harness.ts";
+import { BROWSER_ENGINES, FRAME_MODES } from "../harness.ts";
+import type {
+	BrowserEngine,
+	CaseConfig,
+	FrameMode,
+	HarnessContext,
+	PixelMode,
+} from "../harness.ts";
 import type { QuarantineEntry } from "../layers.ts";
 
 /**
@@ -37,6 +43,8 @@ export interface HarnessMode {
 	baselineEnvironment?: string | null;
 	/** `UF_BROWSER`: the engine the browser projects run in; Chromium when absent. */
 	browser?: BrowserEngine;
+	/** `UF_FRAMES`: how the browser pages run their animation frames; the clock when absent (ADR-0159). */
+	frames?: FrameMode;
 }
 
 /** What {@link resolveHarnessMode} reads. */
@@ -92,6 +100,7 @@ export function resolveHarnessMode(input: ModeInput): HarnessMode {
 		throw new Error(`[uf] UF_PIXELS must be "baseline" or "live", not "${forced}".`);
 	}
 	const browser = resolveBrowser(env);
+	const frames = resolveFrames(env);
 	if (input.liveOnly) {
 		if (forced) {
 			throw new Error(
@@ -105,7 +114,7 @@ export function resolveHarnessMode(input: ModeInput): HarnessMode {
 				`[uf] This run has no committed baselines and runs in Chromium alone: UF_BROWSER=${browser} cannot apply.`,
 			);
 		}
-		return { update, pixels: "live", canary, ci, baselineEnvironment, browser };
+		return { update, pixels: "live", canary, ci, baselineEnvironment, browser, frames };
 	}
 	if (browser !== "chromium") {
 		// Every expectation, screenshot and geometry file was written by Chromium: another engine
@@ -120,7 +129,7 @@ export function resolveHarnessMode(input: ModeInput): HarnessMode {
 				`[uf] The committed baselines are Chromium's: ${browser} compares live, with the reference's capture in the same run. Unset UF_PIXELS.`,
 			);
 		}
-		return { update, pixels: "live", canary, ci, baselineEnvironment, browser };
+		return { update, pixels: "live", canary, ci, baselineEnvironment, browser, frames };
 	}
 	const pixels: PixelMode =
 		(forced as PixelMode | undefined) ??
@@ -147,7 +156,7 @@ export function resolveHarnessMode(input: ModeInput): HarnessMode {
 			`[uf] UF_UPDATE with baseline pixels would write the committed Linux baselines, which only ${BASELINE_ENVIRONMENT} writes (\`pnpm test:baselines\`); this run is ${baselineEnvironment ?? `on ${here}, outside it`}. Unset UF_PIXELS (or set it to live) to update everything else.`,
 		);
 	}
-	return { update, pixels, canary, ci, baselineEnvironment, browser };
+	return { update, pixels, canary, ci, baselineEnvironment, browser, frames };
 }
 
 /** The engine `UF_BROWSER` names, Chromium when it is unset. */
@@ -158,6 +167,16 @@ export function resolveBrowser(env: Readonly<Record<string, string | undefined>>
 		throw new Error(`[uf] UF_BROWSER must be chromium, firefox or webkit, not "${value}".`);
 	}
 	return browser;
+}
+
+/** The frame mode `UF_FRAMES` names, the clock when it is unset (ADR-0159). */
+export function resolveFrames(env: Readonly<Record<string, string | undefined>>): FrameMode {
+	const value = env.UF_FRAMES?.trim() || "clock";
+	const frames = FRAME_MODES.find((mode) => mode === value);
+	if (!frames) {
+		throw new Error(`[uf] UF_FRAMES must be clock or real, not "${value}".`);
+	}
+	return frames;
 }
 
 /** Whether `CI` is set to anything but `0` or `false`, as CI providers set it. */
@@ -212,7 +231,9 @@ export type ProjectKind =
  *   check with live pixels in Chromium they run in a group of their own, after the browser
  *   followers (ADR-0120): every page project's browser commands go through Vitest's main process,
  *   and beside the hydrate projects a follower's test took 30 s or more, against 13 s after them.
- *   In Firefox and WebKit they run after the last browser project.
+ *   In Firefox and WebKit they run after the last browser project. A lane of a scheduled run
+ *   holds one target's projects, so there its hydrate project runs right after its own browser
+ *   project (ADR-0162).
  */
 export function groupOrder(
 	kind: ProjectKind,
@@ -275,7 +296,18 @@ export interface HarnessRunOptions {
 	updateCommand?: string;
 	/** The font families a live capture may take (`HarnessContext.liveFonts`, ADR-0105). */
 	liveFonts?: ReadonlyArray<string>;
+	/**
+	 * The run's id, when a scheduler runs it as several processes (ADR-0160): each process takes
+	 * the scheduler's, `<time>-<scheduler pid>`, so they share the scratch directories and none
+	 * removes them while the scheduler runs. Each process makes its own when absent.
+	 */
+	runId?: string;
+	/** `HarnessContext.referenceProjects`: the reference projects other processes of the run hold. */
+	referenceProjects?: Readonly<Record<string, string>>;
 }
+
+/** A run id: the time in base 36, then the pid that owns the run (`removeEndedRuns`). */
+const RUN_ID = /^[0-9a-z]+-(\d+)$/;
 
 const RUN = Symbol.for("unframework.harness.run");
 
@@ -301,7 +333,12 @@ export function createHarnessRun(options: HarnessRunOptions): HarnessContext {
 		}
 		return existing;
 	}
-	const runId = `${Date.now().toString(36)}-${process.pid}`;
+	if (options.runId !== undefined && !RUN_ID.test(options.runId)) {
+		throw new Error(
+			`[uf] The run id must be <time in base 36>-<pid>, as a run's scratch directories are named, not "${options.runId}".`,
+		);
+	}
+	const runId = options.runId ?? `${Date.now().toString(36)}-${process.pid}`;
 	const scratch = {
 		ledger: join(options.root, ".reports", "ledger"),
 		live: join(options.root, ".live"),
@@ -319,6 +356,7 @@ export function createHarnessRun(options: HarnessRunOptions): HarnessContext {
 		canary: options.mode.canary,
 		baselineEnvironment: options.mode.baselineEnvironment ?? null,
 		browser: options.mode.browser ?? "chromium",
+		frames: options.mode.frames ?? "clock",
 		ledgerDir: join(scratch.ledger, runId),
 		liveDir: join(scratch.live, runId),
 		diffsDir: join(scratch.diffs, runId),
@@ -326,6 +364,9 @@ export function createHarnessRun(options: HarnessRunOptions): HarnessContext {
 		cases: options.cases,
 		...(options.updateCommand === undefined ? {} : { updateCommand: options.updateCommand }),
 		...(options.liveFonts === undefined ? {} : { liveFonts: options.liveFonts }),
+		...(options.referenceProjects === undefined
+			? {}
+			: { referenceProjects: options.referenceProjects }),
 	};
 	store[RUN] = run;
 	return run;
@@ -358,7 +399,7 @@ function removeEndedRuns(directory: string): void {
 		return;
 	}
 	for (const name of readdirSync(directory)) {
-		const pid = /^[0-9a-z]+-(\d+)$/.exec(name)?.[1];
+		const pid = RUN_ID.exec(name)?.[1];
 		if (pid !== undefined && isRunning(Number(pid))) {
 			continue;
 		}

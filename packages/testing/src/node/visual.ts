@@ -86,13 +86,40 @@ interface ReferenceCapture {
 
 /**
  * Per process: the reference's captures in this run, by run, case and scenario. Commands run in
- * Vitest's main process, so every browser project of a run shares this.
+ * Vitest's main process, so every browser project of a process shares this. A scheduled run's
+ * followers run in other processes, so the reference also records each capture on disk, under
+ * the run's live directory, and that record is what they read (ADR-0164).
  */
 const STATE = Symbol.for("unframework.visual.references");
+
+/** Under the run's live directory: one record per capture of the reference. */
+const CAPTURES_DIR = ".captures";
 
 function references(): Map<string, ReferenceCapture> {
 	const store = globalThis as { [STATE]?: Map<string, ReferenceCapture> };
 	return (store[STATE] ??= new Map<string, ReferenceCapture>());
+}
+
+function captureRecord(harness: HarnessContext, key: string): string {
+	return join(harness.liveDir, CAPTURES_DIR, `${encodeURIComponent(key)}.json`);
+}
+
+/** Publishes the reference's capture to the followers of this process and of the run's others. */
+function publishReference(harness: HarnessContext, key: string, capture: ReferenceCapture): void {
+	references().set(`${harness.runId}:${key}`, capture);
+	writeIfChanged(captureRecord(harness, key), `${JSON.stringify(capture)}\n`);
+}
+
+/** The reference's capture in this run, from this process or another, or none. */
+function publishedReference(harness: HarnessContext, key: string): ReferenceCapture | undefined {
+	const own = references().get(`${harness.runId}:${key}`);
+	if (own) {
+		return own;
+	}
+	const record = captureRecord(harness, key);
+	return existsSync(record)
+		? (JSON.parse(readFileSync(record, "utf8")) as ReferenceCapture)
+		: undefined;
 }
 
 const cdpSessions = new WeakMap<Page, Promise<CDPSession>>();
@@ -183,7 +210,6 @@ export async function captureAt(
 	const reference = location.reference;
 	const isReference = target === reference;
 	const mode = `${harness.update ? "update" : "check"}+${harness.pixels}`;
-	const key = `${harness.runId}:${location.key}`;
 	const paths = {
 		baselinePng: location.baselinePng,
 		geometry: location.geometry,
@@ -237,7 +263,7 @@ export async function captureAt(
 	//    baseline environment).
 	if (isReference && harness.pixels === "live") {
 		writeIfChanged(paths.livePng, png);
-		references().set(key, { png: paths.livePng, geometry: request.geometry });
+		publishReference(harness, location.key, { png: paths.livePng, geometry: request.geometry });
 		return done({
 			pass: true,
 			outcome: "published-reference",
@@ -256,7 +282,10 @@ export async function captureAt(
 		}
 		writeIfChanged(paths.geometry, geometryJson);
 		writeIfChanged(paths.baselinePng, png);
-		references().set(key, { png: paths.baselinePng, geometry: request.geometry });
+		publishReference(harness, location.key, {
+			png: paths.baselinePng,
+			geometry: request.geometry,
+		});
 		return done({
 			pass: true,
 			outcome: "wrote-reference",
@@ -273,7 +302,7 @@ export async function captureAt(
 	let expectedGeometry: GeometrySnapshot;
 	let expectedPng: string;
 	if (fromReference) {
-		const fromThisRun = references().get(key);
+		const fromThisRun = publishedReference(harness, location.key);
 		if (!fromThisRun) {
 			writeIfChanged(join(paths.diffs, "actual.png"), png);
 			// The reference's browser project is in the run but never finished this case's spec
@@ -284,7 +313,7 @@ export async function captureAt(
 			const referenceProject = browserProjectOf(context, reference);
 			if (
 				referenceProject !== undefined &&
-				!specFinished(harness.runId, reference, location.case)
+				!specFinished(harness.runId, reference, location.case, harness.liveDir)
 			) {
 				return done({
 					pass: false,
@@ -551,12 +580,17 @@ async function fontAudit(
 	return [...violations];
 }
 
-/** The name of a target's browser project in this run, or none when the run leaves it out. */
+/**
+ * The name of a target's browser project in this run, or none when the run leaves it out: in
+ * this process, or in another process of a scheduled run (`referenceProjects`, ADR-0160).
+ */
 function browserProjectOf(context: VisualCommandContext, target: string): string | undefined {
-	return context.project.vitest?.projects.find(
-		(project) =>
-			project.config.browser?.enabled === true && project.getProvidedContext().target === target,
-	)?.name;
+	return (
+		context.project.vitest?.projects.find(
+			(project) =>
+				project.config.browser?.enabled === true && project.getProvidedContext().target === target,
+		)?.name ?? projectHarness(context).harness.referenceProjects?.[target]
+	);
 }
 
 function missingReference(reference: string, key: string, why: string): string {

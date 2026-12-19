@@ -18,6 +18,11 @@ on:
 permissions:
   contents: read
 
+# The browser's own frames in every job, where a pull request runs the frame clock (ADR-0159): a
+# difference the clock hides fails here. harness/nightly.unit.test.ts checks it.
+env:
+  UF_FRAMES: real
+
 jobs:
   browser:
     name: "Nightly: browser (${{ matrix.browser }})"

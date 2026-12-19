@@ -351,6 +351,12 @@ mouse, the keys, the focus, the clock and the colour scheme. A console message l
 file's last test, once its `afterAll` hooks have run, is judged with the next file's first test and
 names the case it came after.
 
+A page still keeps what every file it ran loaded, so it retires after `FILES_PER_PAGE` spec files
+(12, in `harness/projects.ts`): it closes, and a new page takes the next file (ADR-0165). This
+holds a page's memory flat as the corpus grows, in every page project and every run. A fresh
+tester frame alone doesn't: Chromium keeps what a closed frame held. The setting reaches Vitest
+through the repository's Vitest patch, as `browser.ufFilesPerPage`.
+
 A page that keeps two cases' modules also keeps their Angular components, so two components that
 Angular gives one ID warn NG0912 there. Angular's ID hashes a component's selector and compiled
 shape, not its template. The Angular page projects' last setup file reports each spec file's
@@ -368,9 +374,11 @@ signal, or a hydration it could not finish), `ids` (the raw ids of the server's 
 `trace` or `interactions`.
 
 A hydrate project captures no pixels and writes nothing: it compares with the shared
-expectations, Vue's included, so an update run runs it last. A live run in Chromium runs the
-hydrate projects after every browser project too, because every page project's browser commands
-go through Vitest's main process, and beside them a follower's test took more than twice as long
+expectations, Vue's included, so an update run runs it after every project that writes them. A
+run of several targets gives each target a process of its own (below), where the hydrate project
+runs right after its own browser project (ADR-0162). A single Vitest run of several targets in
+Chromium, as CI's jobs and the canaries make, still runs the hydrate projects after every browser
+project, because every page project's browser commands go through that run's main process
 (ADR-0120). A spec must mount its case's main
 component, which the server renders. Qwik resumes instead of hydrating and Astro runs nothing in a
 page, so their `hydration` cells are unsupported and their hydrate projects skip every test.
@@ -378,8 +386,8 @@ page, so their `hydration` cells are unsupported and their hydrate projects skip
 `browser:vue` keeps a fresh frame for each spec file, because Vue's development build stops
 running mounted hooks on a page where one threw, and `sourcemaps/mounted-throws` throws on purpose.
 `FRESH_PAGE_PER_FILE` in `harness/projects.ts` lists each such target with its reason. In a live
-`browser:*` run, `browser:vue` runs alone before the followers, so it opens two tester pages per
-CPU (`referencePages`).
+`browser:*` Vitest run, `browser:vue` runs alone before the followers, so it opens two tester
+pages per CPU (`referencePages`).
 
 Vitest 5.1 shares one budget of tester pages among the browser projects of a
 `sequence.groupOrder` group: the group's `maxWorkers`. So a group of two or more page projects
@@ -391,6 +399,33 @@ group with a node project keeps Vitest's default, as does a run outside Chromium
 
 So `pnpm test:canaries` runs a canary's node projects before its page projects, in a Vitest run of
 their own (`canaryRuns`).
+
+`pnpm test` (`scripts/run.ts`) splits a run of several targets into Vitest processes
+(`scripts/lanes.ts`, ADR-0160), since one process holding every project made its main process the
+limit:
+
+- **The reference job** runs `browser:vue`, then each case reference's browser project on its own
+  cases, so every follower has their captures. They go to disk, under the run's `.live/<run>/`,
+  where a follower in another process reads them (ADR-0164). An update run puts `compile`, the
+  toolchains and those targets' `ssr` projects in it too. With baseline pixels there is none.
+- **The node job** runs `compile` and `harness` beside it.
+- **Lanes:** once the reference job ends, one process per target runs that target's `toolchain`,
+  `ssr`, `browser` and `hydrate` projects, slowest target first. `UF_LANES` sets how many run at
+  once: 3 by default in Chromium, 1 in another engine. Each lane opens 2 pages per lane of the
+  pool (`--maxWorkers`, ADR-0161), and the reference job the pool's total.
+
+Each process prints its output whole when it ends, after a line with its start, end, exit status
+and Vitest's `Tests` line. The summary then requires a matrix of every project the run selected,
+so a lane that died fails the run by name. A run of one target's projects, like CI's jobs, is one
+process as before.
+
+A local run is scoped by what changed since the merge base of `UF_SCOPE` (`origin/main` by
+default) and HEAD (ADR-0167). A change inside `packages/target-<name>/src/`, outside its
+`toolchain/`, keeps that target's lane; the node job and the reference job always run. A doc no
+test reads is ignored, and any other file runs every lane. The run prints its scope in a
+`[uf:scope]` line, and the summary lists each lane it left out as `not run: <lane> (<projects>),
+<reason>`, in its output and in `parity-matrix.md`. CI, an update run, a run that names its projects
+or sets `UF_TARGETS`, and `UF_SCOPE=all` run every lane.
 
 No project caches transformed modules across runs (`fsModuleCache: false`, ADR-0129): the cache's
 key leaves out the compiler's sources and `UF_CANARY`, so a run would test modules an earlier run
@@ -470,6 +505,11 @@ of them (`--project`, `pnpm test:baselines:check`) is a partial run.
   `!important`, and removes in a `finally`. It reads the classes once a frame, or with a
   `MutationObserver` attached before the action, since `view.user` returns once the page has
   settled. Each case's sheet declares durations of 100 ms or less, which the reset turns off.
+- **Frames run on a clock the harness drives** (ADR-0159). A settle waits two of the clock's
+  frames, which it runs at once, not two real 16 ms frames. Between settles, real frames run them. A wheel input, a
+  screenshot and a page that holds a `ResizeObserver` or an `IntersectionObserver` still wait real
+  frames. The nightly keeps real frames everywhere (`UF_FRAMES=real`), so a difference the clock
+  hides fails it.
 - **Check mode never writes.** A missing artefact fails with the command that creates it. CI is
   always in check mode, and `pnpm test:update` refuses to run there.
 - **One expectation, written once.** In update mode only the reference target writes the shared

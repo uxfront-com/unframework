@@ -99,7 +99,8 @@ case "$MODE" in
   check)
     # CI's mode (baseline pixels, nothing written) for the browser projects only: the summary
     # judges the projects the run selected, as a partial run.
-    CI=1 node scripts/run.ts --project "browser:*" "${WORKERS[@]}" "$@"
+    # One lane at a time, for the same memory: a lane per target would open a page each.
+    CI=1 UF_LANES="${UF_LANES:-1}" node scripts/run.ts --project "browser:*" "${WORKERS[@]}" "$@"
     ;;
   *)
     echo "unknown mode: $MODE (expected update or check)" >&2
