@@ -9,16 +9,16 @@ import {
 } from "@qwik.dev/core";
 
 export interface NoticeSlots {
-  action$?: QRL<() => JSXOutput>;
+  actionSlot$?: QRL<() => JSXOutput>;
 }
 
 export default component$<
   { label: string } & NoticeSlots &
-    Omit<PropsOf<"div">, "label" | "action$" | "class" | "style"> & {
+    Omit<PropsOf<"div">, "label" | "actionSlot$" | "class" | "style"> & {
       class?: ClassList;
       style?: CSSProperties;
     }
->(({ label, action$: actionSlot$, class: className, style, ...attributes }) => {
+>(({ label, actionSlot$, class: className, style, ...attributes }) => {
   return (
     <div role="note" aria-label={label} class={["notice", className]} style={style} {...attributes}>
       <p>
