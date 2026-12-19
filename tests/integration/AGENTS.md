@@ -41,7 +41,7 @@ reference (ADR-0057). CI's parity job requires every (case, target, layer) cell.
 
 The matrix is in
 `tests/integration/.reports/parity-matrix.md`, visual diffs in `.reports/diffs` and failure
-screenshots in `.reports/failures`, which CI's `Integration: browser (<target>)` uploads as
+screenshots in `.reports/failures`, which CI's `Integration: lane (<target>)` uploads as
 `visual-diffs-<target>` when it fails. A path filter drops the `compile`, `ssr` and `toolchain`
 projects, whose test files sit in `harness/`, not in a case's folder, so use `-t` for those.
 
