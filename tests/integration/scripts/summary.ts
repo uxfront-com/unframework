@@ -37,6 +37,11 @@ export interface SummaryRun {
 	 * run of some of them (`pnpm test:baselines:check` runs the browser projects) is a partial run.
 	 */
 	requireComplete: boolean;
+	/**
+	 * The projects a scheduled run started in processes of its own (ADR-0157): each must have
+	 * reported, though the run may be partial.
+	 */
+	requiredProjects?: ReadonlyArray<string> | undefined;
 	/** Only the matrices written after this time: a run summarises itself, not leftovers. */
 	since?: Date | undefined;
 	/** Where the partial matrices are; the engine's directory (`reportsDirOf`) by default. */
@@ -98,6 +103,7 @@ export function runSummary(env: NodeJS.ProcessEnv, run: SummaryRun): number {
 			stepSummary: env.GITHUB_STEP_SUMMARY,
 			since: run.since,
 			requireComplete: run.requireComplete,
+			requiredProjects: run.requiredProjects,
 			browser,
 		});
 	} catch (error) {

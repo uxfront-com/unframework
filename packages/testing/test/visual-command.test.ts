@@ -352,7 +352,11 @@ describe("ufVisualCapture when the reference did not finish the case (ADR-0091)"
 	it("reads the finished files of this run only", async () => {
 		finish("vue");
 		const result = await ufVisualCapture(
-			inRun("react", projects("vue", "react"), { runId: `${harness.runId}-next` }),
+			// Another run has its own id and its own live directory, where its finished marks go.
+			inRun("react", projects("vue", "react"), {
+				runId: `${harness.runId}-next`,
+				liveDir: `${harness.liveDir}-next`,
+			}),
 			request(),
 		);
 		expect(result.outcome).toBe("reference-not-run");
@@ -397,6 +401,72 @@ describe("ufVisualCapture when the reference did not finish the case (ADR-0091)"
 
 	it("refuses to record a case that is not in the corpus", () => {
 		expect(() => finish("vue", "../outside")).toThrow(/Unknown case/);
+	});
+});
+
+describe("ufVisualCapture across the processes of a scheduled run (ADR-0161)", () => {
+	/** What another process of the run starts with: none of this one's captures or marks. */
+	const anotherProcess = () => {
+		const store = globalThis as Record<symbol, unknown>;
+		delete store[Symbol.for("unframework.visual.references")];
+		delete store[Symbol.for("unframework.visual.finished")];
+	};
+	/** A follower's process, which holds its own browser project and not the reference's. */
+	const follower = (target: string, overrides: Partial<HarnessContext> = {}) => {
+		const fake = context(target, { shots: [png(20, 10)], fonts: inter }, overrides);
+		const own = {
+			name: `browser:${target}`,
+			config: { browser: { enabled: true } },
+			getProvidedContext: () => ({ target }),
+		};
+		return { ...fake, project: { ...fake.project, vitest: { projects: [own] } } };
+	};
+	const scheduled = { referenceProjects: { vue: "browser:vue" } };
+
+	it("compares a follower with the reference's capture from another process", async () => {
+		await ufVisualCapture(context("vue", { shots: [png(20, 10)], fonts: inter }), request());
+		anotherProcess();
+		const result = await ufVisualCapture(follower("react", scheduled), request());
+		expect(result).toMatchObject({ pass: true, outcome: "matched" });
+	});
+
+	it("still fails a follower whose capture differs from the one on disk", async () => {
+		await ufVisualCapture(context("vue", { shots: [png(20, 10)], fonts: inter }), request());
+		anotherProcess();
+		const result = await ufVisualCapture(follower("react", scheduled), request(geometry(90)));
+		expect(result).toMatchObject({ pass: false, outcome: "geometry-mismatch" });
+	});
+
+	it("tells a reference in another process that never finished the case", async () => {
+		const result = await ufVisualCapture(follower("react", scheduled), request());
+		expect(result).toMatchObject({ outcome: "reference-not-run", referenceProject: "browser:vue" });
+	});
+
+	it("reads the reference's finished mark from another process", async () => {
+		ufSpecFinished(context("vue", { shots: [], fonts: inter }), { case: "basics/hello" });
+		anotherProcess();
+		const result = await ufVisualCapture(follower("react", scheduled), request());
+		expect(result.outcome).toBe("missing-reference-capture");
+	});
+
+	it("keeps a run without the reference's project as it was", async () => {
+		const result = await ufVisualCapture(follower("react"), request());
+		expect(result.outcome).toBe("missing-reference-capture");
+	});
+
+	it("compares with the baselines the reference wrote in another process, in update mode", async () => {
+		const update = {
+			update: true,
+			pixels: "baseline" as const,
+			baselineEnvironment: BASELINE_ENVIRONMENT,
+		};
+		await ufVisualCapture(
+			context("vue", { shots: [png(20, 10)], fonts: inter }, update),
+			request(),
+		);
+		anotherProcess();
+		const result = await ufVisualCapture(follower("react", { ...update, ...scheduled }), request());
+		expect(result).toMatchObject({ pass: true, outcome: "matched" });
 	});
 });
 

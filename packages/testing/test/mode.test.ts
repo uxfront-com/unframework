@@ -432,6 +432,48 @@ describe("createHarnessRun", () => {
 		expect(Object.keys(second.cases)).toEqual(["basics/hello", "basics/new"]);
 	});
 
+	it("takes a scheduler's run id, whose scratch output stays while the scheduler runs (ADR-0157)", () => {
+		const root = mkdtempSync(join(tmpdir(), "uf-run-"));
+		// The scheduler is this test's parent: it runs as long as the test does.
+		const runId = `kx3-${process.ppid}`;
+		const live = join(root, ".live", runId, ".captures", "record.json");
+		mkdirSync(join(live, ".."), { recursive: true });
+		writeFileSync(live, "{}");
+		const run = createHarnessRun({
+			root,
+			casesDir: join(root, "scheduled"),
+			reference: "vue",
+			mode: { update: false, pixels: "live", canary: null, ci: false },
+			quarantine: [],
+			cases: {},
+			runId,
+			referenceProjects: { vue: "browser:vue" },
+		});
+		expect(run).toMatchObject({
+			runId,
+			liveDir: join(root, ".live", runId),
+			referenceProjects: { vue: "browser:vue" },
+		});
+		expect(existsSync(live)).toBe(true);
+	});
+
+	it("refuses a run id its scratch directories could not keep", () => {
+		const root = mkdtempSync(join(tmpdir(), "uf-run-"));
+		for (const runId of ["", "run-x", "KX-1", "kx-1/..", "kx"]) {
+			expect(() =>
+				createHarnessRun({
+					root,
+					casesDir: join(root, `refused-${runId}`),
+					reference: "vue",
+					mode: { update: false, pixels: "live", canary: null, ci: false },
+					quarantine: [],
+					cases: {},
+					runId,
+				}),
+			).toThrow(/The run id must be <time in base 36>-<pid>/);
+		}
+	});
+
 	it("gives every project the mode's engine, Chromium when the mode names none", () => {
 		const root = mkdtempSync(join(tmpdir(), "uf-run-"));
 		const run = (name: string, browser?: "webkit") =>

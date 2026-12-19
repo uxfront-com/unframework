@@ -231,7 +231,9 @@ export type ProjectKind =
  *   check with live pixels in Chromium they run in a group of their own, after the browser
  *   followers (ADR-0120): every page project's browser commands go through Vitest's main process,
  *   and beside the hydrate projects a follower's test took 30 s or more, against 13 s after them.
- *   In Firefox and WebKit they run after the last browser project.
+ *   In Firefox and WebKit they run after the last browser project. A lane of a scheduled run
+ *   holds one target's projects, so there its hydrate project runs right after its own browser
+ *   project (ADR-0159).
  */
 export function groupOrder(
 	kind: ProjectKind,
@@ -294,7 +296,18 @@ export interface HarnessRunOptions {
 	updateCommand?: string;
 	/** The font families a live capture may take (`HarnessContext.liveFonts`, ADR-0105). */
 	liveFonts?: ReadonlyArray<string>;
+	/**
+	 * The run's id, when a scheduler runs it as several processes (ADR-0157): each process takes
+	 * the scheduler's, `<time>-<scheduler pid>`, so they share the scratch directories and none
+	 * removes them while the scheduler runs. Each process makes its own when absent.
+	 */
+	runId?: string;
+	/** `HarnessContext.referenceProjects`: the reference projects other processes of the run hold. */
+	referenceProjects?: Readonly<Record<string, string>>;
 }
+
+/** A run id: the time in base 36, then the pid that owns the run (`removeEndedRuns`). */
+const RUN_ID = /^[0-9a-z]+-(\d+)$/;
 
 const RUN = Symbol.for("unframework.harness.run");
 
@@ -320,7 +333,12 @@ export function createHarnessRun(options: HarnessRunOptions): HarnessContext {
 		}
 		return existing;
 	}
-	const runId = `${Date.now().toString(36)}-${process.pid}`;
+	if (options.runId !== undefined && !RUN_ID.test(options.runId)) {
+		throw new Error(
+			`[uf] The run id must be <time in base 36>-<pid>, as a run's scratch directories are named, not "${options.runId}".`,
+		);
+	}
+	const runId = options.runId ?? `${Date.now().toString(36)}-${process.pid}`;
 	const scratch = {
 		ledger: join(options.root, ".reports", "ledger"),
 		live: join(options.root, ".live"),
@@ -346,6 +364,9 @@ export function createHarnessRun(options: HarnessRunOptions): HarnessContext {
 		cases: options.cases,
 		...(options.updateCommand === undefined ? {} : { updateCommand: options.updateCommand }),
 		...(options.liveFonts === undefined ? {} : { liveFonts: options.liveFonts }),
+		...(options.referenceProjects === undefined
+			? {}
+			: { referenceProjects: options.referenceProjects }),
 	};
 	store[RUN] = run;
 	return run;
@@ -378,7 +399,7 @@ function removeEndedRuns(directory: string): void {
 		return;
 	}
 	for (const name of readdirSync(directory)) {
-		const pid = /^[0-9a-z]+-(\d+)$/.exec(name)?.[1];
+		const pid = RUN_ID.exec(name)?.[1];
 		if (pid !== undefined && isRunning(Number(pid))) {
 			continue;
 		}

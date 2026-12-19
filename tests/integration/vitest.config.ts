@@ -7,6 +7,7 @@
 //   UF_TARGETS=vue,react restrict the targets
 //   UF_BROWSER=…         `chromium` (default), `firefox` or `webkit`: the browser projects' engine;
 //                        outside Chromium, pixels are live and nothing is written (ADR-0066)
+//   UF_RUN_ID, UF_RUN_REFERENCES  set by `scripts/run.ts` for each of its processes (ADR-0157)
 import { join } from "node:path";
 
 import {
@@ -30,6 +31,7 @@ import {
 import { QUARANTINE, validateQuarantine } from "./harness/quarantine.ts";
 import { harnessSequencer } from "./harness/sequencer.ts";
 import { REFERENCE, selectTargets } from "./harness/targets.ts";
+import { scheduledRun } from "./scripts/lanes.ts";
 
 const mode = resolveHarnessMode({
 	env: process.env,
@@ -62,6 +64,8 @@ const harness = createHarnessRun({
 	mode,
 	quarantine: [...QUARANTINE],
 	cases: caseConfigs(cases),
+	// A lane of `scripts/run.ts` shares the scheduler's run (ADR-0157).
+	...scheduledRun(process.env),
 });
 
 const config: ViteUserConfig = defineConfig({

@@ -545,7 +545,15 @@ export function mergeMatrices(partials: ReadonlyArray<PartialMatrix>): {
 			version: MATRIX_VERSION,
 			run: "merged",
 			projects: [...new Set(ordered.flatMap((partial) => partial.projects))].sort(),
-			cases: mergeCells([...latest.values()]),
+			// By project name, as one run's matrix lists them, whichever run ended first: where two
+			// projects record one cell alike, as `compile` and a browser project record a case with
+			// no output, the cell reads the same from one run as from a scheduled run's lanes
+			// (ADR-0157) or CI's jobs.
+			cases: mergeCells(
+				[...latest.entries()]
+					.sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
+					.map(([, cells]) => cells),
+			),
 			scenarios: mergeScenarios(scenarios),
 			tests: mergeTests(tests),
 			runs: ordered.map(({ run, finishedAt, mode, filtered, shard, projects, empty }) => ({
