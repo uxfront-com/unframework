@@ -12,6 +12,7 @@ import {
 	HOG_KIB,
 	isAlive,
 	node,
+	psListings,
 	scriptHarness,
 } from "./measure-script.ts";
 
@@ -19,6 +20,7 @@ describe("the script", () => {
 	const { measure, sleeperOf } = scriptHarness("unit-test-tree");
 	const { env, holds } = declaredRss();
 	const hog = () => holds(HOG_KIB);
+	const listings = psListings();
 
 	it("counts an orphan left in its process group as leftover, outside the wall time", () => {
 		const before = performance.now();
@@ -33,7 +35,12 @@ describe("the script", () => {
 	});
 
 	it("counts a sleeper it saw that left the process group as leftover", () => {
-		const { out, report } = measure(node(`${DETACHED_SLEEPER} setTimeout(() => {}, 2500);`));
+		// The parent lives until the tool has listed the sleeper as its child, however late the
+		// sampler runs on a busy Mac. Once the parent exits, only that sighting can find the sleeper.
+		const { out, report } = measure(
+			node(`${DETACHED_SLEEPER} ${listings.untilListed("sleeper.pid")}`),
+			{ env: listings.env() },
+		);
 		const sleeper = sleeperOf(out);
 		expect(report).toMatchObject({ outcome: "completed", leftover: 1 });
 		expect(isAlive(sleeper)).toBe(true);
