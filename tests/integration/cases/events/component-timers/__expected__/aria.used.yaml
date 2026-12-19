@@ -1,0 +1,11 @@
+- region "Scheduler":
+  - button "Later"
+  - button "Soon"
+  - button "Native"
+  - button "Plain"
+  - list "Log":
+    - listitem: timer Later
+    - listitem: now Soon
+    - listitem: microtask Soon
+    - listitem: timer click
+    - listitem: plain Plain
