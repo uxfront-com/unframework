@@ -1,5 +1,21 @@
 # @uxfront/unframework
 
+## 0.10.0
+
+### Minor Changes
+
+- 6c5ffd6: Stop passing a Qwik slot under a prop name that an app's Qwik build strips. Before, a parent filled a slot named `action` as `action$={() => …}`, and Qwik's Vite plugin turned that fill into a no-op in the app's client build, so it rendered nothing and its call threw `Code(Q14)`. Now the slot's prop is `actionSlot$`, in the component's `<Name>Slots` interface and in every fill. A slot whose own name starts with a stripped name, like `route`, `server` or `client`, is `slot<Slot>$`, like `slotRoute$`, and two slots that would share one prop are UF1002. Every other slot keeps `<slot>$`. **Breaking:** a Qwik consumer that passed `action$` to a compiled component passes `actionSlot$`.
+
+### Patch Changes
+
+- 2bb1180: Stop a Vue component from throwing when an inline handler on a child component reads a client global, as in `<Saver onSave={() => setTimeout(() => record("saved"), 0)} />`. The Vue output used to write that handler into the template, where Vue reads `setTimeout` from the component and throws `TypeError: _ctx.setTimeout is not a function`, so the timer never started. Now the handler moves to a script function the template names (`@save="onSave"`), with its parameter typed from the child's `defineEmits`, as a handler on an element already did. The same holds for a native listener passed to a component, like `onClick`. A handler the template can run stays in the template as before.
+- Updated dependencies [d03b732]
+- Updated dependencies [d03b732]
+  - @unframework.dev/testing@0.4.0
+  - @unframework.dev/compiler@0.5.3
+  - @unframework.dev/visual@0.7.4
+  - @unframework.dev/cli@0.4.3
+
 ## 0.9.1
 
 ### Patch Changes

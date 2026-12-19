@@ -1,5 +1,12 @@
 # @unframework.dev/target-angular
 
+## 0.8.1
+
+### Patch Changes
+
+- d03b732: Speed up the Angular toolchain's compiles by remembering what the disk says under `node_modules` for the rest of the process. Before, each module's compile looked up every Angular and TypeScript file again, which was most of its time. Now a lookup under `node_modules` runs once per process, so the Vite plugin, `frameworkCompile` and `typecheck` from `@unframework.dev/target-angular/toolchain` give the same results sooner. A package installed or removed under `node_modules` while that process runs isn't seen until it restarts.
+- d03b732: Speed up the Angular toolchain's Vite plugin by compiling each module once per process. Before, every Vite server built with `vite(...)` from `@unframework.dev/target-angular/toolchain` compiled the modules it served on its own, so a process running the `ssr`, `browser` and `hydrate` projects compiled each module three times. Now a module that another server in the same process already compiled, from the same sources, sheets and children, gets that compile's code, source map and diagnostics, and a module whose source changed compiles again.
+
 ## 0.8.0
 
 ### Minor Changes
