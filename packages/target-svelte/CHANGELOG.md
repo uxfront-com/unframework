@@ -1,5 +1,14 @@
 # @unframework.dev/target-svelte
 
+## 0.7.1
+
+### Patch Changes
+
+- Updated dependencies [1805eb9]
+- Updated dependencies [616ecda]
+  - @unframework.dev/ir@0.10.0
+  - @unframework.dev/codegen@0.9.0
+
 ## 0.7.0
 
 ### Minor Changes
