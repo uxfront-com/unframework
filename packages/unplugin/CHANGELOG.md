@@ -1,5 +1,14 @@
 # @unframework.dev/unplugin
 
+## 0.4.8
+
+### Patch Changes
+
+- Updated dependencies [1805eb9]
+- Updated dependencies [616ecda]
+  - @unframework.dev/codegen@0.9.0
+  - @unframework.dev/compiler@0.5.2
+
 ## 0.4.7
 
 ### Patch Changes
