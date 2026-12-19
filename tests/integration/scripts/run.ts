@@ -7,6 +7,11 @@
 // ends, after a line that says what it ran and how. A run of one target's projects is one
 // process, its output as it comes.
 //
+// A local run scopes its lanes by what changed since the merge base of UF_SCOPE (`origin/main` by
+// default) and HEAD: a change inside one target's `src` runs that target's lane, and the summary
+// lists every other lane as not run (ADR-0166, `scripts/scope.ts`). CI is never scoped, and
+// UF_SCOPE=all runs every lane.
+//
 // `--update` sets UF_UPDATE=1 (ADR-0029): the compile project writes the goldens and the
 // reference target the shared expectations. It is refused in CI, which never writes.
 import { performance } from "node:perf_hooks";
@@ -14,8 +19,9 @@ import { performance } from "node:perf_hooks";
 import { resolveHarnessMode } from "@unframework.dev/testing/node";
 
 import { caseConfigs, listCases } from "../harness/cases.ts";
-import { scheduleRun } from "./lanes.ts";
-import type { Job } from "./lanes.ts";
+import { scheduleRun, scopeSchedule } from "./lanes.ts";
+import type { Job, Schedule } from "./lanes.ts";
+import { resolveScope, SCOPE_ALL, SCOPE_ENV } from "./scope.ts";
 import { runSummary } from "./summary.ts";
 import { isCI, runVitest, startVitest } from "./vitest.ts";
 import type { StartedVitest } from "./vitest.ts";
@@ -36,13 +42,33 @@ if (update && process.env.UF_CANARY) {
 
 const env = { ...process.env, ...(update ? { UF_UPDATE: "1" } : {}) };
 const started = new Date();
-const schedule = scheduleRun({
+const scheduled = scheduleRun({
 	args,
 	env,
 	mode: resolveHarnessMode({ env, platform: process.platform, argv: args }),
 	cases: caseConfigs(listCases()),
 	runId: `${started.getTime().toString(36)}-${process.pid}`,
 });
+const schedule = scheduled.kind === "lanes" ? scoped(scheduled) : scheduled;
+
+/** The lanes schedule without the lanes the change can't affect, its scope printed (ADR-0166). */
+function scoped(lanes: Extract<Schedule, { kind: "lanes" }>): Extract<Schedule, { kind: "lanes" }> {
+	const scope = resolveScope({
+		args,
+		env,
+		update,
+		targets: lanes.lanes.map((lane) => lane.name),
+	});
+	if (scope.kind === "every") {
+		console.log(`[uf:scope] every lane runs: ${scope.reason}`);
+		return lanes;
+	}
+	const result = scopeSchedule(lanes, scope.targets, scope.reason);
+	console.log(
+		`[uf:scope] ${scope.files} changed file(s) since ${scope.ref} (${scope.mergeBase.slice(0, 9)}): running ${scope.targets.join(", ")}' lane(s); ${result.notRun.length} lane(s) not run. ${SCOPE_ENV}=${SCOPE_ALL} runs every lane.`,
+	);
+	return result;
+}
 
 if (schedule.kind === "single") {
 	const { status } = runVitest(args, env);
@@ -106,6 +132,7 @@ if (schedule.kind === "single") {
 		requireComplete: false,
 		// Each process's projects: one that died before it reported is missing, never partial.
 		requiredProjects: schedule.projects,
+		notRun: schedule.notRun,
 	});
 	process.exitCode = status || summary;
 }

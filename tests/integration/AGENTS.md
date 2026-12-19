@@ -16,6 +16,8 @@ UF_TARGETS=vue,react pnpm --filter @unframework.dev/integration test  # some tar
 UF_BROWSER=firefox pnpm --filter @unframework.dev/integration test -- --project 'browser:*'   # the nightly's run, in firefox or webkit
 UF_FRAMES=real pnpm --filter @unframework.dev/integration test  # the browser's own frames, as the nightly runs, not the frame clock
 UF_LANES=2 pnpm --filter @unframework.dev/integration test   # 2 target processes at once, not 3: less memory, more time (ADR-0159)
+UF_SCOPE=all pnpm --filter @unframework.dev/integration test   # every lane, whatever changed (ADR-0166)
+UF_SCOPE=HEAD pnpm --filter @unframework.dev/integration test  # scope by uncommitted and untracked files alone
 pnpm --filter @unframework.dev/integration budgets                   # L15: compile time and output size against budgets.json
 
 # Commands that write artefacts (never in CI)
@@ -30,7 +32,10 @@ pnpm test:budgets:update -- --missing # measure only the cases with no budget, s
 pnpm test:budgets:update -- --case state/counter   # measure only that case; repeatable
 ```
 
-A run that names a project, applies a filter or sets `UF_TARGETS` is a partial run. Its summary
+A local run is scoped by what changed since the merge base of `origin/main` (or `UF_SCOPE`) and
+HEAD: a change inside one target's `src` runs that target's lane, and its summary lists every other
+lane as `not run`, with the reason. Anything else that changed runs every lane, and CI is never
+scoped (ADR-0166). A run that names a project, applies a filter or sets `UF_TARGETS` is a partial run. Its summary
 judges only what ran. `UF_TARGETS` still runs a case on the target the case names as its own
 reference (ADR-0057). CI's parity job requires every (case, target, layer) cell.
 

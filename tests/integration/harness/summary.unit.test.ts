@@ -324,6 +324,48 @@ describe("a run of scripts/run.ts", () => {
 		expect(problems).toBe("");
 	});
 
+	it("lists each lane a scoped run left out as not run, never as passed (ADR-0166)", () => {
+		const started = new Date();
+		const at = new Date(started.getTime() + 1).toISOString();
+		const kept = ["compile", "harness", ...ALL.filter((project) => project.endsWith(":react"))];
+		writeFileSync(join(reportsDir, `parity-matrix.${runName(kept, ALL)}.json`), partial(kept, at));
+		const dropped = TARGETS.filter((target) => target !== "react");
+		const notRun = dropped.map((target) => ({
+			lane: target,
+			projects: ALL.filter((project) => project.endsWith(`:${target}`)),
+			reason: "only react changed since HEAD (012345678)",
+		}));
+		const out = vi.mocked(process.stdout.write);
+		expect(runSummary({}, { ...run(started), requiredProjects: kept, notRun })).toBe(0);
+		expect(problems).toBe("");
+		const printed = out.mock.calls.map(([chunk]) => String(chunk)).join("");
+		const markdown = readFileSync(join(reportsDir, "parity-matrix.md"), "utf8");
+		for (const { lane, projects, reason } of notRun) {
+			const line = `not run: ${lane} (${projects.join(", ")}), ${reason}`;
+			expect(printed).toContain(`[uf:summary] ${line}\n`);
+			expect(markdown).toContain(`- ${line}\n`);
+		}
+		expect(markdown).toContain("\n### Not run\n");
+		expect(printed).toContain(
+			`[uf:summary] The parity matrix is green (partial run, ${dropped.length} lane(s) not run)`,
+		);
+		expect(printed).not.toMatch(/green(?! \(partial run, )/);
+	});
+
+	it("says nothing of lanes not run when a run left none out", () => {
+		const started = new Date();
+		writeFileSync(
+			join(reportsDir, "parity-matrix.all.json"),
+			partial(ALL, new Date(started.getTime() + 1).toISOString()),
+		);
+		const out = vi.mocked(process.stdout.write);
+		expect(runSummary({}, { ...run(started), notRun: [] })).toBe(0);
+		const printed = out.mock.calls.map(([chunk]) => String(chunk)).join("");
+		expect(printed).not.toContain("not run");
+		expect(printed).toContain("[uf:summary] The parity matrix is green: ");
+		expect(readFileSync(join(reportsDir, "parity-matrix.md"), "utf8")).not.toContain("Not run");
+	});
+
 	it("judges only the projects it selected, in CI's mode too (pnpm test:baselines:check)", () => {
 		const started = new Date();
 		const browser = ALL.filter((project) => project.startsWith("browser:"));
