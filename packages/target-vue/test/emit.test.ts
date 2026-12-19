@@ -1325,6 +1325,73 @@ export default function Bar() {
 			expect(bar).toContain('<Search ref="search" />');
 			expect(bar).toContain("save.value?.focus();");
 		});
+
+		// Vue's template reads only the component's bindings and its own globals: `setTimeout` there
+		// is `_ctx.setTimeout`, which throws. A listener on a child that reads anything else moves to
+		// the script, as an element's does, its parameters typed with the child's payload.
+		it("moves a listener on a child to the script where the template cannot run its handler", async () => {
+			const files = (
+				await emitFormatted(
+					lower(`
+import { defineEmits, ref } from "@uxfront/unframework";
+
+function Saver({ label }: { label: string }) {
+  const emit = defineEmits<{ save: [label: string] }>();
+  return <button type="button" onClick={() => emit("save", label)}>{label}</button>;
+}
+
+export default function Scheduler() {
+  const log = ref<string[]>([]);
+  function record(line: string) {
+    log.value = [...log.value, line];
+  }
+  return (
+    <section>
+      <Saver label="Later" onSave={(label) => setTimeout(() => record(label), 0)} />
+      <Saver label="Soon" onSave={(label) => { record(label); queueMicrotask(() => record(label)); }} />
+      <Saver label="Native" onClick={(event) => setTimeout(() => record(event.type), 0)} />
+      <Saver label="Plain" onSave={(label) => record(label)} />
+    </section>
+  );
+}`),
+				)
+			).find((file) => file.path === "Scheduler.vue");
+			expect(files?.contents).toBe(
+				sfc(
+					[
+						'import Saver from "./Saver.vue";',
+						'import { shallowRef } from "vue";',
+						"",
+						"const log = shallowRef<string[]>([]);",
+						"",
+						"function record(line: string) {",
+						"  log.value = [...log.value, line];",
+						"}",
+						"",
+						"function onSave(label: string) {",
+						"  setTimeout(() => record(label), 0);",
+						"}",
+						"",
+						"function onSave_1(label: string) {",
+						"  record(label);",
+						"  queueMicrotask(() => record(label));",
+						"}",
+						"",
+						"function onClick(event: PointerEvent) {",
+						"  setTimeout(() => record(event.type), 0);",
+						"}",
+					],
+					[
+						"<section>",
+						'  <Saver label="Later" @save="onSave" />',
+						'  <Saver label="Soon" @save="onSave_1" />',
+						'  <Saver label="Native" @click="onClick" />',
+						'  <Saver label="Plain" @save="(label) => record(label)" />',
+						"</section>",
+					],
+				),
+			);
+		});
 	});
 
 	describe("models, context and <component is> (ADR-0054)", () => {

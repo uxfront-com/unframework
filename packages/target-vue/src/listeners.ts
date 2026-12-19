@@ -3,7 +3,9 @@
 // for one that takes its event (`@input="(event) => (note = …)"`), and Vue's `.stop` and
 // `.prevent` modifiers for the `stopPropagation()` and `preventDefault()` a handler starts with.
 // Any other handler moves to the script, as a function the template names: a template expression
-// reads only the component's bindings and Vue's template globals, and holds one expression.
+// reads only the component's bindings and Vue's template globals, and holds one expression. A
+// listener on a child component keeps its handler in the template where the template can run it
+// (`@save="(label) => record(label)"`), and moves it otherwise, typed with the child's payload.
 import {
 	bindingOf,
 	codeNames,
@@ -13,6 +15,7 @@ import {
 	NameScope,
 	parametersText,
 	parseExpression,
+	pascalCase,
 	parseStatementsSource,
 	rewriteCode,
 	vueAttributeCode,
@@ -20,15 +23,22 @@ import {
 import type { RewriteRules } from "@unframework.dev/codegen";
 import { DOM_EVENTS, walk } from "@unframework.dev/ir";
 import type {
+	ApiEvent,
+	ApiEventParameter,
 	BindingKind,
 	Code,
 	CodeReference,
+	ComponentNode,
+	DynamicNode,
 	ElementNode,
 	EventAttribute,
 	EventControl,
 	FunctionCode,
+	ListenerAttribute,
 	ModelAttribute,
+	Parameter,
 	UfComponent,
+	UfModule,
 } from "@unframework.dev/ir";
 
 import { unreachable, VUE_TEMPLATE_GLOBALS } from "./names.ts";
@@ -38,6 +48,11 @@ import type { VueNames } from "./names.ts";
 export interface Listeners {
 	/** Each listener's attribute (`@click.stop="record('stopped')"`), by its IR attribute. */
 	attributes: ReadonlyMap<EventAttribute, string>;
+	/**
+	 * The script function a listener on a child component names, by its IR attribute, where the
+	 * template cannot run its handler: an event the child declares, or a native one.
+	 */
+	handlers: ReadonlyMap<ListenerAttribute | EventAttribute, string>;
 	/** The script functions the template calls for the handlers it cannot hold, in its order. */
 	functions: Array<string>;
 }
@@ -48,13 +63,33 @@ export interface Listeners {
  */
 export function planListeners(
 	component: UfComponent,
+	module: UfModule,
 	names: VueNames,
 	rules: { script: RewriteRules; template: RewriteRules },
 ): Listeners {
 	const attributes = new Map<EventAttribute, string>();
+	const handlers = new Map<ListenerAttribute | EventAttribute, string>();
 	const functions: Array<string> = [];
 	walk(component.render, {
 		enter(node) {
+			const children = node.kind === "Component" || node.kind === "Dynamic" ? childrenOf(node) : [];
+			if ((node.kind === "Component" || node.kind === "Dynamic") && children.length) {
+				for (const attribute of node.attributes) {
+					if (attribute.kind !== "Listener" && attribute.kind !== "Event") {
+						continue;
+					}
+					const payload =
+						attribute.kind === "Listener"
+							? childEvent(module, children, attribute.event)
+							: undefined;
+					const moved = componentListener(attribute, payload, component, names, rules.script);
+					if (moved !== undefined) {
+						handlers.set(attribute, moved.name);
+						functions.push(moved.function);
+					}
+				}
+				return;
+			}
 			if (node.kind !== "Element") {
 				return;
 			}
@@ -79,7 +114,110 @@ export function planListeners(
 			}
 		},
 	});
-	return { attributes, functions };
+	return { attributes, handlers, functions };
+}
+
+/**
+ * The child components a node renders, whose listeners are the children's: a component's, or
+ * those among a `<component is>`'s candidates, which Vue writes as a component when any is one.
+ */
+function childrenOf(node: ComponentNode | DynamicNode): Array<string> {
+	return node.kind === "Component"
+		? [node.component]
+		: node.candidates.flatMap((each) => (each.kind === "Component" ? [each.component] : []));
+}
+
+/**
+ * A listener on a child component whose handler the template cannot run, as the script function
+ * the template names instead (`@save="onSave"`), which Vue calls with the event's payload, or
+ * with the DOM event for a native listener. `undefined` for a handler the template keeps.
+ */
+function componentListener(
+	attribute: ListenerAttribute | EventAttribute,
+	payload: ApiEvent | undefined,
+	component: UfComponent,
+	names: VueNames,
+	rules: RewriteRules,
+): { name: string; function: string } | undefined {
+	const { handler } = attribute;
+	if (handler.kind !== "Inline" || inTemplate(handler.function.body, component)) {
+		return undefined;
+	}
+	const fn: FunctionCode =
+		payload === undefined
+			? handler.function
+			: {
+					...handler.function,
+					parameters: handler.function.parameters.map((parameter, index) =>
+						payloadParameter(parameter, payload.parameters[index]),
+					),
+				};
+	const name = names.scope.claim(`on${pascalCase(attribute.event)}`);
+	return { name, function: scriptFunction(name, attribute.event, fn, component, rules) };
+}
+
+/**
+ * A handler's parameter typed as the payload member it takes, as the template typed it from the
+ * child's `defineEmits`, and optional where the member is. A parameter the source annotates keeps
+ * its type. A handler takes one parameter at most, with no rest and no default (UF3029).
+ */
+function payloadParameter(parameter: Parameter, member: ApiEventParameter | undefined): Parameter {
+	if (parameter.type !== undefined || member === undefined) {
+		return parameter;
+	}
+	return {
+		...parameter,
+		type: { code: member.type, span: parameter.span },
+		...(member.optional ? { optional: true as const } : {}),
+	};
+}
+
+/**
+ * The event a child declares, as its parent's listener reads it (ADR-0053): an imported child's
+ * API, or one of the module's own components' `defineEmits`, or the events it passes on
+ * (ADR-0130). The first candidate that declares it, for a `<component is>`.
+ */
+function childEvent(
+	module: UfModule,
+	children: ReadonlyArray<string>,
+	event: string,
+): ApiEvent | undefined {
+	for (const local of children) {
+		for (const entry of module.imports ?? []) {
+			const imported = entry.names.find(
+				(name) => name.kind === "Component" && name.local === local,
+			);
+			if (!imported) {
+				continue;
+			}
+			const api = entry.api.components.find((each) =>
+				imported.imported === "default"
+					? each.export === "default"
+					: each.export === "named" && each.name === imported.imported,
+			);
+			const found = api?.events.find((each) => each.name === event);
+			if (found) {
+				return found;
+			}
+		}
+		const own = module.components.find((each) => each.name === local);
+		const passed = own?.forwards?.events.find((each) => each.name === event);
+		if (passed) {
+			return passed;
+		}
+		const declared = own?.emits?.events.find((each) => each.name === event);
+		if (declared) {
+			return {
+				name: declared.name,
+				parameters: declared.parameters.map((parameter) => ({
+					name: parameter.name,
+					type: parameter.type.code,
+					...(parameter.optional ? { optional: true as const } : {}),
+				})),
+			};
+		}
+	}
+	return undefined;
 }
 
 interface Planned {
