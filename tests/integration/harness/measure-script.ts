@@ -94,6 +94,78 @@ export function runTool(
 
 const shellQuote = (value: string) => `'${value.replaceAll("'", `'\\''`)}'`;
 
+/** The `ps` on `PATH`, for a test's own `ps` to run. */
+function realPsPath(): string {
+	const path = spawnSync("sh", ["-c", "command -v ps"], { encoding: "utf8" }).stdout.trim();
+	expect(path, "the real ps").toMatch(/^\//);
+	return path;
+}
+
+/** How long {@link PsListings.untilListed} waits at most, well inside the tool's limit. */
+const LISTED_WAIT_MS = 15_000;
+
+/** What a file's tests that wait for the tool to have listed a process use. */
+export interface PsListings {
+	/** The environment that puts the test's `ps` first on `PATH`, for the tool. */
+	env: () => NodeJS.ProcessEnv;
+	/**
+	 * Script that keeps the running process alive until a `ps` listing has shown the process whose
+	 * PID the script expression `pid` holds as its child, or for {@link LISTED_WAIT_MS}, so it never
+	 * hangs the suite.
+	 */
+	untilListed: (pid: string) => string;
+}
+
+/**
+ * A `ps` of the test's own, for a test that needs the tool to have sampled a process before its
+ * parent exits. The tool samples at 1 Hz, and each sample also runs `top`, which on a busy Mac can
+ * take longer than a command lives: a fixed sleep is a race. This `ps` runs the real one and
+ * appends what it printed to a log, which the command reads to know when the tool saw its child.
+ * Only the listing with `ppid` as its second column matches, which is the one the tool walks.
+ */
+export function psListings(): PsListings {
+	let root = "";
+	let log = "";
+	let env: NodeJS.ProcessEnv = {};
+	beforeAll(() => {
+		const realPs = realPsPath();
+		root = mkdtempSync(join(tmpdir(), "uf-listed-"));
+		const binDir = join(root, "bin");
+		log = join(root, "listings.log");
+		mkdirSync(binDir);
+		writeFileSync(log, "");
+		const fakePs = join(binDir, "ps");
+		writeFileSync(
+			fakePs,
+			`#!/bin/sh
+listed=$(${shellQuote(realPs)} "$@") || exit $?
+printf '%s\\n' "$listed" >> ${shellQuote(log)}
+printf '%s\\n' "$listed"
+`,
+		);
+		chmodSync(fakePs, 0o755);
+		env = { ...process.env, PATH: `${binDir}${delimiter}${process.env.PATH ?? ""}` };
+	});
+	afterAll(() => {
+		if (root) {
+			rmSync(root, { recursive: true, force: true });
+		}
+	});
+	return {
+		env: () => env,
+		untilListed: (pid) => `{
+      const fs = require("node:fs");
+      const listed = new RegExp("^\\\\s*" + ${pid} + "\\\\s+" + process.pid + "\\\\s", "m");
+      const until = Date.now() + ${LISTED_WAIT_MS};
+      const poll = setInterval(() => {
+        if (listed.test(fs.readFileSync(${JSON.stringify(log)}, "utf8")) || Date.now() > until) {
+          clearInterval(poll);
+        }
+      }, 50);
+    }`,
+	};
+}
+
 /** What a file's tests that assert an amount of memory use. */
 export interface DeclaredRss {
 	/** The environment that puts the test's `ps` first on `PATH`, for the tool. */
@@ -120,8 +192,7 @@ export function declaredRss(): DeclaredRss {
 	let declaredDir = "";
 	let env: NodeJS.ProcessEnv = {};
 	beforeAll(() => {
-		const realPs = spawnSync("sh", ["-c", "command -v ps"], { encoding: "utf8" }).stdout.trim();
-		expect(realPs, "the real ps").toMatch(/^\//);
+		const realPs = realPsPath();
 		root = mkdtempSync(join(tmpdir(), "uf-measure-"));
 		const binDir = join(root, "bin");
 		declaredDir = join(root, "rss");
