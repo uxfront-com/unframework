@@ -11,6 +11,8 @@ describeTargets("context/through-wrapper", () => {
 	it("context through a wrapper", { requires: ["context"] }, async () => {
 		const view = await mount(ThroughWrapper);
 		await view.expectParity("initial");
+		// Through a locator first, so a render of nothing fails as a query that finds nothing (L8).
+		await expect.element(view.getByText("direct", { exact: true })).toBeVisible();
 		const names = [...view.container.querySelectorAll('[data-part="consumer"]')].map(
 			(element: Element) => element.textContent,
 		);
