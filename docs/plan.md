@@ -574,7 +574,7 @@ better. No other package changes.
 
 **The repo's own toolchain:**
 
-- TypeScript 7.1.0-beta (tsgo) for `check-types`.
+- TypeScript 7.1.2 (tsgo) for `check-types`.
 - tsdown with oxc isolated declarations for `.d.ts` files.
 - `isolatedDeclarations`, `erasableSyntaxOnly` and `verbatimModuleSyntax` are on.
 - Scripts run directly under Node 24's type stripping.
@@ -1290,8 +1290,8 @@ a report that gates no pull request.
   (TS18066), so `@unframework.dev/language-tools` waits for the extension to be settled (ADR-0072,
   Proposed). The compiler catches consumer misuse of events, models and slots, and probes pin
   that stock tsgo reports no false errors, but tsgo itself doesn't check them yet.
-- The `tsgo` adapter runs on the 7.1 API, `typescript/sync`, pinned at `7.1.0-beta` until 7.1.0
-  ships (ADR-0107).
+- The `tsgo` adapter runs on the 7.1 API, `typescript/sync`, pinned exactly at `7.1.2`
+  (ADR-0107).
 
 ### M6. Build integration and distribution (L)
 
@@ -1729,7 +1729,7 @@ These are npm `latest` versions on 2026-10-01. Each target pins its tested range
 
 | Package                                   | Version           | Notes                                                                            |
 | ----------------------------------------- | ----------------- | -------------------------------------------------------------------------------- |
-| typescript                                | 7.1.0-beta        | 7.1 stable planned for Nov 24, 2026, with the API and content mappers            |
+| typescript                                | 7.1.2             | the first stable 7.1, with the API and content mappers                           |
 | @typescript/typescript6                   | 6.0.2             | for vue-tsc, svelte-check, `astro check` and Angular until they move             |
 | react / react-dom                         | 19.3.0            | React Compiler 1.0                                                               |
 | vue / @vue/runtime-dom                    | 3.5.43            | 3.6.0-rc.10 has Vapor; the JSX types are vendored from runtime-dom               |

@@ -1,7 +1,7 @@
 # @unframework.dev/type-oracle-tsgo
 
 The TypeOracle adapter on tsgo's checker (plan §5.5, ADR-0067, ADR-0107). It's the only package
-that loads TypeScript's API: `typescript/sync`, pinned exactly at `7.1.0-beta` by the catalog.
+that loads TypeScript's API: `typescript/sync`, pinned exactly at `7.1.2` by the catalog.
 Here's how it works:
 
 - **`createTsgoOracle({ root, include, readFile })`** implements `TypeOracle` from
