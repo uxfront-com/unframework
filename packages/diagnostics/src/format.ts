@@ -80,8 +80,10 @@ export function formatDiagnostic(
 		output.push(`${pad} = ${paint("bold", `fix (${fix.confidence})`)}: ${fix.title}`);
 	}
 	if (options.docs !== false) {
-		output.push(`${pad} = see: ${docsUrl(diagnostic.code)}`);
-		output.push(`${pad} = guide: ${guidePath(diagnostic.code)}`);
+		output.push(
+			`${pad} = see: ${docsUrl(diagnostic.code)}`,
+			`${pad} = guide: ${guidePath(diagnostic.code)}`,
+		);
 	}
 	return output.join("\n");
 }

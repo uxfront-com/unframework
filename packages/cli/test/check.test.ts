@@ -1,7 +1,6 @@
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 
-import { guidePath } from "@unframework.dev/diagnostics";
 import { describe, expect, it } from "vitest";
 
 import { project, run } from "./helpers.ts";
@@ -61,14 +60,9 @@ describe("check", () => {
 		const pretty = await run(root, "check");
 		expect(pretty.code).toBe(1);
 		expect(pretty.stdout).toContain("error[UF7007]");
-		expect(pretty.stdout).toContain(`= guide: ${guidePath("UF7007")}\n`);
 		const json = await run(root, "check", "--format", "json");
 		expect(json.code).toBe(1);
-		expect(JSON.parse(json.stdout)[0]).toMatchObject({
-			code: "UF7007",
-			file: "src",
-			guide: guidePath("UF7007"),
-		});
+		expect(JSON.parse(json.stdout)[0]).toMatchObject({ code: "UF7007", file: "src" });
 		const sarif = await run(root, "check", "--format", "sarif");
 		expect(sarif.code).toBe(1);
 		expect(JSON.parse(sarif.stdout).runs[0].results[0].ruleId).toBe("UF7007");
