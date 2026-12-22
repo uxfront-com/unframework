@@ -1,5 +1,6 @@
 import { KeyedFor } from "./_unframework/KeyedFor";
 import { createState } from "./_unframework/createState";
+import { modelChecked } from "./_unframework/modelChecked";
 import { modelText } from "./_unframework/modelText";
 import { selectOptions } from "./_unframework/selectOptions";
 import type { ComponentProps, JSX } from "@solidjs/web";
@@ -35,8 +36,8 @@ export default function OrderForm(
         <input
           type="text"
           aria-label="Plain"
-          value={plain()}
-          onInput={(event) => setPlain(event.currentTarget.value)}
+          value={/* @static */ untrack(plain)}
+          ref={modelText(plain, setPlain, {})}
         />
       </div>
       <div
@@ -73,9 +74,8 @@ export default function OrderForm(
       >
         <textarea
           aria-label="Notes"
-          value={notes()}
-          onInput={(event) => setNotes(event.currentTarget.value)}
-          ref={textCaret}
+          value={/* @static */ untrack(notes)}
+          ref={[modelText(notes, setNotes, {}), textCaret]}
         />
       </div>
       <div
@@ -102,10 +102,10 @@ export default function OrderForm(
           onChange={(event) => setSize(event.currentTarget.value)}
           ref={selectOptions(size)}
         >
-          <option value="a" selected={size() === "a"}>
+          <option value="a" selected={/* @static */ untrack(() => size() === "a")}>
             a
           </option>
-          <option value="b" selected={size() === "b"}>
+          <option value="b" selected={/* @static */ untrack(() => size() === "b")}>
             b
           </option>
         </select>
@@ -119,8 +119,9 @@ export default function OrderForm(
         <input
           type="checkbox"
           aria-label="Agreed"
-          checked={agreed()}
+          checked={/* @static */ untrack(agreed)}
           onChange={(event) => setAgreed(event.currentTarget.checked)}
+          ref={modelChecked(agreed)}
         />
       </div>
       <output>

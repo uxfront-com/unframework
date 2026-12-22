@@ -1,6 +1,7 @@
 import Frame from "./Frame";
 import PhoneField from "./PhoneField";
 import { createState } from "./_unframework/createState";
+import { modelChecked } from "./_unframework/modelChecked";
 import { modelText } from "./_unframework/modelText";
 import { selectOptions } from "./_unframework/selectOptions";
 import type { ComponentProps, JSX } from "@solidjs/web";
@@ -30,8 +31,8 @@ export default function Order(
         <input
           type="text"
           aria-label="Note"
-          value={note()}
-          onInput={(event) => setNote(event.currentTarget.value)}
+          value={/* @static */ untrack(note)}
+          ref={modelText(note, setNote, {})}
         />
       </div>
       <Frame
@@ -42,8 +43,8 @@ export default function Order(
         <input
           type="text"
           aria-label="Remark"
-          value={remark()}
-          onInput={(event) => setRemark(event.currentTarget.value)}
+          value={/* @static */ untrack(remark)}
+          ref={modelText(remark, setRemark, {})}
         />
       </Frame>
       <div
@@ -54,8 +55,9 @@ export default function Order(
         <input
           type="checkbox"
           aria-label="Gift"
-          checked={gift()}
+          checked={/* @static */ untrack(gift)}
           onChange={(event) => setGift(event.currentTarget.checked)}
+          ref={modelChecked(gift)}
         />
       </div>
       <div
@@ -68,10 +70,10 @@ export default function Order(
           onChange={(event) => setSize(event.currentTarget.value)}
           ref={selectOptions(size)}
         >
-          <option value="small" selected={size() === "small"}>
+          <option value="small" selected={/* @static */ untrack(() => size() === "small")}>
             Small
           </option>
-          <option value="large" selected={size() === "large"}>
+          <option value="large" selected={/* @static */ untrack(() => size() === "large")}>
             Large
           </option>
         </select>

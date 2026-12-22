@@ -1,6 +1,7 @@
 import { createState } from "./_unframework/createState";
-import type { ComponentProps, JSX } from "@solidjs/web";
-import { omit } from "solid-js";
+import { modelText } from "./_unframework/modelText";
+import { type ComponentProps, type JSX, isServer } from "@solidjs/web";
+import { omit, untrack } from "solid-js";
 
 export interface PhoneFieldModels {
   number?: string;
@@ -9,13 +10,12 @@ export interface PhoneFieldModels {
 
 export default function PhoneField(
   props: PhoneFieldModels &
-    Omit<ComponentProps<"input">, "number" | "class" | "style" | "onInput"> & {
+    Omit<ComponentProps<"input">, "number" | "class" | "style"> & {
       class?: string;
       style?: JSX.CSSProperties;
-      onInput?: Extract<ComponentProps<"input">["onInput"], (event: never) => void>;
     },
 ) {
-  const others = omit(props, "number", "onNumberChange", "onInput");
+  const others = omit(props, "number", "onNumberChange");
 
   const [localNumber, setLocalNumber] = createState<string>("");
   const number = () => (props.number === undefined ? localNumber() : props.number);
@@ -29,11 +29,8 @@ export default function PhoneField(
     <input
       type="text"
       aria-label="Phone"
-      value={number()}
-      onInput={(event) => {
-        setNumber(event.currentTarget.value);
-        props.onInput?.(event);
-      }}
+      {...(isServer ? { value: untrack(number) } : {})}
+      ref={modelText(number, setNumber, {})}
       {...others}
     />
   );

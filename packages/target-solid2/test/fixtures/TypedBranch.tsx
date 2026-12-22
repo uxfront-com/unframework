@@ -35,7 +35,7 @@ function scopeAttributes(props: object): Record<string, ""> {
 
 /** Binds a text field to a signal as Vue's `vModelText` does: see its modifiers. */
 function modelText<T extends string | number | null | undefined>(
-  value: () => T,
+  value: () => T | undefined,
   setValue: (value: T) => void,
   modifiers: { trim?: boolean; lazy?: boolean; number?: boolean },
 ): (field: HTMLInputElement | HTMLTextAreaElement) => void {

@@ -6,6 +6,46 @@
 
 /** File name (without `.uf.tsx`) → source. */
 export const SOURCES: Readonly<Record<string, string>> = {
+	// Fields whose listener fires another event, whose listener clears the model: one that submits its
+	// form, one that blurs, and one whose form an element around it submits. Then selects whose options
+	// change their text, or hold numbers (test/behaviour.browser.test.ts mounts it).
+	LateWrites: `import { ref, useTemplateRef } from "@uxfront/unframework";
+
+export default function LateWrites() {
+  const form = useTemplateRef<HTMLFormElement>();
+  const badge = useTemplateRef<HTMLInputElement>();
+  const code = ref("");
+  const name = ref("");
+  const zip = ref("");
+  const word = ref("Two");
+  const pick = ref("a");
+  const sizes = ref<Array<string | number>>([1]);
+  const numbers = ref([1, 2, 3]);
+
+  return (
+    <section>
+      <form ref={form} onSubmit={(event) => { event.preventDefault(); code.value = ""; zip.value = ""; }}>
+        <input aria-label="Code" v-model={code.value} onInput={() => { if (code.value.length === 1) form.value?.requestSubmit(); }} />
+        <div onInput={() => form.value?.requestSubmit()}>
+          <input aria-label="Zip" v-model={zip.value} />
+        </div>
+      </form>
+      <input ref={badge} aria-label="Badge" v-model={name.value} onInput={() => badge.value?.blur()} onBlur={() => { name.value = ""; }} />
+      <select aria-label="Pick" v-model={pick.value} onChange={() => { if (pick.value === "never") pick.value = "a"; }}>
+        <option>a</option>
+        <option>{word.value}</option>
+      </select>
+      <select multiple aria-label="Sizes" v-model={sizes.value} onChange={() => { sizes.value = [1]; }}>
+        {numbers.value.map((each) => <option key={each} value={each}>{each}</option>)}
+      </select>
+      <button type="button" onClick={() => { pick.value = "Deux"; }}>Choose</button>
+      <button type="button" onClick={() => { word.value = "Deux"; }}>Translate</button>
+      <button type="button" onClick={() => { word.value = "Zwei"; }}>Rename</button>
+      <button type="button" onClick={() => { sizes.value = [2, 3]; }}>Resize</button>
+    </section>
+  );
+}
+`,
 	Badge: `export interface BadgeProps {
   label: string;
   tone?: "info" | "warn";
@@ -2168,6 +2208,107 @@ export default function PairRoot() {
       onChangeOnce={() => emit("heard", "once")}
     />
   );
+}
+`,
+	// Controls whose model code writes back within their own event: their own listener, one around
+	// them, a wrapper's event, a native listener on a wrapper, and a consumer's (test/behaviour.browser.test.ts mounts it).
+	WrittenBack: `import { defineEmits, defineModel, defineSlots, ref } from "@uxfront/unframework";
+import type { Element } from "@uxfront/unframework";
+
+export default function WrittenBack() {
+  const terms = ref(false);
+  const dish = ref("soup");
+  const seat = ref("aisle");
+  const guest = ref("");
+  const note = ref("");
+  const remark = ref("");
+  const size = ref("small");
+  const story = ref("");
+  const city = ref("");
+  const drinks = ref<string[]>([]);
+  const topics = ref<string[]>(["news"]);
+  const memo = ref("");
+  const course = ref("main");
+
+  function refuse() {
+    drinks.value = [];
+  }
+
+  return (
+    <section>
+      <input type="checkbox" aria-label="Terms" v-model={terms.value} onChange={() => { terms.value = false; }} />
+      <input type="radio" name="dish" value="soup" aria-label="Soup" v-model={dish.value} />
+      <input type="radio" name="dish" value="salad" aria-label="Salad" v-model={dish.value} onChange={() => { dish.value = "soup"; }} />
+      <select aria-label="Seat" v-model={seat.value} onChange={() => { seat.value = "aisle"; }}>
+        <option value="aisle">Aisle</option>
+        <option value="window">Window</option>
+      </select>
+      <WrittenField v-model:value={guest.value} onInput={() => { guest.value = ""; }} />
+      <div onInput={() => { note.value = ""; }}>
+        <input aria-label="Note" v-model={note.value} />
+      </div>
+      <WrittenFrame onEdited={() => { remark.value = ""; }}>
+        <input aria-label="Remark" v-model={remark.value} />
+      </WrittenFrame>
+      <div onChange={() => { size.value = "small"; }}>
+        <select aria-label="Size" v-model={size.value}>
+          <option value="small">Small</option>
+          <option value="large">Large</option>
+        </select>
+      </div>
+      <div onInput={() => { story.value = ""; }}>
+        <textarea aria-label="Story" v-model={story.value} />
+      </div>
+      <div onChange={() => { city.value = ""; }}>
+        <input aria-label="City" v-model_lazy={city.value} />
+      </div>
+      <input type="checkbox" value="tea" aria-label="Tea" v-model={drinks.value} onChange={refuse} />
+      <select multiple aria-label="Topics" v-model={topics.value} onChange={() => { topics.value = ["news"]; }}>
+        <option value="news">News</option>
+        <option value="offers">Offers</option>
+      </select>
+      <WrittenFrame onInput={() => { memo.value = ""; }}>
+        <input aria-label="Memo" v-model={memo.value} />
+      </WrittenFrame>
+      <WrittenFrame onChange={() => { course.value = "main"; }}>
+        <select aria-label="Course" v-model={course.value}>
+          <option value="main">Main</option>
+          <option value="dessert">Dessert</option>
+        </select>
+      </WrittenFrame>
+      <output>
+        {[terms.value, dish.value, seat.value, guest.value, note.value, remark.value, size.value, story.value, city.value, drinks.value.join(), topics.value.join(), memo.value, course.value].join("|")}
+      </output>
+    </section>
+  );
+}
+
+function WrittenFrame() {
+  const emit = defineEmits<{ edited: [] }>();
+  const slots = defineSlots<{ default?(): Element }>();
+  return <div onInput={() => emit("edited")}>{slots.default?.()}</div>;
+}
+
+function WrittenField() {
+  const value = defineModel<string>("value", { default: "" });
+  return <input aria-label="Guest" v-model={value.value} />;
+}
+`,
+	// WrittenBack's children, as their own output files import them.
+	WrittenFrame: `import { defineEmits, defineSlots } from "@uxfront/unframework";
+import type { Element } from "@uxfront/unframework";
+
+export function WrittenFrame() {
+  const emit = defineEmits<{ edited: [] }>();
+  const slots = defineSlots<{ default?(): Element }>();
+  return <div onInput={() => emit("edited")}>{slots.default?.()}</div>;
+}
+`,
+	WrittenField: `import { defineModel } from "@uxfront/unframework";
+
+export function WrittenField() {
+  const value = defineModel<string>("value", { default: "" });
+  return <input aria-label="Guest" v-model={value.value} />;
 }
 `,
 };
