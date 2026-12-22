@@ -141,6 +141,18 @@ export default function Chip({ label }: { label: string }) {
 		);
 	});
 
+	it("writes a root's own listener without a block, beside names of its own", async () => {
+		const contents = await emitSource(
+			`export default function Chip({ label }: { label: string }) {
+  return <button type="button" onClick={() => { const { event, element, runListeners } = { event: "a", element: "b", runListeners: "c" }; console.info(event, element, runListeners); }}>{label}</button>;
+}`,
+			{ fallthrough: true },
+		);
+		expect(lines(contents)).toMatch(
+			/\$\(\((event_\d), (element_\d)\) => \{\nconst \{ event, element, runListeners \} = [^]*\n(runListeners_\d)\(onClick\$, \1, \2\);\n\}\),/,
+		);
+	});
+
 	it("runs a consumer's listener of a `v-model` root's event after the write, in one handler", async () => {
 		const contents = await emitSource(
 			`import { defineModel } from "@uxfront/unframework";

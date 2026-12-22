@@ -4572,6 +4572,43 @@
         }
       }
     },
+    "fallthrough/listener-order": {
+      "time": 7.38,
+      "sizes": {
+        "react": {
+          "raw": 3209,
+          "gzip": 1582
+        },
+        "vue": {
+          "raw": 1306,
+          "gzip": 827
+        },
+        "svelte": {
+          "raw": 2044,
+          "gzip": 1148
+        },
+        "solid": {
+          "raw": 1735,
+          "gzip": 989
+        },
+        "solid2": {
+          "raw": 1817,
+          "gzip": 1035
+        },
+        "angular": {
+          "raw": 5851,
+          "gzip": 2571
+        },
+        "qwik": {
+          "raw": 3314,
+          "gzip": 2360
+        },
+        "astro": {
+          "raw": 1197,
+          "gzip": 751
+        }
+      }
+    },
     "fallthrough/listeners": {
       "time": 8.7,
       "sizes": {

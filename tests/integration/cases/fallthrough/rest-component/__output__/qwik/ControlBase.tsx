@@ -58,13 +58,11 @@ export default component$<
         onKeyDown$={[
           ...syncListeners(onKeyDown$),
           $((event, element) => {
-            {
-              async function toggleOnEnter(event: KeyboardEvent) {
-                if (event.key === "Enter") await setChecked(!checked.value);
-              }
-
-              void toggleOnEnter(event);
+            async function toggleOnEnter(event: KeyboardEvent) {
+              if (event.key === "Enter") await setChecked(!checked.value);
             }
+
+            void toggleOnEnter(event);
             runListeners(onKeyDown$, event, element);
           }),
         ]}

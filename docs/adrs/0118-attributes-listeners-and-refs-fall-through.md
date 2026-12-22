@@ -1,7 +1,7 @@
 # ADR-0118: Attributes, listeners and refs fall through to a component's root
 
 - **Status:** Accepted, amended by ADR-0122, ADR-0130, ADR-0136, ADR-0138, ADR-0146,
-  ADR-0149 and ADR-0156
+  ADR-0149, ADR-0156 and ADR-0169
 - **Date:** 2026-11-21
 - **Plan:** §4.2 (Options, Expose), §4.3 (Composition), §5.6, §6 (fallthrough attributes), §9 M3;
   P2, P3, P4, P6, P7; R5; ADR-0010, ADR-0022, ADR-0033, ADR-0034, ADR-0039, ADR-0053, ADR-0054,

@@ -42,15 +42,13 @@ export default component$<
       onSubmit$={[
         ...syncListeners(onSubmit$),
         $((event, element) => {
-          {
-            if (draft.value !== "" && !tags.value.includes(draft.value)) {
-              tags.value = [...tags.value, draft.value];
-              onTagsChange$?.(tags.value);
-            }
-            draft.value = "";
-            const input = field.value;
-            if (input) input.value = "";
+          if (draft.value !== "" && !tags.value.includes(draft.value)) {
+            tags.value = [...tags.value, draft.value];
+            onTagsChange$?.(tags.value);
           }
+          draft.value = "";
+          const input = field.value;
+          if (input) input.value = "";
           runListeners(onSubmit$, event, element);
         }),
       ]}

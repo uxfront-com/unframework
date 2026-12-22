@@ -307,6 +307,11 @@ export class Listeners {
 		const element = plan.names.once("element");
 		const eventName = commonEventName(members, plan);
 		const parts = members.map((member) => this.#part(member, group, eventName, kept));
+		// A lone listener's statements need no block of their own: the names the handler adds are
+		// names the source doesn't use.
+		if (parts.length === 1 && !chain.model && parts[0]!.startsWith("{")) {
+			parts[0] = parts[0]!.slice(1, -1).trim();
+		}
 		const guard =
 			group.scope === "window"
 				? [`if (!${element}.contains(${eventName}.target as Node)) return;`]
