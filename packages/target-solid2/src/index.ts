@@ -57,6 +57,7 @@ import {
 	SharedHelpers,
 } from "./shared-names.ts";
 import { importShared } from "./shared.ts";
+import { writtenBack } from "./write-backs.ts";
 
 // The ESTree node types, named through codegen's builders: a target imports only ir and codegen.
 type JsxExpression = ReturnType<typeof jsxNode>;
@@ -146,6 +147,8 @@ export const solid2: Target = defineTarget({
 		"default-slot-presence": { support: "native" },
 		"slot-forwarding": { support: "native" },
 		model: { support: "native" },
+		// Only a control whose model may be written back within its own event shows it through a
+		// helper, `modelChecked` for a checkbox or a radio (ADR-0169).
 		"two-way-binding": { support: "native" },
 		"model-array": {
 			support: "emulated",
@@ -155,7 +158,7 @@ export const solid2: Target = defineTarget({
 		"model-modifiers": {
 			support: "emulated",
 			helper: "modelText",
-			note: "A `v-model`'s modifiers and a number control's cast follow Vue's `vModelText` through a shared helper, `modelText`, which also binds a date, a time, an email or a URL field, and a field whose own `onInput` may write its model back (ADR-0054, ADR-0148).",
+			note: "A `v-model`'s modifiers and a number control's cast follow Vue's `vModelText` through a shared helper, `modelText`, which also binds a date, a time, an email or a URL field, and a field whose model may be written back within its own event (ADR-0054, ADR-0148, ADR-0169).",
 		},
 		// Solid 2's `omit` leaves what a component declares out of its props, and its root spreads
 		// the others after its own attributes, its own listeners calling the consumer's (ADR-0118,
@@ -388,7 +391,7 @@ export const solid2: Target = defineTarget({
 			...composition.statements(object).map((text) => placeholders.statements(text)),
 			...setup.statements,
 			...(exposed ? [placeholders.statements(`${exposed}\n`)] : []),
-			js.returnStatement(rendered(component, code, narrowings.types, jsx, spreads)),
+			js.returnStatement(rendered(component, code, narrowings.types, jsx, spreads, models)),
 		];
 		const { resource } = setup;
 		const fn = js.functionDeclaration(component.name, props.parameters, [
@@ -471,8 +474,12 @@ function rendered(
 	types: BindingTypes,
 	context: JsxContext,
 	spreads: ReadonlyArray<Span>,
+	models: ModelHelpers,
 ): JsxExpression {
-	const render = forSolid(component, code.rules, types, spreads);
+	// A `<select>` that is written back marks its options once (ADR-0169).
+	const render = forSolid(component, code.rules, types, spreads, (select) =>
+		writtenBack(select, component) ? models.solid("untrack") : undefined,
+	);
 	const [only] = render.children;
 	const root =
 		render.kind === "Fragment" &&

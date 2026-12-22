@@ -17,7 +17,7 @@ import {
 	styleHelperCode,
 	transitionHelperCode,
 } from "./jsx.ts";
-import { modelTextHelperCode, selectOptionsHelperCode } from "./models.ts";
+import { modelCheckedHelperCode, modelTextHelperCode, selectOptionsHelperCode } from "./models.ts";
 import { SHARED_HELPER_NAMES } from "./shared-names.ts";
 
 /** A shared helper: its file in `_unframework/`, and the module's code given its imports. */
@@ -69,6 +69,14 @@ export const SHARED_HELPERS: Readonly<Record<string, SharedHelper>> = {
 	KeyedFor: {
 		file: "KeyedFor.tsx",
 		code: (imports) => exported(keyedHelperCode("KeyedFor", imports), "KeyedFor"),
+	},
+	modelChecked: {
+		file: "modelChecked.ts",
+		code: (imports) =>
+			exported(
+				modelCheckedHelperCode("modelChecked", solid(imports)("createRenderEffect")),
+				"modelChecked",
+			),
 	},
 	modelText: {
 		file: "modelText.ts",

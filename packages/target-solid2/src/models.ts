@@ -21,13 +21,18 @@
 //   writes it, `{...(isServer ? { value: untrack(name) } : {})}`, and `modelText` shows it in the
 //   browser. A range input keeps `value={untrack(level)}`: a static one is written before a bound
 //   `max`, which would clamp it.
+// - A checkbox, a radio or a `<select>` whose model may be written back within its own event does the
+//   same (ADR-0169, src/write-backs.ts), since Solid 2 warns that the person's input was lost where
+//   it writes a bound value again: `checked={/* @static */ untrack(agreed)}`, or on the server alone
+//   beside a spread, which `modelChecked` keeps in step from the `ref`; each option's `selected`
+//   once, which `selectOptions` does.
 // - A value that may be `null` or `undefined` shows as no text: `value={name() ?? ""}`.
 // - Options another component renders, which the `<select>` cannot mark, are selected by an
 //   `selectOptions` helper from the `ref`: once they are rendered, as the state changes, and as
 //   options come and go. A single `<select>` calls it with marked options too: Vue's
 //   `vModelSelect` selects none (`selectedIndex` -1) where no option holds the state, also once
 //   the options change, where the browser would select the first.
-// - A helper that needs the element (`modelText`, `selectOptions`) is called from the element's
+// - A helper that needs the element (`modelText`, `modelChecked`, `selectOptions`) is called from the element's
 //   own `ref` callback where it has one (a template ref, an added listener): one `ref` an element.
 // - An element's own listener of the event its `v-model` listens to runs after the write, in the
 //   same event prop or from the `ref` callback (ADR-0146, src/listeners.ts).
@@ -41,6 +46,7 @@ import { unmarkedOptions } from "./render.ts";
 import type { SolidCode } from "./setup.ts";
 import { printHelper } from "./shared-names.ts";
 import type { SharedHelpers } from "./shared-names.ts";
+import { writtenBack } from "./write-backs.ts";
 
 type AstExpression = Parameters<typeof js.callExpression>[0];
 type JsxAttribute = ReturnType<typeof js.jsxAttribute>;
@@ -56,6 +62,7 @@ export class ModelHelpers {
 	#event: string | undefined;
 	#toggle: string | undefined;
 	#selectedValues: string | undefined;
+	#modelChecked: string | undefined;
 	#modelText: string | undefined;
 	#select: string | undefined;
 	#selectOptions: string | undefined;
@@ -103,6 +110,10 @@ export class ModelHelpers {
 		return (this.#selectedValues ??= this.#imports.claim("selectedValues"));
 	}
 
+	modelChecked(): string {
+		return (this.#modelChecked ??= this.#imports.claim("modelChecked"));
+	}
+
 	modelText(): string {
 		return (this.#modelText ??= this.#imports.claim("modelText"));
 	}
@@ -110,6 +121,13 @@ export class ModelHelpers {
 	/** The helpers' code, in the order they print. */
 	helpers(): Array<string> {
 		const helpers: Array<string> = [];
+		if (this.#modelChecked) {
+			helpers.push(
+				...printHelper(this.#shared, "modelChecked", this.#modelChecked, (name) =>
+					modelCheckedHelperCode(name, this.solid("createRenderEffect")),
+				),
+			);
+		}
 		if (this.#modelText) {
 			helpers.push(
 				...printHelper(this.#shared, "modelText", this.#modelText, (name) =>
@@ -232,7 +250,10 @@ export function modelAttribute(
 	if (!modelEvent(attribute, element, context.component)) {
 		// The field's initial value, which the server renders; `modelText` keeps it in step after.
 		const initial = `${helpers.solid("untrack")}(${binding.name})${nullish ? ' ?? ""' : ""}`;
-		const shown = initialValue(initial, staticType(element) === "range", spreads, context, helpers);
+		const shown =
+			staticType(element) === "range"
+				? prop("value", context.placeholders.expression(initial))
+				: firstValue("value", initial, spreads, context, helpers);
 		// The element's own `ref` callback calls the helper's where it has one (src/listeners.ts).
 		const call = modelTextCall(attribute, binding.name, setter, helpers);
 		const bound = carried
@@ -254,7 +275,7 @@ export function modelAttribute(
 		if (carried) {
 			return [];
 		}
-		if (attribute.control !== "select" && !unmarkedOptions(element.children)) {
+		if (!selectsOptions(attribute, element, context.component)) {
 			return [];
 		}
 		return [
@@ -262,6 +283,20 @@ export function modelAttribute(
 		];
 	};
 	const listener = listen(modelWrite(element, context, code, helpers)!);
+	// The control's `checked`, bound, or written once with `modelChecked` keeping it in step.
+	const checked = (bound: () => AstExpression): Array<JsxAttributeItem> => {
+		if (!writtenBack(element, context.component)) {
+			return [prop("checked", bound()), ...listener];
+		}
+		const read = checkedRead(attribute, element, context);
+		return [
+			firstValue("checked", `${helpers.solid("untrack")}(${read})`, spreads, context, helpers),
+			...listener,
+			...(carried
+				? []
+				: [prop("ref", context.placeholders.expression(`${helpers.modelChecked()}(${read})`))]),
+		];
+	};
 	switch (attribute.control) {
 		case "text":
 			return [prop("value", text(value())), ...listener];
@@ -279,20 +314,13 @@ export function modelAttribute(
 			// server writes a `<select>`'s `value` as an attribute.
 			return [...listener, ...selection()];
 		case "checkbox":
-			return [prop("checked", value()), ...listener];
+			return checked(value);
 		case "radio":
-			return [
-				prop("checked", js.binaryExpression("===", value(), own(element, context))),
-				...listener,
-			];
+			return checked(() => js.binaryExpression("===", value(), own(element, context)));
 		case "checkbox-group":
-			return [
-				prop(
-					"checked",
-					js.callExpression(js.memberExpression(value(), "includes"), [own(element, context)]),
-				),
-				...listener,
-			];
+			return checked(() =>
+				js.callExpression(js.memberExpression(value(), "includes"), [own(element, context)]),
+			);
 		case "select-multiple":
 			return [...selection(), ...listener];
 		case "number":
@@ -302,29 +330,55 @@ export function modelAttribute(
 	}
 }
 
-/** A `modelText` field's initial value, written once (ADR-0148): see the module comment. */
-function initialValue(
+/** A control's first `value` or `checked`, written once (ADR-0148): see the module comment. */
+function firstValue(
+	name: "value" | "checked",
 	initial: string,
-	range: boolean,
 	spreads: boolean,
 	context: JsxContext,
 	helpers: ModelHelpers,
 ): JsxAttributeItem {
-	if (range) {
-		return prop("value", context.placeholders.expression(initial));
-	}
 	if (spreads) {
 		return js.jsxSpreadAttribute(
-			context.placeholders.expression(`${helpers.isServer()} ? { value: ${initial} } : {}`),
+			context.placeholders.expression(`${helpers.isServer()} ? { ${name}: ${initial} } : {}`),
 		);
 	}
-	return prop("value", context.placeholders.expression(`/* @static */ ${initial}`));
+	return prop(name, context.placeholders.expression(`/* @static */ ${initial}`));
+}
+
+/** How a checkbox or a radio reads whether it's checked: `agreed`, or `() => plan() === "yearly"`. */
+function checkedRead(attribute: ModelAttribute, element: ElementNode, context: JsxContext): string {
+	const [ref] = attribute.value.refs;
+	if (attribute.control === "checkbox" && ref?.kind === "Binding") {
+		return jsxBinding(ref.binding, context).name;
+	}
+	const value = expressionCode(attribute.value, context);
+	const own = ownCode(element, context);
+	return attribute.control === "radio"
+		? `() => ${value} === ${own}`
+		: `() => ${value}.includes(${own})`;
+}
+
+/**
+ * Whether `selectOptions` sets a `<select>`'s choice: a single one always, for the choice of none,
+ * and a multiple one where it can't mark some options, or marks them once (ADR-0169).
+ */
+function selectsOptions(
+	attribute: ModelAttribute,
+	element: ElementNode,
+	component: UfComponent,
+): boolean {
+	return (
+		attribute.control === "select" ||
+		(attribute.control === "select-multiple" &&
+			(unmarkedOptions(element.children) || writtenBack(element, component)))
+	);
 }
 
 /**
  * What a `v-model` puts in its element's `ref` (src/listeners.ts), where the element has a `ref`
- * of its own: `modelText`'s binding, the caret of a `<textarea>`, or `selectOptions`' selection,
- * each a `ref` callback or a factory's call that returns one; none for any other `v-model`.
+ * of its own: `modelText`'s binding, the caret of a `<textarea>`, `modelChecked`'s state or
+ * `selectOptions`' selection, each a `ref` callback or a factory's call that returns one; none for any other `v-model`.
  */
 export function modelRef(
 	element: ElementNode,
@@ -347,13 +401,14 @@ export function modelRef(
 	if (caret.length) {
 		return caret;
 	}
-	if (
-		attribute.control === "select" ||
-		(attribute.control === "select-multiple" && unmarkedOptions(element.children))
-	) {
-		return [`${helpers.selectOptions()}(${name})`];
+	if (attribute.control === "select" || attribute.control === "select-multiple") {
+		return selectsOptions(attribute, element, context.component)
+			? [`${helpers.selectOptions()}(${name})`]
+			: undefined;
 	}
-	return undefined;
+	return writtenBack(element, context.component)
+		? [`${helpers.modelChecked()}(${checkedRead(attribute, element, context)})`]
+		: undefined;
 }
 
 /**
@@ -454,7 +509,7 @@ function boundValue(element: ElementNode): Expression | undefined {
 export function modelTextHelperCode(name: string, createRenderEffect: string): string {
 	return `/** Binds a text field to a signal as Vue's \`vModelText\` does: see its modifiers. */
 function ${name}<T extends string | number | null | undefined>(
-  value: () => T,
+  value: () => T | undefined,
   setValue: (value: T) => void,
   modifiers: { trim?: boolean; lazy?: boolean; number?: boolean },
 ): (field: HTMLInputElement | HTMLTextAreaElement) => void {
@@ -494,6 +549,28 @@ function ${name}<T extends string | number | null | undefined>(
 }`;
 }
 
+/**
+ * The `modelChecked` helper, shared in `_unframework/` (ADR-0121) or inline: a checkbox's or a
+ * radio's `checked` as the `ref` of a control whose model may be written back within its own event
+ * (ADR-0169). It sets `checked` after each flush that wrote the model. As with `modelText`, a field
+ * the browser renders gets its first state here, and a hydrated one is in the page already and
+ * keeps its own.
+ */
+export function modelCheckedHelperCode(name: string, createRenderEffect: string): string {
+	return `/** Shows a checkbox's or a radio's state as its model is written, also back to what it was. */
+function ${name}(checked: () => boolean): (field: HTMLInputElement) => void {
+  let bound: HTMLInputElement | undefined;
+  // Created here, as the \`ref\` is evaluated: Solid 2 creates no computation in a \`ref\` callback.
+  ${createRenderEffect}(checked, (next) => {
+    if (bound) bound.checked = next;
+  });
+  return (field) => {
+    bound = field;
+    if (!field.isConnected) field.checked = checked();
+  };
+}`;
+}
+
 /** The inline `toggle` helper (emulated `model-array`): a checkbox's value added or removed. */
 function toggleHelperCode(name: string): string {
 	return `/** The values with \`value\` added when \`checked\`, and removed otherwise. */
@@ -515,8 +592,9 @@ function ${name}(select: HTMLSelectElement): string[] {
  * `model-array` and `two-way-binding` where the options are another component's): each option
  * selected where it holds the state, or where the state's array holds it, and none where no option
  * holds a single value (`selectedIndex` -1), as Vue's `vModelSelect` sets them, once they are
- * rendered, as the state changes, and as options come and go or change their value. A single value
- * is compared as a string, as Vue's `looseEqual` compares an option's value with it.
+ * rendered, as the state changes, and as options come and go or change their value, or their text,
+ * which is the value of an option without one. Values are compared as strings, as Vue's
+ * `looseEqual` compares an option's value with them.
  */
 export function selectOptionsHelperCode(
 	name: string,
@@ -539,7 +617,8 @@ function ${name}(value: () => unknown): (select: HTMLSelectElement) => void {
       );
       return;
     }
-    for (const option of select.options) option.selected = current.includes(option.value);
+    const values = new Set(current.map(String));
+    for (const option of select.options) option.selected = values.has(option.value);
   };
   // Created here, as the \`ref\` is evaluated: Solid 2 creates no computation in a \`ref\` callback.
   ${solid.createEffect}(value, choose);
@@ -547,7 +626,12 @@ function ${name}(value: () => unknown): (select: HTMLSelectElement) => void {
   return (select) => {
     bound = select;
     observer = new MutationObserver(() => choose(value()));
-    observer.observe(select, { childList: true, subtree: true, attributeFilter: ["value"] });
+    observer.observe(select, {
+      childList: true,
+      subtree: true,
+      characterData: true,
+      attributeFilter: ["value"],
+    });
   };
 }`;
 }

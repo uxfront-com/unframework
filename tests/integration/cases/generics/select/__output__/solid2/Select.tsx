@@ -1,7 +1,7 @@
 import { KeyedFor } from "./_unframework/KeyedFor";
 import { selectOptions } from "./_unframework/selectOptions";
 import type { ComponentProps, JSX } from "@solidjs/web";
-import { omit } from "solid-js";
+import { omit, untrack } from "solid-js";
 
 export interface SelectProps<T extends string> {
   label: string;
@@ -38,7 +38,10 @@ export default function Select<T extends string>(
       >
         <KeyedFor each={props.options} by={(option) => option}>
           {(option) => (
-            <option value={option.value} selected={value() === option.value}>
+            <option
+              value={option.value}
+              selected={/* @static */ untrack(() => value() === option.value)}
+            >
               {option.value}
             </option>
           )}

@@ -24,8 +24,8 @@
 //   adds bubble listeners of a native event there, its `v-model`'s `modelText` included, it calls
 //   the consumer's of that event last (ADR-0149).
 // - `modelText` binds each field with a modifier or a number, and a plain one whose text a `value`
-//   prop would lose or warn about: of a type whose text `value` doesn't hold, or whose own `input`
-//   listener may write the model back (ADR-0148, `modelEvent`).
+//   prop would lose or warn about: of a type whose text `value` doesn't hold (ADR-0148), or whose
+//   model may be written back within its own event (ADR-0169, `modelEvent`).
 // - A template ref is a `let` the element's `ref` callback sets, and clears when the element is
 //   removed, through an inline helper, `clearedRef`, that registers the cleanup as the `ref` is
 //   evaluated in the element's branch, since Solid 2 refuses `onCleanup` in a `ref` callback:
@@ -52,12 +52,13 @@ import type {
 	RefAttribute,
 	UfComponent,
 } from "@unframework.dev/ir";
-import { codeOf, walk } from "@unframework.dev/ir";
+import { walk } from "@unframework.dev/ir";
 
 import type { ModelWrite } from "./models.ts";
 import type { Narrowings } from "./narrowing.ts";
 import { eventProp } from "./props.ts";
 import type { SolidCode } from "./setup.ts";
+import { writtenBack } from "./write-backs.ts";
 
 type JsxAttributeItem = ReturnType<typeof js.jsxAttribute>;
 
@@ -241,9 +242,12 @@ export interface SolidListeners {
 	 */
 	carries(element: ElementNode): boolean;
 	/**
-	 * The `ref` of an element that carries none, where its `v-model`'s `modelText` listens to an
-	 * event a consumer's listener falls through to (ADR-0149): the helper, then that listener.
+	 * Whether an element that carries no `ref` prints one for its `v-model`'s helper and what its
+	 * consumer passes: a listener of an event `modelText` listens to (ADR-0149), or the `ref` of a
+	 * root that takes it apart from the others (ADR-0118).
 	 */
+	passes(element: ElementNode, context: JsxContext): boolean;
+	/** The `ref` of an element that {@link passes}: the helper, then what its consumer passes. */
 	passedRef(element: ElementNode, context: JsxContext): JsxAttributeItem | undefined;
 	/**
 	 * A listener of a child's event, `onClear={clear}`: the handler takes its payload. `chained`,
@@ -423,6 +427,10 @@ export function solidListeners(
 			expression(entries.length === 1 ? only! : `[${entries.join(", ")}]`),
 		);
 	};
+	const passes = (element: ElementNode, context: JsxContext): boolean =>
+		planOf(element).carrier === undefined &&
+		(consumerListeners(element).size > 0 ||
+			(forwardedRef(element) !== undefined && modelRef(element, context) !== undefined));
 	return {
 		eventAttribute(attribute, element, context) {
 			// A native listener on a component falls through to its root (ADR-0118): the event prop
@@ -468,10 +476,9 @@ export function solidListeners(
 			return [refCallback(element, context)];
 		},
 		carries: (element) => planOf(element).carrier !== undefined,
+		passes,
 		passedRef: (element, context) =>
-			planOf(element).carrier === undefined && consumerListeners(element).size
-				? refCallback(element, context)
-				: undefined,
+			passes(element, context) ? refCallback(element, context) : undefined,
 		componentEvent(attribute, chained) {
 			const value = chained ? composedHandler(attribute.handler, chained) : handler(attribute);
 			return [js.jsxAttribute(eventProp(attribute.event), expression(value))];
@@ -842,7 +849,8 @@ const PARTIAL_TEXT_TYPES: ReadonlySet<string> = new Set([
 /**
  * The event a `v-model`'s event prop listens to, or none where `modelText` listens from the `ref`.
  * Solid 2 writes a `value` prop again whenever another attribute of the element changes, so
- * `modelText` also binds a plain text field whose text may differ from its model (ADR-0148).
+ * `modelText` also binds a plain text field whose text may differ from its model (ADR-0148,
+ * ADR-0169).
  */
 export function modelEvent(
 	attribute: ModelAttribute,
@@ -855,8 +863,7 @@ export function modelEvent(
 	if (attribute.control !== "text" && attribute.control !== "textarea") {
 		return "change";
 	}
-	return PARTIAL_TEXT_TYPES.has(staticType(element) ?? "") ||
-		writesBack(attribute, element, component)
+	return PARTIAL_TEXT_TYPES.has(staticType(element) ?? "") || writtenBack(element, component)
 		? undefined
 		: "input";
 }
@@ -867,30 +874,6 @@ export function staticType(element: ElementNode): string | undefined {
 		(attribute) => attribute.kind === "Static" && attribute.name === "type",
 	);
 	return type?.kind === "Static" && typeof type.value === "string" ? type.value : undefined;
-}
-
-/**
- * Whether a field's own `input` listener may write its model back, like one that clears the field:
- * it has a bubble one, and the component's client code writes the model. The listener may call a
- * function that does, so any write counts.
- */
-function writesBack(
-	attribute: ModelAttribute,
-	element: ElementNode,
-	component: UfComponent,
-): boolean {
-	const [model] = attribute.value.refs;
-	return (
-		model?.kind === "Binding" &&
-		element.attributes.some(
-			(each) => each.kind === "Event" && each.event === "input" && !each.capture,
-		) &&
-		codeOf(component).some(
-			({ code, context }) =>
-				context === "client" &&
-				code.refs.some((ref) => ref.kind === "Write" && ref.binding === model.binding),
-		)
-	);
 }
 
 /** The events `modelText` listens to natively for an element's `v-model` (src/models.ts). */

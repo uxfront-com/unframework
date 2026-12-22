@@ -17,7 +17,8 @@ export function selectOptions(value: () => unknown): (select: HTMLSelectElement)
       );
       return;
     }
-    for (const option of select.options) option.selected = current.includes(option.value);
+    const values = new Set(current.map(String));
+    for (const option of select.options) option.selected = values.has(option.value);
   };
   // Created here, as the `ref` is evaluated: Solid 2 creates no computation in a `ref` callback.
   createEffect(value, choose);
@@ -25,6 +26,11 @@ export function selectOptions(value: () => unknown): (select: HTMLSelectElement)
   return (select) => {
     bound = select;
     observer = new MutationObserver(() => choose(value()));
-    observer.observe(select, { childList: true, subtree: true, attributeFilter: ["value"] });
+    observer.observe(select, {
+      childList: true,
+      subtree: true,
+      characterData: true,
+      attributeFilter: ["value"],
+    });
   };
 }

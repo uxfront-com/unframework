@@ -1,6 +1,7 @@
 import { createState } from "./_unframework/createState";
-import type { ComponentProps, JSX } from "@solidjs/web";
-import { omit } from "solid-js";
+import { modelText } from "./_unframework/modelText";
+import { type ComponentProps, type JSX, isServer } from "@solidjs/web";
+import { omit, untrack } from "solid-js";
 
 export interface GuestFieldModels {
   name?: string;
@@ -9,13 +10,12 @@ export interface GuestFieldModels {
 
 export default function GuestField(
   props: GuestFieldModels &
-    Omit<ComponentProps<"input">, "name" | "class" | "style" | "onInput"> & {
+    Omit<ComponentProps<"input">, "name" | "class" | "style"> & {
       class?: string;
       style?: JSX.CSSProperties;
-      onInput?: Extract<ComponentProps<"input">["onInput"], (event: never) => void>;
     },
 ) {
-  const others = omit(props, "name", "onNameChange", "onInput");
+  const others = omit(props, "name", "onNameChange");
 
   const [localName, setLocalName] = createState<string>("");
   const name = () => (props.name === undefined ? localName() : props.name);
@@ -29,11 +29,8 @@ export default function GuestField(
     <input
       type="text"
       aria-label="Guest"
-      value={name()}
-      onInput={(event) => {
-        setName(event.currentTarget.value);
-        props.onInput?.(event);
-      }}
+      {...(isServer ? { value: untrack(name) } : {})}
+      ref={modelText(name, setName, {})}
       {...others}
     />
   );

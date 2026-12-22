@@ -131,6 +131,26 @@ describe("solid2 refs", () => {
 		expect(output).toContain("box = element;");
 	});
 
+	it.each([
+		["a checkbox", 'type="checkbox" v-model={on.value}', "boolean", "false", "modelChecked(on)"],
+		["a text field", "v-model={on.value}", "string", '""', "modelText(on, setOn, {})"],
+	])(
+		"prints one ref for the model of %s and the consumer's ref, without the rest of its attributes",
+		async (_, attributes, type, initial, helper) => {
+			const output =
+				await emitSource(`import { defineModel, defineOptions } from "@uxfront/unframework";
+
+export default function Apart() {
+  defineOptions({ inheritAttrs: false });
+  const on = defineModel<${type}>("on", { default: ${initial} });
+  return <input ${attributes} />;
+}
+`);
+			expect(output.match(/\bref=/g)).toEqual(["ref="]);
+			expect(output).toContain(`ref={[${helper}, props.ref]}`);
+		},
+	);
+
 	it("prints one ref for a template ref and a <select>'s option selection", async () => {
 		const output = await emitSource(SOURCES.RefSelect!);
 		expect(output.match(/\bref=/g)).toEqual(["ref="]);
