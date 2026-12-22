@@ -1,6 +1,5 @@
 import { modelText } from "./_unframework/modelText";
 import {
-  $,
   type CSSProperties,
   type ClassList,
   type PropsOf,
@@ -36,16 +35,14 @@ export default component$<
         <input
           type="checkbox"
           checked={currentMuted}
-          onChange$={[
-            $((_, element) => (muted.value = element.checked)),
-            $((_: Event, element: Element) => {
-              onHeard$?.(`muted ${muted.value}`);
-              if (!onceChange.has(element)) {
-                onceChange.add(element);
-                onHeard$?.(`first muted ${muted.value}`);
-              }
-            }),
-          ]}
+          onChange$={(_, element) => {
+            muted.value = element.checked;
+            onHeard$?.(`muted ${muted.value}`);
+            if (!onceChange.has(element)) {
+              onceChange.add(element);
+              onHeard$?.(`first muted ${muted.value}`);
+            }
+          }}
         />
         Muted
       </label>
@@ -53,16 +50,14 @@ export default component$<
         Query
         <input
           type="text"
-          onInput$={[
-            $((_, element) => (query.value = element.value)),
-            $((_: Event, element: Element) => {
-              if (!onceInput.has(element)) {
-                onceInput.add(element);
-                onHeard$?.(`first query ${query.value}`);
-              }
-              onHeard$?.(`query ${query.value}`);
-            }),
-          ]}
+          onInput$={(_, element) => {
+            query.value = element.value;
+            if (!onceInput.has(element)) {
+              onceInput.add(element);
+              onHeard$?.(`first query ${query.value}`);
+            }
+            onHeard$?.(`query ${query.value}`);
+          }}
           value={currentQuery}
         />
       </label>
@@ -72,14 +67,13 @@ export default component$<
           type="text"
           ref={aliasInput}
           value={modelText.shown(aliasInput.value, currentAlias, { trim: true })}
-          onInput$={[
-            $((_, element) => (alias.value = modelText.read(element, { trim: true }))),
-            $((_: Event, element: Element) => {
-              if (onceInput_1.has(element)) return;
+          onInput$={(_, element) => {
+            alias.value = modelText.read(element, { trim: true });
+            if (!onceInput_1.has(element)) {
               onceInput_1.add(element);
               onHeard$?.(`first alias ${alias.value}`);
-            }),
-          ]}
+            }
+          }}
         />
       </label>
       <p>

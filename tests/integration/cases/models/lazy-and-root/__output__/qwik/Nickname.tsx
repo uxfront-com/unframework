@@ -1,3 +1,4 @@
+import { runListeners, syncListeners } from "./_unframework/runListeners";
 import {
   $,
   type CSSProperties,
@@ -29,9 +30,12 @@ export default component$<
       aria-label="Nickname"
       value={currentNickname}
       onInput$={[
-        $((_, element) => (nickname.value = element.value)),
-        $(() => onHeard$?.(`own ${nickname.value}`)),
-        onInput$,
+        ...syncListeners(onInput$),
+        $((event, element) => {
+          nickname.value = element.value;
+          onHeard$?.(`own ${nickname.value}`);
+          runListeners(onInput$, event, element);
+        }),
       ]}
       class={className}
       style={style}

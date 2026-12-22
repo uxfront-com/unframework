@@ -1,0 +1,6 @@
+- region "Order":
+  - form "Choices":
+    - checkbox "A"
+    - checkbox "B"
+    - checkbox "C"
+  - list "Log"

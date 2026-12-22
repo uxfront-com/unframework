@@ -13,6 +13,7 @@ import { hookQueueCode, ImportSet, js, printProgram } from "@unframework.dev/cod
 import type { EmitContext } from "@unframework.dev/codegen";
 
 import {
+	listenersHelper,
 	modelCopiesHelper,
 	modelTextHelper,
 	nextTickHelper,
@@ -62,6 +63,22 @@ export const SHARED_MODULES: Readonly<Record<string, SharedModule>> = {
 		file: "styleObject.ts",
 		exports: ["styleObject"],
 		code: () => exported(styleObjectHelper("styleObject"), "styleObject"),
+	},
+	runListeners: {
+		file: "runListeners.ts",
+		exports: ["syncListeners", "runListeners"],
+		code: (imports) =>
+			exported(
+				listenersHelper(
+					{ syncs: "syncListeners", run: "runListeners" },
+					{
+						multi: imports.add("@qwik.dev/core", "QRLEventHandlerMulti", { type: true }),
+						isSync: imports.add("@qwik.dev/core/internal", "_isSyncQrl"),
+					},
+				),
+				"syncListeners",
+				"runListeners",
+			),
 	},
 	nextTick: {
 		file: "nextTick.ts",

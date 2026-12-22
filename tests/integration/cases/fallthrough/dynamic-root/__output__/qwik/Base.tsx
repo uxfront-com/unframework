@@ -1,3 +1,4 @@
+import { runListeners, syncListeners } from "./_unframework/runListeners";
 import {
   $,
   type CSSProperties,
@@ -18,10 +19,6 @@ export default component$<
       "href" | "disabled" | "text" | "onPress$" | "class" | "style"
     > & { class?: ClassList; style?: CSSProperties }
 >(({ href, disabled, text, onPress$, class: className, style, onClick$, ...attributes }) => {
-  const press = $(() => {
-    onPress$?.();
-  });
-
   const Tag = href ? "a" : "button";
 
   return (
@@ -32,7 +29,13 @@ export default component$<
           class={["base", className]}
           style={{ padding: "4px 8px", ...style }}
           preventdefault:click
-          onClick$={[press, onClick$]}
+          onClick$={[
+            ...syncListeners(onClick$),
+            $((event, element) => {
+              onPress$?.();
+              runListeners(onClick$, event, element);
+            }),
+          ]}
           {...attributes}
         >
           {text}
@@ -43,7 +46,13 @@ export default component$<
           class={["base", className]}
           style={{ padding: "4px 8px", ...style }}
           preventdefault:click
-          onClick$={[press, onClick$]}
+          onClick$={[
+            ...syncListeners(onClick$),
+            $((event, element) => {
+              onPress$?.();
+              runListeners(onClick$, event, element);
+            }),
+          ]}
           {...attributes}
         >
           {text}

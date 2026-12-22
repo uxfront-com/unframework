@@ -191,7 +191,7 @@ export default component$<
       <textarea
         aria-label="Note"
         value={currentNote}
-        onInput$={(_, element) => (note.value = element.value)}
+        onInput$={(_, element_1) => (note.value = element_1.value)}
         ref={(element) => collectElement(markElements_4, element)}
       />
       <button type="button" onClick$={() => (user.value = user.value ? null : { name: "Grace" })}>

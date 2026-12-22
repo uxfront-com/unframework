@@ -47,18 +47,23 @@ describeTargets("fallthrough/change-listeners", () => {
 			]);
 			await view.user.click(view.getByRole("radio", { name: "M" }));
 			await view.expectParity("size-picked");
-			expect(entries().slice(6)).toEqual(["pick M", "size: change on input checked=true"]);
+			expect(entries().slice(6)).toEqual([
+				"pick M",
+				"size: change on input checked=true",
+				"form change",
+			]);
 			await view.user.click(view.getByText("Agree"));
 			await view.expectParity("agreed");
-			expect(entries().slice(8)).toEqual([
+			expect(entries().slice(9)).toEqual([
 				"agree: input on input",
 				"agree: change on input checked=true",
+				"form change",
 			]);
 			// A prevented click leaves the box as it was, and the DOM fires no `change`.
 			await view.user.click(view.getByRole("checkbox", { name: "Muted" }));
 			await view.expectParity("muted-prevented");
 			await expect.element(view.getByRole("checkbox", { name: "Muted" })).not.toBeChecked();
-			expect(entries()).toHaveLength(10);
+			expect(entries()).toHaveLength(12);
 		},
 	);
 });

@@ -119,6 +119,7 @@ import type { Passed } from "./fallthrough.ts";
 import { generatedInterface, typeParameterDeclaration } from "./generics.ts";
 import type { GeneratedInterface } from "./generics.ts";
 import {
+	listenersHelper,
 	modelCopiesHelper,
 	modelTextHelper,
 	nextTickHelper,
@@ -233,9 +234,13 @@ export const qwik: Target = defineTarget({
 		},
 		// Qwik's own props' rest (ADR-0118, ./fallthrough.ts): what a consumer passes and a component
 		// does not declare is `...attributes`, which its root, or the element that spreads the
-		// source's `{...rest}`, spreads last, its listener of an event the element listens to beside
-		// the element's own, `onClick$={[$(…), onClick$]}`.
-		fallthrough: { support: "native" },
+		// source's `{...rest}`, spreads last, its listener of an event the element listens to run
+		// with the element's own (./listeners.ts, ADR-0171).
+		fallthrough: {
+			support: "emulated",
+			helper: "runListeners",
+			note: "What a consumer passes and a component does not declare is the props' rest, as in Qwik's own components (ADR-0118). Its listener of an event the element listens to itself goes through two shared helpers, since Qwik's loader runs an ancestor's listener before an element's second `$` handler: `syncListeners` puts its `sync$` listeners before the element's one `$` handler, so they run as the event is dispatched, and `runListeners` calls the others at that handler's end (ADR-0171).",
+		},
 		"contextual-root": { support: "native" },
 		expose: {
 			support: "emulated",
@@ -1613,6 +1618,20 @@ function helpers(
 			shared.set("styleObject", names.once("styleObject"));
 		} else {
 			found.push(styleObjectHelper(names.once("styleObject")));
+		}
+	}
+	if (names.has("runListeners")) {
+		const local = { syncs: names.once("syncListeners"), run: names.once("runListeners") };
+		if (shared) {
+			shared.set("syncListeners", local.syncs);
+			shared.set("runListeners", local.run);
+		} else {
+			found.push(
+				listenersHelper(local, {
+					multi: names.core("QRLEventHandlerMulti", { type: true }),
+					isSync: names.imports.add("@qwik.dev/core/internal", "_isSyncQrl"),
+				}),
+			);
 		}
 	}
 	if (names.has("nextTick")) {

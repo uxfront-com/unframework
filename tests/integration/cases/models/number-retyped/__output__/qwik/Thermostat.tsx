@@ -1,7 +1,6 @@
 import Offset from "./Offset";
 import { modelText } from "./_unframework/modelText";
 import {
-  $,
   type CSSProperties,
   type ClassList,
   type PropsOf,
@@ -42,12 +41,10 @@ export default component$<
           type="number"
           ref={stepInput}
           value={modelText.shown(stepInput.value, currentStep, { number: true })}
-          onInput$={[
-            $((_, element) => (step.value = modelText.read(element, { number: true }))),
-            $(() => {
-              edits.value = edits.value + 1;
-            }),
-          ]}
+          onInput$={(_, element) => {
+            step.value = modelText.read(element, { number: true });
+            edits.value = edits.value + 1;
+          }}
         />
       </label>
       <label>

@@ -45,10 +45,10 @@ export default component$<
         type="text"
         ref={townInput}
         value={modelText.shown(townInput.value, currentTown, { lazy: true })}
-        onChange$={[
-          $((_, element) => setTown(modelText.read(element, { lazy: true }))),
-          $(() => onHeard$?.(`town ${town.value}`)),
-        ]}
+        onChange$={(_, element) => {
+          setTown(modelText.read(element, { lazy: true }));
+          onHeard$?.(`town ${town.value}`);
+        }}
       />
     </label>
   );

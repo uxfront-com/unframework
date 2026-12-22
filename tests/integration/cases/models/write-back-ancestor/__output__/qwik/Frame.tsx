@@ -1,3 +1,4 @@
+import { runListeners, syncListeners } from "./_unframework/runListeners";
 import {
   $,
   type CSSProperties,
@@ -21,7 +22,13 @@ export default component$<
 >(({ onEdited$, class: className, style, onInput$, ...attributes }) => {
   return (
     <div
-      onInput$={[$(() => onEdited$?.()), onInput$]}
+      onInput$={[
+        ...syncListeners(onInput$),
+        $((event, element) => {
+          onEdited$?.();
+          runListeners(onInput$, event, element);
+        }),
+      ]}
       class={className}
       style={style}
       {...attributes}

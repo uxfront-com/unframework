@@ -1,4 +1,5 @@
 import { modelText } from "./_unframework/modelText";
+import { runListeners, syncListeners } from "./_unframework/runListeners";
 import {
   $,
   type CSSProperties,
@@ -33,8 +34,11 @@ export default component$<
       }}
       value={modelText.shown(levelInput.value, currentLevel, { lazy: true, number: true })}
       onChange$={[
-        $((_, element) => (level.value = modelText.read(element, { lazy: true, number: true }))),
-        onChange$,
+        ...syncListeners(onChange$),
+        $((event, element) => {
+          level.value = modelText.read(element, { lazy: true, number: true });
+          runListeners(onChange$, event, element);
+        }),
       ]}
       class={className}
       style={style}
