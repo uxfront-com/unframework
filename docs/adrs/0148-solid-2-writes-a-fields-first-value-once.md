@@ -1,6 +1,6 @@
 # ADR-0148: Solid 2 writes a `modelText` field's first value once
 
-- **Status:** Accepted
+- **Status:** Accepted, amended by ADR-0169
 - **Date:** 2026-12-16
 - **Plan:** §4.3 (Two-way binding), §6, §9 M3; G2, P1, P4, P6; ADR-0054, ADR-0095, ADR-0102,
   ADR-0118, ADR-0146; amends ADR-0054 (a `v-model`'s first value on Solid 2) and ADR-0146 (the

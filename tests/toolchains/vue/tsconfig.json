@@ -45,5 +45,9 @@
 		"fallthroughAttributes": true,
 		"dataAttributes": ["data-*", "accept-charset"]
 	},
+	// Only vue-tsc reads `.vue` files. tsgo finds no input here, and since 7.1.1 its `--showConfig`,
+	// which harness/toolchain-strictness.unit.test.ts reads, fails on that (TS18003) unless the
+	// config names `references`. An empty list changes nothing for vue-tsc.
+	"references": [],
 	"include": ["../../integration/cases/**/__output__/vue/**/*.vue", "consumers/**/*.vue"]
 }

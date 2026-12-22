@@ -4351,11 +4351,11 @@
       }
     },
     "fallthrough/change-listeners": {
-      "time": 20.05,
+      "time": 19.16,
       "sizes": {
         "react": {
-          "raw": 6170,
-          "gzip": 3604
+          "raw": 6418,
+          "gzip": 3733
         },
         "vue": {
           "raw": 3441,
@@ -4370,8 +4370,8 @@
           "gzip": 2327
         },
         "solid2": {
-          "raw": 3879,
-          "gzip": 2369
+          "raw": 4096,
+          "gzip": 2486
         },
         "angular": {
           "raw": 12058,
@@ -4721,7 +4721,7 @@
       }
     },
     "fallthrough/rest-own-listener": {
-      "time": 13.58,
+      "time": 14.97,
       "sizes": {
         "react": {
           "raw": 5738,
@@ -4740,8 +4740,8 @@
           "gzip": 1935
         },
         "solid2": {
-          "raw": 3205,
-          "gzip": 2000
+          "raw": 3422,
+          "gzip": 2117
         },
         "angular": {
           "raw": 9329,
@@ -6012,11 +6012,11 @@
       }
     },
     "models/bound-type": {
-      "time": 7.14,
+      "time": 6.65,
       "sizes": {
         "react": {
-          "raw": 2072,
-          "gzip": 1232
+          "raw": 2085,
+          "gzip": 1240
         },
         "vue": {
           "raw": 1259,
@@ -6031,8 +6031,8 @@
           "gzip": 831
         },
         "solid2": {
-          "raw": 1519,
-          "gzip": 1024
+          "raw": 2052,
+          "gzip": 1249
         },
         "angular": {
           "raw": 5411,
@@ -6863,7 +6863,7 @@
       }
     },
     "models/write-back-choice": {
-      "time": 7.73,
+      "time": 7.03,
       "sizes": {
         "react": {
           "raw": 3611,
@@ -6882,16 +6882,16 @@
           "gzip": 1240
         },
         "solid2": {
-          "raw": 2573,
-          "gzip": 1434
+          "raw": 3459,
+          "gzip": 1772
         },
         "angular": {
-          "raw": 8323,
-          "gzip": 3359
+          "raw": 8320,
+          "gzip": 3357
         },
         "qwik": {
-          "raw": 6475,
-          "gzip": 4533
+          "raw": 6449,
+          "gzip": 4523
         },
         "astro": {
           "raw": 1482,

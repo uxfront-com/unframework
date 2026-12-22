@@ -57,13 +57,14 @@ function escapedText(node: RenderNode): RenderNode {
 
 /**
  * A component's render tree as Solid prints it, with references spelled by `rules`: see the
- * module comment.
+ * module comment. `once` names Solid's `untrack` for a `<select>` whose options are marked once.
  */
 export function forSolid(
 	component: UfComponent,
 	rules: RewriteRules,
 	types: BindingTypes,
 	spreads: ReadonlyArray<Span> = [],
+	once: (select: ElementNode) => string | undefined = () => undefined,
 ): UfComponent["render"] {
 	// A root that spreads its styled parents' scope attributes, or an element that spreads what
 	// falls through (`spreads`, ADR-0118), renders through Solid's `ssrElement`, which writes its
@@ -81,8 +82,12 @@ export function forSolid(
 					)
 				: undefined;
 		const printed = children(
-			model?.kind === "Model"
-				? selectedOptions(node.children, model.value, model.control === "select-multiple")
+			model?.kind === "Model" && node.kind === "Element"
+				? selectedOptions(node.children, {
+						model: model.value,
+						multiple: model.control === "select-multiple",
+						untrack: once(node),
+					})
 				: node.children,
 		);
 		const content = roots.has(`${node.span.start}:${node.span.end}`)
@@ -193,6 +198,15 @@ export function forSolid(
 	return element(component.render);
 }
 
+/** What marks a `<select>`'s options. */
+interface Selection {
+	model: Expression;
+	/** Whether the model is an array, of a `<select multiple>`. */
+	multiple: boolean;
+	/** Solid's `untrack`, where each option is marked once and `selectOptions` does the rest. */
+	untrack: string | undefined;
+}
+
 /**
  * A `<select>`'s options, each `selected` where it holds the model's value, or where the model's
  * array holds it for a `<select multiple>` (ADR-0054), as Vue's `vModelSelect` sets them: Solid's
@@ -202,28 +216,27 @@ export function forSolid(
  */
 function selectedOptions(
 	nodes: ReadonlyArray<RenderNode>,
-	model: Expression,
-	multiple: boolean,
+	selection: Selection,
 ): Array<RenderNode> {
 	return nodes.map((node): RenderNode => {
 		switch (node.kind) {
 			case "For":
 				return node.body.kind === "Element" && node.body.tag === "option"
-					? { ...node, body: selectedOption(node.body, model, multiple) }
+					? { ...node, body: selectedOption(node.body, selection) }
 					: node;
 			case "If":
 				return {
 					...node,
 					branches: node.branches.map((branch) => ({
 						...branch,
-						children: selectedOptions(branch.children, model, multiple),
+						children: selectedOptions(branch.children, selection),
 					})),
 				};
 			case "Element":
 				if (node.tag === "optgroup") {
-					return { ...node, children: selectedOptions(node.children, model, multiple) };
+					return { ...node, children: selectedOptions(node.children, selection) };
 				}
-				return node.tag === "option" ? selectedOption(node, model, multiple) : node;
+				return node.tag === "option" ? selectedOption(node, selection) : node;
 			default:
 				return node;
 		}
@@ -251,7 +264,7 @@ export function unmarkedOptions(nodes: ReadonlyArray<RenderNode>): boolean {
 	});
 }
 
-function selectedOption(option: ElementNode, model: Expression, multiple: boolean): ElementNode {
+function selectedOption(option: ElementNode, selection: Selection): ElementNode {
 	const value = option.attributes.find(
 		(attribute) =>
 			(attribute.kind === "Static" || attribute.kind === "Bound") && attribute.name === "value",
@@ -265,7 +278,7 @@ function selectedOption(option: ElementNode, model: Expression, multiple: boolea
 	const selected: Attribute = {
 		kind: "Bound",
 		name: "selected",
-		value: selects(model, own, multiple),
+		value: selects(selection, own),
 		span: value?.span ?? option.span,
 	};
 	return { ...option, attributes: [...option.attributes, selected] };
@@ -331,17 +344,19 @@ function shifted<T extends { span: { start: number; end: number } }>(reference: 
 
 /**
  * `model === value`, or `model.includes(value)`, with each reference at its place in the new
- * code.
+ * code. Written once, it's `untrack(() => …)` after the mark that Solid's compiler reads.
  */
-function selects(model: Expression, value: Expression | string, multiple: boolean): Expression {
-	const prefix = multiple ? `${model.code}.includes(` : `${model.code} === `;
+function selects({ model, multiple, untrack }: Selection, value: Expression | string): Expression {
+	const opening = untrack ? `/* @static */ ${untrack}(() => ` : "";
+	const prefix = `${opening}${model.code}${multiple ? ".includes(" : " === "}`;
 	const own = typeof value === "string" ? value : value.code;
-	const code = `${prefix}${own}${multiple ? ")" : ""}`;
+	const code = `${prefix}${own}${multiple ? ")" : ""}${untrack ? ")" : ""}`;
 	const start = model.span.start;
 	const by = start + prefix.length - (typeof value === "string" ? 0 : value.span.start);
 	const ownRefs =
 		typeof value === "string" ? [] : value.refs.map((reference) => shifted(reference, by));
-	return { code, span: { start, end: start + code.length }, refs: [...model.refs, ...ownRefs] };
+	const modelRefs = model.refs.map((reference) => shifted(reference, opening.length));
+	return { code, span: { start, end: start + code.length }, refs: [...modelRefs, ...ownRefs] };
 }
 
 /**

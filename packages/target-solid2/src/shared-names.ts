@@ -10,6 +10,7 @@ export const SHARED_HELPER_NAMES: ReadonlyArray<string> = [
 	"cx",
 	"enumeratedValue",
 	"KeyedFor",
+	"modelChecked",
 	"modelText",
 	"nextTick",
 	"queueHook",

@@ -183,12 +183,13 @@ export function solidJsx(
 	const forwardsRef = (element: ElementNode) => isSpan(plan?.root?.span, element.span);
 	/**
 	 * Whether the root's own `ref` callback hands the consumer's the element: an element's that
-	 * prints one (a template ref, a listener it adds), a root component's template ref.
+	 * prints one (a template ref, a listener it adds, a `v-model`'s helper), a root component's
+	 * template ref.
 	 */
-	const holdsOwnRef = (element: ElementNode): boolean =>
+	const holdsOwnRef = (element: ElementNode, context: JsxContext): boolean =>
 		plan?.root?.kind === "Component"
 			? plan.root.attributes.some((attribute) => attribute.kind === "Ref")
-			: listeners.carries(element);
+			: listeners.carries(element) || listeners.passes(element, context);
 	/** `ref={props.ref}`: the consumer's, on a root without a `ref` callback of its own. */
 	const forwardedRef = (context: JsxContext): JsxAttributeItem => {
 		// A `<component is>` root's renders one of several tags, each of which types its `ref` for
@@ -500,7 +501,7 @@ export function solidJsx(
 				return [
 					...(ref && onComponent ? unmerged(element, context) : []),
 					...(ref && plan!.rootScope ? [scopeSpread(context)] : []),
-					...(ref && !onComponent && !holdsOwnRef(element) ? [forwardedRef(context)] : []),
+					...(ref && !onComponent && !holdsOwnRef(element, context) ? [forwardedRef(context)] : []),
 					...(target ? [spread(context)] : []),
 				];
 			}

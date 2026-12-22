@@ -1,6 +1,7 @@
 import { createState } from "./_unframework/createState";
-import type { ComponentProps, JSX } from "@solidjs/web";
-import { omit } from "solid-js";
+import { modelChecked } from "./_unframework/modelChecked";
+import { type ComponentProps, type JSX, isServer } from "@solidjs/web";
+import { omit, untrack } from "solid-js";
 
 export interface ControlBaseModels {
   checked?: boolean;
@@ -34,11 +35,12 @@ export default function ControlBase(
     <input
       type="checkbox"
       role="switch"
-      checked={checked()}
+      {...(isServer ? { checked: untrack(checked) } : {})}
       onChange={(event_1) => {
         setChecked(event_1.currentTarget.checked);
         props.onChange?.(event_1);
       }}
+      ref={modelChecked(checked)}
       onKeyDown={(event) => {
         toggleOnEnter(event);
         props.onKeyDown?.(event);

@@ -59,7 +59,9 @@ The stable 7.1.0 is planned for 24 November 2026.
 
 **Open:**
 
-- The move from `7.1.0-beta` to `7.1.0` once it's published, in its own release.
+- The move from `7.1.0-beta` to `7.1.0` once it's published, in its own release. Closed on
+  22 December 2026: the catalog pins `7.1.2`, the first stable 7.1 on npm's `latest`, and the
+  adapter's code didn't change.
 
 ## Alternatives considered
 
