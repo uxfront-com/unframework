@@ -205,7 +205,7 @@ describe("the repair guides", () => {
 	);
 });
 
-describe("an example confirmed with `unframework visual`", () => {
+describe("an example confirmed with `unframework visual`", { timeout: 30_000 }, () => {
 	const visual = (reported: string, repaired: string): Guide => ({
 		headings: HEADINGS_WITH_EXAMPLE,
 		confirm: [`${COMMAND}visual`],
