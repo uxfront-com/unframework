@@ -60,6 +60,55 @@ const button = (name: string) =>
 		(element) => element.textContent?.trim() === name,
 	)!;
 
+it.each(["Code", "Badge", "Zip"])(
+	"shows the model in %s once another event it fires writes it back, with no warning",
+	async (name) => {
+		mounted = await mount(await fixture("LateWrites"), container, {});
+		const field = container.querySelector<HTMLInputElement>(`[aria-label="${name}"]`)!;
+		for (const _ of [1, 2]) {
+			field.focus();
+			await userEvent.keyboard("x");
+			await mounted.settle();
+			expect(field.value).toBe("");
+		}
+		expect(logged).toEqual([]);
+	},
+);
+
+it("selects an option once its text becomes the model", async () => {
+	mounted = await mount(await fixture("LateWrites"), container, {});
+	const pick = container.querySelector<HTMLSelectElement>('[aria-label="Pick"]')!;
+	await userEvent.click(button("Choose"));
+	await mounted.settle();
+	expect(pick.value).toBe("");
+	await userEvent.click(button("Translate"));
+	await mounted.settle();
+	expect(pick.value).toBe("Deux");
+});
+
+it("selects no option once the model's option changes its text, with no warning", async () => {
+	mounted = await mount(await fixture("LateWrites"), container, {});
+	const pick = container.querySelector<HTMLSelectElement>('[aria-label="Pick"]')!;
+	await userEvent.click(button("Translate"));
+	await userEvent.click(button("Choose"));
+	await mounted.settle();
+	expect(pick.value).toBe("Deux");
+	await userEvent.click(button("Rename"));
+	await mounted.settle();
+	expect(pick.selectedIndex).toBe(-1);
+	expect(logged).toEqual([]);
+});
+
+it("selects the options of a multiple select that hold its numbers", async () => {
+	mounted = await mount(await fixture("LateWrites"), container, {});
+	const sizes = container.querySelector<HTMLSelectElement>('[aria-label="Sizes"]')!;
+	const chosen = () => [...sizes.selectedOptions].map((option) => option.value);
+	expect(chosen()).toEqual(["1"]);
+	await userEvent.click(button("Resize"));
+	await mounted.settle();
+	expect(chosen()).toEqual(["2", "3"]);
+});
+
 it("runs a watcher once per synchronous run of writes, only on a change, with its previous value", async () => {
 	mounted = await mount(await fixture("Watchers"), container, {
 		props: { label: "L" },
@@ -615,3 +664,55 @@ it("shows a root's first value, and keeps what the user types over it", async ()
 	expect(keys()).toBe(8);
 	expect(logged).toEqual([]);
 });
+
+/** Edits a control of WrittenBack, whose listener writes its model back: it shows `shown`. */
+async function editsWrittenBack(name: string, act: string, shown: string | boolean) {
+	mounted = await mount(await fixture("WrittenBack"), container, {});
+	const control = container.querySelector<HTMLInputElement | HTMLSelectElement>(
+		`[aria-label="${name}"]`,
+	)!;
+	const models = container.querySelector("output")!;
+	const before = models.textContent;
+	// Twice: the second edit starts from a control that was written back.
+	for (const _ of [1, 2]) {
+		if (control instanceof HTMLSelectElement) {
+			await userEvent.selectOptions(control, act);
+		} else if (act === "click") {
+			await userEvent.click(control);
+		} else {
+			control.focus();
+			await userEvent.keyboard(act);
+		}
+		await mounted.settle();
+		const radio = container.querySelector<HTMLInputElement>('[aria-label="Soup"]')!;
+		expect(act === "click" ? (control as HTMLInputElement).checked : control.value).toBe(shown);
+		expect(radio.checked).toBe(true);
+		expect(models.textContent).toBe(before);
+	}
+	expect(logged).toEqual([]);
+}
+
+it.each([
+	["Terms", "click", false],
+	["Salad", "click", false],
+	["Seat", "window", "aisle"],
+	["Guest", "x", ""],
+	["Note", "x", ""],
+	["Remark", "x", ""],
+	["Size", "large", "small"],
+	["Story", "x", ""],
+	["City", "x{Tab}", ""],
+	["Tea", "click", false],
+	["Topics", "offers", "news"],
+])("shows the model in %s once a listener writes it back, with no warning", (name, act, shown) =>
+	editsWrittenBack(name, act, shown),
+);
+
+// `onInput` on a component that declares no such event lands on its root element.
+it.each([
+	["Memo", "x", ""],
+	["Course", "dessert", "main"],
+])(
+	"shows the model in %s once a native listener on a component around it writes it back, with no warning",
+	(name, act, shown) => editsWrittenBack(name, act, shown),
+);

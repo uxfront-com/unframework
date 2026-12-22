@@ -104,8 +104,8 @@ Everything in `@unframework.dev/target-solid`'s README holds here, except what S
 - **Listeners and refs.** Solid 2 has no `on:` namespace, so a listener with an option, and every
   native one of a delegated event, is added from the element's `ref`. Solid 2 refuses
   `onCleanup` and creates no computation in a `ref` callback, so a template ref goes through
-  `clearedRef`. `modelText` and `selectOptions` are factories that return the callback, and an
-  element with several of them is `ref={[…]}`.
+  `clearedRef`. `modelText`, `modelChecked` and `selectOptions` are factories that return the callback, and
+  an element with several of them is `ref={[…]}`.
 
   A `v-model` counts as its element's first listener of its event (ADR-0146). One event prop holds
   the write and the element's one plain listener. Beside a `once` listener or several of them, the
@@ -124,8 +124,21 @@ Everything in `@unframework.dev/target-solid`'s README holds here, except what S
     and the browser would clamp it.
 
   A field without a modifier goes through `modelText` in two cases: its `type` is a date, a time,
-  `email` or `url`, or it has its own `onInput` and the component's code writes its model. The
-  others keep `value` and `onInput`. A field whose `type` is bound keeps them too.
+  `email` or `url`, or its model may be written back within its own event. The others keep `value`
+  and `onInput`, a field whose `type` is bound too.
+
+  Solid 2 also warns that the person's input was lost when it writes a control's last value again,
+  as when a listener unchecks the box someone just checked. So any control whose model may be written
+  back within its own event writes its first state once, and a helper shows the model (ADR-0169). A
+  checkbox and a radio go through `modelChecked`, and a `<select>` through `selectOptions`, which
+  follows the options as they come and go and as their `value` or their text changes. These are the
+  controls that `src/write-backs.ts` finds:
+
+  - One on a `defineModel`, which its consumer may write back.
+  - One with a listener of its event, on it or around it, where the component's code writes its
+    model.
+  - One inside a component whose own event has a listener that writes its model.
+  - A radio whose model has another radio that counts.
 
   Solid 2 applies the whole spread of what falls through before the `ref`. So where the `ref` adds
   bubble listeners of a native event, like `change`, `omit` takes the consumer's listener of it out

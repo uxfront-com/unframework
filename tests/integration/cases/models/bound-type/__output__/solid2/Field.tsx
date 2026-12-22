@@ -1,6 +1,7 @@
 import { createState } from "./_unframework/createState";
+import { modelText } from "./_unframework/modelText";
 import type { ComponentProps, JSX } from "@solidjs/web";
-import { omit } from "solid-js";
+import { omit, untrack } from "solid-js";
 
 export type FieldType = "text" | "email" | "password" | "search" | "tel" | "url";
 
@@ -31,8 +32,8 @@ export default function Field(
       {props.label}{" "}
       <input
         type={props.type}
-        value={value()}
-        onInput={(event) => setValue(event.currentTarget.value)}
+        value={/* @static */ untrack(value)}
+        ref={modelText(value, setValue, {})}
       />
     </label>
   );

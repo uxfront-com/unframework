@@ -34,8 +34,13 @@ user is typing, and warns `UNCOMMITTED_INPUT_OVERWRITTEN` (ADR-0148). So a `mode
 value is written once: `/* @static */`, or only on the server where the element prints a spread, with
 `modelText` showing it in the browser. A range input keeps the bound form, since a static value is
 written before a bound `max`. `modelEvent` in `src/listeners.ts` decides which plain fields use
-`modelText`: those of a date, time, `email` or `url` type, and those whose own `onInput` may write the
-model back.
+`modelText`: those of a date, time, `email` or `url` type, and those whose model may be written back.
+
+Solid 2 warns the same way when a listener writes a control's model back before the flush (ADR-0169).
+`writtenBack` in `src/write-backs.ts` finds the controls where that can happen: those on a
+`defineModel`, and those with a listener on them or around them that may write the model. A checkbox
+or a radio then writes `checked` once and `modelChecked` shows the model, and a `<select>` marks its
+options once and `selectOptions` chooses.
 
 ## Change what Solid 2 emits
 
