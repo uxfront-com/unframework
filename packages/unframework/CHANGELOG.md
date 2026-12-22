@@ -1,5 +1,11 @@
 # @uxfront/unframework
 
+## 0.10.1
+
+### Patch Changes
+
+- @unframework.dev/cli@0.4.4
+
 ## 0.10.0
 
 ### Minor Changes
