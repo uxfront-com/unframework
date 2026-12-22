@@ -1,0 +1,31 @@
+---
+import { scopeAttributes } from "./_unframework/scopeAttributes";
+import type { HTMLAttributes } from "astro/types";
+
+interface ModelChannelProps {
+  name: string;
+}
+
+interface Props extends ModelChannelProps, Omit<HTMLAttributes<"input">, "name" | "value"> {
+  value?: number;
+  class?: string;
+  style?: Record<string, string | number | undefined>;
+}
+
+const { name, value = 0, class: className, style, type, ...attrs } = Astro.props;
+
+/** What the consumer passes, but its styled parents' scope attributes, which the root keeps. */
+function withoutScope(rest: object): Record<string, unknown> {
+  return Object.fromEntries(Object.entries(rest).filter(([key]) => !key.startsWith("data-uf-")));
+}
+---
+
+<label
+  {...scopeAttributes(Astro.props)}
+>{name} <input
+  type={"type" in Astro.props ? type : "range"}
+  value={value}
+  {...withoutScope(attrs)}
+  class:list={[className]}
+  style={style}
+/></label>

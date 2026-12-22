@@ -1,6 +1,6 @@
 # ADR-0170: A slider's value is written after its bounds
 
-- **Status:** Accepted
+- **Status:** Accepted, amended by ADR-0172
 - **Date:** 2026-12-22
 - **Plan:** §4.3 (Two-way binding), §6, §9 M3; G2, P1, P4, P6; ADR-0039, ADR-0054, ADR-0118; amends
   ADR-0148 (where a range input's value prints on Solid 2) and ADR-0152 (how a range input shows its

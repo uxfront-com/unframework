@@ -83,6 +83,25 @@ it("selects the option whose text, collapsed as the DOM's, is the state", async 
 	expect(select.selectedIndex).toBe(1);
 });
 
+// A native app may pass `value`, which a `.uf.tsx` consumer can't (UF1002): it wins over the model,
+// as any attribute does (ADR-0118), and one that holds nothing leaves the model.
+it.each([
+	[{}, "40"],
+	[{ value: 30 }, "30"],
+	[{ value: 150, max: 200 }, "150"],
+	[{ value: undefined }, "40"],
+	[{ value: null }, "40"],
+])(
+	"starts a slider its consumer passes %o at its value, and hands over its ref",
+	async (props, shown) => {
+		let held: unknown;
+		await mount("BoundSlider", { ...props, ref: (element: unknown) => (held = element) });
+		const slider = container.querySelector("input")!;
+		expect(slider.value).toBe(shown);
+		expect(held).toBe(slider);
+	},
+);
+
 it("selects the option a child component renders", async () => {
 	await mount("SelectRows", { values: ["x", "y"] });
 	expect(container.querySelector("select")!.value).toBe("y");

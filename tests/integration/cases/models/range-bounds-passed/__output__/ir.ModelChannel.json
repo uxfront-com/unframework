@@ -1,0 +1,212 @@
+{
+  "irVersion": 1,
+  "file": "models/range-bounds-passed/ModelChannel.uf.tsx",
+  "components": [
+    {
+      "name": "ModelChannel",
+      "span": {
+        "start": 190,
+        "end": 481
+      },
+      "props": [
+        {
+          "name": "name",
+          "optional": false,
+          "type": {
+            "code": "string",
+            "span": {
+              "start": 106,
+              "end": 112
+            }
+          },
+          "binding": "name@229",
+          "span": {
+            "start": 100,
+            "end": 113
+          }
+        }
+      ],
+      "propsParameter": {
+        "form": "destructured",
+        "type": {
+          "code": "ModelChannelProps",
+          "span": {
+            "start": 246,
+            "end": 263
+          }
+        },
+        "span": {
+          "start": 227,
+          "end": 263
+        }
+      },
+      "types": [
+        "ModelChannelProps"
+      ],
+      "inheritAttrs": false,
+      "bindings": [
+        {
+          "id": "name@229",
+          "name": "name",
+          "kind": "prop",
+          "span": {
+            "start": 229,
+            "end": 233
+          }
+        },
+        {
+          "id": "value@317",
+          "name": "value",
+          "kind": "model",
+          "span": {
+            "start": 317,
+            "end": 322
+          }
+        }
+      ],
+      "setup": [
+        {
+          "kind": "Model",
+          "binding": "value@317",
+          "name": "value",
+          "type": {
+            "code": "number",
+            "span": {
+              "start": 337,
+              "end": 343
+            }
+          },
+          "default": {
+            "code": "0",
+            "span": {
+              "start": 365,
+              "end": 366
+            },
+            "refs": []
+          },
+          "span": {
+            "start": 311,
+            "end": 370
+          }
+        }
+      ],
+      "render": {
+        "kind": "Element",
+        "tag": "label",
+        "attributes": [],
+        "children": [
+          {
+            "kind": "Interpolation",
+            "value": {
+              "code": "name",
+              "span": {
+                "start": 401,
+                "end": 405
+              },
+              "refs": [
+                {
+                  "kind": "Binding",
+                  "binding": "name@229",
+                  "span": {
+                    "start": 401,
+                    "end": 405
+                  }
+                }
+              ]
+            },
+            "span": {
+              "start": 400,
+              "end": 406
+            }
+          },
+          {
+            "kind": "Text",
+            "value": " ",
+            "span": {
+              "start": 406,
+              "end": 407
+            }
+          },
+          {
+            "kind": "Element",
+            "tag": "input",
+            "attributes": [
+              {
+                "kind": "Static",
+                "name": "type",
+                "value": "range",
+                "span": {
+                  "start": 414,
+                  "end": 426
+                }
+              },
+              {
+                "kind": "Model",
+                "value": {
+                  "code": "value.value",
+                  "span": {
+                    "start": 436,
+                    "end": 447
+                  },
+                  "refs": [
+                    {
+                      "kind": "Binding",
+                      "binding": "value@317",
+                      "span": {
+                        "start": 436,
+                        "end": 447
+                      }
+                    }
+                  ]
+                },
+                "control": "number",
+                "span": {
+                  "start": 427,
+                  "end": 448
+                }
+              },
+              {
+                "kind": "Rest",
+                "span": {
+                  "start": 449,
+                  "end": 458
+                }
+              }
+            ],
+            "children": [],
+            "span": {
+              "start": 407,
+              "end": 461
+            }
+          }
+        ],
+        "span": {
+          "start": 386,
+          "end": 474
+        }
+      }
+    }
+  ],
+  "exports": [
+    {
+      "kind": "default",
+      "name": "default",
+      "local": "ModelChannel",
+      "span": {
+        "start": 190,
+        "end": 481
+      }
+    }
+  ],
+  "types": [
+    {
+      "name": "ModelChannelProps",
+      "exported": false,
+      "code": "interface ModelChannelProps {\n  name: string;\n}",
+      "span": {
+        "start": 68,
+        "end": 115
+      }
+    }
+  ]
+}

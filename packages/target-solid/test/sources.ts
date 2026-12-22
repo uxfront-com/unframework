@@ -1558,6 +1558,13 @@ export default function OptionText({ unit }: { unit: string }) {
   );
 }
 `,
+	BoundSlider: `import { ref } from "@uxfront/unframework";
+
+export default function BoundSlider() {
+  const level = ref(40);
+  return <input type="range" aria-label="Level" v-model={level.value} />;
+}
+`,
 	SelectRows: `import { ref } from "@uxfront/unframework";
 
 export default function SelectRows({ values }: { values: string[] }) {

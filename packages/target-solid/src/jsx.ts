@@ -153,6 +153,8 @@ export function solidJsx(
 	const isTarget = (element: ElementNode) => isSpan(plan?.target?.span, element.span);
 	/** Whether the spread and the root's `ref` are printed already. */
 	const spreaded = { target: false, root: false };
+	/** The value of the slider that takes the spread, which prints after it (ADR-0172). */
+	let sliderValue: JsxAttributeItem | undefined;
 	/** The spread of what falls through: the others, without the scope attributes off the root. */
 	const spread = (context: JsxContext): JsxAttributeItem => {
 		const text = plan!.unscoped
@@ -426,7 +428,7 @@ export function solidJsx(
 		modelAttribute(attribute, element, context) {
 			// The element's `v-model` listens with an event prop the consumer's listener would
 			// replace: it calls the consumer's after its own (ADR-0118).
-			return modelAttribute(
+			const attributes = modelAttribute(
 				attribute,
 				element,
 				context,
@@ -439,6 +441,16 @@ export function solidJsx(
 					return listeners.modelListener(write, element, models.event(), passed);
 				},
 			);
+			if (!isTarget(element) || spreaded.target || !isSlider(element)) {
+				return attributes;
+			}
+			return attributes.filter((item) => {
+				const value = item.type === "JSXAttribute" && item.name.name === "value";
+				if (value) {
+					sliderValue = plan!.split.includes("value") ? item : passedValue(item, others!);
+				}
+				return !value;
+			});
 		},
 		modelBinding(attribute, _node, context) {
 			const setter = code.setter(bindingOfValue(attribute.value)!)!;
@@ -488,6 +500,7 @@ export function solidJsx(
 					...(ref && plan!.rootScope ? [scopeSpread(context)] : []),
 					...(ref && !onComponent && !holdsOwnRef(element) ? [forwardedRef(context)] : []),
 					...(target ? [spread(context)] : []),
+					...(target && sliderValue ? [sliderValue] : []),
 				];
 			}
 			if (!pending.delete(key)) {
@@ -526,6 +539,27 @@ export function solidJsx(
 /** Whether a tag names a component (`Field`, Solid's `Dynamic`): an element's is lower case. */
 function isComponentTag(tag: string): boolean {
 	return /^[A-Z]/.test(tag);
+}
+
+/** Whether an element is a slider, whose value the browser fits to the bounds it has (ADR-0170). */
+function isSlider(element: ElementNode): boolean {
+	return element.attributes.some(
+		(attribute) =>
+			attribute.kind === "Static" && attribute.name === "type" && attribute.value === "range",
+	);
+}
+
+/** `value={others.value ?? untrack(level)}`: the consumer's value first, as the spread's wins. */
+function passedValue(own: JsxAttribute, others: string): JsxAttribute {
+	const { value } = own;
+	if (value?.type !== "JSXExpressionContainer" || value.expression.type === "JSXEmptyExpression") {
+		throw new Error("A slider's v-model prints its value as an expression.");
+	}
+	const passed = js.memberExpression(js.identifier(others), "value");
+	return js.jsxAttribute(
+		"value",
+		js.jsxExpressionContainer(js.logicalExpression("??", passed, value.expression)),
+	);
 }
 
 /** Whether a span is the one given. */

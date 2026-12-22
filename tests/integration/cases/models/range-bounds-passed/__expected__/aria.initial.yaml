@@ -1,0 +1,19 @@
+- form "Desk":
+  - slider "Max, root": "150"
+  - slider "Min, root": "-20"
+  - slider "Step, root": "2.5"
+  - slider "Static max, root": "150"
+  - slider "Lazy, root": "150"
+  - text: Max, rest
+  - slider "Max, rest": "150"
+  - text: Min, rest
+  - slider "Min, rest": "-20"
+  - text: Step, rest
+  - slider "Step, rest": "2.5"
+  - text: Max, rest first
+  - slider "Max, rest first": "150"
+  - slider "Row, root": "150"
+  - slider "Model, root": "150"
+  - text: Model, rest
+  - slider "Model, rest": "150"
+  - status: 150 150

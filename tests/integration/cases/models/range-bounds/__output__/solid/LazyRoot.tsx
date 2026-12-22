@@ -12,9 +12,9 @@ export default function LazyRoot(
       type="range"
       aria-label="Lazy after, root"
       max={top()}
-      value={untrack(level)}
       ref={modelText(level, setLevel, { lazy: true, number: true })}
       {...props}
+      value={props.value ?? untrack(level)}
     />
   );
 }

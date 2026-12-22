@@ -508,8 +508,8 @@ Everything a parent passes is a prop, read through the props object (`src/compos
 | `value.value = x`                              | `setValue(x)`: writes the local signal and calls `props.onValueChange?.(x)`                                                                                           |
 | `v-model:value={count.value}`                  | `value={count()} onValueChange={setCount}`                                                                                                                            |
 | `class` and `style` on a component             | merged into its root: ``class={props.class ? `card ${props.class}` : "card"}``, `style={props.style}`                                                                 |
-| `id`, `aria-*`, `onClick` on a component       | `const [, others] = splitProps(props, ["title"]);` and `{...others}` on its root, after its own attributes                                                            |
-| `{ label, ...rest }` and `<input {...rest}>`   | `const [, rest] = splitProps(props, ["label", "ref"]);`, `{...restAttributes(rest)}` last on the `<input>`                                                            |
+| `id`, `aria-*`, `onClick` on a component       | `const [, others] = splitProps(props, ["title"]);` and `{...others}` on its root, after its own attributes but a slider's `value`                                     |
+| `{ label, ...rest }` and `<input {...rest}>`   | `const [, rest] = splitProps(props, ["label", "ref"]);`, `{...restAttributes(rest)}` last on the `<input>`, but for a slider's `value`                                |
 | `{ label, ...rest }` and `<Control {...rest}>` | the props' rest on a child component (ADR-0136): `class` and `style` split out and merged into the root, `{...restAttributes(rest)}` on the child, its `ref` included |
 | `defineOptions({ inheritAttrs: false })`       | nothing falls through but to the rest's element; the root takes the consumer's `ref`                                                                                  |
 | `defineExpose({ focus })`                      | a `ref` prop, `untrack(() => props.ref?.({ focus }))`                                                                                                                 |
@@ -522,15 +522,15 @@ Everything a parent passes is a prop, read through the props object (`src/compos
 
 `v-model` on a form control is the control's state and Vue's event for it (`src/models.ts`):
 
-| Control                                 | Solid                                                                                                  |
-| --------------------------------------- | ------------------------------------------------------------------------------------------------------ |
-| a text-like `<input>`                   | `value={text()}` and `onInput`                                                                         |
-| a `<textarea>`                          | `value` in the browser and its text on the server (`isServer`), `onInput`, and `ref={textCaret}`       |
-| a `<select>`                            | each option `selected={size() === "m"}`, and `onChange`                                                |
-| a checkbox, a radio                     | `checked={agreed()}`, `checked={plan() === "monthly"}`, and `onChange`                                 |
-| checkboxes into an array                | `checked={drinks().includes("tea")}`, and `onChange` writes `toggle(drinks(), "tea", checked)`         |
-| a `<select multiple>`                   | each option `selected={toppings().includes("cheese")}`, and `onChange` writes `selectedValues(select)` |
-| a number or range input, `trim`, `lazy` | `value={untrack(weight)} ref={modelText(weight, setWeight, { number: true })}`                         |
+| Control                                 | Solid                                                                                                                                                                     |
+| --------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| a text-like `<input>`                   | `value={text()}` and `onInput`                                                                                                                                            |
+| a `<textarea>`                          | `value` in the browser and its text on the server (`isServer`), `onInput`, and `ref={textCaret}`                                                                          |
+| a `<select>`                            | each option `selected={size() === "m"}`, and `onChange`                                                                                                                   |
+| a checkbox, a radio                     | `checked={agreed()}`, `checked={plan() === "monthly"}`, and `onChange`                                                                                                    |
+| checkboxes into an array                | `checked={drinks().includes("tea")}`, and `onChange` writes `toggle(drinks(), "tea", checked)`                                                                            |
+| a `<select multiple>`                   | each option `selected={toppings().includes("cheese")}`, and `onChange` writes `selectedValues(select)`                                                                    |
+| a number or range input, `trim`, `lazy` | `value={untrack(weight)} ref={modelText(weight, setWeight, { number: true })}`; a slider that takes what falls through ends with `value={others.value ?? untrack(level)}` |
 
 - Reading a slot's prop creates its content again. So a slot without props that's tested (in a
   condition or an attribute), or a default slot with a fallback, is resolved once:
@@ -600,6 +600,11 @@ What a component doesn't declare falls through (ADR-0118, `src/fallthrough.ts`).
 as props, so `splitProps` takes out the names the component declares (its props, events, slots and
 models) and those its root merges itself. The root spreads the others after its own attributes, so a
 consumer's `type="submit"` wins over its `type="button"`. Its `class` and `style` merge as before.
+
+A slider's `value` is the one attribute after the spread, since the browser fits it to the `min`,
+`max` and `step` it has when it's set, and the consumer may pass those (ADR-0172). It reads the
+consumer's `value` first, `value={others.value ?? untrack(level)}`, so the consumer's still wins. A
+component that declares `value` prints its model alone.
 
 A listener of its own that Solid writes as an event prop calls the consumer's of the same event
 after it, `onClick={(event) => { save(); props.onClick?.(event); }}`. Where the root has a `v-model`

@@ -1,0 +1,163 @@
+{
+  "irVersion": 1,
+  "file": "models/range-bounds-passed/LazyFader.uf.tsx",
+  "components": [
+    {
+      "name": "LazyFader",
+      "span": {
+        "start": 130,
+        "end": 282
+      },
+      "props": [
+        {
+          "name": "start",
+          "optional": false,
+          "type": {
+            "code": "number",
+            "span": {
+              "start": 81,
+              "end": 87
+            }
+          },
+          "binding": "start@166",
+          "span": {
+            "start": 74,
+            "end": 88
+          }
+        }
+      ],
+      "propsParameter": {
+        "form": "destructured",
+        "type": {
+          "code": "LazyFaderProps",
+          "span": {
+            "start": 175,
+            "end": 189
+          }
+        },
+        "span": {
+          "start": 164,
+          "end": 189
+        }
+      },
+      "types": [
+        "LazyFaderProps"
+      ],
+      "bindings": [
+        {
+          "id": "start@166",
+          "name": "start",
+          "kind": "prop",
+          "span": {
+            "start": 166,
+            "end": 171
+          }
+        },
+        {
+          "id": "level@201",
+          "name": "level",
+          "kind": "state",
+          "span": {
+            "start": 201,
+            "end": 206
+          }
+        }
+      ],
+      "setup": [
+        {
+          "kind": "State",
+          "binding": "level@201",
+          "initial": {
+            "code": "start",
+            "span": {
+              "start": 213,
+              "end": 218
+            },
+            "refs": [
+              {
+                "kind": "Binding",
+                "binding": "start@166",
+                "span": {
+                  "start": 213,
+                  "end": 218
+                }
+              }
+            ]
+          },
+          "span": {
+            "start": 195,
+            "end": 220
+          }
+        }
+      ],
+      "render": {
+        "kind": "Element",
+        "tag": "input",
+        "attributes": [
+          {
+            "kind": "Static",
+            "name": "type",
+            "value": "range",
+            "span": {
+              "start": 237,
+              "end": 249
+            }
+          },
+          {
+            "kind": "Model",
+            "value": {
+              "code": "level.value",
+              "span": {
+                "start": 264,
+                "end": 275
+              },
+              "refs": [
+                {
+                  "kind": "Binding",
+                  "binding": "level@201",
+                  "span": {
+                    "start": 264,
+                    "end": 275
+                  }
+                }
+              ]
+            },
+            "control": "number",
+            "lazy": true,
+            "span": {
+              "start": 250,
+              "end": 276
+            }
+          }
+        ],
+        "children": [],
+        "span": {
+          "start": 230,
+          "end": 279
+        }
+      }
+    }
+  ],
+  "exports": [
+    {
+      "kind": "default",
+      "name": "default",
+      "local": "LazyFader",
+      "span": {
+        "start": 130,
+        "end": 282
+      }
+    }
+  ],
+  "types": [
+    {
+      "name": "LazyFaderProps",
+      "exported": false,
+      "code": "interface LazyFaderProps {\n  start: number;\n}",
+      "span": {
+        "start": 45,
+        "end": 90
+      }
+    }
+  ]
+}

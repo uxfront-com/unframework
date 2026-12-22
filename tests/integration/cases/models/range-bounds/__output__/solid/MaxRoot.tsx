@@ -12,9 +12,9 @@ export default function MaxRoot(
       type="range"
       aria-label="Max after, root"
       max={top()}
-      value={untrack(level)}
       ref={modelText(level, setLevel, { number: true })}
       {...props}
+      value={props.value ?? untrack(level)}
     />
   );
 }

@@ -1,0 +1,109 @@
+{
+  "irVersion": 1,
+  "file": "models/range-bounds-passed/ModelFader.uf.tsx",
+  "components": [
+    {
+      "name": "ModelFader",
+      "span": {
+        "start": 134,
+        "end": 291
+      },
+      "props": [],
+      "types": [],
+      "bindings": [
+        {
+          "id": "value@181",
+          "name": "value",
+          "kind": "model",
+          "span": {
+            "start": 181,
+            "end": 186
+          }
+        }
+      ],
+      "setup": [
+        {
+          "kind": "Model",
+          "binding": "value@181",
+          "name": "value",
+          "type": {
+            "code": "number",
+            "span": {
+              "start": 201,
+              "end": 207
+            }
+          },
+          "default": {
+            "code": "0",
+            "span": {
+              "start": 229,
+              "end": 230
+            },
+            "refs": []
+          },
+          "span": {
+            "start": 175,
+            "end": 234
+          }
+        }
+      ],
+      "render": {
+        "kind": "Element",
+        "tag": "input",
+        "attributes": [
+          {
+            "kind": "Static",
+            "name": "type",
+            "value": "range",
+            "span": {
+              "start": 251,
+              "end": 263
+            }
+          },
+          {
+            "kind": "Model",
+            "value": {
+              "code": "value.value",
+              "span": {
+                "start": 273,
+                "end": 284
+              },
+              "refs": [
+                {
+                  "kind": "Binding",
+                  "binding": "value@181",
+                  "span": {
+                    "start": 273,
+                    "end": 284
+                  }
+                }
+              ]
+            },
+            "control": "number",
+            "span": {
+              "start": 264,
+              "end": 285
+            }
+          }
+        ],
+        "children": [],
+        "span": {
+          "start": 244,
+          "end": 288
+        }
+      }
+    }
+  ],
+  "exports": [
+    {
+      "kind": "default",
+      "name": "default",
+      "local": "ModelFader",
+      "span": {
+        "start": 134,
+        "end": 291
+      }
+    }
+  ],
+  "types": []
+}

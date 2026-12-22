@@ -1,0 +1,121 @@
+[
+  {
+    "code": "UF4001",
+    "severity": "info",
+    "message": "The astro target does not support interactivity: Astro components render on the server only, and each render is a new instance: event handlers, template refs, watchers and lifecycle hooks never run, and state keeps its initial value.",
+    "file": "models/range-bounds-passed/Channel.uf.tsx",
+    "start": {
+      "line": 14,
+      "column": 34,
+      "offset": 404
+    },
+    "end": {
+      "line": 14,
+      "column": 55,
+      "offset": 425
+    },
+    "target": "astro"
+  },
+  {
+    "code": "UF4001",
+    "severity": "info",
+    "message": "The astro target does not support interactivity: Astro components render on the server only, and each render is a new instance: event handlers, template refs, watchers and lifecycle hooks never run, and state keeps its initial value.",
+    "file": "models/range-bounds-passed/Desk.uf.tsx",
+    "start": {
+      "line": 32,
+      "column": 44,
+      "offset": 1415
+    },
+    "end": {
+      "line": 32,
+      "column": 69,
+      "offset": 1440
+    },
+    "target": "astro"
+  },
+  {
+    "code": "UF4001",
+    "severity": "info",
+    "message": "The astro target does not support interactivity: Astro components render on the server only, and each render is a new instance: event handlers, template refs, watchers and lifecycle hooks never run, and state keeps its initial value.",
+    "file": "models/range-bounds-passed/Fader.uf.tsx",
+    "start": {
+      "line": 10,
+      "column": 30,
+      "offset": 296
+    },
+    "end": {
+      "line": 10,
+      "column": 51,
+      "offset": 317
+    },
+    "target": "astro"
+  },
+  {
+    "code": "UF4001",
+    "severity": "info",
+    "message": "The astro target does not support interactivity: Astro components render on the server only, and each render is a new instance: event handlers, template refs, watchers and lifecycle hooks never run, and state keeps its initial value.",
+    "file": "models/range-bounds-passed/LazyFader.uf.tsx",
+    "start": {
+      "line": 10,
+      "column": 30,
+      "offset": 250
+    },
+    "end": {
+      "line": 10,
+      "column": 56,
+      "offset": 276
+    },
+    "target": "astro"
+  },
+  {
+    "code": "UF4001",
+    "severity": "info",
+    "message": "The astro target does not support interactivity: Astro components render on the server only, and each render is a new instance: event handlers, template refs, watchers and lifecycle hooks never run, and state keeps its initial value.",
+    "file": "models/range-bounds-passed/ModelChannel.uf.tsx",
+    "start": {
+      "line": 13,
+      "column": 34,
+      "offset": 427
+    },
+    "end": {
+      "line": 13,
+      "column": 55,
+      "offset": 448
+    },
+    "target": "astro"
+  },
+  {
+    "code": "UF4001",
+    "severity": "info",
+    "message": "The astro target does not support interactivity: Astro components render on the server only, and each render is a new instance: event handlers, template refs, watchers and lifecycle hooks never run, and state keeps its initial value.",
+    "file": "models/range-bounds-passed/ModelFader.uf.tsx",
+    "start": {
+      "line": 6,
+      "column": 30,
+      "offset": 264
+    },
+    "end": {
+      "line": 6,
+      "column": 51,
+      "offset": 285
+    },
+    "target": "astro"
+  },
+  {
+    "code": "UF4001",
+    "severity": "info",
+    "message": "The astro target does not support interactivity: Astro components render on the server only, and each render is a new instance: event handlers, template refs, watchers and lifecycle hooks never run, and state keeps its initial value.",
+    "file": "models/range-bounds-passed/RestFirst.uf.tsx",
+    "start": {
+      "line": 14,
+      "column": 44,
+      "offset": 412
+    },
+    "end": {
+      "line": 14,
+      "column": 65,
+      "offset": 433
+    },
+    "target": "astro"
+  }
+]
