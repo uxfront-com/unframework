@@ -4,5 +4,5 @@
     - checkbox "B"
     - checkbox "C"
   - list "Log":
-    - listitem: a own true
+    - listitem: a own
     - listitem: form change

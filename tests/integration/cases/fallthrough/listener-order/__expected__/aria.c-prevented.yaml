@@ -4,7 +4,7 @@
     - checkbox "B" [checked]
     - checkbox "C"
   - list "Log":
-    - listitem: a own true
+    - listitem: a own
     - listitem: form change
     - listitem: b one
     - listitem: b once

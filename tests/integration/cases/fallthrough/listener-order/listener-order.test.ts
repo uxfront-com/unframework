@@ -3,7 +3,7 @@
 // element's own (A), several of the element's own (B), and a consumer's after the component's own
 // on its root (C), whose `preventDefault()` keeps the box as it was. On Qwik each element's
 // listeners are one `$` handler, since the loader runs an ancestor's before the next `$` handler
-// of the element (ADR-0152).
+// of the element (ADR-0169).
 import { describeTargets, it, mount } from "@unframework.dev/testing";
 import { expect } from "vitest";
 
