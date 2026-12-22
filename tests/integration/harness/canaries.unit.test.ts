@@ -367,6 +367,9 @@ describe("canaries", () => {
 		// L10-root-hidden's two shards passed within a minute of the ten, and a cold pnpm cache takes
 		// about 40 s to save after the last step, so GitHub cancelled a job whose steps had passed.
 		expect(runs.get("L10-root-hidden")).toHaveLength(3);
+		// L9-rerender-text's two shards took 311 to 501 s of the 600, and GitHub cancelled one whose
+		// container took 155 s to start (ADR-0052): it runs in three.
+		expect(runs.get("L9-rerender-text")).toHaveLength(3);
 		// One job of L12-unwired-listener's whole corpus took 470 to 540 s of the 600 (ADR-0115).
 		expect(runs.get("L12-unwired-listener")).toHaveLength(2);
 		// L13-console-warn's two shards took 300 to 535 s of the 600 with 389 cases, and every shard
