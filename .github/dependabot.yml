@@ -25,8 +25,9 @@ updates:
       # @types/node follows the Node version the repository runs on, not the latest major.
       - dependency-name: "@types/node"
         update-types: ["version-update:semver-major"]
-      # typescript stays on a pre-release, and Dependabot would offer every new nightly, so
-      # it's bumped by hand until it reaches a stable release.
+      # typescript is pinned exactly (ADR-0107), and the peerDependencyRules in
+      # pnpm-workspace.yaml name the same version. Dependabot doesn't update those, so it's
+      # bumped by hand, with all of them in one change.
       - dependency-name: "typescript"
     commit-message:
       prefix: chore
