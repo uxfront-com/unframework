@@ -72,6 +72,8 @@ describe("shared helper modules", () => {
 		expect(SHARED_HELPER_NAMES).toEqual([
 			"scopeAttributes",
 			"styleObject",
+			"syncListeners",
+			"runListeners",
 			"nextTick",
 			"modelText",
 			"modelCopies",

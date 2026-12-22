@@ -13,6 +13,25 @@ import { analyze, componentImports } from "../../analyzer/src/index.ts";
 import { parseModule } from "../../parser/src/index.ts";
 import target from "../src/index.ts";
 
+/** The siblings a module imports, by their APIs as the compiler's resolver gives them (ADR-0053). */
+function siblings(
+	parsed: ReturnType<typeof parseModule>,
+	directory: string,
+): Map<string, ModuleApi | undefined> {
+	const imports = new Map<string, ModuleApi | undefined>();
+	for (const specifier of componentImports(parsed)) {
+		const name = specifier.replace(/^\.\//, "");
+		const child = join(directory, name);
+		let api: ModuleApi | undefined;
+		if (existsSync(child)) {
+			const module = parseModule(name, readFileSync(child, "utf8"));
+			api = analyze(module, { imports: siblings(module, directory) }).api;
+		}
+		imports.set(specifier, api && { ...api, file: name });
+	}
+	return imports;
+}
+
 /**
  * Loads each `.uf.tsx` module as the Qwik component this target emits for it, and resolves an
  * output's child import (`./Groups`), from the module or a segment the optimizer splits off it,
@@ -35,16 +54,7 @@ export function ufSources(): Plugin {
 				return null;
 			}
 			const parsed = parseModule(basename(path), readFileSync(path, "utf8"));
-			// A sibling it imports, by its API as the compiler's resolver gives it (ADR-0053).
-			const imports = new Map<string, ModuleApi | undefined>();
-			for (const specifier of componentImports(parsed)) {
-				const name = specifier.replace(/^\.\//, "");
-				const child = join(dirname(path), name);
-				const api = existsSync(child)
-					? analyze(parseModule(name, readFileSync(child, "utf8"))).api
-					: undefined;
-				imports.set(specifier, api && { ...api, file: name });
-			}
+			const imports = siblings(parsed, dirname(path));
 			const { module, diagnostics } = analyze(parsed, { imports });
 			const errors = diagnostics.filter((diagnostic) => diagnostic.severity === "error");
 			if (!module || errors.length) {
