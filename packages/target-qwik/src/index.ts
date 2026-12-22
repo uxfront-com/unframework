@@ -235,11 +235,11 @@ export const qwik: Target = defineTarget({
 		// Qwik's own props' rest (ADR-0118, ./fallthrough.ts): what a consumer passes and a component
 		// does not declare is `...attributes`, which its root, or the element that spreads the
 		// source's `{...rest}`, spreads last, its listener of an event the element listens to run
-		// with the element's own (./listeners.ts, ADR-0169).
+		// with the element's own (./listeners.ts, ADR-0170).
 		fallthrough: {
 			support: "emulated",
 			helper: "runListeners",
-			note: "What a consumer passes and a component does not declare is the props' rest, as in Qwik's own components (ADR-0118). Its listener of an event the element listens to itself goes through two shared helpers, since Qwik's loader runs an ancestor's listener before an element's second `$` handler: `syncListeners` puts its `sync$` listeners before the element's one `$` handler, so they run as the event is dispatched, and `runListeners` calls the others at that handler's end (ADR-0169).",
+			note: "What a consumer passes and a component does not declare is the props' rest, as in Qwik's own components (ADR-0118). Its listener of an event the element listens to itself goes through two shared helpers, since Qwik's loader runs an ancestor's listener before an element's second `$` handler: `syncListeners` puts its `sync$` listeners before the element's one `$` handler, so they run as the event is dispatched, and `runListeners` calls the others at that handler's end (ADR-0170).",
 		},
 		"contextual-root": { support: "native" },
 		expose: {

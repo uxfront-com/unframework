@@ -8,7 +8,7 @@
 // So the `$` handler is the prop's last, and runs all that returns a promise: the `v-model`'s
 // write, the element's own listeners, then the consumer's from the props' rest, which `runListeners`
 // calls without awaiting. The consumer's `sync$` listeners, which return none, go before it
-// (`syncListeners`), so the loader runs their controls as it dispatches the event (ADR-0169).
+// (`syncListeners`), so the loader runs their controls as it dispatches the event (ADR-0170).
 // Across elements, the loader runs each element's handler as it walks the path, at once when its
 // code has loaded: the order of a
 // page whose code has loaded (ADR-0050). So a handler that another listener of the dispatch may

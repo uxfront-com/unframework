@@ -39,7 +39,7 @@ consumer's attribute wins, the styled parents' scope attributes with it, and a c
 of an event the root listens to runs after its own, outside the root's capture or passive group
 (ADR-0118), in one `$` handler, since the loader runs an ancestor's listener before an element's
 second one: `onClick$={[...syncListeners(onClick$), $((event, element) => { …; runListeners(onClick$, event, element); })]}`
-(ADR-0169). A root `<component is>` over tags takes `class`, `style`
+(ADR-0170). A root `<component is>` over tags takes `class`, `style`
 and what every tag takes, spread on each branch, and a parent types the parameters of the listeners
 it passes one, which each tag types for itself (ADR-0119, ADR-0122). Expose fills a `ref` signal
 through `exposeRef`, and a ref on a component that exposes nothing is Qwik's own element ref, passed

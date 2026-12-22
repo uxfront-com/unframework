@@ -122,7 +122,7 @@ export default function Chip({ label }: { label: string }) {
 			"({ label, class: className, style, onClick$, onFocus$, ...attributes })",
 		);
 		// One `$` handler, the array's last entry: Qwik's loader runs an ancestor's listener before
-		// any handler that follows one that returns a promise (ADR-0169).
+		// any handler that follows one that returns a promise (ADR-0170).
 		expect(lines(contents)).toContain(
 			lines(`onClick$={[
           ...syncListeners(onClick$),
@@ -1852,6 +1852,16 @@ export default function Fields() {
           count.value++;
         }}`),
 		);
+	});
+
+	it("takes the control under a name the source doesn't use", async () => {
+		const contents = await emitSource(`import { ref } from "@uxfront/unframework";
+
+export default function Field() {
+  const element = ref("");
+  return <input aria-label="Name" v-model={element.value} />;
+}`);
+		expect(contents).toContain("onInput$={(_, element_1) => (element.value = element_1.value)}");
 	});
 
 	it(

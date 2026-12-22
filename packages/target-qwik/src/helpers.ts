@@ -48,7 +48,7 @@ function ${name}(style: object | string | null | undefined): Record<string, stri
 export interface ListenerImports {
 	/** Qwik's `QRLEventHandlerMulti`: a QRL, or a list of them, as a consumer passes it. */
 	multi: string;
-	/** Qwik's own test for a `sync$`, the only one that holds on a resumed page (ADR-0169). */
+	/** Qwik's own test for a `sync$`, the only one that holds on a resumed page (ADR-0170). */
 	isSync: string;
 }
 
