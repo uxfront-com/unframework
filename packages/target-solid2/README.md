@@ -121,7 +121,8 @@ Everything in `@unframework.dev/target-solid`'s README holds here, except what S
   - `{...(isServer ? { value: untrack(city) } : {})}` on an element with a spread, since Solid
     applies a spread element's static props again too. In the browser, `modelText` shows the value.
   - `value={untrack(level)}` on a range input. Solid writes a static value before a bound `max`,
-    and the browser would clamp it.
+    and the browser would clamp it. Solid writes bound attributes in their printed order, so the
+    value prints after a bound `min`, `max` or `step` (ADR-0170).
 
   A field without a modifier goes through `modelText` in two cases: its `type` is a date, a time,
   `email` or `url`, or its model may be written back within its own event. The others keep `value`

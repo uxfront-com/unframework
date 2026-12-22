@@ -1,0 +1,23 @@
+---
+import type { HTMLAttributes } from "astro/types";
+
+interface Props extends HTMLAttributes<"input"> {
+  class?: string;
+  style?: Record<string, string | number | undefined>;
+}
+
+const { class: className, style, type, "aria-label": ariaLabel, max, ...attrs } = Astro.props;
+
+const top = 200 as number;
+const level = 150 as number;
+---
+
+<input
+  type={"type" in Astro.props ? type : "range"}
+  aria-label={"aria-label" in Astro.props ? ariaLabel : "Lazy after, root"}
+  value={level}
+  max={"max" in Astro.props ? max : top}
+  class:list={[className]}
+  style={style}
+  {...attrs}
+/>

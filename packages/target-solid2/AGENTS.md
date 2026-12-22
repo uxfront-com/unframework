@@ -29,12 +29,13 @@ plain listener, or from the `ref` before any others (ADR-0146). Solid 2 applies 
 `ref`, so on the element that takes what falls through, the `ref` also calls the consumer's listener
 of a native event it adds bubble listeners of, `modelText`'s included, last (ADR-0149).
 
-Solid 2 writes a bound `value` again whenever another attribute of its element changes, over what the
-user is typing, and warns `UNCOMMITTED_INPUT_OVERWRITTEN` (ADR-0148). So a `modelText` field's first
-value is written once: `/* @static */`, or only on the server where the element prints a spread, with
-`modelText` showing it in the browser. A range input keeps the bound form, since a static value is
-written before a bound `max`. `modelEvent` in `src/listeners.ts` decides which plain fields use
-`modelText`: those of a date, time, `email` or `url` type, and those whose model may be written back.
+Solid 2 writes a bound `value` again whenever another attribute of its element changes, over what
+the user is typing, and warns `UNCOMMITTED_INPUT_OVERWRITTEN` (ADR-0148). So a `modelText` field's
+first value is written once: `/* @static */`, or only on the server where the element prints a
+spread, with `modelText` showing it in the browser. A range input keeps the bound form, since a
+static value is written before a bound `max`, and prints it after a bound `min`, `max` or `step`
+(ADR-0170). `modelEvent` in `src/listeners.ts` decides which plain fields use `modelText`: those of
+a date, time, `email` or `url` type, and those whose model may be written back.
 
 Solid 2 warns the same way when a listener writes a control's model back before the flush (ADR-0169).
 `writtenBack` in `src/write-backs.ts` finds the controls where that can happen: those on a

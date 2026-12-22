@@ -1,0 +1,16 @@
+- form "Mixer":
+  - slider "Max after": "150"
+  - slider "Max before": "150"
+  - slider "Lazy after": "150"
+  - slider "Lazy before": "150"
+  - slider "Min after": "-20"
+  - slider "Min before": "-20"
+  - slider "Step after": "2.5"
+  - slider "Step before": "2.5"
+  - slider "Spread after": "150"
+  - slider "Max after, root": "150"
+  - slider "Lazy after, root": "150"
+  - slider "Min after, root": "-20"
+  - slider "Step after, root": "2.5"
+  - slider "Spread after, root": "150"
+  - status: 150 -20 2.5

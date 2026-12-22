@@ -342,13 +342,14 @@ export function planModels(plan: Plan): Models {
 			const options = [...(model.trim ? ["trim: true"] : []), ...(number ? ["number: true"] : [])];
 			const modifiers = `{ ${options.join(", ")} }`;
 			const name = field();
-			// Only a number field has text it can't read: a half-typed `-` (ADR-0152).
-			const halfTyped = model.control === "number" && !isRange(element);
-			if (halfTyped) {
+			// A number field has text it can't read, a half-typed `-` (ADR-0152), and a slider's value
+			// goes after its bounds, which Angular writes after every property binding (ADR-0170).
+			const directive = model.control === "number";
+			if (directive) {
 				numberText ??= plan.helper("NumberText");
 			}
 			bind(
-				halfTyped ? `[${NUMBER_TEXT_INPUT}]` : "[value]",
+				directive ? `[${NUMBER_TEXT_INPUT}]` : "[value]",
 				`${helper("modelText")}(${name}, ${signal}(), ${modifiers})`,
 			);
 			const read = `${helper("writeModelText")}(${signal}, ${name}, ${modifiers})`;
@@ -484,14 +485,6 @@ export function planModels(plan: Plan): Models {
 		helpers: used.filter(([base]) => templated.has(base)).map(([, each]) => each),
 		support: used.filter(([base]) => !templated.has(base)).map(([, each]) => each),
 	};
-}
-
-/** Whether a number control is a slider, `type="range"`, which holds no half-typed text. */
-function isRange(element: ElementNode): boolean {
-	return element.attributes.some(
-		(attribute) =>
-			attribute.kind === "Static" && attribute.name === "type" && attribute.value === "range",
-	);
 }
 
 /**

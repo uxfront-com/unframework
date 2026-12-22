@@ -344,7 +344,11 @@ parent, so the composable's effects stay the component's view effects.
   A number field binds `[ufNumberText]` in place of `[value]`, through the shared directive
   `NumberText`. The browser reads a half-typed `-` as `""`, so the model is `""` too, and `[value]`
   would set that and wipe the `-`. The directive sets the field only where its text differs
-  (ADR-0152). A range input and a text field with `v-model_number` keep `[value]`.
+  (ADR-0152). A text field with `v-model_number` keeps `[value]`.
+
+  A range input binds `[ufNumberText]` too (ADR-0170). Angular sets `[value]` before `[attr.max]`,
+  and the browser would fit the value to its default `max` of 100. The directive sets the value once
+  the element's attributes are set.
 
   Where the component's own code can write a model back (codegen's `writeBacks`), that template
   listener ends with `showModel`, a member that `injectShowModel` returns. Angular sets nothing when
