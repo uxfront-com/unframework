@@ -6,3 +6,4 @@ error[UF3048]: This spread's keys are not known: a spread renders exactly the ke
    |
    = help: Spread a prop or a list's item typed by an interface or an object type the module declares, or write the attributes.
    = see: https://unframework.dev/diagnostics/UF3048
+   = guide: node_modules/@uxfront/unframework/dist/guides/UF3048.md

@@ -6,3 +6,4 @@ error[UF1103]: Card is exported as "info card", which is not an identifier.
   |
   = help: Export it under an identifier, such as `export { Card }`.
   = see: https://unframework.dev/diagnostics/UF1103
+  = guide: node_modules/@uxfront/unframework/dist/guides/UF1103.md

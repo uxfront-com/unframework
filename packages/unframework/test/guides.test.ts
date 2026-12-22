@@ -6,7 +6,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { main } from "@unframework.dev/cli";
-import { lookup } from "@unframework.dev/diagnostics";
+import { catalogue, lookup } from "@unframework.dev/diagnostics";
 import type { Diagnostic } from "@unframework.dev/diagnostics";
 import { checkExamples, discoverExamples, readExampleRequirements } from "@unframework.dev/visual";
 import { afterEach, describe, expect, it } from "vitest";
@@ -170,6 +170,12 @@ const guides = [...readGuides()].map(([code, source]) => ({
 }));
 
 describe("the repair guides", () => {
+	// Every printed diagnostic points to its code's guide, so a missing one is a dead path.
+	it("cover every catalogued code", () => {
+		const written = new Set(guides.map(({ code }) => code));
+		expect([...catalogue.keys()].filter((code) => !written.has(code))).toEqual([]);
+	});
+
 	it("lists only catalogued codes as having no example", () => {
 		expect(Object.keys(NO_EXAMPLE).filter((code) => !lookup(code))).toEqual([]);
 	});

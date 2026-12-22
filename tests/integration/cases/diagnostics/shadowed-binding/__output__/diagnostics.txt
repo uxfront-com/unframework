@@ -6,3 +6,4 @@ error[UF3024]: The parameter `label` shadows the prop `label`: the targets that 
    |
    = help: Rename the parameter.
    = see: https://unframework.dev/diagnostics/UF3024
+   = guide: node_modules/@uxfront/unframework/dist/guides/UF3024.md

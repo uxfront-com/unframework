@@ -7,3 +7,4 @@ error[UF3009]: A tab in JSX text is a space to Babel's JSX and a tab to TypeScri
   = help: Write a space.
   = fix (likely): Write a space
   = see: https://unframework.dev/diagnostics/UF3009
+  = guide: node_modules/@uxfront/unframework/dist/guides/UF3009.md

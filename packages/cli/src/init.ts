@@ -67,6 +67,11 @@ code, so read https://unframework.dev/docs before you change one.
 
 - \`unframework check\` reports diagnostics and writes no file. Add \`--format json\` to parse them.
 - \`unframework explain <code>\` prints what a diagnostic means, with a link to its documentation.
+- A diagnostic's \`guide:\` line, or \`guide\` in the JSON, is the path of a file that says how to
+  repair that code. Open it before you edit the source.
+- Some output has no such line, like \`unframework visual\`'s. Open the code's guide yourself:
+  \`node_modules/${AUTHORING_PACKAGE}/dist/guides/<code>.md\`. In a workspace, it may be under the
+  workspace root's \`node_modules\`.
 - \`tsc --noEmit -p tsconfig.uf.json\` type-checks the sources, once the project has \`typescript\`.
 - \`unframework build\` writes each target to \`dist/<target>\`. It cleans that directory first, so
   change the source and build again instead of editing an output.

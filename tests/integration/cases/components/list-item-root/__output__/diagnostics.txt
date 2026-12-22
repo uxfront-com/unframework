@@ -5,3 +5,4 @@ error[UF4001] (angular): The angular target does not support contextual-root: A 
   |          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
   |
   = see: https://unframework.dev/diagnostics/UF4001
+  = guide: node_modules/@uxfront/unframework/dist/guides/UF4001.md

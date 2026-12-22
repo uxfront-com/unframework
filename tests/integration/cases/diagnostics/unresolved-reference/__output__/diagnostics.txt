@@ -6,3 +6,4 @@ error[UF3020]: `lable` is not a prop, a setup binding, a list's item or index, o
   |
   = help: Did you mean `label`?
   = see: https://unframework.dev/diagnostics/UF3020
+  = guide: node_modules/@uxfront/unframework/dist/guides/UF3020.md

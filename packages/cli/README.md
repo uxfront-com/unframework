@@ -148,7 +148,8 @@ prints the diagnostics on standard output, a config's included, in the format as
 error isn't a diagnostic, so it goes to standard error as plain text. The formats:
 
 - `pretty`, the default: `formatDiagnostics`' code frames, and nothing when there are none.
-- `json`: `toJsonDiagnostics`' array.
+  Each ends with the code's page and the path of its repair guide.
+- `json`: `toJsonDiagnostics`' array, with the same two as `url` and `guide`.
 - `sarif`: `toSarif`'s log, version 2.1.0.
 
 ## `explain`
@@ -172,7 +173,8 @@ unframework init [--force]
 - **`src/Button.uf.tsx` and `src/Button.css`,** an example component and its stylesheet.
 - **`tsconfig.uf.json`,** the scoped config from ADR-0080, for `tsc --noEmit -p tsconfig.uf.json`.
   `init` adds no dependency, so add `typescript` to the project to run this.
-- **`AGENTS.md`,** which points agents at unframework.dev and names the commands that check and build.
+- **`AGENTS.md`,** which points agents at unframework.dev, names the commands that check and build,
+  and tells an agent to open a diagnostic's repair guide before it edits the source.
 
 It refuses to overwrite anything without `--force`: it exits 2, names every file in the way, says
 what `--force` would do with each and writes nothing. A `unframework.config.mts`, `.js` or `.mjs`

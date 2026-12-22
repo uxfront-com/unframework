@@ -6,6 +6,7 @@ error[UF3004]: `onKeyDown` is written `onKeydown`: a listener is named as Vue na
    |
    = fix (safe): Rename `onKeyDown` to `onKeydown`
    = see: https://unframework.dev/diagnostics/UF3004
+   = guide: node_modules/@uxfront/unframework/dist/guides/UF3004.md
 
 error[UF3004]: `onDoubleClick` is written `onDblclick`: a listener is named as Vue names it, `on` and the DOM event's name, which every target spells its own way.
   --> diagnostics/non-canonical-event/ShortcutField.uf.tsx:17:29
@@ -15,3 +16,4 @@ error[UF3004]: `onDoubleClick` is written `onDblclick`: a listener is named as V
    |
    = fix (safe): Rename `onDoubleClick` to `onDblclick`
    = see: https://unframework.dev/diagnostics/UF3004
+   = guide: node_modules/@uxfront/unframework/dist/guides/UF3004.md

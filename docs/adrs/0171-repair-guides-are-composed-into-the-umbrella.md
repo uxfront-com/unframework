@@ -26,7 +26,10 @@ The catalog's words already live in two places: `catalogue.ts`, and the diagnost
   `dist/guides/<code>.md`, so a project reads it at
   `node_modules/@uxfront/unframework/dist/guides/<code>.md`. `scripts/guides.ts` does this in
   tsdown's `build:done` hook, in the output directory of that build.
-- A guide whose file names no cataloged code fails the build and the test.
+- A guide whose file names no cataloged code fails the build and the test, and a code with no guide
+  fails the test.
+- `guidePath()`, beside `docsUrl()`, gives that path, the same on every machine. `formatDiagnostic`
+  prints it as `= guide:` under `= see:`, and `toJsonDiagnostics` carries it as `guide`.
 - A guide's own confirming command proves its example. `test/guides.test.ts` writes each version's
   files to a temporary project and runs the command's arguments through the CLI's `main`. The
   reported version reports the code, and the repaired one reports no error and no warning.

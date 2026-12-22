@@ -71,10 +71,10 @@ through the same entry's `preview` export, and `preview build` writes the same a
 When it or a package it loads is missing, `preview` exits 2 and lists what to install
 (`PREVIEW_PACKAGES`: `VISUAL_PACKAGES` and `vite`).
 
-The package also ships a repair guide for a diagnostic code, `dist/guides/<code>.md`: what the
-compiler found, how to repair it and the command that confirms it. An agent reads it with no web
-request. The sources are in [`guides/`](guides), and [`AGENTS.md`](AGENTS.md) says how to write one
-(ADR-0171).
+The package also ships a repair guide for each diagnostic code, `dist/guides/<code>.md`: what the
+compiler found, how to repair it and the command that confirms it. A diagnostic prints its path, and
+an agent reads it with no web request. The sources are in [`guides/`](guides), and
+[`AGENTS.md`](AGENTS.md) says how to write one (ADR-0171).
 
 The root entry's functions are inert stubs. The compiler recognizes them by binding and erases them,
 so no `@uxfront/unframework` import survives into any output. Calling one at runtime means the file

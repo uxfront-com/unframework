@@ -10,6 +10,7 @@ exports[`check > prints --format json 1`] = `
       "offset": 32,
     },
     "file": "src/Widget.uf.tsx",
+    "guide": "node_modules/@uxfront/unframework/dist/guides/UF1201.md",
     "help": "Write the component with the authoring API from "@uxfront/unframework" (ref, computed, watch and the define* macros); the compiler writes the framework code.",
     "message": ""react" is a React module, and components are framework-free.",
     "severity": "error",
@@ -123,5 +124,6 @@ exports[`check > prints a code frame by default, and writes no file 1`] = `
   |
   = help: Write the component with the authoring API from "@uxfront/unframework" (ref, computed, watch and the define* macros); the compiler writes the framework code.
   = see: https://unframework.dev/diagnostics/UF1201
+  = guide: node_modules/@uxfront/unframework/dist/guides/UF1201.md
 "
 `;
