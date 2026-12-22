@@ -1,0 +1,238 @@
+{
+  "irVersion": 1,
+  "file": "models/range-bounds-passed/RestFirst.uf.tsx",
+  "components": [
+    {
+      "name": "RestFirst",
+      "span": {
+        "start": 198,
+        "end": 456
+      },
+      "props": [
+        {
+          "name": "name",
+          "optional": false,
+          "type": {
+            "code": "string",
+            "span": {
+              "start": 95,
+              "end": 101
+            }
+          },
+          "binding": "name@234",
+          "span": {
+            "start": 89,
+            "end": 102
+          }
+        },
+        {
+          "name": "start",
+          "optional": false,
+          "type": {
+            "code": "number",
+            "span": {
+              "start": 112,
+              "end": 118
+            }
+          },
+          "binding": "start@240",
+          "span": {
+            "start": 105,
+            "end": 119
+          }
+        }
+      ],
+      "propsParameter": {
+        "form": "destructured",
+        "type": {
+          "code": "RestFirstProps",
+          "span": {
+            "start": 258,
+            "end": 272
+          }
+        },
+        "span": {
+          "start": 232,
+          "end": 272
+        }
+      },
+      "types": [
+        "RestFirstProps"
+      ],
+      "inheritAttrs": false,
+      "bindings": [
+        {
+          "id": "name@234",
+          "name": "name",
+          "kind": "prop",
+          "span": {
+            "start": 234,
+            "end": 238
+          }
+        },
+        {
+          "id": "start@240",
+          "name": "start",
+          "kind": "prop",
+          "span": {
+            "start": 240,
+            "end": 245
+          }
+        },
+        {
+          "id": "level@326",
+          "name": "level",
+          "kind": "state",
+          "span": {
+            "start": 326,
+            "end": 331
+          }
+        }
+      ],
+      "setup": [
+        {
+          "kind": "State",
+          "binding": "level@326",
+          "initial": {
+            "code": "start",
+            "span": {
+              "start": 338,
+              "end": 343
+            },
+            "refs": [
+              {
+                "kind": "Binding",
+                "binding": "start@240",
+                "span": {
+                  "start": 338,
+                  "end": 343
+                }
+              }
+            ]
+          },
+          "span": {
+            "start": 320,
+            "end": 345
+          }
+        }
+      ],
+      "render": {
+        "kind": "Element",
+        "tag": "label",
+        "attributes": [],
+        "children": [
+          {
+            "kind": "Interpolation",
+            "value": {
+              "code": "name",
+              "span": {
+                "start": 376,
+                "end": 380
+              },
+              "refs": [
+                {
+                  "kind": "Binding",
+                  "binding": "name@234",
+                  "span": {
+                    "start": 376,
+                    "end": 380
+                  }
+                }
+              ]
+            },
+            "span": {
+              "start": 375,
+              "end": 381
+            }
+          },
+          {
+            "kind": "Text",
+            "value": " ",
+            "span": {
+              "start": 381,
+              "end": 382
+            }
+          },
+          {
+            "kind": "Element",
+            "tag": "input",
+            "attributes": [
+              {
+                "kind": "Static",
+                "name": "type",
+                "value": "range",
+                "span": {
+                  "start": 389,
+                  "end": 401
+                }
+              },
+              {
+                "kind": "Rest",
+                "span": {
+                  "start": 402,
+                  "end": 411
+                }
+              },
+              {
+                "kind": "Model",
+                "value": {
+                  "code": "level.value",
+                  "span": {
+                    "start": 421,
+                    "end": 432
+                  },
+                  "refs": [
+                    {
+                      "kind": "Binding",
+                      "binding": "level@326",
+                      "span": {
+                        "start": 421,
+                        "end": 432
+                      }
+                    }
+                  ]
+                },
+                "control": "number",
+                "span": {
+                  "start": 412,
+                  "end": 433
+                }
+              }
+            ],
+            "children": [],
+            "span": {
+              "start": 382,
+              "end": 436
+            }
+          }
+        ],
+        "span": {
+          "start": 361,
+          "end": 449
+        }
+      }
+    }
+  ],
+  "exports": [
+    {
+      "kind": "default",
+      "name": "default",
+      "local": "RestFirst",
+      "span": {
+        "start": 198,
+        "end": 456
+      }
+    }
+  ],
+  "types": [
+    {
+      "name": "RestFirstProps",
+      "exported": false,
+      "code": "interface RestFirstProps {\n  name: string;\n  start: number;\n}",
+      "span": {
+        "start": 60,
+        "end": 121
+      }
+    }
+  ]
+}

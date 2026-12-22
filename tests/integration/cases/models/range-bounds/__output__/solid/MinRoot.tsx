@@ -12,9 +12,9 @@ export default function MinRoot(
       type="range"
       aria-label="Min after, root"
       min={low()}
-      value={untrack(level)}
       ref={modelText(level, setLevel, { number: true })}
       {...props}
+      value={props.value ?? untrack(level)}
     />
   );
 }

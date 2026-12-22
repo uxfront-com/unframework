@@ -12,9 +12,9 @@ export default function SpreadRoot(
       type="range"
       aria-label="Spread after, root"
       max={bounds().max}
-      value={untrack(level)}
       ref={modelText(level, setLevel, { number: true })}
       {...props}
+      value={props.value ?? untrack(level)}
     />
   );
 }

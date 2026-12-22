@@ -32,7 +32,6 @@ export default component$<
         levelInput.value = element;
         if (ref) ref.value = element;
       }}
-      value={modelText.shown(levelInput.value, currentLevel, { lazy: true, number: true })}
       onChange$={[
         ...syncListeners(onChange$),
         $((event, element) => {
@@ -43,6 +42,10 @@ export default component$<
       class={className}
       style={style}
       {...attributes}
+      value={
+        attributes.value ??
+        modelText.shown(levelInput.value, currentLevel, { lazy: true, number: true })
+      }
     />
   );
 });

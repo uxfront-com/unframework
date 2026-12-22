@@ -21,8 +21,9 @@ Composition: slots are props (`children`, named props and render functions), res
 `onValueChange` over a local signal while unbound; `splitProps` takes the declared props, events,
 slots and models out, with a name passed on to a root component's declaration that the root sets
 itself, read with a key test (ADR-0130), and the root spreads the others after its own attributes,
-so the consumer's win, the styled parents' scope attributes with them, and Solid compiles it through
-`spread`, while `class` and `style` merge into the root from `props` (ADR-0118). A root that spreads
+so the consumer's win, the styled parents' scope attributes with them, and only a slider's `value`
+prints after them, `value={others.value ?? untrack(level)}`, since the browser fits it to the bounds
+the consumer passes (ADR-0172), and Solid compiles it through `spread`, while `class` and `style` merge into the root from `props` (ADR-0118). A root that spreads
 no rest picks the scope attributes out of `props` (`child-root-scope`, emulated by
 `scopeAttributes`, with `restAttributes` on a `...rest` element), and a ref on a child that exposes
 nothing holds the root element, which the spread hands it beside the root's own `ref` callback; a

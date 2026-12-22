@@ -12,6 +12,9 @@
 //   the rest, and the rest leaves them out through an inline helper, `restAttributes`. The root
 //   takes the consumer's `ref` (D4): a ref on a component that exposes nothing holds its root.
 //
+// Only a slider's `value` prints after the spread, since the browser fits it to the bounds the
+// consumer passes: `value={others.value ?? untrack(level)}`, the consumer's first (ADR-0172).
+//
 // What the element merges itself is split out too: its `class` and `style`, which it merges with
 // the consumer's as it does today, and each listener of its own that Solid writes as an event
 // prop, which calls the consumer's listener of the same event after its own (`props.onClick?.(

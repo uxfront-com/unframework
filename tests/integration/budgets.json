@@ -6566,6 +6566,43 @@
         }
       }
     },
+    "models/range-bounds-passed": {
+      "time": 23,
+      "sizes": {
+        "react": {
+          "raw": 11849,
+          "gzip": 6618
+        },
+        "vue": {
+          "raw": 5163,
+          "gzip": 3004
+        },
+        "svelte": {
+          "raw": 7716,
+          "gzip": 4468
+        },
+        "solid": {
+          "raw": 6321,
+          "gzip": 3719
+        },
+        "solid2": {
+          "raw": 6545,
+          "gzip": 3838
+        },
+        "angular": {
+          "raw": 17218,
+          "gzip": 7828
+        },
+        "qwik": {
+          "raw": 10732,
+          "gzip": 7633
+        },
+        "astro": {
+          "raw": 4870,
+          "gzip": 2948
+        }
+      }
+    },
     "models/select": {
       "time": 2.73,
       "sizes": {
