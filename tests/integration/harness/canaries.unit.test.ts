@@ -365,8 +365,9 @@ describe("canaries", () => {
 		// with its canary still running: it runs in three.
 		expect(runs.get("L7-wrong-text")).toHaveLength(3);
 		// L8's specs wait out a timeout on the most cases: each of three shards took 499 to 578 s of
-		// the 600, so it runs in four.
-		expect(runs.get("L8-render-nothing")).toHaveLength(4);
+		// the 600. A shard is every nth case, and with four, one drew 228 tests to the others' 173 to
+		// 198 and took 488 s. Five hold 150 to 160 each, so it runs in five.
+		expect(runs.get("L8-render-nothing")).toHaveLength(5);
 		// L10-root-hidden's two shards passed within a minute of the ten, and a cold pnpm cache takes
 		// about 40 s to save after the last step, so GitHub cancelled a job whose steps had passed.
 		expect(runs.get("L10-root-hidden")).toHaveLength(3);

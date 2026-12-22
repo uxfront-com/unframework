@@ -134,13 +134,15 @@ jobs:
           - canaries: L7
             shard: 3/3
           - canaries: L8
-            shard: 1/4
+            shard: 1/5
           - canaries: L8
-            shard: 2/4
+            shard: 2/5
           - canaries: L8
-            shard: 3/4
+            shard: 3/5
           - canaries: L8
-            shard: 4/4
+            shard: 4/5
+          - canaries: L8
+            shard: 5/5
           - canaries: L9-unwired-handler
             shard: 1/2
           - canaries: L9-unwired-handler
