@@ -233,7 +233,9 @@ export interface ProjectEntry {
 }
 
 /** Every project `harnessProjects` makes, with its kind and target, in the same order. */
-export function projectEntries(setup: HarnessSetup): Array<ProjectEntry> {
+export function projectEntries(
+	setup: Pick<HarnessSetup, "targets" | "projectFilter" | "referencesOnly">,
+): Array<ProjectEntry> {
 	const extra = Object.keys(setup.referencesOnly ?? {}).filter(
 		(target) => !setup.targets.includes(target),
 	);
@@ -325,6 +327,24 @@ export function referencePages(
 export const MAX_PAGES_PER_PROJECT = 12;
 
 /**
+ * The spec files a tester page runs before it closes and a new page takes the next file
+ * (ADR-0165). A page keeps what every file it ran loaded, fresh tester frame or not, so without a
+ * limit its memory grows with the corpus. On a lane's 6 pages, 12 cut Chromium's peak by 18% to
+ * 22% for about 4% of the lane's time, where 24 cut 12% and 6 cut 24% with twice the new pages.
+ */
+export const FILES_PER_PAGE = 12;
+
+declare module "vitest/node" {
+	interface BrowserConfigOptions {
+		/**
+		 * Unframework's Vitest patch (ADR-0165): the spec files a page runs before a new page
+		 * replaces it. Unset, a page lives as long as its project's browser.
+		 */
+		ufFilesPerPage?: number;
+	}
+}
+
+/**
  * The `maxWorkers` of a page project in a group of two or more page projects and no node project,
  * or `undefined` for Vitest's default (ADR-0129). Vitest 5.1 shares one page budget, its group's
  * `maxWorkers`, among every browser project of a `sequence.groupOrder` group, where 5.0 gave
@@ -374,7 +394,7 @@ function projectPages(
 }
 
 /** Whether the caller sets the run's `maxWorkers`, which then sizes every project. */
-function callerWorkers(
+export function callerWorkers(
 	argv: ReadonlyArray<string>,
 	env: Readonly<Record<string, string | undefined>>,
 ): boolean {
@@ -704,6 +724,7 @@ async function pageProject(
 					// Vitest's failure screenshots go next to the spec by default, among the committed
 					// baselines, where the compile project would report them as stale artefacts.
 					screenshotDirectory: FAILURE_SCREENSHOTS_DIR,
+					ufFilesPerPage: FILES_PER_PAGE,
 				},
 			},
 		),

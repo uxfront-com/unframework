@@ -27,7 +27,7 @@ export class FramedNoteDefault {
 @Component({
   selector: "uf-framed-note",
   imports: [NgTemplateOutlet, ScopeAttributes, Fallthrough],
-  host: { "[attr.class]": "null", "[attr.style]": "'display: contents;'" },
+  host: { "[attr.class]": "null", "[attr.style]": "'display: contents;'", "[attr.title]": "null" },
   preserveWhitespaces: false,
   template: `
     @let title = this.title();
@@ -41,13 +41,13 @@ export class FramedNoteDefault {
     >
       <header>
         @if (this.defaultTemplate(); as template) {
-          <ng-container [ngTemplateOutlet]="template" />
+          <ng-container [ngTemplateOutlet]="template" [ngTemplateOutletInjector]="'outlet'" />
         }
       </header>
       <p>{{ title }}</p>
       <footer>
         @if (this.defaultTemplate(); as template) {
-          <ng-container [ngTemplateOutlet]="template" />
+          <ng-container [ngTemplateOutlet]="template" [ngTemplateOutletInjector]="'outlet'" />
         }
       </footer>
     </article>

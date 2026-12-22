@@ -71,12 +71,14 @@ import {
 	transitionDirectiveCode,
 	transitionRegionCode,
 	textCaretDirectiveCode,
+	numberTextDirectiveCode,
 	trustedHtmlPipeCode,
 } from "./directives.ts";
 import type { ScopeDirectiveNames } from "./directives.ts";
 import {
 	ATTRIBUTES_INPUT,
 	childApi,
+	clearedAttributes,
 	ELEMENT_MEMBER,
 	fallthroughDirectiveCode,
 	fallthroughRoot,
@@ -219,7 +221,7 @@ export const angular: Target = defineTarget({
 		fallthrough: {
 			support: "emulated",
 			helper: "Fallthrough",
-			note: "Angular has no attribute spread, and a host that carries an attribute is not unwrapped. A component that takes what its consumer passes declares it as inputs, which the consumer binds on the host, and clears `class` and `style` from the host, which keeps only `display: contents` (ADR-0056): `class` and `style` merge into the element that takes them, its root or the props' rest's element, and the other attributes and native listeners come as two records, `ufAttributes` and `ufListeners`, which an attribute directive shared in the tree's `_unframework/`, `Fallthrough` (`[ufFallthrough]`), sets on that element through `Renderer2`, the consumer's attribute winning, and listens to in the browser after the element's own listeners. A root component passes them on to its own (ADR-0118). A hand-written consumer's attribute on the host stays on the host.",
+			note: "Angular has no attribute spread, and a host that carries an attribute is not unwrapped. A component that takes what its consumer passes declares it as inputs, which the consumer binds on the host, and clears `class` and `style` from the host, which keeps only `display: contents` (ADR-0056): `class` and `style` merge into the element that takes them, its root or the props' rest's element, and the other attributes and native listeners come as two records, `ufAttributes` and `ufListeners`, which an attribute directive shared in the tree's `_unframework/`, `Fallthrough` (`[ufFallthrough]`), sets on that element through `Renderer2`, the consumer's attribute winning, and listens to in the browser after the element's own listeners. A root component passes them on to its own (ADR-0118). A hand-written consumer's plain attribute stays on the host, but for an `id` or a `title` that the component has an input for, which the host clears (ADR-0156).",
 		},
 		"contextual-root": {
 			support: "unsupported",
@@ -639,6 +641,15 @@ function emitComponent(component: UfComponent, context: EmitContext): OutputFile
 	});
 
 	type Entry = Parameters<typeof js.objectExpression>[0][number];
+	const host: Array<Entry> = clearsHost
+		? [
+				["[attr.class]", js.stringLiteral("null")],
+				["[attr.style]", js.stringLiteral("'display: contents;'")],
+			]
+		: [["style", js.stringLiteral("display: contents")]];
+	for (const name of clearedAttributes(component, passed)) {
+		host.push([`[attr.${name}]`, js.stringLiteral("null")]);
+	}
 	const metadata = js.objectExpression([
 		["selector", js.stringLiteral(`uf-${kebabCase(component.name)}`)],
 		...(composition.imports.length ||
@@ -646,6 +657,7 @@ function emitComponent(component: UfComponent, context: EmitContext): OutputFile
 		scope ||
 		passes?.directive !== undefined ||
 		models.textCaret ||
+		models.numberText ||
 		trustedHtml ||
 		teleport ||
 		transition ||
@@ -661,6 +673,7 @@ function emitComponent(component: UfComponent, context: EmitContext): OutputFile
 								...(scope ? [scope.className] : []),
 								...(passes?.directive === undefined ? [] : [passes.directive]),
 								...(models.textCaret === undefined ? [] : [models.textCaret]),
+								...(models.numberText === undefined ? [] : [models.numberText]),
 								...(trustedHtml === undefined ? [] : [trustedHtml]),
 								...(teleport === undefined ? [] : [teleport]),
 								...(transition === undefined
@@ -684,15 +697,7 @@ function emitComponent(component: UfComponent, context: EmitContext): OutputFile
 					] satisfies Entry,
 				]
 			: []),
-		[
-			"host",
-			clearsHost
-				? js.objectExpression([
-						["[attr.class]", js.stringLiteral("null")],
-						["[attr.style]", js.stringLiteral("'display: contents;'")],
-					])
-				: js.objectExpression([["style", js.stringLiteral("display: contents")]]),
-		],
+		["host", js.objectExpression(host)],
 		["preserveWhitespaces", js.booleanLiteral(false)],
 		[
 			"template",
@@ -796,6 +801,9 @@ function emitComponent(component: UfComponent, context: EmitContext): OutputFile
 		...(models.textCaret === undefined || shares
 			? []
 			: [textCaretDirectiveCode(models.textCaret, imports)]),
+		...(models.numberText === undefined || shares
+			? []
+			: [numberTextDirectiveCode(models.numberText, imports)]),
 		...(trustedHtml === undefined || shares ? [] : [trustedHtmlPipeCode(trustedHtml, imports)]),
 		...(teleport === undefined ? [] : [teleportDirectiveCode(teleport, imports)]),
 		...(transition === undefined
@@ -833,6 +841,9 @@ function emitComponent(component: UfComponent, context: EmitContext): OutputFile
 				shared === undefined ? [] : [{ name: shared, local: name }],
 			),
 			...(models.textCaret === undefined ? [] : [{ name: "TextCaret", local: models.textCaret }]),
+			...(models.numberText === undefined
+				? []
+				: [{ name: "NumberText", local: models.numberText }]),
 			...(trustedHtml === undefined ? [] : [{ name: "TrustedHtmlPipe", local: trustedHtml }]),
 			...(runner === undefined ? [] : [{ name: QUEUE_HELPER, local: runner.queue }]),
 		]);

@@ -7,6 +7,9 @@
 // it, since a `<Slot />` there runs in the child and projects the child's content.
 // Whether it tests or forwards a slot is read here too (ADR-0144): Angular and Qwik read it, since
 // neither can tell whether `<ng-content>` or `<Slot />` got content.
+// Whether it renders a slot inside a fill of a child that provides context is read here too
+// (ADR-0157): Angular reads it, since `<ng-content>` resolves context from where its consumer wrote
+// the content, outside that child.
 
 import type { ComponentApi } from "@unframework.dev/ir";
 import type { AST } from "@unframework.dev/parser";
@@ -29,7 +32,9 @@ type Step =
 	/** A list's row, or a fill its child may render more than once at a time. */
 	| { kind: "Repeated" }
 	/** A fill its child renders: a named or scoped one, or the default one of an `inFill` slot. */
-	| { kind: "Fill"; node: object };
+	| { kind: "Fill"; node: object }
+	/** A fill of a child that provides context, or of a child's `wrapped` slot. */
+	| { kind: "Wrapped"; node: object };
 
 interface Place {
 	slot: string;
@@ -61,6 +66,10 @@ interface Uses {
  *
  * Sets `tested` on the slots each component reads as a value (ADR-0144): a test of whether the
  * parent filled it (`slots.default ? … : …`), or a forward to a child (`{{ title: slots.title }}`).
+ *
+ * Sets `provides` on each component whose setup calls `provide`, and `wrapped` on the slots each
+ * renders inside a fill of a child that provides, or of a child's slot that is `wrapped`, at any
+ * depth (ADR-0157).
  */
 export function fillRepeatedSlots(
 	apis: ReadonlyArray<{ node: ComponentFunction; api: ComponentApi }>,
@@ -72,6 +81,11 @@ export function fillRepeatedSlots(
 		const returned = returnedOf(node);
 		return binding && returned && api.slots.length ? [{ api, binding, returned }] : [];
 	});
+	for (const { node, api } of apis) {
+		if (callsProvide(node, context)) {
+			api.provides = true;
+		}
+	}
 	for (let round = 0; round <= slotted.length; round++) {
 		let changed = false;
 		for (const { api, binding, returned } of slotted) {
@@ -88,6 +102,10 @@ export function fillRepeatedSlots(
 				}
 				if (!slot.inFill && own.some(({ path }) => path.some((step) => step.kind === "Fill"))) {
 					slot.inFill = true;
+					changed = true;
+				}
+				if (!slot.wrapped && own.some(({ path }) => path.some((step) => step.kind === "Wrapped"))) {
+					slot.wrapped = true;
 					changed = true;
 				}
 			}
@@ -127,7 +145,7 @@ function exclusive(a: ReadonlyArray<Step>, b: ReadonlyArray<Step>): boolean {
 }
 
 function sameStep(a: Step, b: Step): boolean {
-	if (a.kind === "Fill" && b.kind === "Fill") {
+	if ((a.kind === "Fill" && b.kind === "Fill") || (a.kind === "Wrapped" && b.kind === "Wrapped")) {
 		return a.node === b.node;
 	}
 	return a.kind === "If" && b.kind === "If" && a.node === b.node && a.branch === b.branch;
@@ -152,6 +170,21 @@ function slotsBinding(node: ComponentFunction, context: RepeatedContext): object
 		}
 	}
 	return undefined;
+}
+
+/**
+ * Whether the component's setup calls `provide` (ADR-0054): a statement of its body, since a
+ * composable calls none.
+ */
+function callsProvide(node: ComponentFunction, context: RepeatedContext): boolean {
+	const body = node.body?.type === "BlockStatement" ? node.body.body : [];
+	return body.some(
+		(statement) =>
+			statement.type === "ExpressionStatement" &&
+			statement.expression.type === "CallExpression" &&
+			statement.expression.callee.type === "Identifier" &&
+			authoringOf(statement.expression.callee, context) === "provide",
+	);
 }
 
 /** What the component returns: its last statement's, or an arrow function's expression body. */
@@ -322,8 +355,12 @@ function usesOf(
 		apis: ReadonlyArray<ComponentApi | undefined>,
 		path: ReadonlyArray<Step>,
 	) => {
-		const declared = (slot: string, flag: "repeated" | "inFill") =>
+		const declared = (slot: string, flag: "repeated" | "inFill" | "wrapped") =>
 			apis.some((api) => api?.slots.find((each) => each.name === slot)?.[flag] === true);
+		// Every fill of a child that provides renders inside it, named or default, so a slot of the
+		// parent's own in one must read context from where it renders (ADR-0157).
+		const wraps = (slot: string) =>
+			apis.some((api) => api?.provides === true) || declared(slot, "wrapped");
 		// The child renders `fill` when it's named or `scoped`, and when it's the default one of a
 		// child whose own default slot is `inFill` (ADR-0128). A default fill of any other child is
 		// projected where the parent renders it.
@@ -335,6 +372,7 @@ function usesOf(
 			...(fill && (scoped || slot !== "default" || declared(slot, "inFill"))
 				? [{ kind: "Fill", node: fill } as const]
 				: []),
+			...(wraps(slot) ? [{ kind: "Wrapped", node } as const] : []),
 		];
 		const content = node.children.filter(
 			(child) => child.type !== "JSXText" || child.value.trim() !== "",

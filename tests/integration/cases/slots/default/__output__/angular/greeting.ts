@@ -6,7 +6,7 @@ import { Component, ElementRef, computed, inject, input, viewChild } from "@angu
 @Component({
   selector: "uf-greeting",
   imports: [Panel, ScopeAttributes],
-  host: { "[attr.class]": "null", "[attr.style]": "'display: contents;'" },
+  host: { "[attr.class]": "null", "[attr.style]": "'display: contents;'", "[attr.title]": "null" },
   preserveWhitespaces: false,
   template: `
     @let name = this.name();

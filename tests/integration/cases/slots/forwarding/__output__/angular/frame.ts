@@ -55,11 +55,11 @@ export class FrameDefault {
       @if (this.defaultTemplate()) {
         <uf-box>
           @if (this.defaultTemplate(); as template) {
-            <ng-container [ngTemplateOutlet]="template" />
+            <ng-container [ngTemplateOutlet]="template" [ngTemplateOutletInjector]="'outlet'" />
           }
           @if (this.titleTemplate(); as template) {
             <ng-template ufBoxTitle>
-              <ng-container [ngTemplateOutlet]="template" />
+              <ng-container [ngTemplateOutlet]="template" [ngTemplateOutletInjector]="'outlet'" />
             </ng-template>
           }
         </uf-box>
@@ -67,7 +67,7 @@ export class FrameDefault {
         <uf-box>
           @if (this.titleTemplate(); as template) {
             <ng-template ufBoxTitle>
-              <ng-container [ngTemplateOutlet]="template" />
+              <ng-container [ngTemplateOutlet]="template" [ngTemplateOutletInjector]="'outlet'" />
             </ng-template>
           }
         </uf-box>

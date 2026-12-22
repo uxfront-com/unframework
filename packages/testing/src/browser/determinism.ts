@@ -15,6 +15,7 @@ import regular from "@fontsource/inter/files/inter-latin-400-normal.woff2?url";
 import bold from "@fontsource/inter/files/inter-latin-700-normal.woff2?url";
 
 import type { ColorScheme } from "../harness.ts";
+import { nextFrames } from "./frames.ts";
 
 /** The only family allowed to render text in a capture. No system has a font by this name. */
 export const FONT_FAMILY = "UF Test Sans";
@@ -188,14 +189,13 @@ function describeAnimation(animation: Animation): string {
 
 /**
  * Waits for what a capture depends on: the fonts, the target's settle hook, the page's running
- * animations and two frames.
+ * animations and two frames, which are the frame clock's unless the page holds an observer
+ * (ADR-0159).
  */
 export async function settleFrame(targetSettle?: () => Promise<void>): Promise<void> {
 	await installDeterminism();
 	await targetSettle?.();
 	await settleAnimations();
 	await document.fonts.ready;
-	await new Promise<void>((resolve) => {
-		requestAnimationFrame(() => requestAnimationFrame(() => resolve()));
-	});
+	await nextFrames();
 }

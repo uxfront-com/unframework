@@ -6,7 +6,15 @@
 // - two tests of a case share a name, so the summary could not tell them apart;
 // - a quarantine entry is stale, once the run has every record of its cell.
 // It also keeps the run's errors outside every test, which the summary quotes (ADR-0091).
-import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import {
+	existsSync,
+	mkdirSync,
+	readdirSync,
+	readFileSync,
+	rmSync,
+	statSync,
+	writeFileSync,
+} from "node:fs";
 import { join, resolve } from "node:path";
 
 import { errorMessages } from "../errors.ts";
@@ -22,6 +30,7 @@ import {
 	withoutProjects,
 } from "./matrix.ts";
 import type { PartialMatrix, ProjectRecord, ProjectScope, Shard } from "./matrix.ts";
+import { writeIfChanged } from "./policy.ts";
 
 /** The part of a Vitest test case the reporter reads. */
 interface ReportedTest {
@@ -210,14 +219,25 @@ export class ParityReporter {
 			mkdirSync(this.#options.canaryDir, { recursive: true });
 			writeFileSync(join(this.#options.canaryDir, "parity-matrix.json"), stringifyMatrix(matrix));
 		} else {
-			mkdirSync(this.#options.reportsDir, { recursive: true });
-			const file = join(this.#options.reportsDir, `parity-matrix.${matrix.run}.json`);
-			writeFileSync(file, stringifyMatrix(matrix));
-			if (!narrowed) {
-				const scopes = scopesOf(vitest.projects, records, harness);
-				for (const line of supersede(this.#options.reportsDir, file, new Set(projects), scopes)) {
-					vitest.logger.log(`[uf:parity] ${line}`);
-				}
+			const reportsDir = this.#options.reportsDir;
+			mkdirSync(reportsDir, { recursive: true });
+			const file = join(reportsDir, `parity-matrix.${matrix.run}.json`);
+			// The lanes of a scheduled run report side by side (ADR-0160): each one writes its matrix
+			// whole, and rewrites the others' under the lock, so none reads half a matrix or loses
+			// another's rewrite.
+			const lines = withReportsLock(reportsDir, () => {
+				writeIfChanged(file, stringifyMatrix(matrix));
+				return narrowed
+					? []
+					: supersede(
+							reportsDir,
+							file,
+							new Set(projects),
+							scopesOf(vitest.projects, records, harness),
+						);
+			});
+			for (const line of lines) {
+				vitest.logger.log(`[uf:parity] ${line}`);
 			}
 			vitest.logger.log(
 				`[uf:parity] ${records.length} record(s) from ${projects.length} project(s) → ${file}`,
@@ -416,7 +436,7 @@ function supersede(
 			continue;
 		}
 		if (kept) {
-			writeFileSync(file, stringifyMatrix(kept));
+			writeIfChanged(file, stringifyMatrix(kept));
 			const superseded = matrix.projects.filter(
 				(project) =>
 					!kept.projects.includes(project) ||
@@ -431,6 +451,51 @@ function supersede(
 		}
 	}
 	return done;
+}
+
+/** The lock's name in the reports directory. */
+const REPORTS_LOCK = ".reporting.lock";
+
+/** How long a lock may stand before it counts as left by a process that died holding it. */
+const STALE_LOCK_MS = 60_000;
+
+/** How long a reporter waits between tries for the lock. */
+const LOCK_POLL_MS = 50;
+
+/** Runs `work` while this process holds the reports directory's lock, a directory. */
+export function withReportsLock<T>(reportsDir: string, work: () => T): T {
+	const lock = join(reportsDir, REPORTS_LOCK);
+	for (;;) {
+		try {
+			mkdirSync(lock);
+			break;
+		} catch (error) {
+			if ((error as NodeJS.ErrnoException).code !== "EEXIST") {
+				throw error;
+			}
+		}
+		// Writing a matrix takes milliseconds: a lock this old was left by a reporter that died.
+		const age = lockAge(lock);
+		if (age !== undefined && age > STALE_LOCK_MS) {
+			rmSync(lock, { recursive: true, force: true });
+			continue;
+		}
+		Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, LOCK_POLL_MS);
+	}
+	try {
+		return work();
+	} finally {
+		rmSync(lock, { recursive: true, force: true });
+	}
+}
+
+function lockAge(lock: string): number | undefined {
+	try {
+		return Date.now() - statSync(lock).mtimeMs;
+	} catch {
+		// Released between the two calls.
+		return undefined;
+	}
 }
 
 /** Whether a project is a hydrate project (`hydrate:<target>`, L12, ADR-0095). */

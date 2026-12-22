@@ -131,7 +131,10 @@ everywhere:
     docs write it (`@click="quantity++"`, `@click="select(task.id)"`); one that reads its event, or
     is async, keeps its arrow; a handler that starts with unconditional controls writes them as
     `.stop` and `.prevent`, which run first, during dispatch. Anything else moves to a script
-    function named `on<Event>`, its event typed as Vue's `Events` types it.
+    function named `on<Event>`, its event typed as Vue's `Events` types it. A listener on a child
+    component keeps its handler in the template, as written, where the template can read
+    everything it reads, and otherwise moves to such a function too, its payload typed as the
+    child declares it: the template reads no global but Vue's own, so `setTimeout` there throws.
   - **Svelte**: `onclick`, `onclickcapture`. A listener Svelte has no attribute for (`once`,
     `passive`, an event `svelte/elements` does not type, a non-passive `touchstart`) is an
     attachment, `{@attach (node) => on(node, "wheel", zoom, { passive: true })}`, with `on` from

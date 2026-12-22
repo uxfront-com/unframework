@@ -23,6 +23,7 @@ export default function TagEditor({ className, style, ...attributes }: TagEditor
   const [labelField, setLabelDraft] = useModelDraft(label);
   const [codeField, setCodeDraft] = useModelDraft(code);
   const [limitField, setLimitDraft] = useModelDraft(limit);
+  const [ownerField, setOwnerDraft] = useModelDraft(owner);
 
   const [inputListeners] = useState(
     () => (element: Element | null) =>
@@ -59,13 +60,22 @@ export default function TagEditor({ className, style, ...attributes }: TagEditor
       }),
   );
 
+  const [inputListeners_3] = useState(
+    () => (element: Element | null) =>
+      listen(element, "change", (event) => {
+        ownerRef.current = (event.currentTarget as HTMLInputElement).value;
+        setOwner(ownerRef.current);
+        setOwnerDraft(null);
+      }),
+  );
+
   const aliasField = useModelText(
     alias,
     (value) => {
       aliasRef.current = value;
       setAlias(aliasRef.current);
     },
-    { trim: true },
+    { trim: true, owned: true },
   );
   const seatsField = useModelText(
     seats,
@@ -73,15 +83,7 @@ export default function TagEditor({ className, style, ...attributes }: TagEditor
       seatsRef.current = value;
       setSeats(seatsRef.current);
     },
-    { number: true },
-  );
-  const ownerField = useModelText(
-    owner,
-    (value) => {
-      ownerRef.current = value;
-      setOwner(ownerRef.current);
-    },
-    { lazy: true },
+    { number: true, owned: true },
   );
 
   return (
@@ -94,11 +96,10 @@ export default function TagEditor({ className, style, ...attributes }: TagEditor
             value={aliasField.value}
             onFocus={aliasField.onFocus}
             onBlur={aliasField.onBlur}
-            onChange={(event) => {
-              const show = aliasField.onChange(event);
+            onInput={(event) => {
+              aliasField.onInput(event);
               aliasRef.current = "";
               setAlias(aliasRef.current);
-              show(aliasRef.current);
             }}
           />
         </label>
@@ -111,13 +112,12 @@ export default function TagEditor({ className, style, ...attributes }: TagEditor
             value={seatsField.value}
             onFocus={seatsField.onFocus}
             onBlur={seatsField.onBlur}
-            onChange={(event) => {
-              const show = seatsField.onChange(event);
+            onInput={(event) => {
+              seatsField.onInput(event);
               if (Number(seatsRef.current) > 10) {
                 seatsRef.current = 10;
                 setSeats(seatsRef.current);
               }
-              show(seatsRef.current);
             }}
           />
         </label>
@@ -128,8 +128,8 @@ export default function TagEditor({ className, style, ...attributes }: TagEditor
           <input
             type="text"
             value={labelField.value}
-            onChange={(event) => {
-              labelField.onChange(event);
+            onInput={(event) => {
+              labelField.onInput(event);
               editsRef.current = editsRef.current + 1;
               setEdits(editsRef.current);
             }}
@@ -154,14 +154,11 @@ export default function TagEditor({ className, style, ...attributes }: TagEditor
           Owner
           <input
             type="text"
-            value={ownerField.value}
-            onChange={ownerField.onChange}
-            onFocus={ownerField.onFocus}
+            {...ownerField}
+            ref={inputListeners_3}
             onBlur={() => {
-              const show = ownerField.onBlur();
               ownerRef.current = "";
               setOwner(ownerRef.current);
-              show(ownerRef.current);
             }}
           />
         </label>

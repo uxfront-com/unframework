@@ -40,7 +40,10 @@ export class StepsMarker {
       #ufElement
     >
       @for (step of steps; track step) {
-        <li>@if (this.markerTemplate(); as template) {<ng-container [ngTemplateOutlet]="template" />}{{ step }}</li>
+        <li>@if (this.markerTemplate(); as template) {<ng-container
+          [ngTemplateOutlet]="template"
+          [ngTemplateOutletInjector]="'outlet'"
+        />}{{ step }}</li>
       }
     </ol>
     <ng-content select="[ufStepsMarker]" />

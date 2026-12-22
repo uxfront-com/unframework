@@ -28,11 +28,6 @@ export default component$<
     log.value = [...log.value, line];
   });
 
-  const named = $(async (event: Event, element: Element) => {
-    const field = element as HTMLInputElement;
-    await record(`name ${name.value} ${field.value}`);
-  });
-
   const currentAgree = agree.value;
   const currentPlan = plan.value;
   const currentSize = size.value;

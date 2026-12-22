@@ -68,7 +68,7 @@ export default function Profile({ className, style, ...attributes }: ProfileAttr
       <textarea
         aria-label="Note"
         value={note}
-        onChange={(event) => setNote(event.target.value)}
+        onInput={(event) => setNote(event.currentTarget.value)}
         ref={noteCaret}
       />
       <button

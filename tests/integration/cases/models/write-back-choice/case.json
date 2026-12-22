@@ -1,0 +1,4 @@
+{
+	"main": "Meal.uf.tsx",
+	"description": "A consumer, or a choice's own listener, writes a model back, and the control shows it"
+}

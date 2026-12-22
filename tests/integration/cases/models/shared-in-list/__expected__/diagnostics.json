@@ -1,0 +1,138 @@
+[
+  {
+    "code": "UF4001",
+    "severity": "info",
+    "message": "The astro target does not support transition: A `<Transition>`'s classes never run: its child renders settled on Astro: components render on the server only, and nothing runs in the browser.",
+    "file": "models/shared-in-list/Faded.uf.tsx",
+    "start": {
+      "line": 18,
+      "column": 9,
+      "offset": 626
+    },
+    "end": {
+      "line": 20,
+      "column": 22,
+      "offset": 758
+    },
+    "target": "astro"
+  },
+  {
+    "code": "UF4001",
+    "severity": "info",
+    "message": "The astro target does not support interactivity: Astro components render on the server only, and each render is a new instance: event handlers, template refs, watchers and lifecycle hooks never run, and state keeps its initial value.",
+    "file": "models/shared-in-list/Faded.uf.tsx",
+    "start": {
+      "line": 19,
+      "column": 49,
+      "offset": 699
+    },
+    "end": {
+      "line": 19,
+      "column": 63,
+      "offset": 713
+    },
+    "target": "astro"
+  },
+  {
+    "code": "UF4001",
+    "severity": "info",
+    "message": "The astro target does not support interactivity: Astro components render on the server only, and each render is a new instance: event handlers, template refs, watchers and lifecycle hooks never run, and state keeps its initial value.",
+    "file": "models/shared-in-list/Grid.uf.tsx",
+    "start": {
+      "line": 13,
+      "column": 78,
+      "offset": 448
+    },
+    "end": {
+      "line": 13,
+      "column": 98,
+      "offset": 468
+    },
+    "target": "astro"
+  },
+  {
+    "code": "UF4001",
+    "severity": "info",
+    "message": "The astro target does not support interactivity: Astro components render on the server only, and each render is a new instance: event handlers, template refs, watchers and lifecycle hooks never run, and state keeps its initial value.",
+    "file": "models/shared-in-list/MovedSlot.uf.tsx",
+    "start": {
+      "line": 15,
+      "column": 29,
+      "offset": 528
+    },
+    "end": {
+      "line": 15,
+      "column": 73,
+      "offset": 572
+    },
+    "target": "astro"
+  },
+  {
+    "code": "UF4001",
+    "severity": "info",
+    "message": "The astro target does not support interactivity: Astro components render on the server only, and each render is a new instance: event handlers, template refs, watchers and lifecycle hooks never run, and state keeps its initial value.",
+    "file": "models/shared-in-list/Notes.uf.tsx",
+    "start": {
+      "line": 14,
+      "column": 46,
+      "offset": 427
+    },
+    "end": {
+      "line": 14,
+      "column": 72,
+      "offset": 453
+    },
+    "target": "astro"
+  },
+  {
+    "code": "UF4001",
+    "severity": "info",
+    "message": "The astro target does not support interactivity: Astro components render on the server only, and each render is a new instance: event handlers, template refs, watchers and lifecycle hooks never run, and state keeps its initial value.",
+    "file": "models/shared-in-list/Owned.uf.tsx",
+    "start": {
+      "line": 23,
+      "column": 47,
+      "offset": 809
+    },
+    "end": {
+      "line": 23,
+      "column": 61,
+      "offset": 823
+    },
+    "target": "astro"
+  },
+  {
+    "code": "UF4001",
+    "severity": "info",
+    "message": "The astro target does not support interactivity: Astro components render on the server only, and each render is a new instance: event handlers, template refs, watchers and lifecycle hooks never run, and state keeps its initial value.",
+    "file": "models/shared-in-list/Rows.uf.tsx",
+    "start": {
+      "line": 9,
+      "column": 67,
+      "offset": 264
+    },
+    "end": {
+      "line": 9,
+      "column": 87,
+      "offset": 284
+    },
+    "target": "astro"
+  },
+  {
+    "code": "UF4001",
+    "severity": "info",
+    "message": "The astro target does not support interactivity: Astro components render on the server only, and each render is a new instance: event handlers, template refs, watchers and lifecycle hooks never run, and state keeps its initial value.",
+    "file": "models/shared-in-list/Slots.uf.tsx",
+    "start": {
+      "line": 15,
+      "column": 48,
+      "offset": 546
+    },
+    "end": {
+      "line": 15,
+      "column": 68,
+      "offset": 566
+    },
+    "target": "astro"
+  }
+]

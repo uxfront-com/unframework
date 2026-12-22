@@ -1,0 +1,4 @@
+{
+	"description": "Attributes passed to a component whose root is a child it forwards its default slot into reach that child, filled or empty, as they do through the object form.",
+	"main": "Page.uf.tsx"
+}

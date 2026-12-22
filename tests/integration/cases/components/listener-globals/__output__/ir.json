@@ -1,0 +1,675 @@
+{
+  "irVersion": 1,
+  "file": "components/listener-globals/Scheduler.uf.tsx",
+  "components": [
+    {
+      "name": "Scheduler",
+      "span": {
+        "start": 82,
+        "end": 877
+      },
+      "props": [],
+      "types": [],
+      "bindings": [
+        {
+          "id": "log@128",
+          "name": "log",
+          "kind": "state",
+          "span": {
+            "start": 128,
+            "end": 131
+          }
+        },
+        {
+          "id": "record@165",
+          "name": "record",
+          "kind": "localFn",
+          "span": {
+            "start": 165,
+            "end": 171
+          }
+        },
+        {
+          "id": "entry@774",
+          "name": "entry",
+          "kind": "loopVar",
+          "span": {
+            "start": 774,
+            "end": 779
+          }
+        },
+        {
+          "id": "index@781",
+          "name": "index",
+          "kind": "loopVar",
+          "span": {
+            "start": 781,
+            "end": 786
+          }
+        }
+      ],
+      "setup": [
+        {
+          "kind": "State",
+          "binding": "log@128",
+          "type": {
+            "code": "string[]",
+            "span": {
+              "start": 138,
+              "end": 146
+            }
+          },
+          "initial": {
+            "code": "[]",
+            "span": {
+              "start": 148,
+              "end": 150
+            },
+            "refs": []
+          },
+          "span": {
+            "start": 122,
+            "end": 152
+          }
+        },
+        {
+          "kind": "Function",
+          "binding": "record@165",
+          "form": "declaration",
+          "function": {
+            "parameters": [
+              {
+                "name": "line",
+                "type": {
+                  "code": "string",
+                  "span": {
+                    "start": 178,
+                    "end": 184
+                  }
+                },
+                "span": {
+                  "start": 172,
+                  "end": 184
+                }
+              }
+            ],
+            "body": {
+              "code": "{\n    log.value = [...log.value, line];\n  }",
+              "span": {
+                "start": 186,
+                "end": 229
+              },
+              "refs": [
+                {
+                  "kind": "Write",
+                  "binding": "log@128",
+                  "operator": "=",
+                  "span": {
+                    "start": 192,
+                    "end": 224
+                  },
+                  "target": {
+                    "start": 192,
+                    "end": 201
+                  },
+                  "value": {
+                    "start": 204,
+                    "end": 224
+                  }
+                },
+                {
+                  "kind": "Binding",
+                  "binding": "log@128",
+                  "span": {
+                    "start": 208,
+                    "end": 217
+                  }
+                }
+              ]
+            },
+            "span": {
+              "start": 171,
+              "end": 229
+            }
+          },
+          "span": {
+            "start": 156,
+            "end": 229
+          }
+        }
+      ],
+      "render": {
+        "kind": "Element",
+        "tag": "section",
+        "attributes": [
+          {
+            "kind": "Static",
+            "name": "aria-label",
+            "value": "Scheduler",
+            "span": {
+              "start": 255,
+              "end": 277
+            }
+          }
+        ],
+        "children": [
+          {
+            "kind": "Component",
+            "component": "Saver",
+            "attributes": [
+              {
+                "kind": "Prop",
+                "name": "label",
+                "value": {
+                  "code": "\"Later\"",
+                  "span": {
+                    "start": 298,
+                    "end": 305
+                  },
+                  "refs": []
+                },
+                "span": {
+                  "start": 292,
+                  "end": 305
+                }
+              },
+              {
+                "kind": "Listener",
+                "event": "save",
+                "handler": {
+                  "kind": "Inline",
+                  "function": {
+                    "parameters": [
+                      {
+                        "name": "label",
+                        "span": {
+                          "start": 315,
+                          "end": 320
+                        }
+                      }
+                    ],
+                    "body": {
+                      "code": "setTimeout(() => record(`timer ${label}`), 0)",
+                      "span": {
+                        "start": 325,
+                        "end": 370
+                      },
+                      "refs": [
+                        {
+                          "kind": "Global",
+                          "name": "setTimeout",
+                          "span": {
+                            "start": 325,
+                            "end": 335
+                          }
+                        },
+                        {
+                          "kind": "Binding",
+                          "binding": "record@165",
+                          "span": {
+                            "start": 342,
+                            "end": 348
+                          },
+                          "call": true,
+                          "later": true
+                        }
+                      ]
+                    },
+                    "expression": true,
+                    "span": {
+                      "start": 314,
+                      "end": 370
+                    }
+                  },
+                  "span": {
+                    "start": 314,
+                    "end": 370
+                  }
+                },
+                "span": {
+                  "start": 306,
+                  "end": 371
+                }
+              }
+            ],
+            "fills": [],
+            "span": {
+              "start": 285,
+              "end": 374
+            }
+          },
+          {
+            "kind": "Component",
+            "component": "Saver",
+            "attributes": [
+              {
+                "kind": "Prop",
+                "name": "label",
+                "value": {
+                  "code": "\"Soon\"",
+                  "span": {
+                    "start": 402,
+                    "end": 408
+                  },
+                  "refs": []
+                },
+                "span": {
+                  "start": 396,
+                  "end": 408
+                }
+              },
+              {
+                "kind": "Listener",
+                "event": "save",
+                "handler": {
+                  "kind": "Inline",
+                  "function": {
+                    "parameters": [
+                      {
+                        "name": "label",
+                        "span": {
+                          "start": 426,
+                          "end": 431
+                        }
+                      }
+                    ],
+                    "body": {
+                      "code": "{\n          record(`now ${label}`);\n          requestAnimationFrame(() => record(`frame ${label}`));\n        }",
+                      "span": {
+                        "start": 436,
+                        "end": 546
+                      },
+                      "refs": [
+                        {
+                          "kind": "Binding",
+                          "binding": "record@165",
+                          "span": {
+                            "start": 448,
+                            "end": 454
+                          },
+                          "call": true
+                        },
+                        {
+                          "kind": "Global",
+                          "name": "requestAnimationFrame",
+                          "span": {
+                            "start": 482,
+                            "end": 503
+                          }
+                        },
+                        {
+                          "kind": "Binding",
+                          "binding": "record@165",
+                          "span": {
+                            "start": 510,
+                            "end": 516
+                          },
+                          "call": true,
+                          "later": true
+                        }
+                      ]
+                    },
+                    "span": {
+                      "start": 425,
+                      "end": 546
+                    }
+                  },
+                  "span": {
+                    "start": 425,
+                    "end": 546
+                  }
+                },
+                "span": {
+                  "start": 417,
+                  "end": 547
+                }
+              }
+            ],
+            "fills": [],
+            "span": {
+              "start": 381,
+              "end": 556
+            }
+          },
+          {
+            "kind": "Component",
+            "component": "Saver",
+            "attributes": [
+              {
+                "kind": "Prop",
+                "name": "label",
+                "value": {
+                  "code": "\"Native\"",
+                  "span": {
+                    "start": 576,
+                    "end": 584
+                  },
+                  "refs": []
+                },
+                "span": {
+                  "start": 570,
+                  "end": 584
+                }
+              },
+              {
+                "kind": "Event",
+                "event": "click",
+                "handler": {
+                  "kind": "Inline",
+                  "function": {
+                    "parameters": [],
+                    "body": {
+                      "code": "setTimeout(() => record(\"timer click\"), 0)",
+                      "span": {
+                        "start": 600,
+                        "end": 642
+                      },
+                      "refs": [
+                        {
+                          "kind": "Global",
+                          "name": "setTimeout",
+                          "span": {
+                            "start": 600,
+                            "end": 610
+                          }
+                        },
+                        {
+                          "kind": "Binding",
+                          "binding": "record@165",
+                          "span": {
+                            "start": 617,
+                            "end": 623
+                          },
+                          "call": true,
+                          "later": true
+                        }
+                      ]
+                    },
+                    "expression": true,
+                    "span": {
+                      "start": 594,
+                      "end": 642
+                    }
+                  },
+                  "span": {
+                    "start": 594,
+                    "end": 642
+                  }
+                },
+                "span": {
+                  "start": 585,
+                  "end": 643
+                }
+              }
+            ],
+            "fills": [],
+            "span": {
+              "start": 563,
+              "end": 646
+            }
+          },
+          {
+            "kind": "Component",
+            "component": "Saver",
+            "attributes": [
+              {
+                "kind": "Prop",
+                "name": "label",
+                "value": {
+                  "code": "\"Plain\"",
+                  "span": {
+                    "start": 666,
+                    "end": 673
+                  },
+                  "refs": []
+                },
+                "span": {
+                  "start": 660,
+                  "end": 673
+                }
+              },
+              {
+                "kind": "Listener",
+                "event": "save",
+                "handler": {
+                  "kind": "Inline",
+                  "function": {
+                    "parameters": [
+                      {
+                        "name": "label",
+                        "span": {
+                          "start": 683,
+                          "end": 688
+                        }
+                      }
+                    ],
+                    "body": {
+                      "code": "record(`plain ${label}`)",
+                      "span": {
+                        "start": 693,
+                        "end": 717
+                      },
+                      "refs": [
+                        {
+                          "kind": "Binding",
+                          "binding": "record@165",
+                          "span": {
+                            "start": 693,
+                            "end": 699
+                          },
+                          "call": true
+                        }
+                      ]
+                    },
+                    "expression": true,
+                    "span": {
+                      "start": 682,
+                      "end": 717
+                    }
+                  },
+                  "span": {
+                    "start": 682,
+                    "end": 717
+                  }
+                },
+                "span": {
+                  "start": 674,
+                  "end": 718
+                }
+              }
+            ],
+            "fills": [],
+            "span": {
+              "start": 653,
+              "end": 721
+            }
+          },
+          {
+            "kind": "Element",
+            "tag": "ol",
+            "attributes": [
+              {
+                "kind": "Static",
+                "name": "aria-label",
+                "value": "Log",
+                "span": {
+                  "start": 732,
+                  "end": 748
+                }
+              }
+            ],
+            "children": [
+              {
+                "kind": "For",
+                "source": {
+                  "code": "log.value",
+                  "span": {
+                    "start": 759,
+                    "end": 768
+                  },
+                  "refs": [
+                    {
+                      "kind": "Binding",
+                      "binding": "log@128",
+                      "span": {
+                        "start": 759,
+                        "end": 768
+                      }
+                    }
+                  ]
+                },
+                "item": "entry@774",
+                "index": "index@781",
+                "key": {
+                  "code": "index",
+                  "span": {
+                    "start": 812,
+                    "end": 817
+                  },
+                  "refs": [
+                    {
+                      "kind": "Binding",
+                      "binding": "index@781",
+                      "span": {
+                        "start": 812,
+                        "end": 817
+                      }
+                    }
+                  ]
+                },
+                "body": {
+                  "kind": "Element",
+                  "tag": "li",
+                  "attributes": [],
+                  "children": [
+                    {
+                      "kind": "Interpolation",
+                      "value": {
+                        "code": "entry",
+                        "span": {
+                          "start": 820,
+                          "end": 825
+                        },
+                        "refs": [
+                          {
+                            "kind": "Binding",
+                            "binding": "entry@774",
+                            "span": {
+                              "start": 820,
+                              "end": 825
+                            }
+                          }
+                        ]
+                      },
+                      "span": {
+                        "start": 819,
+                        "end": 826
+                      }
+                    }
+                  ],
+                  "span": {
+                    "start": 803,
+                    "end": 831
+                  }
+                },
+                "span": {
+                  "start": 759,
+                  "end": 842
+                }
+              }
+            ],
+            "span": {
+              "start": 728,
+              "end": 855
+            }
+          }
+        ],
+        "span": {
+          "start": 246,
+          "end": 870
+        }
+      }
+    }
+  ],
+  "exports": [
+    {
+      "kind": "default",
+      "name": "default",
+      "local": "Scheduler",
+      "span": {
+        "start": 82,
+        "end": 877
+      }
+    }
+  ],
+  "types": [],
+  "imports": [
+    {
+      "specifier": "./Saver.uf.tsx",
+      "file": "Saver.uf.tsx",
+      "api": {
+        "file": "Saver.uf.tsx",
+        "components": [
+          {
+            "name": "Saver",
+            "export": "default",
+            "props": [
+              {
+                "name": "label",
+                "optional": false,
+                "type": "string"
+              }
+            ],
+            "events": [
+              {
+                "name": "save",
+                "parameters": [
+                  {
+                    "name": "label",
+                    "type": "string"
+                  }
+                ]
+              }
+            ],
+            "models": [],
+            "slots": [],
+            "exposes": [],
+            "inheritAttrs": true,
+            "root": "element",
+            "rootTag": "button",
+            "fallthroughTag": "button",
+            "fallthroughOwn": {
+              "attributes": [
+                {
+                  "name": "type",
+                  "value": "button"
+                }
+              ],
+              "listeners": [
+                "click"
+              ]
+            },
+            "refTag": "button",
+            "refFallthrough": true
+          }
+        ],
+        "keys": []
+      },
+      "names": [
+        {
+          "kind": "Component",
+          "imported": "default",
+          "local": "Saver",
+          "span": {
+            "start": 52,
+            "end": 57
+          }
+        }
+      ],
+      "span": {
+        "start": 45,
+        "end": 80
+      }
+    }
+  ]
+}

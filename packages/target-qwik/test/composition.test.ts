@@ -1,13 +1,15 @@
 // Composition's shapes in Qwik (ADR-0053 to ADR-0055, ./src/composition.ts): what each construct
 // emits. The corpus runs them through every layer; these pin the forms.
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
+import { createOptimizer } from "@qwik.dev/optimizer";
 import { formatOutput } from "@unframework.dev/codegen";
 import type { EmitContext } from "@unframework.dev/codegen";
 import { afterAll, describe, expect, it } from "vitest";
 
+import { STRIPPED_CONTEXT_NAMES } from "../src/composition.ts";
 import target from "../src/index.ts";
 import { toolchain } from "../src/toolchain/index.ts";
 import { emitSource, lower } from "./lower.ts";
@@ -107,17 +109,57 @@ export default function Chip({ label, tone }: { label: string; tone?: string }) 
 
 	it("runs a consumer's listener of an event the root listens to after the root's own", async () => {
 		const contents = await emitSource(
-			`export default function Chip({ label }: { label: string }) {
-  function note() {}
-  return <button type="button" onClick={note} onFocus={() => note()}>{label}</button>;
+			`import { ref } from "@uxfront/unframework";
+
+export default function Chip({ label }: { label: string }) {
+  const count = ref(0);
+  function note() { count.value++; }
+  return <button type="button" onClick={note} onFocus={() => note()}>{label}{count.value}</button>;
 }`,
 			{ fallthrough: true },
 		);
 		expect(contents).toContain(
 			"({ label, class: className, style, onClick$, onFocus$, ...attributes })",
 		);
-		expect(contents).toContain("onClick$={[$(note), onClick$]}");
-		expect(contents).toContain("onFocus$={[$(() => note()), onFocus$]}");
+		// One `$` handler, the array's last entry: Qwik's loader runs an ancestor's listener before
+		// any handler that follows one that returns a promise (ADR-0169).
+		expect(lines(contents)).toContain(
+			lines(`onClick$={[
+          ...syncListeners(onClick$),
+          $((event, element) => {
+            count.value++;
+            runListeners(onClick$, event, element);
+          }),
+        ]}
+        onFocus$={[
+          ...syncListeners(onFocus$),
+          $((event, element) => {
+            count.value++;
+            runListeners(onFocus$, event, element);
+          }),
+        ]}`),
+		);
+	});
+
+	it("runs a consumer's listener of a `v-model` root's event after the write, in one handler", async () => {
+		const contents = await emitSource(
+			`import { defineModel } from "@uxfront/unframework";
+
+export default function Check() {
+  const checked = defineModel<boolean>("checked", { default: false });
+  return <input type="checkbox" v-model={checked.value} />;
+}`,
+			{ fallthrough: true },
+		);
+		expect(lines(contents)).toContain(
+			lines(`onChange$={[
+          ...syncListeners(onChange$),
+          $((event, element) => {
+            setChecked(element.checked);
+            runListeners(onChange$, event, element);
+          }),
+        ]}`),
+		);
 	});
 
 	it("spreads the rest on the element that spreads the source's, and keeps the scope on the root", async () => {
@@ -312,7 +354,15 @@ export default function Box({ label }: { label: string }) {
 		expect(contents).not.toContain("passive:wheel");
 		expect(contents).toContain("window:onKeyDown$={(event, element) => {");
 		expect(contents).toContain("({ label, class: className, style, onWheel$, ...attributes })");
-		expect(contents).toContain("onWheel$={[$(() => count.value++), onWheel$]}");
+		expect(lines(contents)).toContain(
+			lines(`onWheel$={[
+          ...syncListeners(onWheel$),
+          $((event, element) => {
+            count.value++;
+            runListeners(onWheel$, event, element);
+          }),
+        ]}`),
+		);
 	});
 
 	it(
@@ -416,6 +466,140 @@ export default function Card() {
 		expect(contents).toContain("{title$ ? <hr /> : null}");
 		expect(contents).toContain("{item$?.({ n: 1 })}");
 		expect(contents).toContain("<Slot>\n");
+	});
+
+	// Qwik's Vite plugin strips, from an app's build, each `$` segment whose name starts with one
+	// of its context names, so a fill passed as `action$` renders nothing and its call throws
+	// `Code(Q14)` (ADR-0158).
+	describe("a slot named like a context name an app's build strips", () => {
+		const shelf = `import { defineSlots } from "@uxfront/unframework";
+import type { Element } from "@uxfront/unframework";
+
+export default function Page() {
+  return (
+    <Shelf>
+      {{
+        action: () => <button type="button">Undo</button>,
+        route: () => <a href="/">Home</a>,
+        client: () => <i>Client</i>,
+        title: () => <b>Title</b>,
+      }}
+    </Shelf>
+  );
+}
+
+function Shelf() {
+  const slots = defineSlots<{ action?(): Element; route?(): Element; client?(): Element; title?(): Element }>();
+  return <div>{slots.action?.()}{slots.route?.()}{slots.client?.()}{slots.title?.()}</div>;
+}`;
+
+		it("passes it under a name the build keeps", async () => {
+			const contents = await emitSource(shelf);
+			expect(contents).toContain('actionSlot$={() => <button type="button">Undo</button>}');
+			expect(contents).toContain('slotRoute$={() => <a href="/">Home</a>}');
+			expect(contents).toContain("slotClient$={() => <i>Client</i>}");
+			expect(contents).toContain("title$={() => <b>Title</b>}");
+			const child = await emitSource(
+				shelf
+					.replace(/export default function Page[\s\S]*?\n}\n\n/, "")
+					.replace("function Shelf", "export default function Shelf"),
+			);
+			expect(child).toContain("actionSlot$?: QRL<() => JSXOutput>;");
+			expect(child).toContain("slotRoute$?: QRL<() => JSXOutput>;");
+			expect(child).toContain("{actionSlot$?.()}");
+		});
+
+		it.each(["client", "server"] as const)(
+			"keeps every fill in an app's %s build",
+			async (build) => {
+				const contents = await emitSource(shelf);
+				const optimizer = await createOptimizer();
+				const { modules } = await optimizer.transformModules({
+					input: [{ path: "Page.tsx", code: contents }],
+					srcDir: scratch,
+					entryStrategy: { type: "segment" },
+					minify: "none",
+					transpileTs: true,
+					transpileJsx: true,
+					explicitExtensions: true,
+					mode: "prod",
+					isServer: build === "server",
+					stripCtxName: [...STRIPPED_CONTEXT_NAMES[build]],
+				});
+				const noops = modules.flatMap(({ code }) => code.match(/_noopQrl\w*\([^)]*\)/g) ?? []);
+				expect(noops).toEqual([]);
+			},
+			CHECKED,
+		);
+
+		it("strips the context names Qwik's Vite plugin strips", () => {
+			const plugin = readFileSync(
+				fileURLToPath(
+					new URL("../node_modules/@qwik.dev/core/dist/optimizer.mjs", import.meta.url),
+				),
+				"utf8",
+			).replaceAll(/\s+/g, "");
+			for (const names of Object.values(STRIPPED_CONTEXT_NAMES)) {
+				expect(plugin).toContain(JSON.stringify(names));
+			}
+		});
+
+		it("keeps it out of the props a wrapper passes on to its root", async () => {
+			const contents = await emitSource(
+				`import { defineSlots } from "@uxfront/unframework";
+import type { Element } from "@uxfront/unframework";
+
+export default function Toaster() {
+  return <Base>{{ action: () => <button type="button">Undo</button> }}</Base>;
+}
+
+function Base() {
+  const slots = defineSlots<{ action?(): Element }>();
+  return <div>{slots.action?.()}</div>;
+}`,
+				{ fallthrough: true },
+			);
+			expect(contents).toContain('Omit<PropsOf<typeof Base>, "class" | "style" | "actionSlot$">');
+		});
+
+		it("keeps it out of the rest when the component never renders it", async () => {
+			const contents = await emitSource(
+				`import { defineSlots } from "@uxfront/unframework";
+import type { Element } from "@uxfront/unframework";
+
+export default function Quiet() {
+  const slots = defineSlots<{ action?(): Element }>();
+  return <div>Quiet</div>;
+}`,
+				{ fallthrough: true },
+			);
+			expect(contents).toContain("actionSlot$: _actionSlot$");
+		});
+
+		it("reports two slots the qwik target would pass as one prop", () => {
+			const module = lower(`import { defineSlots } from "@uxfront/unframework";
+import type { Element } from "@uxfront/unframework";
+
+export default function Bar() {
+  const slots = defineSlots<{ action?(): Element; actionSlot?(): Element }>();
+  return <div>{slots.action?.()}{slots.actionSlot?.()}</div>;
+}`);
+			const reported: Array<Parameters<EmitContext["report"]>[0]> = [];
+			const files = target.emit(module.components[0]!, {
+				module,
+				options: undefined,
+				report: (diagnostic) => void reported.push(diagnostic),
+			});
+			expect(files).toEqual([]);
+			expect(reported).toEqual([
+				expect.objectContaining({
+					code: "UF1002",
+					severity: "error",
+					message:
+						"The slots `action` and `actionSlot` are both the qwik prop `actionSlot$`: an app's Qwik build strips a prop named `action$`, so the qwik target passes the slot `action` as `actionSlot$`, a name the other slot takes.",
+				}),
+			]);
+		});
 	});
 
 	// Qwik's scheduler loops when a signal in a `<Slot>`'s fallback changes in the update that
@@ -574,6 +758,135 @@ export default function Search() {
 		expect(contents).toContain("(weight.value = modelText.read(element, { number: true }))");
 	});
 
+	// One `v-model` printed more than once (ADR-0154): a `ref` signal would render forever.
+	describe("a text control the page may hold more than once", () => {
+		const field = '<input type="number" v-model={size.value} />';
+		const owned = '<input type="number" ref={own} v-model={size.value} />';
+		const page = (
+			render: string,
+			rest = "",
+		) => `import { Transition, defineSlots, ref, useTemplateRef } from "@uxfront/unframework";
+import type { Element } from "@uxfront/unframework";
+
+export default function Page() {
+  const size = ref(1);
+  ${render.includes("ref={own}") ? "const own = useTemplateRef<HTMLInputElement>();" : ""}
+  return <section>${render}</section>;
+}
+${rest}`;
+		const child = (slots: string) => `
+function Child() {
+  const slots = defineSlots<{ default?(): Element; row?(): Element }>();
+  return <div>${slots}</div>;
+}`;
+		const twice = child("<p>{slots.default?.()}</p><p>{slots.default?.()}</p>");
+		const once = child("<p>{slots.default?.()}</p>");
+		const shown = "value={modelCopies.shown(sizeCopies, currentSize, { number: true })}";
+		const ref = "ref={(element) => modelCopies.show(sizeCopies, element, currentSize)}";
+
+		it.each([
+			["in a list", page(`{["a"].map((row) => <p key={row}>${field}</p>)}`)],
+			[
+				"in a list in a list",
+				page(
+					`{["a"].map((row) => <p key={row}>{["b"].map((cell) => <i key={cell}>${field}</i>)}</p>)}`,
+				),
+			],
+			[
+				"in a slot rendered once, in a list",
+				page(`{["a"].map((row) => <Child key={row}>${field}</Child>)}`, once),
+			],
+			["in a repeated slot", page(`<Child>${field}</Child>`, twice)],
+			[
+				"in a repeated named slot",
+				page(
+					`<Child>{{ row: () => ${field} }}</Child>`,
+					child("{[1, 2].map((n) => <p key={n}>{slots.row?.()}</p>)}"),
+				),
+			],
+			[
+				"in a slot that only one of a `<component is>`'s candidates repeats",
+				page(
+					`<component is={size.value > 1 ? Child : Once}>${field}</component>`,
+					`${twice}${once.replace("Child", "Once")}`,
+				),
+			],
+			[
+				"in a `<component is>` over tags, in a list",
+				page(
+					`{["a"].map((row) => <i key={row}><component is={size.value > 1 ? "b" : "u"}>${field}</component></i>)}`,
+				),
+			],
+		])("keeps its copies where no render follows them, %s", async (_, source) => {
+			const contents = await emitSource(source);
+			expect(contents).toContain(
+				"const sizeCopies = useConstant((): Set<HTMLInputElement> => new Set());",
+			);
+			expect(contents).toContain(ref);
+			expect(contents).toContain(shown);
+			expect(contents).not.toContain("sizeInput");
+		});
+
+		it("declares the copies in the component's body for a list in a slot's fallback", async () => {
+			const contents = await emitSource(
+				`import { defineSlots, ref } from "@uxfront/unframework";
+import type { Element } from "@uxfront/unframework";
+
+export default function Page() {
+  const slots = defineSlots<{ default?(): Element }>();
+  const size = ref(1);
+  return <section>{slots.default?.() ?? <p>{["a"].map((row) => <i key={row}>${field}</i>)}</p>}</section>;
+}`,
+			);
+			expect(contents).toContain("<Slot>");
+			expect(contents).toContain("const sizeCopies = useConstant(");
+			expect(contents.indexOf("const sizeCopies = useConstant(")).toBeLessThan(
+				contents.indexOf("return ("),
+			);
+		});
+
+		it("keeps the signal where the slot renders once", async () => {
+			const contents = await emitSource(page(`<Child>${field}</Child>`, once));
+			expect(contents).toContain("ref={sizeInput}");
+			expect(contents).not.toContain("modelCopies");
+		});
+
+		it("leaves a plain text field's template ref alone", async () => {
+			const contents = await emitSource(
+				page("<Child><input ref={own} v-model={name.value} /></Child>", twice).replace(
+					"const size = ref(1);",
+					'const name = ref("");',
+				),
+			);
+			expect(contents).toContain("ref={own}");
+			expect(contents).not.toContain("modelCopies");
+		});
+
+		it("fills the field's own template ref in the same ref", async () => {
+			const contents = await emitSource(page(`<Child>${owned}</Child>`, twice));
+			expect(contents).toMatch(
+				/ref=\{\(element\) => \{\s+own\.value = element;\s+modelCopies\.show\(sizeCopies, element, currentSize\);\s+\}\}/,
+			);
+			expect(contents).not.toContain("ref={own}");
+		});
+
+		it.each([
+			["an element", (each: string) => each],
+			["a condition's branch", (each: string) => `{size.value !== 3 && ${each}}`],
+		])("casts the element a transition's helper hands it, as %s", async (_, wrap) => {
+			const inside = (each: string) =>
+				page(`<Child><Transition name="fade">${wrap(each)}</Transition></Child>`, twice);
+			const bare = await emitSource(inside(field));
+			expect(bare).toContain(
+				"modelCopies.show(sizeCopies, element as HTMLInputElement, currentSize)",
+			);
+			const contents = await emitSource(inside(owned));
+			expect(contents).toContain("own.value = element as HTMLInputElement;");
+			const [input = ""] = contents.match(/<input[^]*?\/>/) ?? [];
+			expect(input.match(/\bref=/g)).toHaveLength(1);
+		});
+	});
+
 	// Qwik leaves a field's text where its `value` becomes `null`: `value={currentText ?? ""}`.
 	it.each([
 		["ref<string | null>(null)", true],
@@ -614,6 +927,43 @@ export default function Field({ label, draft }: { label: string; draft: Draft })
 			expect(contents).toContain(guarded ? 'value={currentText ?? ""}' : "value={currentText}");
 		},
 	);
+
+	// A control's type and modifiers shape its signal and its task, so only alike controls share one.
+	it("gives unlike controls of one written-back model a signal each, and radios one", async () => {
+		const contents = await emitSource(
+			`import { ref, watch } from "@uxfront/unframework";
+
+export default function Note() {
+  const note = ref("");
+  watch(() => note.value, () => { note.value = ""; });
+  return (
+    <form>
+      <input v-model={note.value} />
+      <textarea v-model={note.value} />
+      <input v-model_trim={note.value} />
+      <input type="radio" name="note" value="a" v-model={note.value} />
+      <input type="radio" name="note" value="b" v-model={note.value} />
+    </form>
+  );
+}`,
+		);
+		const signals = [...contents.matchAll(/const (\w+) = useSignal<(HTML\w+)>\(\);/g)]
+			.map(([, name, type]) => ({ name, type }))
+			.filter(({ name }) => name!.startsWith("noteControl"));
+		expect(signals).toEqual([
+			{ name: "noteControl", type: "HTMLInputElement" },
+			{ name: "noteControl_1", type: "HTMLTextAreaElement" },
+			{ name: "noteControl_2", type: "HTMLInputElement" },
+		]);
+		const tasks = [
+			...contents.matchAll(/showModel\((noteControl\w*)\.value, track\(note\)(.*?)\);/g),
+		];
+		expect(tasks.map(([, name, options]) => [name, options])).toEqual([
+			["noteControl", ""],
+			["noteControl_1", ""],
+			["noteControl_2", ", { trim: true }"],
+		]);
+	});
 });
 
 describe("qwik target: replaced nodes", () => {
@@ -1478,11 +1828,17 @@ export default function Fields() {
 		const contents = await emitSource(fields);
 		expect(contents.match(/onInput\$=/g)).toHaveLength(1);
 		expect(contents.match(/onChange\$=/g)).toHaveLength(2);
-		expect(contents).toContain(
-			"onInput$={[$((_, element) => (text.value = element.value)), $(() => count.value++)]}",
+		expect(lines(contents)).toContain(
+			lines(`onInput$={(_, element) => {
+          text.value = element.value;
+          count.value++;
+        }}`),
 		);
-		expect(contents).toContain(
-			"onChange$={[$((_, element) => (size.value = element.value)), $(() => count.value++)]}",
+		expect(lines(contents)).toContain(
+			lines(`onChange$={(_, element) => {
+          size.value = element.value;
+          count.value++;
+        }}`),
 		);
 	});
 

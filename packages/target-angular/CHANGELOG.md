@@ -1,5 +1,37 @@
 # @unframework.dev/target-angular
 
+## 0.8.1
+
+### Patch Changes
+
+- d03b732: Speed up the Angular toolchain's compiles by remembering what the disk says under `node_modules` for the rest of the process. Before, each module's compile looked up every Angular and TypeScript file again, which was most of its time. Now a lookup under `node_modules` runs once per process, so the Vite plugin, `frameworkCompile` and `typecheck` from `@unframework.dev/target-angular/toolchain` give the same results sooner. A package installed or removed under `node_modules` while that process runs isn't seen until it restarts.
+- d03b732: Speed up the Angular toolchain's Vite plugin by compiling each module once per process. Before, every Vite server built with `vite(...)` from `@unframework.dev/target-angular/toolchain` compiled the modules it served on its own, so a process running the `ssr`, `browser` and `hydrate` projects compiled each module three times. Now a module that another server in the same process already compiled, from the same sources, sheets and children, gets that compile's code, source map and diagnostics, and a module whose source changed compiles again.
+
+## 0.8.0
+
+### Minor Changes
+
+- 1805eb9: Let context reach content passed through a wrapper on Angular. A component that renders a provider and passes its own slot into it, like `<Provider>{{ default: () => slots.default?.() }}</Provider>`, gave the content its consumer passed the `inject` fallback on Angular, with no warning, while the other six targets read the provider's value. Now that content reads the provider the wrapper renders, in the browser and in the server's markup, through a forward, an element around the slot, a named slot and a wrapper of a wrapper, and the nearest provider wins. Every consumer template on Angular now renders with its outlet's injector, `[ngTemplateOutletInjector]="'outlet'"`. The IR adds `ComponentApi.provides`, set where a component calls `provide`, and `wrapped` on `ApiSlot` and `SlotDeclaration`, set on a slot a component renders inside a fill of such a child. The other six targets' output doesn't change. **Breaking:** on Angular, the default slot of a component that renders it inside a provider is now a template, so a hand-written Angular consumer passes `<ng-template uf<Component>Default>` around its content in place of plain children, which now render nothing.
+
+### Patch Changes
+
+- 7444808: Keep a plain `id` or `title` off a compiled component's host element on Angular, where the component declares that prop or model. Writing `id="filters"` on `<uf-panel>` left the `id` on the host as well as on the element the component renders, so a button's `popovertarget="filters"` found the host and opened nothing, and a plain `title` applied to the whole component. Now only the component gets the value, in the browser and in the server's markup, so you no longer need `[id]="'filters'"`. A component that doesn't declare the prop keeps a plain one on its host, as before. A selector that finds a host by its `id` or `title`, like `uf-panel[title]`, stops matching.
+- 616ecda: Show a control's model again on Angular and Qwik when other code writes it back to the value it had: a watcher, a listener on an element around the control, a component's consumer, or the own listener of a checkbox, a radio or a `<select>`. The control kept what the person entered, and the model said something else. Now it shows the model, as on Vue, and so does a component's `v-model:name`. Text that nothing writes back stays as typed. Only a component whose own code can write the model back gets new code. Angular's output gets `_unframework/injectShowModel.ts`, in place of `showModelText.ts`, and `injectShowChildModel.ts`. Qwik's gets `_unframework/showModel.ts` and `passModel.ts`. `@unframework.dev/codegen` exports `writeBacks`, which finds those models, and its type `AnyModelAttribute`.
+- 79754ac: Keep a minus sign, a decimal point or an `e` typed over a number in an `<input type="number">` with a `v-model`. The field lost it on Angular and Qwik, so `-5` became `5`, `2e0` became `0` and, in Chromium on macOS, `1.5` became `5`, in the field and in the model. Now both hold the number that was typed, as on Vue. Angular's output binds `[ufNumberText]` in place of `[value]` on a number field, through a new directive, `_unframework/NumberText.ts`. In Qwik's output, `shown` of `_unframework/modelText.ts` returns `undefined` where the field is to keep text that reads as empty.
+- Updated dependencies [1805eb9]
+- Updated dependencies [616ecda]
+  - @unframework.dev/ir@0.10.0
+  - @unframework.dev/codegen@0.9.0
+
+## 0.7.1
+
+### Patch Changes
+
+- f5f5215: Show the model again when a text field's own listener writes it back to the value it had, like a tag field that empties after each tag. The field kept the typed text on React (with `v-model_trim`, `v-model_number`, a number input, or a `v-model_lazy` field's `onBlur`), on Angular (every text field) and on Qwik (a `v-model_lazy` field committed with Enter). Now it shows what the listener left, as on Vue, and still keeps text that's half typed. In React's output, `onChange` and `onBlur` of `_unframework/useModelText.ts` return a function that the field's handler calls last. Angular's output gets a new helper, `_unframework/showModelText.ts`, and Qwik's `_unframework/modelText.ts` has a new `cast` method.
+- Updated dependencies [9b01bce]
+  - @unframework.dev/ir@0.9.0
+  - @unframework.dev/codegen@0.8.0
+
 ## 0.7.0
 
 ### Minor Changes

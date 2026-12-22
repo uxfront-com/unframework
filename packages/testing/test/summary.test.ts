@@ -449,6 +449,56 @@ describe("summarise", () => {
 		expect(result.markdown).toContain("Incomplete: 1 project(s) did not run (browser:vue)");
 	});
 
+	it("fails a required project that never reported, in a partial run too (ADR-0160)", () => {
+		const result = summarise([compile], expected, { requiredProjects: ["compile", "browser:vue"] });
+		expect(result.complete).toBe(false);
+		expect(result.problems).toEqual([
+			"browser:vue: did not run (no parity matrix of this run has its records): its process ended before it reported.",
+		]);
+		expect(
+			summarise([compile, browser], expected, { requiredProjects: ["compile", "browser:vue"] })
+				.problems,
+		).toEqual([]);
+	});
+
+	it("names a required project that never reported once, where every project must have run", () => {
+		const result = summarise([compile], expected, {
+			requireComplete: true,
+			requiredProjects: ["compile", "browser:vue"],
+		});
+		expect(result.problems.filter((problem) => problem.startsWith("browser:vue:"))).toEqual([
+			"browser:vue: did not run (no parity matrix has its records).",
+		]);
+	});
+
+	it("reads a cell two projects record alike the same, whichever run ended first", () => {
+		// `compile` and a browser project both record a case a target has no output for.
+		const compileSkip = (at: string) =>
+			run(
+				"compile",
+				"compile",
+				[hello({ L7: { status: "skip", reason: "compile errors: no output" } })],
+				{ at },
+			);
+		const browserSkip = (at: string) =>
+			run(
+				"browser-vue",
+				"browser:vue",
+				[hello({ L7: { status: "skip", reason: "no output: UF4001 (x)" } })],
+				{ at },
+			);
+		const one = summarise(
+			[compileSkip("2026-10-01T10:00:00.000Z"), browserSkip("2026-10-01T10:01:00.000Z")],
+			expected,
+		);
+		const other = summarise(
+			[browserSkip("2026-10-01T10:00:00.000Z"), compileSkip("2026-10-01T10:01:00.000Z")],
+			expected,
+		);
+		expect(one.matrix.cases["basics/hello"]?.vue?.L7).toBe("skip(no output: UF4001 (x))");
+		expect(other.matrix.cases["basics/hello"]?.vue?.L7).toBe("skip(no output: UF4001 (x))");
+	});
+
 	it("lists why cells are skipped or quarantined once, under the table", () => {
 		const entry: QuarantineEntry = {
 			case: "basics/hello",

@@ -1,5 +1,32 @@
 # @unframework.dev/target-vue
 
+## 0.5.2
+
+### Patch Changes
+
+- 2bb1180: Stop a Vue component from throwing when an inline handler on a child component reads a client global, as in `<Saver onSave={() => setTimeout(() => record("saved"), 0)} />`. The Vue output used to write that handler into the template, where Vue reads `setTimeout` from the component and throws `TypeError: _ctx.setTimeout is not a function`, so the timer never started. Now the handler moves to a script function the template names (`@save="onSave"`), with its parameter typed from the child's `defineEmits`, as a handler on an element already did. The same holds for a native listener passed to a component, like `onClick`. A handler the template can run stays in the template as before.
+
+## 0.5.1
+
+### Patch Changes
+
+- Updated dependencies [1805eb9]
+- Updated dependencies [616ecda]
+  - @unframework.dev/ir@0.10.0
+  - @unframework.dev/codegen@0.9.0
+
+## 0.5.0
+
+### Minor Changes
+
+- 9b01bce: Accept `popover`, `popovertarget` and `popovertargetaction` in a template, static or bound, on an element or on a component that passes them to its root. Each one was UF1002 on every target, since Vue's element types don't declare them, so a component could only set them from script once mounted. Now the server's markup holds them, and a button opens its popover before any script loads. `jsx-runtime` types them: `popover` takes `"auto"` or `"manual"` on every HTML element, and `popovertarget` and `popovertargetaction` go on a `<button>` or an `<input>`. They leave `UNDECLARED_ATTRIBUTES`. The Vue target writes them as an object, `v-bind="{ popover: 'auto' }"`, so its output type-checks with Vue's types as published. A Vue template of your own that writes `popovertarget` on a compiled component still fails vue-tsc under `strictTemplates`, until Vue declares it.
+
+### Patch Changes
+
+- Updated dependencies [9b01bce]
+  - @unframework.dev/ir@0.9.0
+  - @unframework.dev/codegen@0.8.0
+
 ## 0.4.2
 
 ### Patch Changes

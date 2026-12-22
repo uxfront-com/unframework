@@ -380,6 +380,10 @@ export function template(
 			);
 		},
 		modelAttribute: ({ attribute }) => models.attributes.get(attribute)!,
+		modelBinding: (model, context) => [
+			...angularDialect.modelBinding!(model, context),
+			...(models.bindings.get(model.attribute) ?? []),
+		],
 		// The element that takes what the consumer passes binds the directive that puts it there
 		// (ADR-0118): the rest's element, or the root, which `withFallthrough` gives a `Rest`.
 		// The component the props' rest is spread on takes the records through its inputs, and

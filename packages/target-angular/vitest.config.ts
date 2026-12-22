@@ -1,7 +1,6 @@
 import { fileURLToPath } from "node:url";
 
 import { playwright } from "@vitest/browser-playwright";
-import type { Plugin } from "vite";
 import { defineConfig } from "vitest/config";
 import type { ViteUserConfig } from "vitest/config";
 
@@ -9,7 +8,12 @@ import { toolchain } from "./src/toolchain/index.ts";
 import { corpusOutputs } from "./test/corpus-plugin.ts";
 
 /** The tests that render on Angular's server platform. */
-const SSR = ["test/render.test.ts", "test/server.test.ts", "test/styles.test.ts"];
+const SSR = [
+	"test/plain-attributes.test.ts",
+	"test/render.test.ts",
+	"test/server.test.ts",
+	"test/styles.test.ts",
+];
 
 const context = {
 	toolchainDir: fileURLToPath(new URL("../../tests/toolchains/angular", import.meta.url)),
@@ -17,15 +21,6 @@ const context = {
 };
 const ssr = await toolchain.vite("ssr", context);
 const browser = await toolchain.vite("browser", context);
-
-/**
- * The toolchain compiles the unframework plugin's virtual modules, and requires the plugin. These
- * tests compile their components with the ngtsc plugin themselves: there is none to serve.
- */
-const noVirtualModules = {
-	name: "unframework",
-	api: { getCompiled: () => undefined, getSheet: () => undefined },
-} as Plugin;
 
 /** Most tests run ngtsc or Angular's renderer: seconds each on a loaded CI runner. */
 const testTimeout = 30_000;
@@ -51,15 +46,12 @@ const config: ViteUserConfig = defineConfig({
 			},
 			{
 				...ssr,
-				plugins: [noVirtualModules, ...(ssr.plugins ?? [])],
+				plugins: [corpusOutputs(), ...(ssr.plugins ?? [])],
 				test: { ...ssr.test, name: "ssr", include: SSR, environment: "node", testTimeout },
 			},
 			{
 				...browser,
 				plugins: [corpusOutputs(), ...(browser.plugins ?? [])],
-				// The dependency scanner cannot load the virtual modules the tests import: it scans no
-				// test file, and the toolchain lists what the adapter and the components import.
-				optimizeDeps: { ...browser.optimizeDeps, entries: [] },
 				test: {
 					...browser.test,
 					name: "browser",

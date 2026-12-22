@@ -1,0 +1,40 @@
+---
+import type { HTMLAttributes } from "astro/types";
+
+interface Props extends HTMLAttributes<"section"> {
+  class?: string;
+  style?: Record<string, string | number | undefined>;
+}
+
+const { class: className, style, "aria-label": ariaLabel, ...attrs } = Astro.props;
+
+const note = "" as string;
+const voucher = "" as string;
+const comment = "" as string;
+const code = "" as string;
+const seat = "aisle" as string;
+const extras = ["tea"] as string[];
+const floor = "" as number | string;
+const tag = "" as string;
+---
+
+<section
+  aria-label={"aria-label" in Astro.props ? ariaLabel : "Booking"}
+  class:list={[className]}
+  style={style}
+  {...attrs}
+>
+  <input type="text" aria-label="Note" value={note} />
+  <input type="text" aria-label="Voucher" value={voucher} />
+  <textarea aria-label="Comment">{comment}</textarea>
+  <input type="text" aria-label="Code" value={code} />
+  <select aria-label="Seat">
+    <option value="aisle" selected={seat === "aisle"}>Aisle</option>
+    <option value="window" selected={seat === "window"}>Window</option>
+  </select>
+  <input type="checkbox" value="tea" aria-label="Tea" checked={extras.includes("tea")} />
+  <input type="checkbox" value="cake" aria-label="Cake" checked={extras.includes("cake")} />
+  <input type="number" aria-label="Floor" value={floor} />
+  <input type="text" aria-label="Tag" value={tag} />
+  <output>[{note}] [{voucher}] [{comment}] [{code}] [{seat}] [{extras.join()}]</output>
+</section>

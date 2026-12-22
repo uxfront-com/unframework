@@ -69,6 +69,20 @@ export default function Weight() {
 }
 `;
 
+const NUMBERS = `import { ref } from "@uxfront/unframework";
+
+export default function Dial() {
+  const level = ref(0);
+  return (
+    <form>
+      <input type="number" aria-label="Level" v-model={level.value} />
+      <input type="range" aria-label="Slider" v-model={level.value} />
+      <input type="text" aria-label="Typed" v-model_number={level.value} />
+    </form>
+  );
+}
+`;
+
 const WRITE_BACK = `import { ref } from "@uxfront/unframework";
 
 export default function Tag() {
@@ -108,21 +122,21 @@ describe("shared helper modules", () => {
 		}
 	});
 
-	it("imports modelText as a sibling in showModelText, and in no file that calls only that", () => {
-		expect(sharedModule("showModelText")).toMatch(
+	it("imports modelText as a sibling in injectShowModel, and in no file that calls only that", () => {
+		expect(sharedModule("injectShowModel")).toMatch(
 			/^import \{ modelText \} from "\.\/modelText";$/m,
 		);
 		const { files, helpers } = emitShared(WRITE_BACK);
 		const tag = fileAt(files, "tag.ts");
-		expect(tag).toContain('import { showModelText } from "./_unframework/showModelText";');
+		expect(tag).toContain('import { injectShowModel } from "./_unframework/injectShowModel";');
 		expect(tag).not.toMatch(/\bmodelText\b/);
 		const paths = helpers.map(({ path }) => path);
-		for (const name of ["showModelText", "modelText", "looseToNumber"]) {
+		for (const name of ["injectShowModel", "modelText", "looseToNumber"]) {
 			expect(paths).toContain(`_unframework/${name}.ts`);
 		}
 	});
 
-	it("declares what showModelText calls inline without helper, under free names", () => {
+	it("declares what injectShowModel calls inline without helper, under free names", () => {
 		const module = lower(WRITE_BACK.replaceAll("tag", "modelText"), "Tag.uf.tsx");
 		const [file] = target.emit(module.components[0]!, {
 			module,
@@ -130,9 +144,9 @@ describe("shared helper modules", () => {
 			report: () => {},
 		});
 		const { contents } = file!;
-		expect(declares(contents, "showModelText")).toBe(true);
+		expect(declares(contents, "injectShowModel")).toBe(true);
 		expect(declares(contents, "modelText_1")).toBe(true);
-		expect(contents).toContain("const text = modelText_1(field, value, modifiers);");
+		expect(contents).toContain("const text = modelText_1(control, value, modifiers);");
 		expect(contents).not.toMatch(/readonly modelText_1\b/);
 	});
 
@@ -285,6 +299,34 @@ export function Badge() {
 			"_unframework/modelText.ts",
 			"_unframework/writeModelText.ts",
 		]);
+	});
+
+	it("binds NumberText on a number field alone, not a range or a text field (ADR-0152)", () => {
+		const { files, helpers } = emitShared(NUMBERS);
+		const dial = fileAt(files, "dial.ts");
+		expect(dial).toContain('import { NumberText } from "./_unframework/NumberText";');
+		expect(dial).toMatch(/imports: \[[^\]]*\bNumberText\b/);
+		expect(declares(dial, "NumberText")).toBe(false);
+		expect(helpers.map(({ path }) => path)).toContain("_unframework/NumberText.ts");
+		const bindings = [
+			...dial.matchAll(/<input[^>]*?type="(\w+)"[^>]*?\[(ufNumberText|value)\]="/g),
+		];
+		expect(bindings.map(([, type, input]) => [type, input])).toEqual([
+			["number", "ufNumberText"],
+			["range", "value"],
+			["text", "value"],
+		]);
+	});
+
+	it("prints NumberText inline without helper, and only for a number field", () => {
+		const inline = (source: string) => {
+			const module = lower(source, "Dial.uf.tsx");
+			const context = { module, options: undefined, report: () => {} };
+			return target.emit(module.components[0]!, context)[0]!.contents;
+		};
+		expect(inline(NUMBERS)).not.toContain("_unframework");
+		expect(declares(inline(NUMBERS), "NumberText")).toBe(true);
+		expect(inline(MODELS)).not.toContain("NumberText");
 	});
 
 	it("shares the queue of a directive module, and keeps its runner inline (R2)", () => {

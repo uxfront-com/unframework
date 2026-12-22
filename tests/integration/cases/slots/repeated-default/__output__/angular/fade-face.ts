@@ -160,7 +160,7 @@ export class Transition implements OnInit {
             class="face"
           >
             @if (this.defaultTemplate(); as template) {
-              <ng-container [ngTemplateOutlet]="template" />
+              <ng-container [ngTemplateOutlet]="template" [ngTemplateOutletInjector]="'outlet'" />
             }
           </b>
         } @else {
@@ -172,7 +172,7 @@ export class Transition implements OnInit {
             class="face"
           >
             @if (this.defaultTemplate(); as template) {
-              <ng-container [ngTemplateOutlet]="template" />
+              <ng-container [ngTemplateOutlet]="template" [ngTemplateOutletInjector]="'outlet'" />
             }
           </i>
         }

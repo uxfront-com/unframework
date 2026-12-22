@@ -1,6 +1,6 @@
 # ADR-0095: L12 hydrates every case's server render
 
-- **Status:** Accepted
+- **Status:** Accepted, amended by ADR-0168
 - **Date:** 2026-11-14
 - **Plan:** §7.2 L12, §7.3, §9 M8, R5; amends ADR-0024 (its "future L12 path"), ADR-0031 (rule
   4f), ADR-0049 (Angular's ids, and Solid's under hydration) and ADR-0060 (the textarea caret on

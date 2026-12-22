@@ -2,28 +2,34 @@
 // `[checked]` and `(change)`, written on the state's signal through a template variable of the
 // control (`#nameField`), which types its value as the element's. Vue's text binding (trim, lazy,
 // a number's cast) goes through `modelText`, a checkbox group through `toggle` and a multiple
-// select through `selectedValues`: inline helpers the template reads as members.
+// select through `selectedValues`: inline helpers the template reads as members. A model the
+// component's own code may write back shows again after the render (ADR-0153, ./show-model.ts).
 import {
 	angularCode,
 	bindingForms,
 	mergesWholeStyle,
 	rewriteExpression,
 	typeNames,
+	writeBacks,
 } from "@unframework.dev/codegen";
 import type { PrintedAttribute } from "@unframework.dev/codegen";
-import { codeOf } from "@unframework.dev/ir";
+import { walk } from "@unframework.dev/ir";
 import type {
 	Attribute,
 	BindingId,
 	ElementNode,
 	EventAttribute,
 	ModelAttribute,
+	ModelBindingAttribute,
 	UfComponent,
 } from "@unframework.dev/ir";
 
+import { NUMBER_TEXT_INPUT } from "./directives.ts";
 import { bindingById } from "./plan.ts";
 import type { Plan } from "./plan.ts";
 import { templateRules } from "./rules.ts";
+import { showChildModelCode, showModelCode } from "./show-model.ts";
+import type { CoreName } from "./show-model.ts";
 
 /** A helper the template calls, declared in the file and read through a member of its name. */
 export interface ModelHelper {
@@ -32,6 +38,8 @@ export interface ModelHelper {
 	code: string;
 	/** The export name of its module in `_unframework/`, where it is shared (ADR-0121). */
 	shared?: string;
+	/** The member that holds what the helper returns, where the class calls it (`injectShowModel()`). */
+	member?: string;
 }
 
 /** The model helpers shared in `_unframework/` (ADR-0121); the others stay inline (R4). */
@@ -39,7 +47,8 @@ const SHARED_MODEL_HELPERS: ReadonlySet<string> = new Set([
 	"styleObject",
 	"modelText",
 	"writeModelText",
-	"showModelText",
+	"injectShowModel",
+	"injectShowChildModel",
 	"looseToNumber",
 ]);
 
@@ -110,22 +119,6 @@ function ${name}<T>(
   const text = modifiers.trim ? field.value.trim() : field.value;
   model.set((modifiers.number ? ${loose}(text) : text) as T);
 }`,
-	showModelText: (name: string, text = "modelText") => `/**
- * Shows a field its model once the field's own listener has run, which may write the model back to
- * the value Angular bound last, so no binding changes (ADR-0150). It sets the field only where its
- * text differs: a half-typed number reads as \`""\`, and setting that again would wipe it.
- * \`left\` is for a listener of the field losing focus, which a window that loses it runs too: the
- * field is still the active element there, and keeps the text it has not committed.
- */
-function ${name}(
-  field: HTMLInputElement | HTMLTextAreaElement,
-  value: unknown,
-  modifiers: { trim?: boolean; number?: boolean; left?: boolean } = {},
-): void {
-  if (modifiers.left && field.ownerDocument.activeElement === field) return;
-  const text = ${text}(field, value, modifiers);
-  if (field.value !== text) field.value = text;
-}`,
 	looseToNumber: (
 		name: string,
 	) => `/** Vue's \`looseToNumber\`: the text's leading number, or the text when it has none. */
@@ -162,8 +155,22 @@ function ${name}(select: HTMLSelectElement): string[] {
 const CALLS = {
 	modelText: "looseToNumber",
 	writeModelText: "looseToNumber",
-	showModelText: "modelText",
+	injectShowModel: "modelText",
 } as const;
+
+/** The helpers the class calls once, in its injection context, and the member each gives. */
+const INJECTED = {
+	injectShowModel: "showModel",
+	injectShowChildModel: "showChildModel",
+} as const;
+
+/** A model helper's base name. */
+type HelperBase = keyof typeof HELPERS | keyof typeof INJECTED;
+
+/** Whether the class calls a model helper once and the template calls what it returns. */
+function isInjected(base: HelperBase): base is keyof typeof INJECTED {
+	return base in INJECTED;
+}
 
 /** Whether a model helper calls another. */
 function callsHelper(base: string): base is keyof typeof CALLS {
@@ -172,7 +179,7 @@ function callsHelper(base: string): base is keyof typeof CALLS {
 
 /** A model helper's code under `name`, calling the helper it calls (`CALLS`) by `called`. */
 export function modelHelperCode(
-	base: "styleObject" | "looseToNumber" | keyof typeof CALLS,
+	base: "styleObject" | "looseToNumber" | "modelText" | "writeModelText",
 	name: string,
 	called?: string,
 ): string {
@@ -189,10 +196,10 @@ export interface Models {
 	 */
 	writes: ReadonlyMap<EventAttribute, string>;
 	/**
-	 * What shows a text field its model again, last in the template listener of an author's listener
-	 * that may have written it back, by that listener's attribute (ADR-0150).
+	 * What the template adds to a component's `v-model:name` that the component's own code may write
+	 * back (ADR-0153), by its attribute.
 	 */
-	shows: ReadonlyMap<EventAttribute, string>;
+	bindings: ReadonlyMap<ModelBindingAttribute, Array<PrintedAttribute>>;
 	/**
 	 * The `[selected]` binding of each option of a multiple select, by the attribute the template
 	 * adds to the option (`withSelectedOptions`).
@@ -215,23 +222,23 @@ export interface Models {
 	 * where the template binds one: it selects each such field by its `[value]` binding.
 	 */
 	textCaret?: string;
+	/**
+	 * The class of the directive that sets a number field only where its text differs from its
+	 * model's (ADR-0152), where the template binds one: it takes the place of `[value]`.
+	 */
+	numberText?: string;
 }
 
 /** Plans every native control's `v-model` of the component's template. */
 export function planModels(plan: Plan): Models {
 	const attributes = new Map<ModelAttribute, Array<PrintedAttribute>>();
 	const writes = new Map<EventAttribute, string>();
-	const shows = new Map<EventAttribute, string>();
-	// The models the component's own code writes: a listener can leave only these a value that the
-	// field's text doesn't show.
-	const codeWrites = new Set(
-		codeOf(plan.component).flatMap(({ code }) =>
-			code.refs.flatMap((each) => (each.kind === "Write" ? [each.binding] : [])),
-		),
-	);
+	const bindings = new Map<ModelBindingAttribute, Array<PrintedAttribute>>();
+	const shownAgain = writeBacks(plan.component);
 	const options = new Map<Attribute, string>();
-	const helpers = new Map<keyof typeof HELPERS, ModelHelper>();
-	const declare = (base: keyof typeof HELPERS): string => {
+	const helpers = new Map<HelperBase, ModelHelper>();
+	const core: CoreName = (name, type = false) => plan.imports.add("@angular/core", name, { type });
+	const declare = (base: HelperBase): ModelHelper => {
 		let found = helpers.get(base);
 		if (!found) {
 			// A helper is a function of the file and a member of the class of one name, so it takes
@@ -244,20 +251,30 @@ export function planModels(plan: Plan): Models {
 			}
 			plan.members.reserve(name);
 			// A shared one imports the helper it calls in its own module.
-			const called = !shared && callsHelper(base) ? declare(CALLS[base]) : undefined;
-			found = { name, code: "", ...(shared ? { shared: base } : {}) };
+			const called = !shared && callsHelper(base) ? declare(CALLS[base]).name : undefined;
+			found = {
+				name,
+				code: "",
+				...(shared ? { shared: base } : {}),
+				...(isInjected(base) ? { member: plan.members.claim(INJECTED[base]) } : {}),
+			};
 			helpers.set(base, found);
 			if (!shared) {
-				found.code = HELPERS[base](name, called);
+				found.code = !isInjected(base)
+					? HELPERS[base](name, called)
+					: base === "injectShowModel"
+						? showModelCode(name, called!, core)
+						: showChildModelCode(name, core);
 			}
 		}
-		return found.name;
+		return found;
 	};
 	/** The helpers the template calls itself, beside those only another helper calls. */
-	const templated = new Set<keyof typeof HELPERS>();
-	const helper = (base: keyof typeof HELPERS): string => {
+	const templated = new Set<HelperBase>();
+	const helper = (base: HelperBase): string => {
 		templated.add(base);
-		return declare(base);
+		const { name, member = name } = declare(base);
+		return member;
 	};
 	// The binding forms' helpers (ADR-0065), claimed before the template prints, as the class's
 	// members are.
@@ -267,6 +284,7 @@ export function planModels(plan: Plan): Models {
 	const rules = templateRules(plan);
 	let server: string | undefined;
 	let textCaret: string | undefined;
+	let numberText: string | undefined;
 	const render = mapElements(plan.component.render, (element) => {
 		const model = element.attributes.find(
 			(attribute): attribute is ModelAttribute => attribute.kind === "Model",
@@ -274,11 +292,8 @@ export function planModels(plan: Plan): Models {
 		if (!model) {
 			return element;
 		}
-		const [reference] = model.value.refs;
-		if (reference?.kind !== "Binding") {
-			throw new Error("A `v-model` binds no state.");
-		}
-		const binding = bindingById(plan, reference.binding);
+		const state = bindingOf(model);
+		const binding = bindingById(plan, state);
 		const signal = `this.${binding.name}`;
 		const ref = element.attributes.find((attribute) => attribute.kind === "Ref");
 		let variable: string | undefined;
@@ -313,62 +328,58 @@ export function planModels(plan: Plan): Models {
 				});
 			}
 		};
-		// The author's listeners that run as the field's text is committed may write the model back.
-		const show = (name: string, modifiers: ReadonlyArray<string> = []) => {
-			if (!codeWrites.has(reference.binding)) {
-				return;
-			}
-			for (const event of model.lazy ? ["change", "blur", "focusout"] : ["input"]) {
-				const first = writeFirst(element, event);
-				if (first) {
-					const options = [...modifiers, ...(LEAVES.has(event) ? ["left: true"] : [])];
-					const argument = options.length ? `, { ${options.join(", ")} }` : "";
-					shows.set(first, `${helper("showModelText")}(${name}, ${signal}()${argument})`);
-				}
-			}
-		};
+		// The control's write, and what shows the model again where other code may write it back.
+		const write = (event: string, statement: string, modifiers?: string) =>
+			listen(
+				event,
+				shownAgain.has(model)
+					? `${statement}; ${helper("injectShowModel")}(${field()}, ${signal}${modifiers ? `, ${modifiers}` : ""})`
+					: statement,
+			);
 		const text = model.control === "text" || model.control === "textarea";
 		const number = model.control === "number" || model.number === true;
 		if ((text || model.control === "number") && (model.trim || number)) {
 			const options = [...(model.trim ? ["trim: true"] : []), ...(number ? ["number: true"] : [])];
 			const modifiers = `{ ${options.join(", ")} }`;
 			const name = field();
-			bind("[value]", `${helper("modelText")}(${name}, ${signal}(), ${modifiers})`);
-			const write = `${helper("writeModelText")}(${signal}, ${name}, ${modifiers})`;
+			// Only a number field has text it can't read: a half-typed `-` (ADR-0152).
+			const halfTyped = model.control === "number" && !isRange(element);
+			if (halfTyped) {
+				numberText ??= plan.helper("NumberText");
+			}
+			bind(
+				halfTyped ? `[${NUMBER_TEXT_INPUT}]` : "[value]",
+				`${helper("modelText")}(${name}, ${signal}(), ${modifiers})`,
+			);
+			const read = `${helper("writeModelText")}(${signal}, ${name}, ${modifiers})`;
 			// Vue trims the field's own text once it is committed.
 			const trim = model.trim ? `${name}.value = ${name}.value.trim()` : undefined;
 			if (model.lazy) {
-				listen("change", trim ? `${write}; ${trim}` : write);
+				write("change", trim ? `${read}; ${trim}` : read, modifiers);
 			} else {
-				listen("input", write);
+				write("input", read, modifiers);
 				if (trim) {
 					listen("change", trim);
 				}
 			}
-			show(name, options);
 		} else if (text) {
 			// A lazy field writes on `change`; Angular sets its value only when the state changes, as
 			// Vue's lazy binding leaves the text the person is still editing.
-			const name = field();
 			bind("[value]", `${signal}()`);
-			listen(model.lazy ? "change" : "input", `${signal}.set(${name}.value)`);
-			show(name);
+			write(model.lazy ? "change" : "input", `${signal}.set(${field()}.value)`);
 		} else if (model.control === "checkbox") {
 			const name = field();
 			bind("[checked]", `${signal}()`);
-			listen("change", `${signal}.set(${name}.checked)`);
+			write("change", `${signal}.set(${name}.checked)`);
 		} else if (model.control === "radio") {
 			const value = valueOf();
 			bind("[checked]", `${signal}() === ${value}`);
-			listen("change", `${signal}.set(${value})`);
+			write("change", `${signal}.set(${value})`);
 		} else if (model.control === "checkbox-group") {
 			const value = valueOf();
 			const name = field();
 			bind("[checked]", `${signal}().includes(${value})`);
-			listen(
-				"change",
-				`${signal}.set(${helper("toggle")}(${signal}(), ${value}, ${name}.checked))`,
-			);
+			write("change", `${signal}.set(${helper("toggle")}(${signal}(), ${value}, ${name}.checked))`);
 		} else {
 			// A select's options say whether the state holds their values: Angular's server DOM has
 			// no selectedness, so there each also sets `defaultSelected`, the attribute the HTML parser
@@ -382,9 +393,9 @@ export function planModels(plan: Plan): Models {
 			// types: a state of its type parameter (`defineModel<T>`) takes it as `T`, through the
 			// template's own cast, since a template writes no `as` (ADR-0068).
 			const chosen = multiple ? `${helper("selectedValues")}(${name})` : `${name}.value`;
-			listen(
+			write(
 				"change",
-				`${signal}.set(${generic(plan.component, reference.binding) ? `$any(${chosen})` : chosen})`,
+				`${signal}.set(${generic(plan.component, state) ? `$any(${chosen})` : chosen})`,
 			);
 			server ??= claimVariable(plan, "onServer");
 			if (variable !== undefined) {
@@ -430,20 +441,57 @@ export function planModels(plan: Plan): Models {
 		attributes.set(model, printed);
 		return element;
 	});
+	// A component's `v-model:name`: the child's own model keeps what the child wrote, so the child
+	// takes its parent's value again.
+	walk(render, {
+		enter(node) {
+			if (node.kind !== "Component" && node.kind !== "Dynamic") {
+				return;
+			}
+			let variable: string | undefined;
+			for (const attribute of node.attributes) {
+				if (attribute.kind !== "ModelBinding" || !shownAgain.has(attribute)) {
+					continue;
+				}
+				const { name } = bindingById(plan, bindingOf(attribute));
+				const own = node.attributes.find((each) => each.kind === "Ref");
+				const printed: Array<PrintedAttribute> = [];
+				if (own?.kind === "Ref") {
+					variable = bindingById(plan, own.binding).name;
+				} else if (variable === undefined) {
+					variable = claimVariable(plan, `${name}Child`);
+					printed.push({ name: `#${variable}`, text: `#${variable}` });
+				}
+				const event = `(${attribute.model}Change)`;
+				const statement = `${helper("injectShowChildModel")}(${variable}, ${JSON.stringify(attribute.model)}, this.${name})`;
+				printed.push({ name: event, text: `${event}="${angularCode(statement, "event")}"` });
+				bindings.set(attribute, printed);
+			}
+		},
+	});
 	const used = [...helpers.entries()];
 	return {
 		attributes,
 		writes,
-		shows,
+		bindings,
 		options,
 		render,
 		...(server === undefined ? {} : { server }),
 		...(classNames === undefined ? {} : { classNames }),
 		...(styleObject === undefined ? {} : { styleObject }),
 		...(textCaret === undefined ? {} : { textCaret }),
+		...(numberText === undefined ? {} : { numberText }),
 		helpers: used.filter(([base]) => templated.has(base)).map(([, each]) => each),
 		support: used.filter(([base]) => !templated.has(base)).map(([, each]) => each),
 	};
+}
+
+/** Whether a number control is a slider, `type="range"`, which holds no half-typed text. */
+function isRange(element: ElementNode): boolean {
+	return element.attributes.some(
+		(attribute) =>
+			attribute.kind === "Static" && attribute.name === "type" && attribute.value === "range",
+	);
 }
 
 /**
@@ -462,8 +510,14 @@ function writeFirst(element: ElementNode, event: string): EventAttribute | undef
 	);
 }
 
-/** The events of a field that loses focus, which the browser fires right after its `change`. */
-const LEAVES: ReadonlySet<string> = new Set(["blur", "focusout"]);
+/** The state a `v-model` binds, a native control's or a component's. */
+function bindingOf(model: ModelAttribute | ModelBindingAttribute): BindingId {
+	const [reference] = model.value.refs;
+	if (reference?.kind !== "Binding") {
+		throw new Error("A `v-model` binds no state.");
+	}
+	return reference.binding;
+}
 
 /** HTML's ASCII whitespace, which an option's text value strips at its edges and collapses. */
 const ASCII_WHITESPACE = /[\t\n\f\r ]+/g;

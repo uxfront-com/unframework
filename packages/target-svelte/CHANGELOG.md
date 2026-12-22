@@ -1,5 +1,26 @@
 # @unframework.dev/target-svelte
 
+## 0.7.1
+
+### Patch Changes
+
+- Updated dependencies [1805eb9]
+- Updated dependencies [616ecda]
+  - @unframework.dev/ir@0.10.0
+  - @unframework.dev/codegen@0.9.0
+
+## 0.7.0
+
+### Minor Changes
+
+- d0cfc67: Export `awaitsAtTop` from `@unframework.dev/target-svelte/toolchain`. It takes `parse` from `svelte/compiler` and a component's code, and tells whether the component awaits at the top of its instance script. The toolchain compiles such a component with Svelte's `experimental.async`, which turns on Svelte's async runtime for the whole page, so a test setup that shares pages can now find those components by the same rule.
+
+### Patch Changes
+
+- Updated dependencies [9b01bce]
+  - @unframework.dev/ir@0.9.0
+  - @unframework.dev/codegen@0.8.0
+
 ## 0.6.2
 
 ### Patch Changes

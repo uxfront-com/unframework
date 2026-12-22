@@ -345,6 +345,11 @@ framework-specific.
   `codeTokens` and `mapCode`. It also exports the binding forms ADR-0065 lowers: `bindingForms`,
   `mergesWholeStyle` and `spreadStyleExpression`.
 
+  `writeBacks` returns the `v-model`s whose state the component's own code can write again before
+  the next render: from its setup, a component's event, another `v-model:<name>` or a DOM listener.
+  A DOM listener whose event starts a new action, like a Reset button's `click`, doesn't count. A
+  target that never compares with the control shows these models again itself (ADR-0153).
+
   The targets' `markup-semantics` tests render the shared cases of `test/markup-cases.ts` through
   each framework and its L5 linters. Each target's `composable` test compiles the composable and
   module cases through `test/composable-cases.ts`. That file reads each case from

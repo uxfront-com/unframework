@@ -80,6 +80,7 @@ describe("resolveHarnessMode", () => {
 			ci: false,
 			baselineEnvironment: null,
 			browser: "chromium",
+			frames: "clock",
 		});
 		expect(resolve({}, "linux").pixels).toBe("live");
 	});
@@ -108,6 +109,7 @@ describe("resolveHarnessMode", () => {
 			ci: true,
 			baselineEnvironment: null,
 			browser: "chromium",
+			frames: "clock",
 		});
 	});
 
@@ -177,6 +179,25 @@ describe("resolveHarnessMode", () => {
 		);
 	});
 
+	it("runs the frame clock unless UF_FRAMES keeps the browser's frames (ADR-0159)", () => {
+		expect(resolve({}).frames).toBe("clock");
+		expect(resolve({ UF_FRAMES: "clock" }).frames).toBe("clock");
+		expect(resolve({ UF_FRAMES: " real " }).frames).toBe("real");
+		expect(resolve({ CI: "true", UF_FRAMES: "real" }, "linux").frames).toBe("real");
+		expect(resolve({ UF_BROWSER: "webkit", UF_FRAMES: "real" }).frames).toBe("real");
+		expect(
+			resolveHarnessMode({
+				env: { UF_FRAMES: "real" },
+				platform: "darwin",
+				argv: [],
+				liveOnly: true,
+			}).frames,
+		).toBe("real");
+		expect(() => resolve({ UF_FRAMES: "fake" })).toThrow(
+			/UF_FRAMES must be clock or real, not "fake"/,
+		);
+	});
+
 	it("compares live outside Chromium, in CI and in the baseline environment too", () => {
 		// The committed baselines are Chromium's: another engine compares with Vue in the same run.
 		for (const browser of ["firefox", "webkit"]) {
@@ -187,6 +208,7 @@ describe("resolveHarnessMode", () => {
 				ci: true,
 				baselineEnvironment: null,
 				browser,
+				frames: "clock",
 			});
 			expect(resolve({ ...container, UF_BROWSER: browser }, "linux").pixels).toBe("live");
 			expect(() => resolve({ UF_BROWSER: browser, UF_PIXELS: "baseline" })).toThrow(
@@ -410,6 +432,48 @@ describe("createHarnessRun", () => {
 		expect(Object.keys(second.cases)).toEqual(["basics/hello", "basics/new"]);
 	});
 
+	it("takes a scheduler's run id, whose scratch output stays while the scheduler runs (ADR-0160)", () => {
+		const root = mkdtempSync(join(tmpdir(), "uf-run-"));
+		// The scheduler is this test's parent: it runs as long as the test does.
+		const runId = `kx3-${process.ppid}`;
+		const live = join(root, ".live", runId, ".captures", "record.json");
+		mkdirSync(join(live, ".."), { recursive: true });
+		writeFileSync(live, "{}");
+		const run = createHarnessRun({
+			root,
+			casesDir: join(root, "scheduled"),
+			reference: "vue",
+			mode: { update: false, pixels: "live", canary: null, ci: false },
+			quarantine: [],
+			cases: {},
+			runId,
+			referenceProjects: { vue: "browser:vue" },
+		});
+		expect(run).toMatchObject({
+			runId,
+			liveDir: join(root, ".live", runId),
+			referenceProjects: { vue: "browser:vue" },
+		});
+		expect(existsSync(live)).toBe(true);
+	});
+
+	it("refuses a run id its scratch directories could not keep", () => {
+		const root = mkdtempSync(join(tmpdir(), "uf-run-"));
+		for (const runId of ["", "run-x", "KX-1", "kx-1/..", "kx"]) {
+			expect(() =>
+				createHarnessRun({
+					root,
+					casesDir: join(root, `refused-${runId}`),
+					reference: "vue",
+					mode: { update: false, pixels: "live", canary: null, ci: false },
+					quarantine: [],
+					cases: {},
+					runId,
+				}),
+			).toThrow(/The run id must be <time in base 36>-<pid>/);
+		}
+	});
+
 	it("gives every project the mode's engine, Chromium when the mode names none", () => {
 		const root = mkdtempSync(join(tmpdir(), "uf-run-"));
 		const run = (name: string, browser?: "webkit") =>
@@ -429,6 +493,21 @@ describe("createHarnessRun", () => {
 			}).browser;
 		expect(run("cases-default")).toBe("chromium");
 		expect(run("cases-webkit", "webkit")).toBe("webkit");
+	});
+
+	it("gives every project the mode's frames, the clock when the mode names none", () => {
+		const root = mkdtempSync(join(tmpdir(), "uf-run-"));
+		const run = (name: string, frames?: "real") =>
+			createHarnessRun({
+				root,
+				casesDir: join(root, name),
+				reference: "vue",
+				mode: { update: false, pixels: "live", canary: null, ci: false, ...(frames && { frames }) },
+				quarantine: [],
+				cases: {},
+			}).frames;
+		expect(run("frames-default")).toBe("clock");
+		expect(run("frames-real", "real")).toBe("real");
 	});
 
 	it("applies an L10 entry only in the pixel mode it names", () => {

@@ -1,5 +1,44 @@
 # @uxfront/unframework
 
+## 0.10.0
+
+### Minor Changes
+
+- 6c5ffd6: Stop passing a Qwik slot under a prop name that an app's Qwik build strips. Before, a parent filled a slot named `action` as `action$={() => …}`, and Qwik's Vite plugin turned that fill into a no-op in the app's client build, so it rendered nothing and its call threw `Code(Q14)`. Now the slot's prop is `actionSlot$`, in the component's `<Name>Slots` interface and in every fill. A slot whose own name starts with a stripped name, like `route`, `server` or `client`, is `slot<Slot>$`, like `slotRoute$`, and two slots that would share one prop are UF1002. Every other slot keeps `<slot>$`. **Breaking:** a Qwik consumer that passed `action$` to a compiled component passes `actionSlot$`.
+
+### Patch Changes
+
+- 2bb1180: Stop a Vue component from throwing when an inline handler on a child component reads a client global, as in `<Saver onSave={() => setTimeout(() => record("saved"), 0)} />`. The Vue output used to write that handler into the template, where Vue reads `setTimeout` from the component and throws `TypeError: _ctx.setTimeout is not a function`, so the timer never started. Now the handler moves to a script function the template names (`@save="onSave"`), with its parameter typed from the child's `defineEmits`, as a handler on an element already did. The same holds for a native listener passed to a component, like `onClick`. A handler the template can run stays in the template as before.
+- Updated dependencies [d03b732]
+- Updated dependencies [d03b732]
+  - @unframework.dev/testing@0.4.0
+  - @unframework.dev/compiler@0.5.3
+  - @unframework.dev/visual@0.7.4
+  - @unframework.dev/cli@0.4.3
+
+## 0.9.1
+
+### Patch Changes
+
+- 1805eb9: Let context reach content passed through a wrapper on Angular. A component that renders a provider and passes its own slot into it, like `<Provider>{{ default: () => slots.default?.() }}</Provider>`, gave the content its consumer passed the `inject` fallback on Angular, with no warning, while the other six targets read the provider's value. Now that content reads the provider the wrapper renders, in the browser and in the server's markup, through a forward, an element around the slot, a named slot and a wrapper of a wrapper, and the nearest provider wins. Every consumer template on Angular now renders with its outlet's injector, `[ngTemplateOutletInjector]="'outlet'"`. The IR adds `ComponentApi.provides`, set where a component calls `provide`, and `wrapped` on `ApiSlot` and `SlotDeclaration`, set on a slot a component renders inside a fill of such a child. The other six targets' output doesn't change. **Breaking:** on Angular, the default slot of a component that renders it inside a provider is now a template, so a hand-written Angular consumer passes `<ng-template uf<Component>Default>` around its content in place of plain children, which now render nothing.
+- @unframework.dev/compiler@0.5.2
+  - @unframework.dev/testing@0.3.11
+  - @unframework.dev/visual@0.7.3
+  - @unframework.dev/cli@0.4.2
+
+## 0.9.0
+
+### Minor Changes
+
+- 9b01bce: Accept `popover`, `popovertarget` and `popovertargetaction` in a template, static or bound, on an element or on a component that passes them to its root. Each one was UF1002 on every target, since Vue's element types don't declare them, so a component could only set them from script once mounted. Now the server's markup holds them, and a button opens its popover before any script loads. `jsx-runtime` types them: `popover` takes `"auto"` or `"manual"` on every HTML element, and `popovertarget` and `popovertargetaction` go on a `<button>` or an `<input>`. They leave `UNDECLARED_ATTRIBUTES`. The Vue target writes them as an object, `v-bind="{ popover: 'auto' }"`, so its output type-checks with Vue's types as published. A Vue template of your own that writes `popovertarget` on a compiled component still fails vue-tsc under `strictTemplates`, until Vue declares it.
+
+### Patch Changes
+
+- @unframework.dev/compiler@0.5.1
+  - @unframework.dev/testing@0.3.10
+  - @unframework.dev/visual@0.7.2
+  - @unframework.dev/cli@0.4.1
+
 ## 0.8.0
 
 ### Minor Changes

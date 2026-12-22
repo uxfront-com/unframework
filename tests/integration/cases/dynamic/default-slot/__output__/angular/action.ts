@@ -47,7 +47,7 @@ export class ActionIcon {
           #ufElement
         >
           @if (this.iconTemplate(); as template) {
-            <ng-container [ngTemplateOutlet]="template" />
+            <ng-container [ngTemplateOutlet]="template" [ngTemplateOutletInjector]="'outlet'" />
           }
           <span data-slot="label">
             <ng-container [ngTemplateOutlet]="defaultSlot" />
@@ -63,7 +63,7 @@ export class ActionIcon {
           #ufElement
         >
           @if (this.iconTemplate(); as template) {
-            <ng-container [ngTemplateOutlet]="template" />
+            <ng-container [ngTemplateOutlet]="template" [ngTemplateOutletInjector]="'outlet'" />
           }
           <span data-slot="label">
             <ng-container [ngTemplateOutlet]="defaultSlot" />

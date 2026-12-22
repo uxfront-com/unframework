@@ -1,5 +1,23 @@
 # @unframework.dev/target-solid
 
+## 0.7.2
+
+### Patch Changes
+
+- Updated dependencies [1805eb9]
+- Updated dependencies [616ecda]
+  - @unframework.dev/ir@0.10.0
+  - @unframework.dev/codegen@0.9.0
+
+## 0.7.1
+
+### Patch Changes
+
+- e9f1bd3: Write a `v-model` before its control's own listeners of the same event, like `onChange` beside `v-model` on a checkbox. The output had the event prop twice, so Solid 1.9 ran the listener before the write or lost it, and Solid 2 never wrote the model. Now one handler writes the model, then runs the listener. Where the control has several listeners of the event, or a `once` one, its `ref` adds the write, then each of them. On Solid 2, a component's own native listeners that its root adds from the `ref`, like `onChange` with `onChangeOnce`, also run before its consumer's.
+- Updated dependencies [9b01bce]
+  - @unframework.dev/ir@0.9.0
+  - @unframework.dev/codegen@0.8.0
+
 ## 0.7.0
 
 ### Minor Changes

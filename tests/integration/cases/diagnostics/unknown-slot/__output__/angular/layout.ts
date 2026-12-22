@@ -39,7 +39,7 @@ export class LayoutTitle {
     >
       <h1>
         @if (this.titleTemplate(); as template) {
-          <ng-container [ngTemplateOutlet]="template" />
+          <ng-container [ngTemplateOutlet]="template" [ngTemplateOutletInjector]="'outlet'" />
         }
       </h1>
       <ng-content />

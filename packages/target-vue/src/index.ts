@@ -155,6 +155,22 @@ export const vue: Target = defineTarget({
 					? vueDialect.refAttribute(ref, attributes)
 					: [{ name: "ref", text: `ref="${instance}"` }];
 			},
+			// A listener on a child whose handler the template cannot run names the script function
+			// `listeners.ts` moved it to: an event the child declares, or a native one (ADR-0118).
+			componentEvent: (listener, context) => {
+				const moved = listeners.handlers.get(listener.attribute);
+				return vueDialect.componentEvent!(
+					moved === undefined ? listener : { attribute: listener.attribute, handler: moved },
+					context,
+				);
+			},
+			eventAttribute: (event, context) => {
+				const moved = listeners.handlers.get(event.attribute);
+				return vueDialect.eventAttribute(
+					moved === undefined ? event : { attribute: event.attribute, handler: moved },
+					context,
+				);
+			},
 			// The props' rest is what `$attrs` holds with `inheritAttrs: false` (ADR-0118). Bound last,
 			// it merges as Vue's own fallthrough does on a root: the consumer's attribute wins, its
 			// class and style join the element's, and its listener runs after the element's own.

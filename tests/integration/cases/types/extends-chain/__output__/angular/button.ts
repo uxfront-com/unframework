@@ -7,7 +7,7 @@ import { Component, ElementRef, inject, input, viewChild } from "@angular/core";
 @Component({
   selector: "uf-button",
   imports: [ScopeAttributes, Fallthrough],
-  host: { "[attr.class]": "null", "[attr.style]": "'display: contents;'" },
+  host: { "[attr.class]": "null", "[attr.style]": "'display: contents;'", "[attr.id]": "null" },
   preserveWhitespaces: false,
   template: `
     @let disabled = this.disabled();

@@ -40,7 +40,7 @@ export default function Handle({
       aria-label="Handle"
       value={handleField.value}
       onInput={(event) => {
-        handleField.onChange(event);
+        handleField.onInput(event);
         onInput?.(event);
       }}
       onFocus={(event) => {

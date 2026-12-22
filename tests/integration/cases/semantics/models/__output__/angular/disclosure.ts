@@ -6,7 +6,7 @@ import { Component, ElementRef, inject, input, model, viewChild } from "@angular
 @Component({
   selector: "uf-disclosure",
   imports: [ScopeAttributes, Fallthrough],
-  host: { "[attr.class]": "null", "[attr.style]": "'display: contents;'" },
+  host: { "[attr.class]": "null", "[attr.style]": "'display: contents;'", "[attr.title]": "null" },
   preserveWhitespaces: false,
   template: `
     @let title = this.title();

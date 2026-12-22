@@ -25,24 +25,29 @@ TypeScript 6 checks the output. Virtual modules go through our ngtsc step (ADR-0
 like the component, two children of one name, and two slots whose directives share an attribute
 filled in one template are UF1104. The default slot without props is `<ng-content>`, unless the
 component may render it more than once at a time (`repeated`, ADR-0126) or tests or forwards it
-(`tested`, ADR-0144); every other slot, a scoped default one and a `repeated` or `tested` one
+(`tested`, ADR-0144) or renders it inside a fill of a child that provides context (`wrapped`,
+ADR-0157); every other slot, a scoped default one and a `repeated` or `tested` one
 included, is an `ng-template` directive whose context guard types the consumer's `let-` variables
-(an empty context without props), rendered through `ngTemplateOutlet`; a forward into a child's
+(an empty context without props), rendered through `ngTemplateOutlet` with the outlet's injector, so its content reads context from
+where it renders (ADR-0157); a forward into a child's
 `<ng-content>` writes the child once per presence. Models are `model()` and `[(x)]`, aliased
 to the model's name where the binding has another; a native `v-model` binds `[value]` or
 `[checked]`, a select's options `[defaultSelected]` and then `[selected]`, so a hydrated option
-stays selected, a bound `<textarea>` takes the `TextCaret` directive, and its write runs first in
-the element's one listener of its event, which ends with `showModelText` on a text field whose model
-the component's own code writes (ADR-0150); a capture listener keeps its directive and runs first at
+stays selected, a bound `<textarea>` takes the `TextCaret` directive, a number field binds `[ufNumberText]` of the
+`NumberText` directive in place of `[value]`, so a half-typed `-` stays (ADR-0152), and its write runs first in
+the element's one listener of its event, which ends with `showModel` where the component's own
+code can write the model back, as a component's `(nameChange)` does with `showChildModel` (ADR-0153); a capture listener keeps its directive and runs first at
 its target, as on Vue. `class` and `style` fall through as inputs merged into the root, and the host
 clears both. The other attributes and native listeners come as the `ufAttributes` and `ufListeners`
 inputs, which the `Fallthrough` directive (`[ufFallthrough]`), shared in `_unframework/`, sets on
 the root, or on the props' rest's element, through `Renderer2`, the consumer's winning, and where
 that element binds an attribute of the same name itself, it binds the consumer's value from the
 record (`fallthrough`, emulated, ADR-0118). A parent binds both on the host, a root component passes
-them on, and a hand-written consumer's `id="x"` stays on the host. A prop, model or event passed on
-to a root component's declarations is an input, a model or an output of the component's own, typed
-`ReturnType<Base["tone"]>`, and bound on the root component. One it sets itself, or its root holds
+them on, and a hand-written consumer's plain attribute stays on the host, but for an `id` or `title`
+the component has an input for, which the host clears (`clearedAttributes`, ADR-0156). A prop, model
+or event passed on to a root component's declarations is an input, a model or an output of the
+component's own, typed `ReturnType<Base["tone"]>`, and bound on the root component. One it sets
+itself, or its root holds
 (`ApiMember.held`), is boxed, `{ value }`, so a consumer's `undefined` wins, and one it only passes
 on crosses in the root's reserved `ufPassed` record, never as `[tone]` (ADR-0130). A component that
 exposes nothing declares `ufElement`, its root element, which a parent's ref reads through a

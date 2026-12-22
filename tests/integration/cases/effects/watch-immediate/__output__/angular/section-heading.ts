@@ -24,7 +24,7 @@ export interface SectionHeadingProps {
 @Component({
   selector: "uf-section-heading",
   imports: [ScopeAttributes, Fallthrough],
-  host: { "[attr.class]": "null", "[attr.style]": "'display: contents;'" },
+  host: { "[attr.class]": "null", "[attr.style]": "'display: contents;'", "[attr.title]": "null" },
   preserveWhitespaces: false,
   template: `
     @let title = this.title();

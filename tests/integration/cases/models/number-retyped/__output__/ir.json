@@ -1,0 +1,902 @@
+{
+  "irVersion": 1,
+  "file": "models/number-retyped/Thermostat.uf.tsx",
+  "components": [
+    {
+      "name": "Thermostat",
+      "span": {
+        "start": 277,
+        "end": 1256
+      },
+      "props": [],
+      "types": [],
+      "bindings": [
+        {
+          "id": "temp@324",
+          "name": "temp",
+          "kind": "state",
+          "span": {
+            "start": 324,
+            "end": 328
+          }
+        },
+        {
+          "id": "step@364",
+          "name": "step",
+          "kind": "state",
+          "span": {
+            "start": 364,
+            "end": 368
+          }
+        },
+        {
+          "id": "limit@404",
+          "name": "limit",
+          "kind": "state",
+          "span": {
+            "start": 404,
+            "end": 409
+          }
+        },
+        {
+          "id": "offset@445",
+          "name": "offset",
+          "kind": "state",
+          "span": {
+            "start": 445,
+            "end": 451
+          }
+        },
+        {
+          "id": "edits@487",
+          "name": "edits",
+          "kind": "state",
+          "span": {
+            "start": 487,
+            "end": 492
+          }
+        }
+      ],
+      "setup": [
+        {
+          "kind": "State",
+          "binding": "temp@324",
+          "type": {
+            "code": "number | string",
+            "span": {
+              "start": 335,
+              "end": 350
+            }
+          },
+          "initial": {
+            "code": "1",
+            "span": {
+              "start": 352,
+              "end": 353
+            },
+            "refs": []
+          },
+          "span": {
+            "start": 318,
+            "end": 355
+          }
+        },
+        {
+          "kind": "State",
+          "binding": "step@364",
+          "type": {
+            "code": "number | string",
+            "span": {
+              "start": 375,
+              "end": 390
+            }
+          },
+          "initial": {
+            "code": "1",
+            "span": {
+              "start": 392,
+              "end": 393
+            },
+            "refs": []
+          },
+          "span": {
+            "start": 358,
+            "end": 395
+          }
+        },
+        {
+          "kind": "State",
+          "binding": "limit@404",
+          "type": {
+            "code": "number | string",
+            "span": {
+              "start": 416,
+              "end": 431
+            }
+          },
+          "initial": {
+            "code": "1",
+            "span": {
+              "start": 433,
+              "end": 434
+            },
+            "refs": []
+          },
+          "span": {
+            "start": 398,
+            "end": 436
+          }
+        },
+        {
+          "kind": "State",
+          "binding": "offset@445",
+          "type": {
+            "code": "number | string",
+            "span": {
+              "start": 458,
+              "end": 473
+            }
+          },
+          "initial": {
+            "code": "1",
+            "span": {
+              "start": 475,
+              "end": 476
+            },
+            "refs": []
+          },
+          "span": {
+            "start": 439,
+            "end": 478
+          }
+        },
+        {
+          "kind": "State",
+          "binding": "edits@487",
+          "initial": {
+            "code": "0",
+            "span": {
+              "start": 499,
+              "end": 500
+            },
+            "refs": []
+          },
+          "span": {
+            "start": 481,
+            "end": 502
+          }
+        }
+      ],
+      "render": {
+        "kind": "Element",
+        "tag": "section",
+        "attributes": [
+          {
+            "kind": "Static",
+            "name": "aria-label",
+            "value": "Thermostat",
+            "span": {
+              "start": 528,
+              "end": 551
+            }
+          }
+        ],
+        "children": [
+          {
+            "kind": "Element",
+            "tag": "label",
+            "attributes": [],
+            "children": [
+              {
+                "kind": "Text",
+                "value": "Temperature",
+                "span": {
+                  "start": 566,
+                  "end": 595
+                }
+              },
+              {
+                "kind": "Element",
+                "tag": "input",
+                "attributes": [
+                  {
+                    "kind": "Static",
+                    "name": "type",
+                    "value": "number",
+                    "span": {
+                      "start": 602,
+                      "end": 615
+                    }
+                  },
+                  {
+                    "kind": "Model",
+                    "value": {
+                      "code": "temp.value",
+                      "span": {
+                        "start": 625,
+                        "end": 635
+                      },
+                      "refs": [
+                        {
+                          "kind": "Binding",
+                          "binding": "temp@324",
+                          "span": {
+                            "start": 625,
+                            "end": 635
+                          }
+                        }
+                      ]
+                    },
+                    "control": "number",
+                    "span": {
+                      "start": 616,
+                      "end": 636
+                    }
+                  }
+                ],
+                "children": [],
+                "span": {
+                  "start": 595,
+                  "end": 639
+                }
+              }
+            ],
+            "span": {
+              "start": 559,
+              "end": 654
+            }
+          },
+          {
+            "kind": "Element",
+            "tag": "label",
+            "attributes": [],
+            "children": [
+              {
+                "kind": "Text",
+                "value": "Step",
+                "span": {
+                  "start": 668,
+                  "end": 690
+                }
+              },
+              {
+                "kind": "Element",
+                "tag": "input",
+                "attributes": [
+                  {
+                    "kind": "Static",
+                    "name": "type",
+                    "value": "number",
+                    "span": {
+                      "start": 697,
+                      "end": 710
+                    }
+                  },
+                  {
+                    "kind": "Model",
+                    "value": {
+                      "code": "step.value",
+                      "span": {
+                        "start": 720,
+                        "end": 730
+                      },
+                      "refs": [
+                        {
+                          "kind": "Binding",
+                          "binding": "step@364",
+                          "span": {
+                            "start": 720,
+                            "end": 730
+                          }
+                        }
+                      ]
+                    },
+                    "control": "number",
+                    "span": {
+                      "start": 711,
+                      "end": 731
+                    }
+                  },
+                  {
+                    "kind": "Event",
+                    "event": "input",
+                    "handler": {
+                      "kind": "Inline",
+                      "function": {
+                        "parameters": [],
+                        "body": {
+                          "code": "{ edits.value = edits.value + 1; }",
+                          "span": {
+                            "start": 747,
+                            "end": 781
+                          },
+                          "refs": [
+                            {
+                              "kind": "Write",
+                              "binding": "edits@487",
+                              "operator": "=",
+                              "span": {
+                                "start": 749,
+                                "end": 778
+                              },
+                              "target": {
+                                "start": 749,
+                                "end": 760
+                              },
+                              "value": {
+                                "start": 763,
+                                "end": 778
+                              }
+                            },
+                            {
+                              "kind": "Binding",
+                              "binding": "edits@487",
+                              "span": {
+                                "start": 763,
+                                "end": 774
+                              }
+                            }
+                          ]
+                        },
+                        "span": {
+                          "start": 741,
+                          "end": 781
+                        }
+                      },
+                      "span": {
+                        "start": 741,
+                        "end": 781
+                      }
+                    },
+                    "span": {
+                      "start": 732,
+                      "end": 782
+                    }
+                  }
+                ],
+                "children": [],
+                "span": {
+                  "start": 690,
+                  "end": 785
+                }
+              }
+            ],
+            "span": {
+              "start": 661,
+              "end": 800
+            }
+          },
+          {
+            "kind": "Element",
+            "tag": "label",
+            "attributes": [],
+            "children": [
+              {
+                "kind": "Text",
+                "value": "Limit",
+                "span": {
+                  "start": 814,
+                  "end": 837
+                }
+              },
+              {
+                "kind": "Element",
+                "tag": "input",
+                "attributes": [
+                  {
+                    "kind": "Static",
+                    "name": "type",
+                    "value": "number",
+                    "span": {
+                      "start": 844,
+                      "end": 857
+                    }
+                  },
+                  {
+                    "kind": "Model",
+                    "value": {
+                      "code": "limit.value",
+                      "span": {
+                        "start": 872,
+                        "end": 883
+                      },
+                      "refs": [
+                        {
+                          "kind": "Binding",
+                          "binding": "limit@404",
+                          "span": {
+                            "start": 872,
+                            "end": 883
+                          }
+                        }
+                      ]
+                    },
+                    "control": "number",
+                    "lazy": true,
+                    "span": {
+                      "start": 858,
+                      "end": 884
+                    }
+                  },
+                  {
+                    "kind": "Event",
+                    "event": "input",
+                    "handler": {
+                      "kind": "Inline",
+                      "function": {
+                        "parameters": [],
+                        "body": {
+                          "code": "{ edits.value = edits.value + 1; }",
+                          "span": {
+                            "start": 900,
+                            "end": 934
+                          },
+                          "refs": [
+                            {
+                              "kind": "Write",
+                              "binding": "edits@487",
+                              "operator": "=",
+                              "span": {
+                                "start": 902,
+                                "end": 931
+                              },
+                              "target": {
+                                "start": 902,
+                                "end": 913
+                              },
+                              "value": {
+                                "start": 916,
+                                "end": 931
+                              }
+                            },
+                            {
+                              "kind": "Binding",
+                              "binding": "edits@487",
+                              "span": {
+                                "start": 916,
+                                "end": 927
+                              }
+                            }
+                          ]
+                        },
+                        "span": {
+                          "start": 894,
+                          "end": 934
+                        }
+                      },
+                      "span": {
+                        "start": 894,
+                        "end": 934
+                      }
+                    },
+                    "span": {
+                      "start": 885,
+                      "end": 935
+                    }
+                  }
+                ],
+                "children": [],
+                "span": {
+                  "start": 837,
+                  "end": 938
+                }
+              }
+            ],
+            "span": {
+              "start": 807,
+              "end": 953
+            }
+          },
+          {
+            "kind": "Component",
+            "component": "Offset",
+            "attributes": [
+              {
+                "kind": "ModelBinding",
+                "model": "offset",
+                "value": {
+                  "code": "offset.value",
+                  "span": {
+                    "start": 984,
+                    "end": 996
+                  },
+                  "refs": [
+                    {
+                      "kind": "Binding",
+                      "binding": "offset@445",
+                      "span": {
+                        "start": 984,
+                        "end": 996
+                      }
+                    }
+                  ]
+                },
+                "span": {
+                  "start": 968,
+                  "end": 997
+                }
+              }
+            ],
+            "fills": [],
+            "span": {
+              "start": 960,
+              "end": 1000
+            }
+          },
+          {
+            "kind": "Element",
+            "tag": "output",
+            "attributes": [],
+            "children": [
+              {
+                "kind": "Text",
+                "value": "[",
+                "span": {
+                  "start": 1015,
+                  "end": 1025
+                }
+              },
+              {
+                "kind": "Interpolation",
+                "value": {
+                  "code": "temp.value",
+                  "span": {
+                    "start": 1026,
+                    "end": 1036
+                  },
+                  "refs": [
+                    {
+                      "kind": "Binding",
+                      "binding": "temp@324",
+                      "span": {
+                        "start": 1026,
+                        "end": 1036
+                      }
+                    }
+                  ]
+                },
+                "span": {
+                  "start": 1025,
+                  "end": 1037
+                }
+              },
+              {
+                "kind": "Text",
+                "value": "] [",
+                "span": {
+                  "start": 1037,
+                  "end": 1040
+                }
+              },
+              {
+                "kind": "Interpolation",
+                "value": {
+                  "code": "step.value",
+                  "span": {
+                    "start": 1041,
+                    "end": 1051
+                  },
+                  "refs": [
+                    {
+                      "kind": "Binding",
+                      "binding": "step@364",
+                      "span": {
+                        "start": 1041,
+                        "end": 1051
+                      }
+                    }
+                  ]
+                },
+                "span": {
+                  "start": 1040,
+                  "end": 1052
+                }
+              },
+              {
+                "kind": "Text",
+                "value": "] [",
+                "span": {
+                  "start": 1052,
+                  "end": 1055
+                }
+              },
+              {
+                "kind": "Interpolation",
+                "value": {
+                  "code": "limit.value",
+                  "span": {
+                    "start": 1056,
+                    "end": 1067
+                  },
+                  "refs": [
+                    {
+                      "kind": "Binding",
+                      "binding": "limit@404",
+                      "span": {
+                        "start": 1056,
+                        "end": 1067
+                      }
+                    }
+                  ]
+                },
+                "span": {
+                  "start": 1055,
+                  "end": 1068
+                }
+              },
+              {
+                "kind": "Text",
+                "value": "] [",
+                "span": {
+                  "start": 1068,
+                  "end": 1071
+                }
+              },
+              {
+                "kind": "Interpolation",
+                "value": {
+                  "code": "offset.value",
+                  "span": {
+                    "start": 1072,
+                    "end": 1084
+                  },
+                  "refs": [
+                    {
+                      "kind": "Binding",
+                      "binding": "offset@445",
+                      "span": {
+                        "start": 1072,
+                        "end": 1084
+                      }
+                    }
+                  ]
+                },
+                "span": {
+                  "start": 1071,
+                  "end": 1085
+                }
+              },
+              {
+                "kind": "Text",
+                "value": "] ",
+                "span": {
+                  "start": 1085,
+                  "end": 1087
+                }
+              },
+              {
+                "kind": "Interpolation",
+                "value": {
+                  "code": "typeof temp.value",
+                  "span": {
+                    "start": 1088,
+                    "end": 1105
+                  },
+                  "refs": [
+                    {
+                      "kind": "Binding",
+                      "binding": "temp@324",
+                      "span": {
+                        "start": 1095,
+                        "end": 1105
+                      }
+                    }
+                  ]
+                },
+                "span": {
+                  "start": 1087,
+                  "end": 1106
+                }
+              }
+            ],
+            "span": {
+              "start": 1007,
+              "end": 1122
+            }
+          },
+          {
+            "kind": "Element",
+            "tag": "p",
+            "attributes": [],
+            "children": [
+              {
+                "kind": "Text",
+                "value": "Edits: ",
+                "span": {
+                  "start": 1132,
+                  "end": 1139
+                }
+              },
+              {
+                "kind": "Interpolation",
+                "value": {
+                  "code": "edits.value",
+                  "span": {
+                    "start": 1140,
+                    "end": 1151
+                  },
+                  "refs": [
+                    {
+                      "kind": "Binding",
+                      "binding": "edits@487",
+                      "span": {
+                        "start": 1140,
+                        "end": 1151
+                      }
+                    }
+                  ]
+                },
+                "span": {
+                  "start": 1139,
+                  "end": 1152
+                }
+              }
+            ],
+            "span": {
+              "start": 1129,
+              "end": 1156
+            }
+          },
+          {
+            "kind": "Element",
+            "tag": "button",
+            "attributes": [
+              {
+                "kind": "Static",
+                "name": "type",
+                "value": "button",
+                "span": {
+                  "start": 1171,
+                  "end": 1184
+                }
+              },
+              {
+                "kind": "Event",
+                "event": "click",
+                "handler": {
+                  "kind": "Inline",
+                  "function": {
+                    "parameters": [],
+                    "body": {
+                      "code": "{ temp.value = 10; }",
+                      "span": {
+                        "start": 1200,
+                        "end": 1220
+                      },
+                      "refs": [
+                        {
+                          "kind": "Write",
+                          "binding": "temp@324",
+                          "operator": "=",
+                          "span": {
+                            "start": 1202,
+                            "end": 1217
+                          },
+                          "target": {
+                            "start": 1202,
+                            "end": 1212
+                          },
+                          "value": {
+                            "start": 1215,
+                            "end": 1217
+                          }
+                        }
+                      ]
+                    },
+                    "span": {
+                      "start": 1194,
+                      "end": 1220
+                    }
+                  },
+                  "span": {
+                    "start": 1194,
+                    "end": 1220
+                  }
+                },
+                "span": {
+                  "start": 1185,
+                  "end": 1221
+                }
+              }
+            ],
+            "children": [
+              {
+                "kind": "Text",
+                "value": "Ten",
+                "span": {
+                  "start": 1222,
+                  "end": 1225
+                }
+              }
+            ],
+            "span": {
+              "start": 1163,
+              "end": 1234
+            }
+          }
+        ],
+        "span": {
+          "start": 519,
+          "end": 1249
+        }
+      }
+    }
+  ],
+  "exports": [
+    {
+      "kind": "default",
+      "name": "default",
+      "local": "Thermostat",
+      "span": {
+        "start": 277,
+        "end": 1256
+      }
+    }
+  ],
+  "types": [],
+  "imports": [
+    {
+      "specifier": "./Offset.uf.tsx",
+      "file": "Offset.uf.tsx",
+      "api": {
+        "file": "Offset.uf.tsx",
+        "components": [
+          {
+            "name": "Offset",
+            "export": "default",
+            "props": [],
+            "events": [],
+            "models": [
+              {
+                "name": "offset",
+                "optional": true,
+                "type": "number | string",
+                "default": "0"
+              }
+            ],
+            "slots": [],
+            "exposes": [],
+            "inheritAttrs": true,
+            "root": "element",
+            "rootTag": "input",
+            "fallthroughTag": "input",
+            "fallthroughOwn": {
+              "attributes": [
+                {
+                  "name": "type",
+                  "value": "number"
+                },
+                {
+                  "name": "aria-label",
+                  "value": "Offset"
+                },
+                {
+                  "name": "v-model"
+                }
+              ],
+              "listeners": []
+            },
+            "refTag": "input",
+            "refFallthrough": true
+          }
+        ],
+        "keys": []
+      },
+      "names": [
+        {
+          "kind": "Component",
+          "imported": "default",
+          "local": "Offset",
+          "span": {
+            "start": 52,
+            "end": 58
+          }
+        }
+      ],
+      "span": {
+        "start": 45,
+        "end": 82
+      }
+    }
+  ]
+}

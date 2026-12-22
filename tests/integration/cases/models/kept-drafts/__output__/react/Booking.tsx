@@ -1,4 +1,6 @@
 import Alias from "./Alias";
+import { listen } from "./_unframework/listen";
+import { useModelDraft } from "./_unframework/useModelDraft";
 import { useModelText } from "./_unframework/useModelText";
 import { type ComponentPropsWithRef, useRef, useState } from "react";
 
@@ -15,24 +17,33 @@ export default function Booking({ className, style, ...attributes }: BookingAttr
   const [alias, setAlias] = useState("");
   const aliasRef = useRef(alias);
   const [team, setTeam] = useState("Core");
+  const [cityField, setCityDraft] = useModelDraft(city);
+  const [notesField, setNotesDraft] = useModelDraft(notes);
 
-  const [textareaCaret] = useState(() => (element: HTMLTextAreaElement | null) => {
+  const [inputListeners] = useState(
+    () => (element: Element | null) =>
+      listen(element, "change", (event) => {
+        cityRef.current = (event.currentTarget as HTMLInputElement).value;
+        setCity(cityRef.current);
+        setCityDraft(null);
+      }),
+  );
+
+  const [textareaListeners] = useState(() => (element: HTMLTextAreaElement | null) => {
     if (element) {
       const text = element.value;
       element.value = "";
       element.value = text;
     }
+    const stop = listen(element, "change", (event) => {
+      setNotes((event.currentTarget as HTMLTextAreaElement).value);
+      setNotesDraft(null);
+    });
+    return () => {
+      stop();
+    };
   });
 
-  const cityField = useModelText(
-    city,
-    (value) => {
-      cityRef.current = value;
-      setCity(cityRef.current);
-    },
-    { lazy: true },
-  );
-  const notesField = useModelText(notes, setNotes, { lazy: true });
   const guestField = useModelText(guest, setGuest, { trim: true });
   const nightsField = useModelText(nights, setNights, { number: true });
 
@@ -43,6 +54,7 @@ export default function Booking({ className, style, ...attributes }: BookingAttr
         <input
           type="text"
           {...cityField}
+          ref={inputListeners}
           data-keys={keys}
           onKeyUp={() => {
             keysRef.current += 1;
@@ -54,7 +66,7 @@ export default function Booking({ className, style, ...attributes }: BookingAttr
         Notes{" "}
         <textarea
           {...notesField}
-          ref={textareaCaret}
+          ref={textareaListeners}
           data-keys={keys}
           onKeyUp={() => {
             keysRef.current += 1;

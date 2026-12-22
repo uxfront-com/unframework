@@ -245,7 +245,7 @@ export function scriptSetup(component: UfComponent, module: UfModule): ScriptSet
 	const template = names.templateRules();
 	// Planned before the setup is printed: a listener's script function claims its name first,
 	// in document order, as the template reads it.
-	const listeners = planListeners(component, names, { script, template });
+	const listeners = planListeners(component, module, names, { script, template });
 	const instanceRefs = rootElementRefs(component, module, names);
 	const rest = planRest(component, names);
 	const elementExpose = planElementExpose(component, module, names);

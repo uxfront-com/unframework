@@ -8,7 +8,7 @@
 // So the `$` handler is the prop's last, and runs all that returns a promise: the `v-model`'s
 // write, the element's own listeners, then the consumer's from the props' rest, which `runListeners`
 // calls without awaiting. The consumer's `sync$` listeners, which return none, go before it
-// (`syncListeners`), so the loader runs their controls as it dispatches the event (ADR-0152).
+// (`syncListeners`), so the loader runs their controls as it dispatches the event (ADR-0169).
 // Across elements, the loader runs each element's handler as it walks the path, at once when its
 // code has loaded: the order of a
 // page whose code has loaded (ADR-0050). So a handler that another listener of the dispatch may
@@ -47,7 +47,8 @@ import type {
 	Parameter,
 } from "@unframework.dev/ir";
 
-import { modelListener } from "./composition.ts";
+import { modelListener, ShownModels } from "./composition.ts";
+import type { RepeatedField } from "./composition.ts";
 import { qwikListenerProp } from "./events.ts";
 import { landsOnTags } from "./fallthrough.ts";
 import { readsName, splitHandler } from "./handlers.ts";
@@ -125,8 +126,15 @@ export class Listeners {
 	 */
 	readonly explicit: Set<EventAttribute | ModelAttribute> = new Set();
 
+	/** The fields whose `v-model` the page may hold more than once at a time (./composition.ts). */
+	readonly repeated: Map<ModelAttribute, RepeatedField> = new Map();
+
+	/** What shows the models the component's code may write back (./composition.ts). */
+	readonly shown: ShownModels;
+
 	constructor(plan: SetupPlan) {
 		this.#plan = plan;
+		this.shown = new ShownModels(plan);
 	}
 
 	/**
@@ -168,7 +176,7 @@ export class Listeners {
 			if (other.kind !== "Model") {
 				return [];
 			}
-			const found = modelListener(other, element, context, this.#plan);
+			const found = modelListener(other, element, context, this.#plan, this.shown);
 			return found.event === attribute.event ? [found] : [];
 		})[0];
 		// On the element that spreads the props' rest, the consumer's listener of the event runs

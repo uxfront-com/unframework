@@ -124,8 +124,16 @@ export type ListenerMode = "synthetic" | "native";
  * only where a listener reads the list row the element is in, or a value its branch narrows.
  */
 export interface NativeElement {
-	/** The native listeners in attribute order, those of one event and phase together. */
+	/**
+	 * The native listeners in attribute order, those of one event and phase together. An empty
+	 * group is the `change` of a lazy field with no such listener: its `v-model`'s write alone.
+	 */
 	groups: Array<Array<EventAttribute>>;
+	/**
+	 * The handlers of the groups around a `<select>` (`PlannedListener.around`), declared once,
+	 * which the native listener and the element's `onChange` both call: `formChange`.
+	 */
+	handlers: Map<ReadonlyArray<EventAttribute>, string>;
 	/** The ref callback's name, when it is declared once. */
 	callback?: string;
 }
@@ -143,13 +151,25 @@ export interface Caret {
 	callback?: string;
 }
 
+/** A listener's element, and how React's output attaches it. */
+export interface PlannedListener {
+	element: ElementNode;
+	mode: ListenerMode;
+	/**
+	 * Whether it's a native bubble `change` on an element that may hold a `<select>`, whose
+	 * `v-model` React writes after every native listener: the element then hears the select's
+	 * `change` in an `onChange` beside the native listener (`fromSelect`, ADR-0155).
+	 */
+	around?: boolean;
+}
+
 /**
- * A `v-model_lazy` whose element has a bubble `change` listener of its own, which React's output
- * adds natively: the handler writes the model before the listener runs, as Vue does, and clears
- * the field's draft, so the field shows the model again (ADR-0149). Every other lazy field writes
- * as it loses focus, through `modelText`.
+ * A `v-model_lazy`, which the field's native `change` listener writes before the field's own
+ * listeners and every one around it, as Vue does. The listener clears the field's draft, so the
+ * field shows the model again (ADR-0149, ADR-0155).
  */
 export interface Draft {
+	element: ElementNode;
 	/** The field's props, `cityField`. */
 	field: string;
 	/** What clears the draft, `setCityDraft`. */
@@ -192,14 +212,14 @@ export interface ReactPlan {
 	/** The client variants of render functions whose client spelling differs. */
 	readonly clientVariants: ReadonlyMap<BindingId, string>;
 	/** Each listener's element and how it is attached. */
-	readonly listeners: ReadonlyMap<EventAttribute, { element: ElementNode; mode: ListenerMode }>;
+	readonly listeners: ReadonlyMap<EventAttribute, PlannedListener>;
 	/** The guards of the listeners that run once, by listener. */
 	readonly onceGuards: ReadonlyMap<EventAttribute, string>;
 	/** The elements with native listeners, in render order. */
 	readonly nativeElements: ReadonlyMap<ElementNode, NativeElement>;
 	/** The `<textarea>` models whose ref callback places the caret, in render order. */
 	readonly carets: ReadonlyMap<ModelAttribute, Caret>;
-	/** The lazy models an own `change` listener's handler writes. */
+	/** The lazy models, which their field's native `change` listener writes. */
 	readonly drafts: ReadonlyMap<ModelAttribute, Draft>;
 	/** The DOM interface of the element each template ref attribute is on (`HTMLInputElement`). */
 	readonly refInterfaces: ReadonlyMap<RefAttribute, string>;
@@ -218,6 +238,7 @@ export interface ReactPlan {
 	/** The inline helpers, claimed as they are needed. */
 	readonly helpers: {
 		listen?: string;
+		fromSelect?: string;
 		once?: string;
 		nextTick?: string;
 		refObject?: string;
@@ -335,7 +356,7 @@ export function planComponent(
 	}
 	// The imports that pass through, which the render reads as written (ADR-0064).
 	addPassThroughImports(component, module, names);
-	const nativeElements = nativeElementsOf(listeners);
+	const nativeElements = nativeElementsOf(component, listeners);
 	const narrowedReads = narrowedReadsOf(component);
 	const stable = (groups: ReadonlyArray<Array<EventAttribute>>) =>
 		stableCallback(groups, kindOf, narrowedReads);
@@ -480,7 +501,7 @@ export function planComponent(
 			continue;
 		}
 		// So does the write of a lazy model it runs before them, which calls the change callback.
-		const [written] = draftModel(element, groups)?.value.refs ?? [];
+		const [written] = lazyModel(element)?.value.refs ?? [];
 		if (written?.kind === "Binding" && kindOf(written.binding) === "model") {
 			mirroredModels.add(written.binding);
 		}
@@ -874,16 +895,24 @@ export function planComponent(
 		);
 	for (const [element, native] of nativeElements) {
 		if (stable(native.groups) && !passesValues(element)) {
-			native.callback = names.claim(`${callbackBase(element, bindings)}Listeners`);
+			const base = callbackBase(element, bindings);
+			native.callback = names.claim(`${base}Listeners`);
+			for (const group of native.groups) {
+				// A function of the setup has a name already.
+				if (listeners.get(group[0]!)?.around && !namesFunction(group)) {
+					native.handlers.set(group, names.claim(`${base}Change`));
+				}
+			}
 		}
 	}
 	const drafts = new Map<ModelAttribute, Draft>();
-	for (const [element, { groups }] of nativeElements) {
-		const model = draftModel(element, groups);
+	for (const element of nativeElements.keys()) {
+		const model = lazyModel(element);
 		const [bound] = model?.value.refs ?? [];
 		if (model && bound?.kind === "Binding") {
 			const { name } = bindings.get(bound.binding)!;
 			drafts.set(model, {
+				element,
 				field: names.claim(`${name}Field`),
 				setter: names.claim(`set${pascalCase(name)}Draft`),
 			});
@@ -1166,6 +1195,7 @@ const HELPER_NAMES = [
 	"cx",
 	"styleObject",
 	"listen",
+	"fromSelect",
 	"useOnce",
 	"useNextTick",
 	"refObject",
@@ -1229,12 +1259,14 @@ function inside(span: Span, outer: Span): boolean {
 /**
  * Each listener of the component with its element and how it is attached: natively where React's
  * synthetic event differs from the DOM's, and then every listener of that event on an element on
- * the same path, so their order is the DOM's (ADR-0047).
+ * the same path, so their order is the DOM's (ADR-0047). A `<select>`'s own bubble `change` stays
+ * React's: it runs after the select's `v-model` writes there, and the elements around the select
+ * hear it in React's dispatch too (ADR-0155).
  */
 function listenerModes(
 	component: UfComponent,
 	module?: UfModule,
-): Map<EventAttribute, { element: ElementNode; mode: ListenerMode }> {
+): Map<EventAttribute, PlannedListener> {
 	const found: Array<[EventAttribute, ElementNode]> = [];
 	/** The tags each element may render: one, or a `<component is>`'s candidates. */
 	const tags = new Map<ElementNode, Array<string>>();
@@ -1262,6 +1294,7 @@ function listenerModes(
 		element,
 		// A `<component is>`'s listener is synthetic only where every tag it may render keeps it so.
 		native: !tags.get(element)!.every((tag) => synthetic(listener, { ...element, tag })),
+		select: tags.get(element)!.every((tag) => tag === "select"),
 	}));
 	const paths = elementPaths(component);
 	const related = (a: ElementNode, b: ElementNode) =>
@@ -1269,7 +1302,7 @@ function listenerModes(
 	for (let grew = true; grew;) {
 		grew = false;
 		for (const entry of entries) {
-			if (entry.native) {
+			if (entry.native || (bubblesChange(entry.listener) && entry.select)) {
 				continue;
 			}
 			const { event } = entry.listener;
@@ -1282,10 +1315,17 @@ function listenerModes(
 			grew ||= entry.native;
 		}
 	}
-	const modes = new Map<EventAttribute, { element: ElementNode; mode: ListenerMode }>(
+	const modes = new Map<EventAttribute, PlannedListener>(
 		entries.map(({ listener, element, native }) => [
 			listener,
-			{ element, mode: native ? "native" : "synthetic" },
+			{
+				element,
+				mode: native ? "native" : "synthetic",
+				around:
+					native &&
+					bubblesChange(listener) &&
+					!tags.get(element)!.every((tag) => CONTROL_TAGS.has(tag)),
+			},
 		]),
 	);
 	// A listener on a component falls through to its fallthrough element (ADR-0118), which takes
@@ -1342,6 +1382,9 @@ function listenerModes(
 	return modes;
 }
 
+/** The controls that hold no `<select>`, or are one. */
+const CONTROL_TAGS = new Set(["input", "select", "textarea"]);
+
 /** The input types whose React `onChange` runs from the click, which a parent adds natively. */
 const TOGGLE_TYPES = new Set(["checkbox", "radio"]);
 
@@ -1380,10 +1423,12 @@ function toggleOf(
 /**
  * The elements with native listeners, in render order, each with its listeners grouped by event
  * and phase (and passive option) in attribute order: one `listen` call runs a group, so a
- * listener's write that React renders between two listeners never removes the second.
+ * listener's write that React renders between two listeners never removes the second. The fields
+ * with a lazy `v-model` come after them, each with a group for its write.
  */
 function nativeElementsOf(
-	listeners: ReadonlyMap<EventAttribute, { element: ElementNode; mode: ListenerMode }>,
+	component: UfComponent,
+	listeners: ReadonlyMap<EventAttribute, PlannedListener>,
 ): Map<ElementNode, NativeElement> {
 	const found = new Map<ElementNode, NativeElement>();
 	for (const [listener, { element, mode }] of listeners) {
@@ -1392,7 +1437,7 @@ function nativeElementsOf(
 		}
 		let native = found.get(element);
 		if (!native) {
-			found.set(element, (native = { groups: [] }));
+			found.set(element, (native = { groups: [], handlers: new Map() }));
 		}
 		const group = native.groups.find(
 			([first]) =>
@@ -1406,24 +1451,42 @@ function nativeElementsOf(
 			native.groups.push([listener]);
 		}
 	}
+	walk(component.render, {
+		enter(node) {
+			if (node.kind !== "Element" || !lazyModel(node)) {
+				return;
+			}
+			const native = found.get(node);
+			if (!native) {
+				found.set(node, { groups: [[]], handlers: new Map() });
+			} else if (!native.groups.some(commits)) {
+				native.groups.push([]);
+			}
+		},
+	});
 	return found;
 }
 
-/** The element's lazy `v-model` that its own native bubble `change` listener writes (`Draft`). */
-function draftModel(
-	element: ElementNode,
-	groups: ReadonlyArray<ReadonlyArray<EventAttribute>>,
-): ModelAttribute | undefined {
-	return groups.some(commits)
-		? element.attributes.find(
-				(attribute): attribute is ModelAttribute => attribute.kind === "Model" && !!attribute.lazy,
-			)
-		: undefined;
+/** The element's lazy `v-model`, which its native `change` listener writes (`Draft`). */
+function lazyModel(element: ElementNode): ModelAttribute | undefined {
+	return element.attributes.find(
+		(attribute): attribute is ModelAttribute => attribute.kind === "Model" && !!attribute.lazy,
+	);
 }
 
 /** Whether a group of native listeners is of the bubble `change`, where a lazy field commits. */
 export function commits([first]: ReadonlyArray<EventAttribute>): boolean {
-	return first!.event === "change" && !first!.capture;
+	return first === undefined || bubblesChange(first);
+}
+
+/** Whether a listener is of `change` in the bubble phase. */
+function bubblesChange(listener: EventAttribute): boolean {
+	return listener.event === "change" && !listener.capture;
+}
+
+/** Whether a group of listeners is one that names a function of the setup, which needs no other. */
+export function namesFunction([first, ...others]: ReadonlyArray<EventAttribute>): boolean {
+	return first?.handler.kind === "Function" && !first.once && !others.length;
 }
 
 /**
@@ -1600,7 +1663,7 @@ function candidateTags(node: DynamicNode): Array<string> {
  */
 function eventParameterModes(
 	component: UfComponent,
-	listeners: ReadonlyMap<EventAttribute, { mode: ListenerMode }>,
+	listeners: ReadonlyMap<EventAttribute, PlannedListener>,
 ): Map<BindingId, Set<ListenerMode>> {
 	const modes = new Map<BindingId, Set<ListenerMode>>();
 	const takesEvent = new Map<BindingId, FunctionCode>();
@@ -1626,14 +1689,17 @@ function eventParameterModes(
 				? [reference.binding]
 				: [],
 		);
-	for (const [listener, { mode }] of listeners) {
-		if (listener.handler.kind === "Function") {
-			if (takesEvent.has(listener.handler.binding)) {
-				add(listener.handler.binding, mode);
-			}
-		} else if (listener.handler.function.parameters[0]?.event) {
-			for (const callee of callees(listener.handler.function)) {
-				add(callee, mode);
+	for (const [listener, { mode, around }] of listeners) {
+		const reached =
+			listener.handler.kind === "Function"
+				? [listener.handler.binding].filter((id) => takesEvent.has(id))
+				: listener.handler.function.parameters[0]?.event
+					? callees(listener.handler.function)
+					: [];
+		for (const id of reached) {
+			add(id, mode);
+			if (around) {
+				add(id, "synthetic");
 			}
 		}
 	}

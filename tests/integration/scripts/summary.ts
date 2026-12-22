@@ -9,6 +9,7 @@
 // job, which runs them in three Vitest runs and merges their matrices here (ADR-0081). It
 // expects only the `browser:` projects, the layers every browser test records and the cases
 // with a spec, and in CI it still requires all of them, so a batch that never reported fails.
+import { appendFileSync } from "node:fs";
 import { join } from "node:path";
 
 import { CAPABILITY_NAMES } from "@unframework.dev/codegen";
@@ -25,6 +26,7 @@ import { reportsDirOf } from "../harness/paths.ts";
 import { BENCH_PROJECT, parityProjects, projectNames } from "../harness/projects.ts";
 import { LIVE_LAYERS } from "../harness/quarantine.ts";
 import { selectTargets } from "../harness/targets.ts";
+import type { NotRun } from "./lanes.ts";
 import { isCI } from "./vitest.ts";
 
 /** What to summarise, and how strictly. */
@@ -37,6 +39,11 @@ export interface SummaryRun {
 	 * run of some of them (`pnpm test:baselines:check` runs the browser projects) is a partial run.
 	 */
 	requireComplete: boolean;
+	/**
+	 * The projects a scheduled run started in processes of its own (ADR-0160): each must have
+	 * reported, though the run may be partial.
+	 */
+	requiredProjects?: ReadonlyArray<string> | undefined;
 	/** Only the matrices written after this time: a run summarises itself, not leftovers. */
 	since?: Date | undefined;
 	/** Where the partial matrices are; the engine's directory (`reportsDirOf`) by default. */
@@ -47,6 +54,11 @@ export interface SummaryRun {
 	 * the cases a browser project loads. The other projects and layers are not judged.
 	 */
 	browserOnly?: boolean | undefined;
+	/**
+	 * The lanes a scoped local run left out (ADR-0167): each is printed and written into the
+	 * Markdown as not run, never as passed, and the run is partial.
+	 */
+	notRun?: ReadonlyArray<NotRun> | undefined;
 }
 
 /**
@@ -98,16 +110,28 @@ export function runSummary(env: NodeJS.ProcessEnv, run: SummaryRun): number {
 			stepSummary: env.GITHUB_STEP_SUMMARY,
 			since: run.since,
 			requireComplete: run.requireComplete,
+			requiredProjects: run.requiredProjects,
 			browser,
 		});
 	} catch (error) {
 		console.error(error instanceof Error ? error.message : String(error));
 		return 1;
 	}
-	if (!result.problems.length) {
-		process.stdout.write(
-			`[uf:summary] The parity matrix is green${result.complete ? "" : " (partial run)"}: ${where}\n`,
+	const notRun = run.notRun ?? [];
+	if (notRun.length) {
+		const lines = notRun.map(
+			({ lane, projects, reason }) => `not run: ${lane} (${projects.join(", ")}), ${reason}`,
 		);
+		appendFileSync(where, `\n### Not run\n\n${lines.map((line) => `- ${line}`).join("\n")}\n`);
+		process.stdout.write(lines.map((line) => `[uf:summary] ${line}\n`).join(""));
+	}
+	if (!result.problems.length) {
+		const partial = notRun.length
+			? ` (partial run, ${notRun.length} lane(s) not run)`
+			: result.complete
+				? ""
+				: " (partial run)";
+		process.stdout.write(`[uf:summary] The parity matrix is green${partial}: ${where}\n`);
 		return 0;
 	}
 	console.error(

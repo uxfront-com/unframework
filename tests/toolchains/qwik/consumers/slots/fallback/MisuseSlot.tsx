@@ -4,5 +4,5 @@ import Notice from "../../../../../integration/cases/slots/fallback/__output__/q
 
 export const MisuseSlot = component$(() => {
 	// @uf-expect TS2322 Notice.slot:action
-	return <Notice label="Build" action$={(href: string) => <a href={href}>Logs</a>} />;
+	return <Notice label="Build" actionSlot$={(href: string) => <a href={href}>Logs</a>} />;
 });

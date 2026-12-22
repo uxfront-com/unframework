@@ -93,13 +93,12 @@ export interface Listeners {
 
 /**
  * Plans every listener of a component's template, in document order. A native `v-model`'s write
- * runs first in the template listener of the attribute `writes` gives it, and what shows its field
- * the model again runs last in the one `shows` gives it (./models.ts).
+ * runs first in the template listener of the attribute `writes` gives it (./models.ts).
  */
 export function planListeners(
 	plan: Plan,
 	nextTick: string | undefined,
-	{ writes, shows }: Pick<Models, "writes" | "shows">,
+	{ writes }: Pick<Models, "writes">,
 	/** The root component that takes the component's own consumer's listeners, if one does. */
 	forwards?: ComponentNode,
 ): Listeners {
@@ -226,11 +225,10 @@ export function planListeners(
 			statements.set(attribute, valued ? `void ${code}` : code);
 		}
 	}
-	/** A listener's statement between its model's write and what shows the model again. */
+	/** A listener's statement after its model's write. */
 	function withModel(attribute: EventAttribute, statement: string): string {
-		return [writes.get(attribute), statement, shows.get(attribute)]
-			.filter((each) => each !== undefined)
-			.join("; ");
+		const write = writes.get(attribute);
+		return write === undefined ? statement : `${write}; ${statement}`;
 	}
 	function onElement(node: ElementNode): void {
 		const groups = orderedGroups(node, writes);

@@ -60,9 +60,11 @@ export class CaptionHint {
         class="caption-text"
       >@if (this.defaultTemplate(); as template) {<ng-container
         [ngTemplateOutlet]="template"
+        [ngTemplateOutletInjector]="'outlet'"
         [ngTemplateOutletContext]="{ $implicit: { text: text }, text: text }"
       />}</span>&ngsp;<small>@if (this.hintTemplate(); as template) {<ng-container
         [ngTemplateOutlet]="template"
+        [ngTemplateOutletInjector]="'outlet'"
         [ngTemplateOutletContext]="{ $implicit: { text: text }, text: text }"
       />}</small>
     </p>

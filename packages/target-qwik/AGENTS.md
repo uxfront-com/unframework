@@ -23,11 +23,16 @@ Composition: the default slot is `<Slot />`, which Qwik projects once, so a defa
 `default$`, which a parent fills `default$={() => …}`, a forward into a child's `<Slot />` writes
 the child once per presence, and
 a `<component is>` over components that take the default fill differently is one tag per candidate
-(ADR-0128); other slots are QRL render props (`title$`), a slot named like a Qwik City loader read
-as `<slot>Slot$`. A model is a prop and `on<Model>Change$`, read through a `useComputed$` and
+(ADR-0128); other slots are QRL render props (`title$`), and one whose `<slot>$` an app's Qwik build
+strips (`STRIPPED_CONTEXT_NAMES`) is `<slot>Slot$` or `slot<Slot>$`, in the component and its parents
+alike (ADR-0158). A model is a prop and `on<Model>Change$`, read through a `useComputed$` and
 written through a `$()` setter; form controls read their model through a local in render, so Qwik
 sets the property, and a `v-model` and a listener of its event share one prop, the model's handler
-first, and a focused lazy field keeps its text only until it commits (ADR-0150). Every component with one root takes `class`, `style` and its props' rest, typed
+first, and a focused lazy field keeps its text only until it commits (ADR-0150), and a
+half-typed `-` stays, since `modelText.shown` gives no value for text that reads as `""` (ADR-0152), and such a
+field that a list or a `repeated` slot prints more than once goes through `modelCopies`, since a `ref`
+signal that render reads and every copy writes renders forever (ADR-0154), and a model the component's own
+code can write back is shown again by `showModel` in a task, or by `passModel` on a component (ADR-0153). Every component with one root takes `class`, `style` and its props' rest, typed
 `Omit<PropsOf<"button">, …>` (`PropsOf<typeof Base>` through a root component that isn't generic,
 which keeps the names passed on to its declarations, ADR-0130) and spread last on the root, so the
 consumer's attribute wins, the styled parents' scope attributes with it, and a consumer's listener

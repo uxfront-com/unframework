@@ -1,0 +1,33 @@
+---
+import GuestField from "./GuestField.astro";
+import type { HTMLAttributes } from "astro/types";
+
+interface Props extends HTMLAttributes<"section"> {
+  class?: string;
+  style?: Record<string, string | number | undefined>;
+}
+
+const { class: className, style, "aria-label": ariaLabel, ...attrs } = Astro.props;
+
+const guest = "" as string;
+const terms = false as boolean;
+const dish = "soup" as string;
+const seat = "aisle" as string;
+---
+
+<section
+  aria-label={"aria-label" in Astro.props ? ariaLabel : "Meal"}
+  class:list={[className]}
+  style={style}
+  {...attrs}
+>
+  <GuestField name={guest} />
+  <input type="checkbox" aria-label="Terms" checked={terms} />
+  <input type="radio" name="dish" value="soup" aria-label="Soup" checked={dish === "soup"} />
+  <input type="radio" name="dish" value="salad" aria-label="Salad" checked={dish === "salad"} />
+  <select aria-label="Seat">
+    <option value="aisle" selected={seat === "aisle"}>Aisle</option>
+    <option value="window" selected={seat === "window"}>Window</option>
+  </select>
+  <output>[{guest}] [{String(terms)}] [{dish}] [{seat}]</output>
+</section>

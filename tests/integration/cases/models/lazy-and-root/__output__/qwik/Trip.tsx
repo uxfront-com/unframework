@@ -2,6 +2,7 @@ import Handle from "./Handle";
 import Nickname from "./Nickname";
 import Town from "./Town";
 import { modelText } from "./_unframework/modelText";
+import { showModel } from "./_unframework/showModel";
 import {
   $,
   type CSSProperties,
@@ -9,6 +10,7 @@ import {
   type PropsOf,
   component$,
   useSignal,
+  useTask$,
 } from "@qwik.dev/core";
 
 export default component$<
@@ -24,6 +26,11 @@ export default component$<
 
   const record = $((line: string) => {
     log.value = [...log.value, line];
+  });
+
+  const codeControl = useSignal<HTMLInputElement>();
+  useTask$(({ track }) => {
+    showModel(codeControl.value, track(code), { lazy: true });
   });
 
   const currentCity = city.value;
@@ -59,6 +66,7 @@ export default component$<
           ref={codeInput}
           value={modelText.shown(codeInput.value, currentCode, { lazy: true })}
           onChange$={(_, element) => {
+            codeControl.value = element;
             code.value = modelText.read(element, { lazy: true });
             code.value = code.value.toUpperCase();
           }}

@@ -1,9 +1,10 @@
 import { Fallthrough } from "./_unframework/Fallthrough";
 import type { Listeners } from "./_unframework/Listeners";
+import { NumberText } from "./_unframework/NumberText";
 import { ScopeAttributes } from "./_unframework/ScopeAttributes";
 import { TextCaret } from "./_unframework/TextCaret";
+import { injectShowModel } from "./_unframework/injectShowModel";
 import { modelText } from "./_unframework/modelText";
-import { showModelText } from "./_unframework/showModelText";
 import { writeModelText } from "./_unframework/writeModelText";
 import Handle from "./handle";
 import Nickname from "./nickname";
@@ -12,7 +13,7 @@ import { Component, ElementRef, inject, input, signal, viewChild } from "@angula
 
 @Component({
   selector: "uf-trip",
-  imports: [Town, Nickname, Handle, ScopeAttributes, Fallthrough, TextCaret],
+  imports: [Town, Nickname, Handle, ScopeAttributes, Fallthrough, TextCaret, NumberText],
   host: { "[attr.class]": "null", "[attr.style]": "'display: contents;'" },
   preserveWhitespaces: false,
   template: `
@@ -41,7 +42,7 @@ import { Component, ElementRef, inject, input, signal, viewChild } from "@angula
         type="text"
         #codeField
         [value]="this.code()"
-        (change)="this.code.set(codeField.value); onChange_1(); showModelText(codeField, this.code())"
+        (change)="this.code.set(codeField.value); showModel(codeField, this.code); onChange_1()"
       /></label>
       <label>About<textarea
         #aboutField
@@ -51,7 +52,7 @@ import { Component, ElementRef, inject, input, signal, viewChild } from "@angula
       <label>Seats<input
         type="number"
         #seatsField
-        [value]="modelText(seatsField, this.seats(), { number: true })"
+        [ufNumberText]="modelText(seatsField, this.seats(), { number: true })"
         (change)="writeModelText(this.seats, seatsField, { number: true }); onChange_3()"
       /></label>
       <uf-town [(town)]="this.town" (heard)="record($event)" />
@@ -80,7 +81,7 @@ export default class Trip {
   protected readonly handle = signal("");
   protected readonly log = signal<string[]>([]);
   protected readonly changeOnce = new WeakSet<EventTarget>();
-  protected readonly showModelText = showModelText;
+  protected readonly showModel = injectShowModel();
   protected readonly modelText = modelText;
   protected readonly writeModelText = writeModelText;
 

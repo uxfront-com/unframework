@@ -1,6 +1,7 @@
 import Check from "./Check";
 import Choice from "./Choice";
 import Toggle from "./Toggle";
+import { fromSelect } from "./_unframework/fromSelect";
 import { listen } from "./_unframework/listen";
 import { type ComponentPropsWithRef, type SyntheticEvent, useRef, useState } from "react";
 
@@ -28,8 +29,13 @@ export default function Settings({ className, style, ...attributes }: SettingsAt
     record(`${name}: change on ${target.localName} checked=${target.checked}`);
   }
 
+  const [notificationsChange] = useState(() => () => record("form change"));
+
   const [notificationsListeners] = useState(
-    () => (element: Element | null) => listen(element, "change", () => record("form change")),
+    () => (element: Element | null) =>
+      listen(element, "change", (event) => {
+        if (!fromSelect(event)) notificationsChange();
+      }),
   );
 
   const [toggleListeners] = useState(
@@ -46,7 +52,13 @@ export default function Settings({ className, style, ...attributes }: SettingsAt
 
   return (
     <section aria-label="Settings" className={className} style={style} {...attributes}>
-      <form aria-label="Notifications" ref={notificationsListeners}>
+      <form
+        aria-label="Notifications"
+        ref={notificationsListeners}
+        onChange={(event) => {
+          if (fromSelect(event)) notificationsChange();
+        }}
+      >
         {channels.map((channel) => (
           <Toggle
             key={channel}

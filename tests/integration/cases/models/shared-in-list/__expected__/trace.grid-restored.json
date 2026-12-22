@@ -1,0 +1,86 @@
+{
+  "version": 1,
+  "steps": [
+    {
+      "action": "click getByRole('button', { name: 'Drop' })",
+      "dom": [
+        "<main>",
+        "  <section aria-label=\"Grid\">",
+        "    <p>",
+        "      <input aria-label=\"b1\" type=\"number\" uf:value=\"2\">",
+        "      <input aria-label=\"b2\" type=\"number\" uf:value=\"2\">",
+        "    </p>",
+        "    <button type=\"button\">",
+        "      \"Reverse\"",
+        "    </button>",
+        "    <button type=\"button\" uf:focused=\"\">",
+        "      \"Drop\"",
+        "    </button>",
+        "    <button type=\"button\">",
+        "      \"Restore\"",
+        "    </button>",
+        "    <output>",
+        "      \"[2]\"",
+        "    </output>",
+        "  </section>",
+        "</main>"
+      ],
+      "aria": [
+        "- main:",
+        "  - region \"Grid\":",
+        "    - paragraph:",
+        "      - spinbutton \"b1\": \"2\"",
+        "      - spinbutton \"b2\": \"2\"",
+        "    - button \"Reverse\"",
+        "    - button \"Drop\"",
+        "    - button \"Restore\"",
+        "    - status: \"[2]\""
+      ],
+      "events": {}
+    },
+    {
+      "action": "click getByRole('button', { name: 'Restore' })",
+      "dom": [
+        "<main>",
+        "  <section aria-label=\"Grid\">",
+        "    <p>",
+        "      <input aria-label=\"a1\" type=\"number\" uf:value=\"2\">",
+        "      <input aria-label=\"a2\" type=\"number\" uf:value=\"2\">",
+        "    </p>",
+        "    <p>",
+        "      <input aria-label=\"b1\" type=\"number\" uf:value=\"2\">",
+        "      <input aria-label=\"b2\" type=\"number\" uf:value=\"2\">",
+        "    </p>",
+        "    <button type=\"button\">",
+        "      \"Reverse\"",
+        "    </button>",
+        "    <button type=\"button\">",
+        "      \"Drop\"",
+        "    </button>",
+        "    <button type=\"button\" uf:focused=\"\">",
+        "      \"Restore\"",
+        "    </button>",
+        "    <output>",
+        "      \"[2]\"",
+        "    </output>",
+        "  </section>",
+        "</main>"
+      ],
+      "aria": [
+        "- main:",
+        "  - region \"Grid\":",
+        "    - paragraph:",
+        "      - spinbutton \"a1\": \"2\"",
+        "      - spinbutton \"a2\": \"2\"",
+        "    - paragraph:",
+        "      - spinbutton \"b1\": \"2\"",
+        "      - spinbutton \"b2\": \"2\"",
+        "    - button \"Reverse\"",
+        "    - button \"Drop\"",
+        "    - button \"Restore\"",
+        "    - status: \"[2]\""
+      ],
+      "events": {}
+    }
+  ]
+}

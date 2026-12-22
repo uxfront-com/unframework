@@ -1,0 +1,118 @@
+{
+  "irVersion": 1,
+  "file": "models/number-retyped/Offset.uf.tsx",
+  "components": [
+    {
+      "name": "Offset",
+      "span": {
+        "start": 135,
+        "end": 321
+      },
+      "props": [],
+      "types": [],
+      "bindings": [
+        {
+          "id": "offset@178",
+          "name": "offset",
+          "kind": "model",
+          "span": {
+            "start": 178,
+            "end": 184
+          }
+        }
+      ],
+      "setup": [
+        {
+          "kind": "Model",
+          "binding": "offset@178",
+          "name": "offset",
+          "type": {
+            "code": "number | string",
+            "span": {
+              "start": 199,
+              "end": 214
+            }
+          },
+          "default": {
+            "code": "0",
+            "span": {
+              "start": 237,
+              "end": 238
+            },
+            "refs": []
+          },
+          "span": {
+            "start": 172,
+            "end": 242
+          }
+        }
+      ],
+      "render": {
+        "kind": "Element",
+        "tag": "input",
+        "attributes": [
+          {
+            "kind": "Static",
+            "name": "type",
+            "value": "number",
+            "span": {
+              "start": 259,
+              "end": 272
+            }
+          },
+          {
+            "kind": "Static",
+            "name": "aria-label",
+            "value": "Offset",
+            "span": {
+              "start": 273,
+              "end": 292
+            }
+          },
+          {
+            "kind": "Model",
+            "value": {
+              "code": "offset.value",
+              "span": {
+                "start": 302,
+                "end": 314
+              },
+              "refs": [
+                {
+                  "kind": "Binding",
+                  "binding": "offset@178",
+                  "span": {
+                    "start": 302,
+                    "end": 314
+                  }
+                }
+              ]
+            },
+            "control": "number",
+            "span": {
+              "start": 293,
+              "end": 315
+            }
+          }
+        ],
+        "children": [],
+        "span": {
+          "start": 252,
+          "end": 318
+        }
+      }
+    }
+  ],
+  "exports": [
+    {
+      "kind": "default",
+      "name": "default",
+      "local": "Offset",
+      "span": {
+        "start": 135,
+        "end": 321
+      }
+    }
+  ],
+  "types": []
+}

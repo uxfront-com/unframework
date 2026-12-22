@@ -48,6 +48,7 @@ export class TagListDefault {
             <li>
               @if (this.defaultTemplate(); as template) {<ng-container
                 [ngTemplateOutlet]="template"
+                [ngTemplateOutletInjector]="'outlet'"
               />} @else {{{ item }}}
             </li>
           }
@@ -66,6 +67,7 @@ export class TagListDefault {
             <li>
               @if (this.defaultTemplate(); as template) {<ng-container
                 [ngTemplateOutlet]="template"
+                [ngTemplateOutletInjector]="'outlet'"
               />} @else {{{ item }}}
             </li>
           }

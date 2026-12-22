@@ -1,0 +1,872 @@
+{
+  "irVersion": 1,
+  "file": "context/through-wrapper/ThroughWrapper.uf.tsx",
+  "components": [
+    {
+      "name": "ThroughWrapper",
+      "span": {
+        "start": 357,
+        "end": 1136
+      },
+      "props": [],
+      "types": [],
+      "bindings": [],
+      "setup": [],
+      "render": {
+        "kind": "Element",
+        "tag": "div",
+        "attributes": [],
+        "children": [
+          {
+            "kind": "Component",
+            "component": "NameProvider",
+            "attributes": [
+              {
+                "kind": "Prop",
+                "name": "name",
+                "value": {
+                  "code": "\"direct\"",
+                  "span": {
+                    "start": 446,
+                    "end": 454
+                  },
+                  "refs": []
+                },
+                "span": {
+                  "start": 441,
+                  "end": 454
+                }
+              }
+            ],
+            "fills": [
+              {
+                "slot": "default",
+                "children": [
+                  {
+                    "kind": "Component",
+                    "component": "NameReader",
+                    "attributes": [],
+                    "fills": [],
+                    "span": {
+                      "start": 464,
+                      "end": 478
+                    }
+                  }
+                ],
+                "span": {
+                  "start": 464,
+                  "end": 478
+                }
+              }
+            ],
+            "span": {
+              "start": 427,
+              "end": 500
+            }
+          },
+          {
+            "kind": "Component",
+            "component": "NameWrapper",
+            "attributes": [
+              {
+                "kind": "Prop",
+                "name": "name",
+                "value": {
+                  "code": "\"wrapped\"",
+                  "span": {
+                    "start": 525,
+                    "end": 534
+                  },
+                  "refs": []
+                },
+                "span": {
+                  "start": 520,
+                  "end": 534
+                }
+              }
+            ],
+            "fills": [
+              {
+                "slot": "default",
+                "children": [
+                  {
+                    "kind": "Component",
+                    "component": "NameReader",
+                    "attributes": [],
+                    "fills": [],
+                    "span": {
+                      "start": 544,
+                      "end": 558
+                    }
+                  }
+                ],
+                "span": {
+                  "start": 544,
+                  "end": 558
+                }
+              }
+            ],
+            "span": {
+              "start": 507,
+              "end": 579
+            }
+          },
+          {
+            "kind": "Component",
+            "component": "ForwardingWrapper",
+            "attributes": [
+              {
+                "kind": "Prop",
+                "name": "name",
+                "value": {
+                  "code": "\"forwarded\"",
+                  "span": {
+                    "start": 610,
+                    "end": 621
+                  },
+                  "refs": []
+                },
+                "span": {
+                  "start": 605,
+                  "end": 621
+                }
+              }
+            ],
+            "fills": [
+              {
+                "slot": "default",
+                "children": [
+                  {
+                    "kind": "Component",
+                    "component": "NameReader",
+                    "attributes": [],
+                    "fills": [],
+                    "span": {
+                      "start": 631,
+                      "end": 645
+                    }
+                  }
+                ],
+                "span": {
+                  "start": 631,
+                  "end": 645
+                }
+              }
+            ],
+            "span": {
+              "start": 586,
+              "end": 672
+            }
+          },
+          {
+            "kind": "Component",
+            "component": "BoxedWrapper",
+            "attributes": [
+              {
+                "kind": "Prop",
+                "name": "name",
+                "value": {
+                  "code": "\"boxed\"",
+                  "span": {
+                    "start": 698,
+                    "end": 705
+                  },
+                  "refs": []
+                },
+                "span": {
+                  "start": 693,
+                  "end": 705
+                }
+              }
+            ],
+            "fills": [
+              {
+                "slot": "default",
+                "children": [
+                  {
+                    "kind": "Component",
+                    "component": "NameReader",
+                    "attributes": [],
+                    "fills": [],
+                    "span": {
+                      "start": 715,
+                      "end": 729
+                    }
+                  }
+                ],
+                "span": {
+                  "start": 715,
+                  "end": 729
+                }
+              }
+            ],
+            "span": {
+              "start": 679,
+              "end": 751
+            }
+          },
+          {
+            "kind": "Component",
+            "component": "TitledWrapper",
+            "attributes": [
+              {
+                "kind": "Prop",
+                "name": "name",
+                "value": {
+                  "code": "\"titled\"",
+                  "span": {
+                    "start": 778,
+                    "end": 786
+                  },
+                  "refs": []
+                },
+                "span": {
+                  "start": 773,
+                  "end": 786
+                }
+              }
+            ],
+            "fills": [
+              {
+                "slot": "title",
+                "children": [
+                  {
+                    "kind": "Component",
+                    "component": "NameReader",
+                    "attributes": [],
+                    "fills": [],
+                    "span": {
+                      "start": 803,
+                      "end": 817
+                    }
+                  }
+                ],
+                "span": {
+                  "start": 790,
+                  "end": 817
+                }
+              }
+            ],
+            "span": {
+              "start": 758,
+              "end": 836
+            }
+          },
+          {
+            "kind": "Component",
+            "component": "OuterWrapper",
+            "attributes": [
+              {
+                "kind": "Prop",
+                "name": "name",
+                "value": {
+                  "code": "\"outer\"",
+                  "span": {
+                    "start": 862,
+                    "end": 869
+                  },
+                  "refs": []
+                },
+                "span": {
+                  "start": 857,
+                  "end": 869
+                }
+              }
+            ],
+            "fills": [
+              {
+                "slot": "default",
+                "children": [
+                  {
+                    "kind": "Component",
+                    "component": "NameReader",
+                    "attributes": [],
+                    "fills": [],
+                    "span": {
+                      "start": 879,
+                      "end": 893
+                    }
+                  }
+                ],
+                "span": {
+                  "start": 879,
+                  "end": 893
+                }
+              }
+            ],
+            "span": {
+              "start": 843,
+              "end": 915
+            }
+          },
+          {
+            "kind": "Component",
+            "component": "NameProvider",
+            "attributes": [
+              {
+                "kind": "Prop",
+                "name": "name",
+                "value": {
+                  "code": "\"shadowed\"",
+                  "span": {
+                    "start": 941,
+                    "end": 951
+                  },
+                  "refs": []
+                },
+                "span": {
+                  "start": 936,
+                  "end": 951
+                }
+              }
+            ],
+            "fills": [
+              {
+                "slot": "default",
+                "children": [
+                  {
+                    "kind": "Component",
+                    "component": "NameWrapper",
+                    "attributes": [
+                      {
+                        "kind": "Prop",
+                        "name": "name",
+                        "value": {
+                          "code": "\"shadowing\"",
+                          "span": {
+                            "start": 979,
+                            "end": 990
+                          },
+                          "refs": []
+                        },
+                        "span": {
+                          "start": 974,
+                          "end": 990
+                        }
+                      }
+                    ],
+                    "fills": [
+                      {
+                        "slot": "default",
+                        "children": [
+                          {
+                            "kind": "Component",
+                            "component": "NameReader",
+                            "attributes": [],
+                            "fills": [],
+                            "span": {
+                              "start": 1002,
+                              "end": 1016
+                            }
+                          }
+                        ],
+                        "span": {
+                          "start": 1002,
+                          "end": 1016
+                        }
+                      }
+                    ],
+                    "span": {
+                      "start": 961,
+                      "end": 1039
+                    }
+                  }
+                ],
+                "span": {
+                  "start": 961,
+                  "end": 1039
+                }
+              }
+            ],
+            "span": {
+              "start": 922,
+              "end": 1061
+            }
+          },
+          {
+            "kind": "Component",
+            "component": "NameWrapper",
+            "attributes": [
+              {
+                "kind": "Prop",
+                "name": "name",
+                "value": {
+                  "code": "\"unread\"",
+                  "span": {
+                    "start": 1086,
+                    "end": 1094
+                  },
+                  "refs": []
+                },
+                "span": {
+                  "start": 1081,
+                  "end": 1094
+                }
+              }
+            ],
+            "fills": [],
+            "span": {
+              "start": 1068,
+              "end": 1097
+            }
+          },
+          {
+            "kind": "Component",
+            "component": "NameReader",
+            "attributes": [],
+            "fills": [],
+            "span": {
+              "start": 1104,
+              "end": 1118
+            }
+          }
+        ],
+        "span": {
+          "start": 415,
+          "end": 1129
+        }
+      }
+    }
+  ],
+  "exports": [
+    {
+      "kind": "default",
+      "name": "default",
+      "local": "ThroughWrapper",
+      "span": {
+        "start": 357,
+        "end": 1136
+      }
+    }
+  ],
+  "types": [],
+  "imports": [
+    {
+      "specifier": "./BoxedWrapper.uf.tsx",
+      "file": "BoxedWrapper.uf.tsx",
+      "api": {
+        "file": "BoxedWrapper.uf.tsx",
+        "components": [
+          {
+            "name": "BoxedWrapper",
+            "export": "default",
+            "props": [
+              {
+                "name": "name",
+                "optional": false,
+                "type": "string"
+              }
+            ],
+            "events": [],
+            "models": [],
+            "slots": [
+              {
+                "name": "default",
+                "optional": true,
+                "wrapped": true
+              }
+            ],
+            "exposes": [],
+            "inheritAttrs": true,
+            "root": "component",
+            "fallthroughTag": "div",
+            "fallthroughOwn": {
+              "attributes": [
+                {
+                  "name": "data-part",
+                  "value": "provider"
+                }
+              ],
+              "listeners": []
+            },
+            "refTag": "div",
+            "refFallthrough": true
+          }
+        ],
+        "keys": []
+      },
+      "names": [
+        {
+          "kind": "Component",
+          "imported": "default",
+          "local": "BoxedWrapper",
+          "span": {
+            "start": 7,
+            "end": 19
+          }
+        }
+      ],
+      "span": {
+        "start": 0,
+        "end": 49
+      }
+    },
+    {
+      "specifier": "./ForwardingWrapper.uf.tsx",
+      "file": "ForwardingWrapper.uf.tsx",
+      "api": {
+        "file": "ForwardingWrapper.uf.tsx",
+        "components": [
+          {
+            "name": "ForwardingWrapper",
+            "export": "default",
+            "props": [
+              {
+                "name": "name",
+                "optional": false,
+                "type": "string"
+              }
+            ],
+            "events": [],
+            "models": [],
+            "slots": [
+              {
+                "name": "default",
+                "optional": true,
+                "tested": true,
+                "wrapped": true
+              }
+            ],
+            "exposes": [],
+            "inheritAttrs": true,
+            "root": "element",
+            "rootTag": "section",
+            "fallthroughTag": "section",
+            "fallthroughOwn": {
+              "attributes": [
+                {
+                  "name": "data-part",
+                  "value": "forwarding"
+                }
+              ],
+              "listeners": []
+            },
+            "refTag": "section",
+            "refFallthrough": true
+          }
+        ],
+        "keys": []
+      },
+      "names": [
+        {
+          "kind": "Component",
+          "imported": "default",
+          "local": "ForwardingWrapper",
+          "span": {
+            "start": 57,
+            "end": 74
+          }
+        }
+      ],
+      "span": {
+        "start": 50,
+        "end": 109
+      }
+    },
+    {
+      "specifier": "./NameProvider.uf.tsx",
+      "file": "NameProvider.uf.tsx",
+      "api": {
+        "file": "NameProvider.uf.tsx",
+        "components": [
+          {
+            "name": "NameProvider",
+            "export": "default",
+            "props": [
+              {
+                "name": "name",
+                "optional": false,
+                "type": "string"
+              }
+            ],
+            "events": [],
+            "models": [],
+            "slots": [
+              {
+                "name": "default",
+                "optional": true
+              },
+              {
+                "name": "title",
+                "optional": true
+              }
+            ],
+            "exposes": [],
+            "inheritAttrs": true,
+            "root": "element",
+            "rootTag": "div",
+            "fallthroughTag": "div",
+            "fallthroughOwn": {
+              "attributes": [
+                {
+                  "name": "data-part",
+                  "value": "provider"
+                }
+              ],
+              "listeners": []
+            },
+            "refTag": "div",
+            "refFallthrough": true,
+            "provides": true
+          }
+        ],
+        "keys": [
+          {
+            "name": "NameKey",
+            "description": "uf.through-wrapper.name",
+            "type": "Ref<string>",
+            "ref": "Ref",
+            "references": [
+              "Ref"
+            ]
+          }
+        ]
+      },
+      "names": [
+        {
+          "kind": "Component",
+          "imported": "default",
+          "local": "NameProvider",
+          "span": {
+            "start": 117,
+            "end": 129
+          }
+        }
+      ],
+      "span": {
+        "start": 110,
+        "end": 159
+      }
+    },
+    {
+      "specifier": "./NameReader.uf.tsx",
+      "file": "NameReader.uf.tsx",
+      "api": {
+        "file": "NameReader.uf.tsx",
+        "components": [
+          {
+            "name": "NameReader",
+            "export": "default",
+            "props": [],
+            "events": [],
+            "models": [],
+            "slots": [],
+            "exposes": [],
+            "inheritAttrs": true,
+            "root": "element",
+            "rootTag": "span",
+            "fallthroughTag": "span",
+            "fallthroughOwn": {
+              "attributes": [
+                {
+                  "name": "data-part",
+                  "value": "consumer"
+                }
+              ],
+              "listeners": []
+            },
+            "refTag": "span",
+            "refFallthrough": true
+          }
+        ],
+        "keys": []
+      },
+      "names": [
+        {
+          "kind": "Component",
+          "imported": "default",
+          "local": "NameReader",
+          "span": {
+            "start": 167,
+            "end": 177
+          }
+        }
+      ],
+      "span": {
+        "start": 160,
+        "end": 205
+      }
+    },
+    {
+      "specifier": "./NameWrapper.uf.tsx",
+      "file": "NameWrapper.uf.tsx",
+      "api": {
+        "file": "NameWrapper.uf.tsx",
+        "components": [
+          {
+            "name": "NameWrapper",
+            "export": "default",
+            "props": [
+              {
+                "name": "name",
+                "optional": false,
+                "type": "string"
+              }
+            ],
+            "events": [],
+            "models": [],
+            "slots": [
+              {
+                "name": "default",
+                "optional": true,
+                "wrapped": true
+              }
+            ],
+            "exposes": [],
+            "inheritAttrs": true,
+            "root": "component",
+            "fallthroughTag": "div",
+            "fallthroughOwn": {
+              "attributes": [
+                {
+                  "name": "data-part",
+                  "value": "provider"
+                }
+              ],
+              "listeners": []
+            },
+            "refTag": "div",
+            "refFallthrough": true
+          }
+        ],
+        "keys": []
+      },
+      "names": [
+        {
+          "kind": "Component",
+          "imported": "default",
+          "local": "NameWrapper",
+          "span": {
+            "start": 213,
+            "end": 224
+          }
+        }
+      ],
+      "span": {
+        "start": 206,
+        "end": 253
+      }
+    },
+    {
+      "specifier": "./OuterWrapper.uf.tsx",
+      "file": "OuterWrapper.uf.tsx",
+      "api": {
+        "file": "OuterWrapper.uf.tsx",
+        "components": [
+          {
+            "name": "OuterWrapper",
+            "export": "default",
+            "props": [
+              {
+                "name": "name",
+                "optional": false,
+                "type": "string"
+              }
+            ],
+            "events": [],
+            "models": [],
+            "slots": [
+              {
+                "name": "default",
+                "optional": true,
+                "wrapped": true
+              }
+            ],
+            "exposes": [],
+            "inheritAttrs": true,
+            "root": "component",
+            "fallthroughTag": "div",
+            "fallthroughOwn": {
+              "attributes": [
+                {
+                  "name": "data-part",
+                  "value": "provider"
+                }
+              ],
+              "listeners": []
+            },
+            "refTag": "div",
+            "refFallthrough": true
+          }
+        ],
+        "keys": []
+      },
+      "names": [
+        {
+          "kind": "Component",
+          "imported": "default",
+          "local": "OuterWrapper",
+          "span": {
+            "start": 261,
+            "end": 273
+          }
+        }
+      ],
+      "span": {
+        "start": 254,
+        "end": 303
+      }
+    },
+    {
+      "specifier": "./TitledWrapper.uf.tsx",
+      "file": "TitledWrapper.uf.tsx",
+      "api": {
+        "file": "TitledWrapper.uf.tsx",
+        "components": [
+          {
+            "name": "TitledWrapper",
+            "export": "default",
+            "props": [
+              {
+                "name": "name",
+                "optional": false,
+                "type": "string"
+              }
+            ],
+            "events": [],
+            "models": [],
+            "slots": [
+              {
+                "name": "title",
+                "optional": true,
+                "tested": true,
+                "wrapped": true
+              }
+            ],
+            "exposes": [],
+            "inheritAttrs": true,
+            "root": "component",
+            "fallthroughTag": "div",
+            "fallthroughOwn": {
+              "attributes": [
+                {
+                  "name": "data-part",
+                  "value": "provider"
+                }
+              ],
+              "listeners": []
+            },
+            "refTag": "div",
+            "refFallthrough": true
+          }
+        ],
+        "keys": []
+      },
+      "names": [
+        {
+          "kind": "Component",
+          "imported": "default",
+          "local": "TitledWrapper",
+          "span": {
+            "start": 311,
+            "end": 324
+          }
+        }
+      ],
+      "span": {
+        "start": 304,
+        "end": 355
+      }
+    }
+  ]
+}

@@ -1,0 +1,198 @@
+{
+  "irVersion": 1,
+  "file": "models/write-back-elsewhere/useRefusal.uf.ts",
+  "components": [],
+  "exports": [],
+  "types": [],
+  "composables": [
+    {
+      "name": "useRefusal",
+      "span": {
+        "start": 138,
+        "end": 352
+      },
+      "parameters": [
+        {
+          "name": "text",
+          "kind": "getter",
+          "type": {
+            "code": "() => string",
+            "span": {
+              "start": 171,
+              "end": 183
+            }
+          },
+          "binding": "text@165",
+          "span": {
+            "start": 165,
+            "end": 183
+          }
+        },
+        {
+          "name": "refuse",
+          "kind": "callback",
+          "type": {
+            "code": "(typed: string) => void",
+            "span": {
+              "start": 193,
+              "end": 216
+            }
+          },
+          "binding": "refuse@185",
+          "span": {
+            "start": 185,
+            "end": 216
+          }
+        }
+      ],
+      "types": [],
+      "bindings": [
+        {
+          "id": "text@165",
+          "name": "text",
+          "kind": "argument",
+          "span": {
+            "start": 165,
+            "end": 169
+          }
+        },
+        {
+          "id": "refuse@185",
+          "name": "refuse",
+          "kind": "argument",
+          "span": {
+            "start": 185,
+            "end": 191
+          }
+        },
+        {
+          "id": "refusals@228",
+          "name": "refusals",
+          "kind": "state",
+          "span": {
+            "start": 228,
+            "end": 236
+          }
+        }
+      ],
+      "setup": [
+        {
+          "kind": "State",
+          "binding": "refusals@228",
+          "initial": {
+            "code": "0",
+            "span": {
+              "start": 243,
+              "end": 244
+            },
+            "refs": []
+          },
+          "span": {
+            "start": 222,
+            "end": 246
+          }
+        },
+        {
+          "kind": "Watch",
+          "sources": [
+            {
+              "kind": "Getter",
+              "getter": {
+                "parameters": [],
+                "body": {
+                  "code": "text()",
+                  "span": {
+                    "start": 261,
+                    "end": 267
+                  },
+                  "refs": [
+                    {
+                      "kind": "Binding",
+                      "binding": "text@165",
+                      "span": {
+                        "start": 261,
+                        "end": 265
+                      }
+                    }
+                  ]
+                },
+                "expression": true,
+                "span": {
+                  "start": 255,
+                  "end": 267
+                }
+              },
+              "span": {
+                "start": 255,
+                "end": 267
+              }
+            }
+          ],
+          "callback": {
+            "parameters": [],
+            "body": {
+              "code": "{\n    refusals.value += 1;\n    refuse(text());\n  }",
+              "span": {
+                "start": 275,
+                "end": 325
+              },
+              "refs": [
+                {
+                  "kind": "Write",
+                  "binding": "refusals@228",
+                  "operator": "+=",
+                  "span": {
+                    "start": 281,
+                    "end": 300
+                  },
+                  "target": {
+                    "start": 281,
+                    "end": 295
+                  },
+                  "value": {
+                    "start": 299,
+                    "end": 300
+                  }
+                },
+                {
+                  "kind": "Binding",
+                  "binding": "refuse@185",
+                  "span": {
+                    "start": 306,
+                    "end": 312
+                  }
+                },
+                {
+                  "kind": "Binding",
+                  "binding": "text@165",
+                  "span": {
+                    "start": 313,
+                    "end": 317
+                  }
+                }
+              ]
+            },
+            "span": {
+              "start": 269,
+              "end": 325
+            }
+          },
+          "span": {
+            "start": 249,
+            "end": 327
+          }
+        }
+      ],
+      "returns": [
+        {
+          "name": "refusals",
+          "binding": "refusals@228",
+          "span": {
+            "start": 339,
+            "end": 347
+          }
+        }
+      ]
+    }
+  ]
+}

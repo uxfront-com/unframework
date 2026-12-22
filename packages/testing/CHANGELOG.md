@@ -1,5 +1,73 @@
 # @unframework.dev/testing
 
+## 0.4.0
+
+### Minor Changes
+
+- d03b732: Add `runId` and `referenceProjects` to `createHarnessRun`'s options and `referenceProjects` to `HarnessContext`, so several processes can run one harness run: they share its scratch directories, and a follower in one process tells a reference in another that never finished a case (`reference-not-run`). Before, a follower read the reference's L10 captures and finished spec files only from its own process. Now the reference also records them under the run's `liveDir`, and a follower reads them from there. `specFinished` takes the run's `liveDir` as an optional fourth argument, `writeSummary` and `summarise` take `requiredProjects`, which fails a run where one of those projects wrote no matrix, and `mergeMatrices` merges cells in project order, whichever run ended first. `writeIfChanged` now writes a temporary file and renames it, so a reader never sees half of one.
+- d03b732: Run a browser page's animation frames on a clock the harness drives. A settle waited two real 16 ms frames, so pages spent most of their time waiting. Now the setup replaces the page's `requestAnimationFrame` and `cancelAnimationFrame`, and a settle runs every queued callback in a task of its own at once. Between settles, the browser's next real frame runs them. A wheel input, a screenshot and a page that holds a `ResizeObserver` or an `IntersectionObserver` still wait real frames. `UF_FRAMES=real` keeps the browser's frames everywhere: `resolveHarnessMode` reads it and returns it as `frames`, `createHarnessRun` passes it to the `ufHarness` context, and the new `FrameMode` type names its two values.
+
+### Patch Changes
+
+- Updated dependencies [d03b732]
+- Updated dependencies [2bb1180]
+- Updated dependencies [d03b732]
+- Updated dependencies [6c5ffd6]
+  - @unframework.dev/target-angular@0.8.1
+  - @unframework.dev/target-vue@0.5.2
+  - @unframework.dev/target-qwik@0.8.0
+  - @unframework.dev/compiler@0.5.3
+  - @unframework.dev/unplugin@0.4.9
+
+## 0.3.11
+
+### Patch Changes
+
+- Updated dependencies [7444808]
+- Updated dependencies [1805eb9]
+- Updated dependencies [616ecda]
+- Updated dependencies [79754ac]
+- Updated dependencies [a0d23e5]
+- Updated dependencies [f017b24]
+- Updated dependencies [854794b]
+  - @unframework.dev/target-angular@0.8.0
+  - @unframework.dev/ir@0.10.0
+  - @unframework.dev/codegen@0.9.0
+  - @unframework.dev/target-qwik@0.7.2
+  - @unframework.dev/target-react@0.8.2
+  - @unframework.dev/compiler@0.5.2
+  - @unframework.dev/unplugin@0.4.8
+  - @unframework.dev/target-astro@0.7.2
+  - @unframework.dev/target-solid@0.7.2
+  - @unframework.dev/target-solid2@0.6.2
+  - @unframework.dev/target-svelte@0.7.1
+  - @unframework.dev/target-vue@0.5.1
+
+## 0.3.10
+
+### Patch Changes
+
+- Updated dependencies [fd6bd83]
+- Updated dependencies [f5f5215]
+- Updated dependencies [9b01bce]
+- Updated dependencies [7354d65]
+- Updated dependencies [2ed1865]
+- Updated dependencies [e9f1bd3]
+- Updated dependencies [32b135d]
+- Updated dependencies [d0cfc67]
+  - @unframework.dev/target-react@0.8.1
+  - @unframework.dev/target-solid2@0.6.1
+  - @unframework.dev/target-angular@0.7.1
+  - @unframework.dev/target-qwik@0.7.1
+  - @unframework.dev/ir@0.9.0
+  - @unframework.dev/codegen@0.8.0
+  - @unframework.dev/target-vue@0.5.0
+  - @unframework.dev/target-solid@0.7.1
+  - @unframework.dev/target-svelte@0.7.0
+  - @unframework.dev/compiler@0.5.1
+  - @unframework.dev/unplugin@0.4.7
+  - @unframework.dev/target-astro@0.7.1
+
 ## 0.3.9
 
 ### Patch Changes

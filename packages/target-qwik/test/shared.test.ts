@@ -1,8 +1,10 @@
 // Qwik's shared helper modules (ADR-0121): with `helper`, each helper is a module of its own,
 // whose text depends only on the helper, and every component of a source imports it alike.
+import { stripTypeScriptTypes } from "node:module";
+
 import { createHelperModules, formatOutput } from "@unframework.dev/codegen";
 import type { EmitContext, OutputFile } from "@unframework.dev/codegen";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import target from "../src/index.ts";
 import { SHARED_HELPER_NAMES, SHARED_MODULES, sharedModule } from "../src/shared.ts";
@@ -72,6 +74,9 @@ describe("shared helper modules", () => {
 			"styleObject",
 			"nextTick",
 			"modelText",
+			"modelCopies",
+			"showModel",
+			"passModel",
 			"queueHook",
 			"teleport",
 			"transition",
@@ -91,12 +96,94 @@ describe("shared helper modules", () => {
 			}
 			const outcome = await formatOutput({ path: file, contents: text });
 			expect(outcome.error).toBeUndefined();
-			// Only the framework.
+			// Only the framework, and another module beside it.
+			const siblings = new Set(Object.keys(SHARED_MODULES).map((each) => `./${each}`));
 			for (const [, specifier] of text.matchAll(/from "([^"]+)"/g)) {
-				expect(specifier).toMatch(/^@qwik\.dev\/core(?:\/build)?$/);
+				if (!siblings.has(specifier!)) {
+					// `runListeners` alone takes a name from Qwik's internal entry (ADR-0169).
+					expect(specifier).toMatch(
+						name === "runListeners"
+							? /^@qwik\.dev\/core(?:\/internal)?$/
+							: /^@qwik\.dev\/core(?:\/build)?$/,
+					);
+				}
 			}
 		},
 	);
+
+	// The browser reads a half-typed `-` as `""`, which Qwik would set again and wipe (ADR-0152).
+	it("gives a field that reads as no text no value to set, and any other its text", async () => {
+		type Shown = (element: object | undefined, value: unknown, modifiers: object) => unknown;
+		const code = stripTypeScriptTypes(sharedModule("modelText"));
+		const { modelText } = (await import(`data:text/javascript,${encodeURIComponent(code)}`)) as {
+			modelText: { shown: Shown };
+		};
+		const number = { number: true };
+		const shown = (text: string, value: unknown, modifiers: object = number) => {
+			const field = { value: text, type: "number" };
+			vi.stubGlobal("document", { activeElement: field });
+			return modelText.shown(field, value, modifiers);
+		};
+		try {
+			expect(shown("", "")).toBeUndefined();
+			expect(shown("", null)).toBeUndefined();
+			// A lazy field's draft is no text yet, whatever its model holds.
+			expect(shown("", 1, { lazy: true, number: true })).toBeUndefined();
+			expect(shown("", 10)).toBe("10");
+			expect(shown("5", "")).toBe("");
+			expect(shown("2e0", 2)).toBe("2e0");
+			expect(shown("5", 5)).toBe("5");
+			// The first render has no field: the server writes the attribute.
+			expect(modelText.shown(undefined, "", number)).toBe("");
+		} finally {
+			vi.unstubAllGlobals();
+		}
+	});
+
+	// One `v-model` printed more than once (ADR-0154): only the focused copy keeps its own text.
+	it("gives every copy the model, but nothing while the focused one keeps its text", async () => {
+		type Copy = { value: string; type: string; getRootNode: () => object };
+		type Copies = {
+			shown: (copies: Set<Copy>, value: unknown, modifiers: object) => unknown;
+			show: (copies: Set<Copy>, copy: Copy, value: unknown) => void;
+		};
+		const code = [sharedModule("modelText"), sharedModule("modelCopies")]
+			.map((text) => stripTypeScriptTypes(text.replace(/^import .*$/m, "")))
+			.join("\n");
+		const { modelCopies } = (await import(`data:text/javascript,${encodeURIComponent(code)}`)) as {
+			modelCopies: Copies;
+		};
+		const number = { number: true };
+		const root = { activeElement: undefined as Copy | undefined };
+		const copy = (value: string): Copy => ({ value, type: "number", getRootNode: () => root });
+		const [typed, other] = [copy(""), copy("1")];
+		const copies = new Set<Copy>();
+		// On the server a copy is only added, since its element is no DOM's.
+		modelCopies.show(copies, other, 2);
+		expect([...copies]).toEqual([other]);
+		expect(other.value).toBe("1");
+		expect(modelCopies.shown(copies, null, number)).toBe("");
+		vi.stubGlobal("document", root);
+		try {
+			modelCopies.show(copies, typed, "");
+			modelCopies.show(copies, other, "");
+			expect(other.value).toBe("");
+			// No copy has the focus: each takes the model's text.
+			expect(modelCopies.shown(copies, 2, number)).toBe("2");
+			root.activeElement = typed;
+			// A half-typed `-` reads as "", and a longer way to write the number as the number.
+			expect(modelCopies.shown(copies, "", number)).toBeUndefined();
+			typed.value = "2e0";
+			expect(modelCopies.shown(copies, 2, number)).toBeUndefined();
+			modelCopies.show(copies, typed, 2);
+			modelCopies.show(copies, other, 2);
+			expect([typed.value, other.value]).toEqual(["2e0", "2"]);
+			// A model set over the typed text shows in every copy.
+			expect(modelCopies.shown(copies, 10, number)).toBe("10");
+		} finally {
+			vi.unstubAllGlobals();
+		}
+	});
 
 	it("keeps the element-keyed state of the transition and teleport modules their own", () => {
 		expect(sharedModule("transition")).toMatch(/^const transitionStops = new WeakMap/m);
@@ -143,7 +230,16 @@ export default function Picker() {
 		const { files, helpers } = emitShared(source);
 		expect(files[0]!.contents).toMatch(/^function toggle\b/m);
 		expect(files[0]!.contents).toMatch(/^function exposeRef\b/m);
-		expect(helpers).toEqual([]);
+		// The exposed `clear` writes the model, which the checkbox then shows again (ADR-0153).
+		const paths = helpers.map(({ path }) => path);
+		expect(paths).toEqual(["_unframework/modelText.ts", "_unframework/showModel.ts"]);
+	});
+
+	it.each(["showModel", "modelCopies"])("imports modelText as a sibling in %s", (name) => {
+		expect(sharedModule(name)).toContain(
+			'import { type TextModifiers, modelText } from "./modelText";',
+		);
+		expect(declares(sharedModule(name), "modelText")).toBe(false);
 	});
 
 	it("shares a composable's nextTick", () => {

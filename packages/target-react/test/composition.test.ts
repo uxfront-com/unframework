@@ -563,18 +563,20 @@ export default function Reads() {
     </form>
   );
 }`,
-	// Text fields whose own listeners may write the model back (ADR-0150), where what shows it again
-	// must run last and under a free name: a listener with a `show` of its own that returns early
-	// from a loop, an async one beside one that runs once, a list of two on blur, and a root's consumer.
-	modelShown: `import { ref } from "@uxfront/unframework";
+	// Text fields whose own listeners may write a `defineModel` back (ADR-0150), where what shows it
+	// again must run last and under a free name: a listener with a `show` of its own that returns
+	// early from a loop, an async one beside one that runs once, and a root's consumer. A state needs
+	// no such step (ADR-0155).
+	modelShown: `import { defineModel, ref } from "@uxfront/unframework";
 function Root({ label }: { label: string }) {
-  const code = ref("");
+  const code = defineModel<string>("code", { default: "" });
   return <input aria-label={label} v-model_trim={code.value} onInput={() => { code.value = code.value.slice(0, 2); }} />;
 }
 export default function Shown() {
-  const name = ref("");
-  const tag = ref("");
+  const name = defineModel<string>("name", { default: "" });
+  const tag = defineModel<string>("tag", { default: "" });
   const city = ref("");
+  const state = ref("");
   const other = ref("");
   function strip() {
     for (const bad of ["x", "y"]) {
@@ -589,10 +591,113 @@ export default function Shown() {
       <input aria-label="Name" v-model_trim={name.value} onInput={() => { const show = tag.value; for (const bad of ["x", show]) { if (name.value === bad) { name.value = ""; return; } } }} />
       <input aria-label="Tag" v-model_trim={tag.value} onInputOnce={strip} onInput={async () => { await Promise.resolve(); tag.value = tag.value.trim(); }} />
       <input aria-label="City" v-model_lazy={city.value} onBlur={() => { city.value = ""; }} onBlurOnce={() => { name.value = ""; }} />
+      <input aria-label="State" v-model_trim={state.value} onInput={() => { state.value = ""; }} />
       <input aria-label="Other" v-model_trim={other.value} onInput={() => { name.value = ""; }} />
       <Root label="Code" onInput={() => { name.value = ""; }} />
-      <output>{name.value}{tag.value}{city.value}{other.value}</output>
+      <output>{name.value}{tag.value}{city.value}{state.value}{other.value}</output>
     </form>
+  );
+}`,
+	// Elements that listen to `change` around a `<select>` (ADR-0155): a root whose consumer may pass
+	// `onChange`, beside a template ref and a capture listener; a setup function that takes the event,
+	// or none; two listeners, one that runs once; an async one; a list's row; a narrowed value that
+	// the element of the props' rest reads; and a `<component is>`.
+	changeAround: `import { defineOptions, ref, useTemplateRef } from "@uxfront/unframework";
+export function Root() {
+  const form = useTemplateRef<HTMLFormElement>();
+  const size = ref("a");
+  const log = ref("");
+  return (
+    <form ref={form} onChangeCapture={() => { log.value = ""; }} onChange={(event: Event) => { log.value = event.type + size.value; form.value?.focus(); }}>
+      <select v-model={size.value} onChange={() => { log.value = size.value; }}><option value="a">A</option></select>
+      <output>{log.value}</output>
+    </form>
+  );
+}
+export function Inner({ owner, ...rest }: { owner?: string }) {
+  defineOptions({ inheritAttrs: false });
+  const log = ref("");
+  function pick(name: string) {
+    log.value = name;
+  }
+  return <section>{owner ? <form {...rest} onChange={() => pick(owner)}><input /></form> : <p>{log.value}</p>}</section>;
+}
+export default function Around({ rows }: { rows: string[] }) {
+  const log = ref<string[]>([]);
+  const tag = ref(true);
+  function record(event: Event) {
+    log.value = [...log.value, event.type, (event.target as HTMLSelectElement).value];
+  }
+  function clear() {
+    log.value = [];
+  }
+  function keep(row: string, event: Event) {
+    log.value = [...log.value, row + event.type];
+  }
+  return (
+    <section>
+      <div onChange={record}><input type="checkbox" /></div>
+      <div onChange={clear}><input type="checkbox" /></div>
+      <div onChangeOnce={(event) => record(event)} onChange={(e) => { if (e.defaultPrevented) return; clear(); }}><input /></div>
+      <div onChange={async (event: Event) => { event.preventDefault(); await Promise.resolve(); clear(); }}><input /></div>
+      {rows.map((row) => <p key={row} onChangeOnce={(event) => keep(row, event)}><input aria-label={row} /></p>)}
+      <component is={tag.value ? "div" : "p"} onChange={record}><input onChange={() => (tag.value = false)} /></component>
+      <output>{log.value.join()}</output>
+    </section>
+  );
+}`,
+	// A control's own listener that types its event shares the handler of the `v-model`'s write,
+	// which reads the control's type from the prop: alone, inside an element that listens to
+	// `change`, and on a root beside the consumer's.
+	modelTyped: `import { defineModel, ref } from "@uxfront/unframework";
+export function SizePicker() {
+  const size = ref("a");
+  const log = ref("");
+  return (
+    <div onChange={() => { log.value = size.value; }}>
+      <select aria-label="Size" v-model={size.value} onChange={(event: Event) => { log.value = event.type; }}>
+        <option value="a">A</option>
+      </select>
+      <output>{log.value}</output>
+    </div>
+  );
+}
+export function Root() {
+  const size = ref("a");
+  const log = ref("");
+  return <select aria-label="Size" title={log.value} v-model={size.value} onChange={(event: Event) => { log.value = (event.currentTarget as HTMLSelectElement).value; }}><option value="a">A</option></select>;
+}
+export default function Typed() {
+  const size = ref("a");
+  const sizes = ref<string[]>([]);
+  const name = ref("");
+  const note = ref("");
+  const tag = ref("");
+  const count = ref<number | string>(0);
+  const city = ref("");
+  const agreed = ref(false);
+  const plan = ref("a");
+  const alias = defineModel<string>("alias", { default: "" });
+  const log = ref("");
+  function record(event: Event) {
+    log.value = event.type + (event.target as HTMLInputElement).value;
+  }
+  return (
+    <section>
+      <select v-model={size.value} onChange={(event: Event) => record(event)}><option value="a">A</option></select>
+      <select v-model={size.value} onChange={async (event: Event) => { const value = (event.target as HTMLSelectElement).value; await Promise.resolve(); log.value = value; }}><option value="a">A</option></select>
+      <select v-model={size.value} onChangeOnce={(event: Event) => record(event)} onChange={(e: Event) => { if (e.defaultPrevented) return; log.value = e.type; }}><option value="a">A</option></select>
+      <select multiple v-model={sizes.value} onChange={(event: Event) => { log.value = event.type; }}><option value="a">A</option></select>
+      <input v-model={name.value} onInput={(event: Event) => { log.value = event.type + (event.currentTarget as HTMLInputElement).value; }} />
+      <textarea v-model={note.value} onInput={(event: Event) => { log.value = event.type; }} />
+      <input v-model_trim={tag.value} onInput={(event: Event) => { log.value = event.type; }} onBlur={(event: FocusEvent) => { log.value = event.type; }} />
+      <input type="number" v-model={count.value} onInput={(event: Event) => record(event)} onFocus={(event: FocusEvent) => { log.value = event.type; }} />
+      <input v-model_trim={alias.value} onInput={(event: Event) => { alias.value = event.type; }} />
+      <input v-model_lazy={city.value} onInput={(event: Event) => { log.value = event.type; }} onChange={(event: Event) => { log.value = event.type; }} />
+      <input type="checkbox" v-model={agreed.value} onChange={(event: Event) => record(event)} />
+      <input type="radio" value="a" v-model={plan.value} onChange={(event: Event) => { log.value = event.type; }} />
+      <output>{log.value}</output>
+    </section>
   );
 }`,
 	// A required model and an untyped one, written; an exposed function with a default.
@@ -875,11 +980,19 @@ describe("react composition beyond the corpus", () => {
 
 	it("runs a v-model's handler first in a listener's of the same prop", () => {
 		const picker = emitted.get("modelListeners")!.get("Picker")!;
-		expect(picker.match(/onChange=/g)).toHaveLength(3);
+		// The `<select>`'s alone: the text field writes in `onInput`, the lazy one in its `change`.
+		expect(picker.match(/onChange=/g)).toHaveLength(1);
 		expect(picker).toMatch(/setSize\(event\.target\.value\);\n\s*changesRef\.current\+\+;/);
-		expect(picker).toContain("cityField.onBlur();");
-		expect(picker).toContain("cityField.onFocus();");
+		expect(picker).toMatch(
+			/setCity\(\(event\.currentTarget as HTMLInputElement\)\.value\);\n\s*setCityDraft\(null\);/,
+		);
+		expect(picker).toContain("{...cityField}");
 		expect(picker).toContain('value={note ?? ""}');
+	});
+
+	it("lets the promise of an async handler around a select float where both events call it", () => {
+		const around = emitted.get("changeAround")!.get("Around")!;
+		expect(around.match(/if \(!?fromSelect\w*\(event\)\) void \w+\(event\);/g)).toHaveLength(2);
 	});
 
 	it("runs a consumer's listener after the root's own of the same prop, and joins their refs", () => {
@@ -989,25 +1102,25 @@ describe("react composition beyond the corpus", () => {
 		);
 		expect(reads).toContain('seenRef.current = "box:" + String(agreedRef.current);');
 		expect(reads).toMatch(
-			/nameRef\.current = event\.target\.value;\n\s*setName\(nameRef\.current\);\n\s*seenRef\.current = "name:" \+ nameRef\.current;/,
+			/nameRef\.current = event\.currentTarget\.value;\n\s*setName\(nameRef\.current\);\n\s*seenRef\.current = "name:" \+ nameRef\.current;/,
 		);
-		expect(reads).not.toContain("onInput");
 		expect(reads).toContain('seenRef.current = "city:" + cityRef.current;');
 	});
 
 	it("shows the model a text field's own listeners left, last in the handler that commits it", () => {
 		const root = emitted.get("modelShown")!.get("Root")!;
 		expect(root).toMatch(
-			/const show = codeField\.onChange\(event\);[\s\S]*onInput\?\.\(event\);\n\s*show\(codeRef\.current\);\n\s*\}\}/,
+			/const show = codeField\.onInput\(event\);[\s\S]*onInput\?\.\(event\);\n\s*show\(codeRef\.current\);\n\s*\}\}/,
 		);
 		const shown = emitted.get("modelShown")!.get("Shown")!;
-		expect(shown).toMatch(/const show_1 = nameField\.onChange\(event\);/);
+		expect(shown).toMatch(/const show_1 = nameField\.onInput\(event\);/);
 		expect(shown).toMatch(/inputListener\(\);\n\s*show_1\(nameRef\.current\);\n\s*\}\}/);
 		expect(shown).toMatch(/void inputListener\(\);\n\s*show\(tagRef\.current\);\n\s*\}\}/);
-		expect(shown).toMatch(/= cityField\.onBlur\(\);/);
-		expect(shown).toMatch(/\(cityRef\.current\);\n\s*\}\}/);
-		// Nothing writes this one but its `v-model`, so its text is never stale.
-		expect(shown).toMatch(/\n\s*otherField\.onChange\(event\);/);
+		// The hook shows a state its component's own code writes, and nothing else writes this one.
+		expect(shown).toMatch(/\n\s*stateField\.onInput\(event\);/);
+		expect(shown).toContain("{ trim: true, owned: true }");
+		expect(shown).toMatch(/\n\s*otherField\.onInput\(event\);/);
+		expect(shown).toMatch(/useModelText\w*\(other, setOther, \{ trim: true \}\)/);
 	});
 
 	it("calls the change callback of a model deferred code writes through its mirror", () => {

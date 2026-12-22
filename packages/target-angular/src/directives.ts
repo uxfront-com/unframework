@@ -154,6 +154,37 @@ export class ${className} implements ${core("OnInit", true)} {
 `;
 }
 
+/** The input that hands a number field's directive its text, and selects the field (ADR-0152). */
+export const NUMBER_TEXT_INPUT = "ufNumberText";
+
+/**
+ * The directive that shows a number field its model's text (ADR-0152):
+ * `<input type="number" [ufNumberText]="…">`, in place of `[value]`. The browser reads a half-typed
+ * `-` or `2e` as `""`, so the model is `""` too. Angular compares a bound value with the one
+ * it bound last, never with the field, so `[value]` would set that `""` and wipe the sign. The
+ * first text is always set: the server's field already reads as `""`, and needs its `value=""`.
+ */
+export function numberTextDirectiveCode(className: string, imports: ImportSet): string {
+	const core = (name: string, type = false) => imports.add("@angular/core", name, { type });
+	return `/**
+ * Shows a number field its model's text, where the field's own differs: a half-typed \`-\` reads
+ * as \`""\`, and setting that again would wipe it (ADR-0152).
+ */
+@${core("Directive")}({ selector: "[${NUMBER_TEXT_INPUT}]" })
+export class ${className} implements ${core("OnChanges", true)} {
+  readonly ${NUMBER_TEXT_INPUT} = ${core("input")}.required<string>();
+  private readonly element = ${core("inject")}<${core("ElementRef", true)}<HTMLInputElement>>(${core("ElementRef")});
+  private readonly renderer = ${core("inject")}(${core("Renderer2")});
+
+  ngOnChanges({ ${NUMBER_TEXT_INPUT}: change }: ${core("SimpleChanges", true)}): void {
+    const field = this.element.nativeElement;
+    const text = this.${NUMBER_TEXT_INPUT}();
+    if (change?.firstChange || field.value !== text) this.renderer.setProperty(field, "value", text);
+  }
+}
+`;
+}
+
 /** The attribute that selects the teleport directive (ADR-0098). */
 export const TELEPORT_ATTRIBUTE = "ufTeleport";
 

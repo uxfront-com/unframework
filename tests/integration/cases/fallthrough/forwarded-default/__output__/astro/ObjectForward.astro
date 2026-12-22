@@ -1,0 +1,15 @@
+---
+import Leaf from "./Leaf.astro";
+import type { HTMLAttributes } from "astro/types";
+
+interface Props extends HTMLAttributes<"button"> {
+  class?: string;
+  style?: Record<string, string | number | undefined>;
+}
+
+const { class: className, style, ...attrs } = Astro.props;
+---
+
+<Leaf class:list={["from-forward", className]} style={style} {...attrs}>
+  <slot />
+</Leaf>

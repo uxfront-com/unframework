@@ -1,5 +1,65 @@
 # @unframework.dev/compiler
 
+## 0.5.3
+
+### Patch Changes
+
+- Updated dependencies [d03b732]
+- Updated dependencies [2bb1180]
+- Updated dependencies [d03b732]
+- Updated dependencies [6c5ffd6]
+  - @unframework.dev/target-angular@0.8.1
+  - @unframework.dev/target-vue@0.5.2
+  - @unframework.dev/target-qwik@0.8.0
+
+## 0.5.2
+
+### Patch Changes
+
+- Updated dependencies [7444808]
+- Updated dependencies [1805eb9]
+- Updated dependencies [616ecda]
+- Updated dependencies [79754ac]
+- Updated dependencies [a0d23e5]
+- Updated dependencies [f017b24]
+- Updated dependencies [854794b]
+  - @unframework.dev/target-angular@0.8.0
+  - @unframework.dev/ir@0.10.0
+  - @unframework.dev/analyzer@0.10.0
+  - @unframework.dev/codegen@0.9.0
+  - @unframework.dev/target-qwik@0.7.2
+  - @unframework.dev/target-react@0.8.2
+  - @unframework.dev/target-astro@0.7.2
+  - @unframework.dev/target-solid@0.7.2
+  - @unframework.dev/target-solid2@0.6.2
+  - @unframework.dev/target-svelte@0.7.1
+  - @unframework.dev/target-vue@0.5.1
+
+## 0.5.1
+
+### Patch Changes
+
+- Updated dependencies [fd6bd83]
+- Updated dependencies [f5f5215]
+- Updated dependencies [9b01bce]
+- Updated dependencies [7354d65]
+- Updated dependencies [2ed1865]
+- Updated dependencies [e9f1bd3]
+- Updated dependencies [32b135d]
+- Updated dependencies [d0cfc67]
+  - @unframework.dev/target-react@0.8.1
+  - @unframework.dev/target-solid2@0.6.1
+  - @unframework.dev/target-angular@0.7.1
+  - @unframework.dev/target-qwik@0.7.1
+  - @unframework.dev/ir@0.9.0
+  - @unframework.dev/analyzer@0.9.0
+  - @unframework.dev/codegen@0.8.0
+  - @unframework.dev/target-vue@0.5.0
+  - @unframework.dev/diagnostics@0.8.0
+  - @unframework.dev/target-solid@0.7.1
+  - @unframework.dev/target-svelte@0.7.0
+  - @unframework.dev/target-astro@0.7.1
+
 ## 0.5.0
 
 ### Minor Changes

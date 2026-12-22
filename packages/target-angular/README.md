@@ -279,15 +279,15 @@ parent, so the composable's effects stay the component's view effects.
 | `import Field from "./Field.uf.tsx"`, `<Field>` | `import Field from "./field"`, `imports: [Field]`, `<uf-field>`; a component that renders itself uses its own selector; two children of one name, or two children's slots of one directive attribute, are UF1104; a prop, model, event or exposed function whose Angular name another member, input or output takes is UF2003 |
 | `label="Name"`, `tone={tone.value}`             | `[label]="'Name'"`, `[tone]="tone"`: a static prop is bound too, so the host keeps no attribute                                                                                                                                                                                                                               |
 | `onClear={clear}`                               | `(clear)="clear($event)"`, the payload spread by the tuple rule; any other handler a method (`onPickedURL($event)`)                                                                                                                                                                                                           |
-| `{slots.default?.()}`, with fallback            | `<ng-content />`, `<ng-content>fallback</ng-content>`, and a `repeated` one, `@if (this.defaultTemplate(); as template) { <ng-container [ngTemplateOutlet]="template" /> } @else { fallback }` (ADR-0126)                                                                                                                     |
-| `{slots.title?.()}`, `{slots.item?.({ item })}` | `@if (this.itemTemplate(); as template) { <ng-container [ngTemplateOutlet]="template" [ngTemplateOutletContext]="…" /> }`, the alias a name the context reads none of                                                                                                                                                         |
+| `{slots.default?.()}`, with fallback            | `<ng-content />`, `<ng-content>fallback</ng-content>`, and a `repeated` one, `@if (this.defaultTemplate(); as template) { <ng-container [ngTemplateOutlet]="template" [ngTemplateOutletInjector]="'outlet'" /> } @else { fallback }` (ADR-0126, ADR-0157)                                                                     |
+| `{slots.title?.()}`, `{slots.item?.({ item })}` | `@if (this.itemTemplate(); as template) { <ng-container [ngTemplateOutlet]="template" [ngTemplateOutletInjector]="'outlet'" [ngTemplateOutletContext]="…" /> }`, the alias a name the context reads none of                                                                                                                   |
 | `defineSlots<…>()`                              | a directive per named or scoped slot, `ng-template[ufListItem]`, with `ngTemplateContextGuard`, read by `contentChild`, and exported as `ListItem` even where an import takes that name                                                                                                                                       |
 | a fill, `{{ item: ({ item }) => … }}`           | `<ng-template ufListItem let-item="item">`, its directive in `imports`                                                                                                                                                                                                                                                        |
 | `slots.title` as a condition                    | `this.titleTemplate()`, read from the class past any template variable                                                                                                                                                                                                                                                        |
 | `defineModel("value", { default: 0 })`          | `readonly value = model<number>(0)`, read and written as a signal; `model<number>(0, { alias: "value" })` where its binding has another name                                                                                                                                                                                  |
 | `v-model:value={cups.value}`                    | `[(value)]="this.cups"`, on the signal                                                                                                                                                                                                                                                                                        |
 | `v-model` on a control                          | `#nameField [value]="this.name()" (input)="this.name.set(nameField.value)"`, `[checked]` and `(change)` for a box, `[selected]` on a select's options, and a bound `<textarea>` the `TextCaret` directive, which puts a hydrated field's caret after its text (ADR-0095)                                                      |
-| `class` and `style` on a component              | `[class]`, `[style]`: the child's `class` and `style` inputs, merged into its root; the host clears both; any other attribute and DOM listener in `[ufAttributes]` and `[ufListeners]` (ADR-0118)                                                                                                                             |
+| `class` and `style` on a component              | `[class]`, `[style]`: the child's `class` and `style` inputs, merged into its root; the host clears both, and an `id` or `title` the component has an input for (ADR-0156); any other attribute and DOM listener in `[ufAttributes]` and `[ufListeners]` (ADR-0118)                                                           |
 | `defineExpose({ focus })`, `ref={search}`       | `focus` public; `viewChild<{ focus(): void }>("search")`, read as `this.search()?.focus()`                                                                                                                                                                                                                                    |
 | `export const LocaleKey: InjectionKey<T>`       | `export const LocaleKey = new InjectionToken<T>("…")` in the module's main component's file                                                                                                                                                                                                                                   |
 | `provide(LocaleKey, locale)`                    | `providers: [{ provide: LocaleKey, useFactory: () => inject(LocaleProvider).locale() }]`; `useValue` for a constant                                                                                                                                                                                                           |
@@ -295,8 +295,9 @@ parent, so the composable's effects stay the component's view effects.
 | `<component is={nested.value ? "h3" : "h2"}>`   | `@switch (nested ? 'h3' : 'h2') { @case ('h2') { <h2>…</h2> } … }`; a component candidate is matched by its name                                                                                                                                                                                                              |
 
 - **Slots.** The default slot without props is `<ng-content>`, unless the component may render it
-  more than once at a time (its declaration's `repeated`, ADR-0126) or tests or forwards it
-  (`tested`, ADR-0144). Every other slot, and that one,
+  more than once at a time (its declaration's `repeated`, ADR-0126), tests or forwards it
+  (`tested`, ADR-0144), or renders it inside a provider (`wrapped`, ADR-0157). Every other slot,
+  and that one,
   is a directive the file exports, `<Component><Slot>` with the selector
   `ng-template[uf<Component><Slot>]`. Its context guard types the consumer's `let-` variables (its
   props by name and whole as `$implicit`, and a prop no template variable can read, `"data-id"`,
@@ -340,10 +341,20 @@ parent, so the composable's effects stay the component's view effects.
   there, a `once` or `passive` one included (a capture listener runs before the bubble phase at its
   target, on Vue too, and keeps its directive).
 
-  Where the component's own code writes a text field's model, that template listener ends with
-  `showModelText`. It sets the field where its text differs from the model's, since Angular sets
-  nothing when a listener leaves the value it bound last (ADR-0150). On a lazy field's `blur` and
-  `focusout` it takes `left: true`, and leaves a field that is still the active element alone.
+  A number field binds `[ufNumberText]` in place of `[value]`, through the shared directive
+  `NumberText`. The browser reads a half-typed `-` as `""`, so the model is `""` too, and `[value]`
+  would set that and wipe the `-`. The directive sets the field only where its text differs
+  (ADR-0152). A range input and a text field with `v-model_number` keep `[value]`.
+
+  Where the component's own code can write a model back (codegen's `writeBacks`), that template
+  listener ends with `showModel`, a member that `injectShowModel` returns. Angular sets nothing when
+  the model ends as the value it bound last, so the helper waits for `afterNextRender` and sets the
+  control where it differs from the model (ADR-0153). It leaves alone a field the person has typed in
+  since.
+
+  A component's `v-model:<name>` gets `(nameChange)` with `showChildModel`, from
+  `injectShowChildModel`, which sets the child's own model again. It finds the child's member with
+  `reflectComponentType`, since a model can have an alias.
 
 - **Fallthrough.** A component whose root is an element, a component or a `<component is>` over tags
   (ADR-0119, in each `@case`), and that doesn't set `inheritAttrs: false`, declares `class` and
@@ -351,6 +362,11 @@ parent, so the composable's effects stay the component's view effects.
   map after the root's own, so a property the consumer leaves `undefined` removes the root's, as
   Vue's merge does. The host clears both with `[attr.class]` and `[attr.style]` bindings, keeping
   only `display: contents`.
+
+  It clears `id` and `title` the same way where the component has an input of that name: a prop, a
+  model, or one passed on to its root component (ADR-0156). Angular sets the input from a
+  hand-written consumer's plain attribute and keeps the attribute on the host too, where it would
+  repeat the root's `id`. One that no input takes stays on the host.
 
   Its other attributes and DOM listeners a consumer passes arrive in two more inputs, `ufAttributes`
   and `ufListeners`. The `Fallthrough` directive on its fallthrough element (its root, or the
@@ -373,7 +389,10 @@ parent, so the composable's effects stay the component's view effects.
   A consumer projected into its provider is created before the provider's inputs are set, and a
   provided value may read them (NG0950). A key of a ref (`InjectionKey<Ref<number>>`) holds
   `{ readonly value: number }`, and `refObject` makes it from the provided signal. Members a
-  provider's factory reads are public.
+  provider's factory reads are public. A consumer passed through a wrapper, a component that
+  renders a provider and passes its own slot into it, reads the provider the wrapper renders, as on
+  the other targets (ADR-0157): the wrapper's slot is a template (`wrapped`), and every consumer
+  template renders with its outlet's injector, `[ngTemplateOutletInjector]="'outlet'"`.
 
 ### Listeners (ADR-0047)
 
@@ -519,7 +538,8 @@ and a root teleport takes its parents' scope attributes off the host.
 
 The shared helpers are separate modules in the tree's `_unframework/` (ADR-0121). They go through
 `EmitContext.helper`, and `src/shared.ts` prints them: `ScopeAttributes.ts`, `TextCaret.ts`,
-`TrustedHtmlPipe.ts`, `styleObject.ts`, `modelText.ts`, `writeModelText.ts`, `showModelText.ts`,
+`NumberText.ts`, `TrustedHtmlPipe.ts`, `styleObject.ts`, `modelText.ts`, `writeModelText.ts`,
+`injectShowModel.ts`, `injectShowChildModel.ts`,
 `looseToNumber.ts`, `queueHook.ts`, `Fallthrough.ts`, `Listeners.ts` and one module for each event and option a listener
 uses, such as `ClickCapture.ts`. Each imports Angular by its own names, so its text depends only on
 the helper. A helper that calls another imports it as its sibling (`./looseToNumber`).
@@ -555,7 +575,9 @@ Tests and tooling build, check and run the Angular output through three subpaths
     `X.uf.tsx.ts` modules and its modules of composables, `X.uf.ts.ts`, and for the shared helper
     modules it serves, `_unframework/angular/ScopeAttributes.ts`. A component's program reads the
     composables' modules, so its template is checked against the composable's types (ADR-0069). It
-    reads the shared helper modules too, and they compile ahead of time separately (ADR-0121).
+    reads the shared helper modules too, and they compile ahead of time separately (ADR-0121). A
+    process compiles each module once: a Vite server that asks for a module another one in the same
+    process compiled, from the same sources, gets that compile's outcome (ADR-0166).
 
     The linker runs over the pre-bundled framework in the browser and over the packages the SSR
     module graph inlines on the server, so no JIT compiler runs.

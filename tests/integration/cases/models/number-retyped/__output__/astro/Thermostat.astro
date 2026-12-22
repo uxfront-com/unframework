@@ -1,0 +1,32 @@
+---
+import Offset from "./Offset.astro";
+import type { HTMLAttributes } from "astro/types";
+
+interface Props extends HTMLAttributes<"section"> {
+  class?: string;
+  style?: Record<string, string | number | undefined>;
+}
+
+const { class: className, style, "aria-label": ariaLabel, ...attrs } = Astro.props;
+
+const temp = 1 as number | string;
+const step = 1 as number | string;
+const limit = 1 as number | string;
+const offset = 1 as number | string;
+const edits = 0 as number;
+---
+
+<section
+  aria-label={"aria-label" in Astro.props ? ariaLabel : "Thermostat"}
+  class:list={[className]}
+  style={style}
+  {...attrs}
+>
+  <label>Temperature<input type="number" value={temp} /></label>
+  <label>Step<input type="number" value={step} /></label>
+  <label>Limit<input type="number" value={limit} /></label>
+  <Offset offset={offset} />
+  <output>[{temp}] [{step}] [{limit}] [{offset}] {typeof temp}</output>
+  <p>Edits: {edits}</p>
+  <button type="button">Ten</button>
+</section>

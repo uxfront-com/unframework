@@ -1,5 +1,34 @@
 # @unframework.dev/target-qwik
 
+## 0.8.0
+
+### Minor Changes
+
+- 6c5ffd6: Stop passing a Qwik slot under a prop name that an app's Qwik build strips. Before, a parent filled a slot named `action` as `action$={() => …}`, and Qwik's Vite plugin turned that fill into a no-op in the app's client build, so it rendered nothing and its call threw `Code(Q14)`. Now the slot's prop is `actionSlot$`, in the component's `<Name>Slots` interface and in every fill. A slot whose own name starts with a stripped name, like `route`, `server` or `client`, is `slot<Slot>$`, like `slotRoute$`, and two slots that would share one prop are UF1002. Every other slot keeps `<slot>$`. **Breaking:** a Qwik consumer that passed `action$` to a compiled component passes `actionSlot$`.
+
+## 0.7.2
+
+### Patch Changes
+
+- 616ecda: Show a control's model again on Angular and Qwik when other code writes it back to the value it had: a watcher, a listener on an element around the control, a component's consumer, or the own listener of a checkbox, a radio or a `<select>`. The control kept what the person entered, and the model said something else. Now it shows the model, as on Vue, and so does a component's `v-model:name`. Text that nothing writes back stays as typed. Only a component whose own code can write the model back gets new code. Angular's output gets `_unframework/injectShowModel.ts`, in place of `showModelText.ts`, and `injectShowChildModel.ts`. Qwik's gets `_unframework/showModel.ts` and `passModel.ts`. `@unframework.dev/codegen` exports `writeBacks`, which finds those models, and its type `AnyModelAttribute`.
+- 79754ac: Keep a minus sign, a decimal point or an `e` typed over a number in an `<input type="number">` with a `v-model`. The field lost it on Angular and Qwik, so `-5` became `5`, `2e0` became `0` and, in Chromium on macOS, `1.5` became `5`, in the field and in the model. Now both hold the number that was typed, as on Vue. Angular's output binds `[ufNumberText]` in place of `[value]` on a number field, through a new directive, `_unframework/NumberText.ts`. In Qwik's output, `shown` of `_unframework/modelText.ts` returns `undefined` where the field is to keep text that reads as empty.
+- a0d23e5: Keep the attributes, `class`, `style` and ref a consumer passes to a component whose root is a child it forwards its default slot into, as in `<Leaf class="tag">{slots.default?.()}</Leaf>`. The Qwik output used to drop them from both of the branches it prints for a filled and an empty forward, with no warning; now both branches take them, as the other targets already do.
+- f017b24: Stop Qwik from freezing the page when a list, or a slot that its component renders more than once, prints a number field or a text field with a `v-model` modifier. Every copy wrote its element into one signal that the component reads, so it rendered forever. Now the page mounts and an edit to one field shows in the others, as on Vue, and the field being typed in keeps a half-typed `-`. The output of such a field imports a new shared helper, `_unframework/modelCopies.ts`. A field printed once compiles to the same output as before.
+- Updated dependencies [1805eb9]
+- Updated dependencies [616ecda]
+  - @unframework.dev/ir@0.10.0
+  - @unframework.dev/codegen@0.9.0
+
+## 0.7.1
+
+### Patch Changes
+
+- f5f5215: Show the model again when a text field's own listener writes it back to the value it had, like a tag field that empties after each tag. The field kept the typed text on React (with `v-model_trim`, `v-model_number`, a number input, or a `v-model_lazy` field's `onBlur`), on Angular (every text field) and on Qwik (a `v-model_lazy` field committed with Enter). Now it shows what the listener left, as on Vue, and still keeps text that's half typed. In React's output, `onChange` and `onBlur` of `_unframework/useModelText.ts` return a function that the field's handler calls last. Angular's output gets a new helper, `_unframework/showModelText.ts`, and Qwik's `_unframework/modelText.ts` has a new `cast` method.
+- 7354d65: Empty a text field when its `v-model` becomes `null` or `undefined`. The field kept the text the person had typed while the model held nothing, since Qwik removes the `value` attribute for either and leaves the field's text. The output now binds `value={currentNote ?? ""}` on an `<input>` or a `<textarea>` whose model may be `null` or `undefined`, so its server HTML has an empty `value` there. A field whose model can't be either compiles as before.
+- Updated dependencies [9b01bce]
+  - @unframework.dev/ir@0.9.0
+  - @unframework.dev/codegen@0.8.0
+
 ## 0.7.0
 
 ### Minor Changes

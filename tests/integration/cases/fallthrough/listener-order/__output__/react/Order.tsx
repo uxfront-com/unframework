@@ -1,4 +1,5 @@
 import Box from "./Box";
+import { fromSelect } from "./_unframework/fromSelect";
 import { listen } from "./_unframework/listen";
 import { useOnce } from "./_unframework/useOnce";
 import { type ComponentPropsWithRef, useRef, useState } from "react";
@@ -17,8 +18,13 @@ export default function Order({ className, style, ...attributes }: OrderAttribut
 
   const changeOnce = useOnce();
 
+  const [choicesChange] = useState(() => () => record("form change"));
+
   const [choicesListeners] = useState(
-    () => (element: Element | null) => listen(element, "change", () => record("form change")),
+    () => (element: Element | null) =>
+      listen(element, "change", (event) => {
+        if (!fromSelect(event)) choicesChange();
+      }),
   );
 
   const [aListeners] = useState(
@@ -37,7 +43,13 @@ export default function Order({ className, style, ...attributes }: OrderAttribut
 
   return (
     <section aria-label="Order" className={className} style={style} {...attributes}>
-      <form aria-label="Choices" ref={choicesListeners}>
+      <form
+        aria-label="Choices"
+        ref={choicesListeners}
+        onChange={(event) => {
+          if (fromSelect(event)) choicesChange();
+        }}
+      >
         <input
           type="checkbox"
           aria-label="A"

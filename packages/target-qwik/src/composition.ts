@@ -24,9 +24,11 @@ import {
 	js,
 	jsxBranch,
 	jsxChildren,
+	jsxExpression,
 	jsxSlotProps,
+	writeBacks,
 } from "@unframework.dev/codegen";
-import type { JsxContext } from "@unframework.dev/codegen";
+import type { AnyModelAttribute, JsxContext } from "@unframework.dev/codegen";
 import { codeOf, expressionsOf, walk } from "@unframework.dev/ir";
 import type {
 	Binding,
@@ -40,8 +42,10 @@ import type {
 	Handler,
 	IfNode,
 	ModelAttribute,
+	ModelBindingAttribute,
 	ModelItem,
 	RenderNode,
+	SlotDeclaration,
 	SlotFill,
 	SlotOutletNode,
 	Span,
@@ -112,10 +116,7 @@ export function planComposition(
 		props === undefined ? names.fresh(name) : `${props}.${prop}`;
 	const slots = new Map<string, string>();
 	for (const slot of renderedSlots(component)) {
-		// Qwik's lint takes a call of Qwik City's `action$` or `loader$` names for a loader
-		// (`qwik/loader-location`): such a slot's local takes another name.
-		const name = LOADER_NAMES.has(slotProp(slot)) ? `${slot}Slot$` : slotProp(slot);
-		slots.set(slot, local(slotProp(slot), name));
+		slots.set(slot, local(slotProp(slot)));
 	}
 	const written = new Set<BindingId>();
 	for (const { code, context } of codeOf(component)) {
@@ -215,19 +216,71 @@ export function declaredProps(component: UfComponent): Set<string> {
 	return declared;
 }
 
-/** The names `qwik/loader-location` takes for Qwik City's loaders and actions. */
-const LOADER_NAMES: ReadonlySet<string> = new Set([
-	"loader$",
-	"routeLoader$",
-	"routeAction$",
-	"routeHandler$",
-	"action$",
-	"globalAction$",
-]);
+/**
+ * The context names Qwik's Vite plugin strips from an app's build, as `stripCtxName`: a `$`
+ * segment whose name starts with one becomes a no-op QRL, whose call throws `Code(Q14)`. The
+ * client build strips the first list and the server build the second (`@qwik.dev/core`
+ * 2.0.0-rc.5, `dist/optimizer.mjs:578` and `:587`, applied at `:932`). A `lib` build strips
+ * nothing, so only a source build shows it (ADR-0158).
+ */
+export const STRIPPED_CONTEXT_NAMES: {
+	readonly client: ReadonlyArray<string>;
+	readonly server: ReadonlyArray<string>;
+} = {
+	client: [
+		"useServer",
+		"route",
+		"server",
+		"action$",
+		"loader$",
+		"zod$",
+		"validator$",
+		"globalAction$",
+	],
+	server: ["useClient", "useBrowser", "useVisibleTask", "client", "browser", "event$"],
+};
 
-/** The QRL prop of a slot rendered as a render prop: `title$`, `item$`. */
+/** Whether an app's client or server build strips a `$` prop of this name. */
+function stripped(prop: string): boolean {
+	return [...STRIPPED_CONTEXT_NAMES.client, ...STRIPPED_CONTEXT_NAMES.server].some((name) =>
+		prop.startsWith(name),
+	);
+}
+
+/**
+ * The QRL prop of a slot rendered as a render prop: `title$`, `item$`. A name an app's build
+ * strips takes `<slot>Slot$`, like `actionSlot$`, and `slot<Slot>$`, like `slotRoute$`, where
+ * the slot's own name starts with a stripped one (ADR-0158). The component and its consumers
+ * compute it from the slot's name alone.
+ */
 export function slotProp(slot: string): string {
-	return `${slot}$`;
+	for (const prop of [`${slot}$`, `${slot}Slot$`]) {
+		if (!stripped(prop)) {
+			return prop;
+		}
+	}
+	return `slot${capitalized(slot)}$`;
+}
+
+/**
+ * The first two of a component's render-prop slots that `slotProp` gives one name, like `action`
+ * and `actionSlot`, which the qwik target reports (ADR-0158).
+ */
+export function slotPropClash(
+	component: UfComponent,
+): [SlotDeclaration, SlotDeclaration] | undefined {
+	const seen = new Map<string, SlotDeclaration>();
+	for (const slot of component.slots?.slots ?? []) {
+		if (!isRenderProp(component, slot.name)) {
+			continue;
+		}
+		const earlier = seen.get(slotProp(slot.name));
+		if (earlier) {
+			return [earlier, slot];
+		}
+		seen.set(slotProp(slot.name), slot);
+	}
+	return undefined;
 }
 
 /** The change callback of a model, by ADR-0012's names: `onValueChange$`. */
@@ -608,18 +661,113 @@ export function chainedHandler(
 }
 
 /**
- * What a component's `v-model:<name>` writes the model's value with (ADR-0054): the parent's own
- * model's setter, or an arrow that writes its state, `(value) => (cups.value = value)`.
+ * A component's `v-model:<name>` (ADR-0054): the child's prop and the callback it writes the model
+ * with, the parent's own model's setter or an arrow that writes its state,
+ * `(value) => (cups.value = value)`. Where the parent's code may write the model back, the child
+ * takes what it wrote for one render first (ADR-0153).
  */
-export function modelWriter(value: Expression, plan: SetupPlan): string {
+export function modelBinding(
+	attribute: ModelBindingAttribute,
+	context: JsxContext,
+	plan: SetupPlan,
+	shown: ShownModels,
+): Array<JsxAttribute> {
+	const { value, model: name } = attribute;
+	const prop = (key: string, code: string) =>
+		js.jsxAttribute(key, js.jsxExpressionContainer(context.placeholders.expression(code)));
 	const reference = value.refs.find((each) => each.kind === "Binding");
 	const binding = reference && bindingOf(plan.component, reference.binding);
-	const model = binding && plan.composition.models.get(binding.id);
-	if (model) {
-		return model.setter;
-	}
+	const setter = binding && plan.composition.models.get(binding.id)?.setter;
 	const parameter = binding?.name === "value" ? "next" : "value";
-	return `(${parameter}) => (${value.code} = ${parameter})`;
+	const written = shown.written(attribute);
+	if (written === undefined) {
+		return [
+			js.jsxAttribute(name, js.jsxExpressionContainer(jsxExpression(value, context))),
+			prop(modelCallback(name), setter ?? `(${parameter}) => (${value.code} = ${parameter})`),
+		];
+	}
+	const read = expressionCode(value, context);
+	const pass = `${plan.names.once("passModel")}(${written}, ${parameter});`;
+	const write =
+		setter === undefined ? `${value.code} = ${parameter};` : `return ${setter}(${parameter});`;
+	return [
+		prop(name, `${written}.value ? ${written}.value.value : ${read}`),
+		prop(modelCallback(name), `(${parameter}) => {\n${pass}\n${write}\n}`),
+	];
+}
+
+/**
+ * What shows the `v-model`s that the component's own code may write back (ADR-0153, codegen's
+ * `writeBacks`): for a native control's, a signal that remembers the control the person changed
+ * last, and a task that sets it on each write; for a component's, a signal that holds what the
+ * child wrote. A `ref` would not do: in a list one `v-model` prints many controls.
+ */
+export class ShownModels {
+	readonly #plan: SetupPlan;
+	readonly #models: ReadonlySet<AnyModelAttribute>;
+	/** Each signal, by what its task needs: the controls of one model share one, as radios do. */
+	readonly #controls = new Map<string, string>();
+	readonly #written = new Map<ModelBindingAttribute, string>();
+	/** The signals and the tasks, which come after the setup, so after the component's watchers. */
+	readonly statements: Array<string> = [];
+
+	constructor(plan: SetupPlan) {
+		this.#plan = plan;
+		this.#models = writeBacks(plan.component);
+	}
+
+	/** The signal that remembers a `v-model`'s control, where the model may be written back. */
+	control(attribute: ModelAttribute, element: ElementNode): string | undefined {
+		if (!this.#models.has(attribute)) {
+			return undefined;
+		}
+		const { names } = this.#plan;
+		const model = modelBindingName(attribute.value, this.#plan);
+		const type = controlType(element);
+		const options = modelTextOptions(attribute);
+		const key = `${model} ${type} ${options ?? ""}`;
+		let signal = this.#controls.get(key);
+		if (signal === undefined) {
+			signal = names.fresh(`${model}Control`);
+			this.#controls.set(key, signal);
+			const track = names.once("track");
+			const shown = [`${signal}.value`, `${track}(${model})`, ...(options ? [options] : [])];
+			this.statements.push(
+				`const ${signal} = ${names.core("useSignal")}<${type}>();`,
+				`${names.core("useTask$")}(({ ${track === "track" ? track : `track: ${track}`} }) => {\n${names.once("showModel")}(${shown.join(", ")});\n});`,
+			);
+		}
+		return signal;
+	}
+
+	/** The signal that holds what a child wrote to its model, where that may be written back. */
+	written(attribute: ModelBindingAttribute): string | undefined {
+		if (!this.#models.has(attribute)) {
+			return undefined;
+		}
+		let signal = this.#written.get(attribute);
+		if (signal === undefined) {
+			const { names } = this.#plan;
+			const model = modelBindingName(attribute.value, this.#plan);
+			signal = names.fresh(`${model}Written`);
+			this.#written.set(attribute, signal);
+			this.statements.push(
+				`const ${signal} = ${names.core("useSignal")}<{ value: typeof ${model}.value }>();`,
+			);
+		}
+		return signal;
+	}
+}
+
+/** The DOM type of a `v-model`'s control that is no `<input>`, by its tag. */
+const CONTROL_TYPES: Readonly<Record<string, string>> = {
+	select: "HTMLSelectElement",
+	textarea: "HTMLTextAreaElement",
+};
+
+/** The DOM type of a `v-model`'s control. */
+function controlType(element: ElementNode): string {
+	return CONTROL_TYPES[element.tag] ?? "HTMLInputElement";
 }
 
 /**
@@ -652,6 +800,13 @@ export class RenderLocals {
 		const name = this.#plan.names.fresh(base);
 		const scope = local ? this.#scopes.at(-1) : this.#capturing();
 		(scope?.statements ?? this.statements).push(`const ${name} = ${code};`);
+		return name;
+	}
+
+	/** `const manyCopies = useConstant(…);`, in the component's body: no callback may call a hook. */
+	hook(base: string, code: string): string {
+		const name = this.#plan.names.fresh(base);
+		this.statements.push(`const ${name} = ${code};`);
 		return name;
 	}
 
@@ -775,11 +930,12 @@ export function fillExpressions(component: UfComponent, module: UfModule): Set<E
  * element, and any other as the DOM property, as Vue does (ADR-0058): so the control reads its
  * model in render, through a local. A text control listens to `input`, a lazy one to `change`; a
  * modifier or a number control's cast goes through `modelText`, which also keeps the person's own
- * text where it reads as the value, as Vue's `vModelText` does, through a ref to the control. A
- * checkbox binds `checked`, into an array through `toggle`; a radio is checked where the model
- * holds its value; a select's options are selected where the model holds theirs (./index.ts),
- * and a multiple one writes `selectedValues`. In a list in a fill, the listener is `$(…)`, as an
- * element's is there (`Listeners.explicit`).
+ * text where it reads as the value, as Vue's `vModelText` does, through a ref to the control, or
+ * through `modelCopies` where the control is `repeated` (ADR-0154). A checkbox binds `checked`,
+ * into an array through `toggle`; a radio is checked where the model holds its value; a select's
+ * options are selected where the model holds theirs (./index.ts), and a multiple one writes
+ * `selectedValues`. In a list in a fill, the listener is `$(…)`, as an element's is there
+ * (`Listeners.explicit`).
  */
 export function modelAttribute(
 	attribute: ModelAttribute,
@@ -787,11 +943,13 @@ export function modelAttribute(
 	context: JsxContext,
 	plan: SetupPlan,
 	locals: RenderLocals,
+	shown: ShownModels,
 	explicit: boolean,
+	repeated: RepeatedField | undefined,
 ): Array<JsxAttribute> {
 	const read = expressionCode(attribute.value, context);
 	const current = locals.current(read, modelBindingName(attribute.value, plan));
-	const model = modelListener(attribute, element, context, plan);
+	const model = modelListener(attribute, element, context, plan, shown);
 	const { event } = model;
 	// An element that listens to the event itself runs the model's handler first in its own prop
 	// (./listeners.ts), as Vue's directive listens before the element's listeners: two props of
@@ -824,6 +982,13 @@ export function modelAttribute(
 				const reference = attribute.value.refs.find((each) => each.kind === "Binding");
 				const nullish = reference && mayHoldNullish(reference.binding, plan.component, plan.module);
 				return [prop("value", nullish ? `${current} ?? ""` : current), ...listener];
+			}
+			if (repeated) {
+				const base = modelBindingName(attribute.value, plan);
+				return [
+					...repeatedField(element, context, repeated, plan, locals, base, current, options),
+					...listener,
+				];
 			}
 			const modelText = plan.names.once("modelText");
 			const ref = controlRef(element, plan, locals, modelBindingName(attribute.value, plan));
@@ -861,8 +1026,9 @@ export function modelListener(
 	element: ElementNode,
 	context: JsxContext,
 	plan: SetupPlan,
+	shown: ShownModels,
 ): { event: string; handler: string; write: string } {
-	const write = (value: string) => modelWrite(attribute.value, value, plan);
+	const remembered = shown.control(attribute, element);
 	// A model or state of a generic component's type parameter takes the control's value as its
 	// type (src/generics.ts).
 	const reference = attribute.value.refs.find((each) => each.kind === "Binding");
@@ -871,40 +1037,106 @@ export function modelListener(
 	// The name every handler of the element gives Qwik's element argument (./listeners.ts), so a
 	// handler that runs the write beside other listeners reads it.
 	const control = plan.names.once("element");
-	const listener = (event: string, value: string, parameters = `_, ${control}`) => ({
-		event,
-		handler: `(${parameters}) => ${write(value)}`,
-		write: write(value),
-	});
+	const event = modelEvent(attribute);
+	const listener = (value: string, parameters = `_, ${control}`) => {
+		const write = modelWrite(attribute.value, value, plan);
+		if (remembered === undefined) {
+			return { event, handler: `(${parameters}) => ${write}`, write };
+		}
+		// The task that shows the model runs on its write, so the control comes first.
+		const remember = `${remembered}.value = ${control};`;
+		return {
+			event,
+			handler: `(_, ${control}) => {\n${remember}\nreturn ${write};\n}`,
+			write: `${remember}\n${write}`,
+		};
+	};
 	switch (attribute.control) {
 		case "text":
 		case "number":
 		case "textarea": {
-			const event = attribute.lazy ? "change" : "input";
 			const options = modelTextOptions(attribute);
 			return options
-				? listener(event, typed(`${plan.names.once("modelText")}.read(${control}, ${options})`))
-				: listener(event, typed(`${control}.value`));
+				? listener(typed(`${plan.names.once("modelText")}.read(${control}, ${options})`))
+				: listener(typed(`${control}.value`));
 		}
 		case "checkbox":
-			return listener("change", `${control}.checked`);
+			return listener(`${control}.checked`);
 		case "checkbox-group": {
 			const read = expressionCode(attribute.value, context);
 			const value = controlValue(element, context);
-			return listener(
-				"change",
-				`${plan.names.once("toggle")}(${read}, ${value}, ${control}.checked)`,
-			);
+			return listener(`${plan.names.once("toggle")}(${read}, ${value}, ${control}.checked)`);
 		}
 		case "radio":
-			return listener("change", controlValue(element, context), "");
+			return listener(controlValue(element, context), "");
 		case "select":
-			return listener("change", typed(`${control}.value`));
+			return listener(typed(`${control}.value`));
 		case "select-multiple":
-			return listener("change", typed(`${plan.names.once("selectedValues")}(${control})`));
+			return listener(typed(`${plan.names.once("selectedValues")}(${control})`));
 		default:
 			return unreachable(attribute.control);
 	}
+}
+
+/** A field whose one `v-model` the page may hold more than once at a time (ADR-0154). */
+export interface RepeatedField {
+	/** Whether it is a `<Transition>`'s child, whose helper hands a `ref` function an `Element`. */
+	inTransition: boolean;
+}
+
+/** Whether `modelText` runs a `v-model`: a text control's, with a modifier or a number's cast. */
+export function usesModelText(attribute: ModelAttribute): boolean {
+	return (
+		["text", "number", "textarea"].includes(attribute.control) &&
+		modelTextOptions(attribute) !== undefined
+	);
+}
+
+/**
+ * A repeated field's `ref` and `value` (ADR-0154). Its copies are a set no render follows: each
+ * copy's `ref` runs on every render, so a signal it wrote, and render read, would render forever.
+ * The field's own template ref is filled by the same `ref`, and never read here.
+ */
+function repeatedField(
+	element: ElementNode,
+	context: JsxContext,
+	repeated: RepeatedField,
+	plan: SetupPlan,
+	locals: RenderLocals,
+	base: string,
+	current: string,
+	options: string,
+): Array<JsxAttribute> {
+	const { names } = plan;
+	const type = controlType(element);
+	const copies = locals.hook(
+		`${base}Copies`,
+		`${names.core("useConstant")}((): Set<${type}> => new Set())`,
+	);
+	const helper = names.once("modelCopies");
+	const parameter = names.once("element");
+	const copy = repeated.inTransition ? `${parameter} as ${type}` : parameter;
+	const show = `${helper}.show(${copies}, ${copy}, ${current})`;
+	const own = element.attributes.find((attribute) => attribute.kind === "Ref");
+	const ref =
+		own?.kind === "Ref"
+			? `(${parameter}) => {\n${bindingOf(plan.component, own.binding).name}.value = ${copy};\n${show};\n}`
+			: `(${parameter}) => ${show}`;
+	return [
+		js.jsxAttribute("ref", js.jsxExpressionContainer(context.placeholders.expression(ref))),
+		js.jsxAttribute(
+			"value",
+			js.jsxExpressionContainer(
+				context.placeholders.expression(`${helper}.shown(${copies}, ${current}, ${options})`),
+			),
+		),
+	];
+}
+
+/** The event a form control's `v-model` writes its model on. */
+export function modelEvent({ control, lazy }: ModelAttribute): "change" | "input" {
+	const text = control === "text" || control === "number" || control === "textarea";
+	return text && !lazy ? "input" : "change";
 }
 
 /** A text control's `modelText` options, from its modifiers and its type, or none. */
@@ -937,10 +1169,9 @@ function controlRef(
 	if (own?.kind === "Ref") {
 		return { name: bindingOf(plan.component, own.binding).name, attribute: false };
 	}
-	const textarea = element.tag === "textarea";
 	const name = locals.declare(
-		`${base}${textarea ? "Textarea" : "Input"}`,
-		`${plan.names.core("useSignal")}<${textarea ? "HTMLTextAreaElement" : "HTMLInputElement"}>()`,
+		`${base}${element.tag === "textarea" ? "Textarea" : "Input"}`,
+		`${plan.names.core("useSignal")}<${controlType(element)}>()`,
 	);
 	return { name, attribute: true };
 }

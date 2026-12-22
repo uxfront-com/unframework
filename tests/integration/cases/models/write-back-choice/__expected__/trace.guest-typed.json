@@ -1,0 +1,39 @@
+{
+  "version": 1,
+  "steps": [
+    {
+      "action": "type getByLabel('Guest') \"a\"",
+      "dom": [
+        "<section aria-label=\"Meal\">",
+        "  <input aria-label=\"Guest\" type=\"text\" uf:focused=\"\" uf:value=\"\">",
+        "  <input aria-label=\"Terms\" type=\"checkbox\" uf:checked=\"false\" uf:indeterminate=\"false\">",
+        "  <input aria-label=\"Soup\" name=\"dish\" type=\"radio\" uf:checked=\"true\" value=\"soup\">",
+        "  <input aria-label=\"Salad\" name=\"dish\" type=\"radio\" uf:checked=\"false\" value=\"salad\">",
+        "  <select aria-label=\"Seat\">",
+        "    <option uf:selected=\"true\" value=\"aisle\">",
+        "      \"Aisle\"",
+        "    </option>",
+        "    <option uf:selected=\"false\" value=\"window\">",
+        "      \"Window\"",
+        "    </option>",
+        "  </select>",
+        "  <output>",
+        "    \"[] [false] [soup] [aisle]\"",
+        "  </output>",
+        "</section>"
+      ],
+      "aria": [
+        "- region \"Meal\":",
+        "  - textbox \"Guest\"",
+        "  - checkbox \"Terms\"",
+        "  - radio \"Soup\" [checked]",
+        "  - radio \"Salad\"",
+        "  - combobox \"Seat\":",
+        "    - option \"Aisle\" [selected]",
+        "    - option \"Window\"",
+        "  - status: \"[] [false] [soup] [aisle]\""
+      ],
+      "events": {}
+    }
+  ]
+}

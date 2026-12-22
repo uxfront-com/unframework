@@ -1,0 +1,902 @@
+{
+  "irVersion": 1,
+  "file": "models/write-back-choice/Meal.uf.tsx",
+  "components": [
+    {
+      "name": "Meal",
+      "span": {
+        "start": 256,
+        "end": 1209
+      },
+      "props": [],
+      "types": [],
+      "bindings": [
+        {
+          "id": "guest@297",
+          "name": "guest",
+          "kind": "state",
+          "span": {
+            "start": 297,
+            "end": 302
+          }
+        },
+        {
+          "id": "terms@322",
+          "name": "terms",
+          "kind": "state",
+          "span": {
+            "start": 322,
+            "end": 327
+          }
+        },
+        {
+          "id": "dish@350",
+          "name": "dish",
+          "kind": "state",
+          "span": {
+            "start": 350,
+            "end": 354
+          }
+        },
+        {
+          "id": "seat@378",
+          "name": "seat",
+          "kind": "state",
+          "span": {
+            "start": 378,
+            "end": 382
+          }
+        }
+      ],
+      "setup": [
+        {
+          "kind": "State",
+          "binding": "guest@297",
+          "initial": {
+            "code": "\"\"",
+            "span": {
+              "start": 309,
+              "end": 311
+            },
+            "refs": []
+          },
+          "span": {
+            "start": 291,
+            "end": 313
+          }
+        },
+        {
+          "kind": "State",
+          "binding": "terms@322",
+          "initial": {
+            "code": "false",
+            "span": {
+              "start": 334,
+              "end": 339
+            },
+            "refs": []
+          },
+          "span": {
+            "start": 316,
+            "end": 341
+          }
+        },
+        {
+          "kind": "State",
+          "binding": "dish@350",
+          "initial": {
+            "code": "\"soup\"",
+            "span": {
+              "start": 361,
+              "end": 367
+            },
+            "refs": []
+          },
+          "span": {
+            "start": 344,
+            "end": 369
+          }
+        },
+        {
+          "kind": "State",
+          "binding": "seat@378",
+          "initial": {
+            "code": "\"aisle\"",
+            "span": {
+              "start": 389,
+              "end": 396
+            },
+            "refs": []
+          },
+          "span": {
+            "start": 372,
+            "end": 398
+          }
+        }
+      ],
+      "render": {
+        "kind": "Element",
+        "tag": "section",
+        "attributes": [
+          {
+            "kind": "Static",
+            "name": "aria-label",
+            "value": "Meal",
+            "span": {
+              "start": 424,
+              "end": 441
+            }
+          }
+        ],
+        "children": [
+          {
+            "kind": "Component",
+            "component": "GuestField",
+            "attributes": [
+              {
+                "kind": "ModelBinding",
+                "model": "name",
+                "value": {
+                  "code": "guest.value",
+                  "span": {
+                    "start": 475,
+                    "end": 486
+                  },
+                  "refs": [
+                    {
+                      "kind": "Binding",
+                      "binding": "guest@297",
+                      "span": {
+                        "start": 475,
+                        "end": 486
+                      }
+                    }
+                  ]
+                },
+                "span": {
+                  "start": 461,
+                  "end": 487
+                }
+              },
+              {
+                "kind": "Event",
+                "event": "input",
+                "handler": {
+                  "kind": "Inline",
+                  "function": {
+                    "parameters": [],
+                    "body": {
+                      "code": "{ guest.value = \"\"; }",
+                      "span": {
+                        "start": 503,
+                        "end": 524
+                      },
+                      "refs": [
+                        {
+                          "kind": "Write",
+                          "binding": "guest@297",
+                          "operator": "=",
+                          "span": {
+                            "start": 505,
+                            "end": 521
+                          },
+                          "target": {
+                            "start": 505,
+                            "end": 516
+                          },
+                          "value": {
+                            "start": 519,
+                            "end": 521
+                          }
+                        }
+                      ]
+                    },
+                    "span": {
+                      "start": 497,
+                      "end": 524
+                    }
+                  },
+                  "span": {
+                    "start": 497,
+                    "end": 524
+                  }
+                },
+                "span": {
+                  "start": 488,
+                  "end": 525
+                }
+              }
+            ],
+            "fills": [],
+            "span": {
+              "start": 449,
+              "end": 528
+            }
+          },
+          {
+            "kind": "Element",
+            "tag": "input",
+            "attributes": [
+              {
+                "kind": "Static",
+                "name": "type",
+                "value": "checkbox",
+                "span": {
+                  "start": 542,
+                  "end": 557
+                }
+              },
+              {
+                "kind": "Static",
+                "name": "aria-label",
+                "value": "Terms",
+                "span": {
+                  "start": 558,
+                  "end": 576
+                }
+              },
+              {
+                "kind": "Model",
+                "value": {
+                  "code": "terms.value",
+                  "span": {
+                    "start": 586,
+                    "end": 597
+                  },
+                  "refs": [
+                    {
+                      "kind": "Binding",
+                      "binding": "terms@322",
+                      "span": {
+                        "start": 586,
+                        "end": 597
+                      }
+                    }
+                  ]
+                },
+                "control": "checkbox",
+                "span": {
+                  "start": 577,
+                  "end": 598
+                }
+              },
+              {
+                "kind": "Event",
+                "event": "change",
+                "handler": {
+                  "kind": "Inline",
+                  "function": {
+                    "parameters": [],
+                    "body": {
+                      "code": "{ terms.value = false; }",
+                      "span": {
+                        "start": 615,
+                        "end": 639
+                      },
+                      "refs": [
+                        {
+                          "kind": "Write",
+                          "binding": "terms@322",
+                          "operator": "=",
+                          "span": {
+                            "start": 617,
+                            "end": 636
+                          },
+                          "target": {
+                            "start": 617,
+                            "end": 628
+                          },
+                          "value": {
+                            "start": 631,
+                            "end": 636
+                          }
+                        }
+                      ]
+                    },
+                    "span": {
+                      "start": 609,
+                      "end": 639
+                    }
+                  },
+                  "span": {
+                    "start": 609,
+                    "end": 639
+                  }
+                },
+                "span": {
+                  "start": 599,
+                  "end": 640
+                }
+              }
+            ],
+            "children": [],
+            "span": {
+              "start": 535,
+              "end": 643
+            }
+          },
+          {
+            "kind": "Element",
+            "tag": "input",
+            "attributes": [
+              {
+                "kind": "Static",
+                "name": "type",
+                "value": "radio",
+                "span": {
+                  "start": 657,
+                  "end": 669
+                }
+              },
+              {
+                "kind": "Static",
+                "name": "name",
+                "value": "dish",
+                "span": {
+                  "start": 670,
+                  "end": 681
+                }
+              },
+              {
+                "kind": "Static",
+                "name": "value",
+                "value": "soup",
+                "span": {
+                  "start": 682,
+                  "end": 694
+                }
+              },
+              {
+                "kind": "Static",
+                "name": "aria-label",
+                "value": "Soup",
+                "span": {
+                  "start": 695,
+                  "end": 712
+                }
+              },
+              {
+                "kind": "Model",
+                "value": {
+                  "code": "dish.value",
+                  "span": {
+                    "start": 722,
+                    "end": 732
+                  },
+                  "refs": [
+                    {
+                      "kind": "Binding",
+                      "binding": "dish@350",
+                      "span": {
+                        "start": 722,
+                        "end": 732
+                      }
+                    }
+                  ]
+                },
+                "control": "radio",
+                "span": {
+                  "start": 713,
+                  "end": 733
+                }
+              }
+            ],
+            "children": [],
+            "span": {
+              "start": 650,
+              "end": 736
+            }
+          },
+          {
+            "kind": "Element",
+            "tag": "input",
+            "attributes": [
+              {
+                "kind": "Static",
+                "name": "type",
+                "value": "radio",
+                "span": {
+                  "start": 750,
+                  "end": 762
+                }
+              },
+              {
+                "kind": "Static",
+                "name": "name",
+                "value": "dish",
+                "span": {
+                  "start": 763,
+                  "end": 774
+                }
+              },
+              {
+                "kind": "Static",
+                "name": "value",
+                "value": "salad",
+                "span": {
+                  "start": 775,
+                  "end": 788
+                }
+              },
+              {
+                "kind": "Static",
+                "name": "aria-label",
+                "value": "Salad",
+                "span": {
+                  "start": 789,
+                  "end": 807
+                }
+              },
+              {
+                "kind": "Model",
+                "value": {
+                  "code": "dish.value",
+                  "span": {
+                    "start": 817,
+                    "end": 827
+                  },
+                  "refs": [
+                    {
+                      "kind": "Binding",
+                      "binding": "dish@350",
+                      "span": {
+                        "start": 817,
+                        "end": 827
+                      }
+                    }
+                  ]
+                },
+                "control": "radio",
+                "span": {
+                  "start": 808,
+                  "end": 828
+                }
+              },
+              {
+                "kind": "Event",
+                "event": "change",
+                "handler": {
+                  "kind": "Inline",
+                  "function": {
+                    "parameters": [],
+                    "body": {
+                      "code": "{ dish.value = \"soup\"; }",
+                      "span": {
+                        "start": 845,
+                        "end": 869
+                      },
+                      "refs": [
+                        {
+                          "kind": "Write",
+                          "binding": "dish@350",
+                          "operator": "=",
+                          "span": {
+                            "start": 847,
+                            "end": 866
+                          },
+                          "target": {
+                            "start": 847,
+                            "end": 857
+                          },
+                          "value": {
+                            "start": 860,
+                            "end": 866
+                          }
+                        }
+                      ]
+                    },
+                    "span": {
+                      "start": 839,
+                      "end": 869
+                    }
+                  },
+                  "span": {
+                    "start": 839,
+                    "end": 869
+                  }
+                },
+                "span": {
+                  "start": 829,
+                  "end": 870
+                }
+              }
+            ],
+            "children": [],
+            "span": {
+              "start": 743,
+              "end": 873
+            }
+          },
+          {
+            "kind": "Element",
+            "tag": "select",
+            "attributes": [
+              {
+                "kind": "Static",
+                "name": "aria-label",
+                "value": "Seat",
+                "span": {
+                  "start": 888,
+                  "end": 905
+                }
+              },
+              {
+                "kind": "Model",
+                "value": {
+                  "code": "seat.value",
+                  "span": {
+                    "start": 915,
+                    "end": 925
+                  },
+                  "refs": [
+                    {
+                      "kind": "Binding",
+                      "binding": "seat@378",
+                      "span": {
+                        "start": 915,
+                        "end": 925
+                      }
+                    }
+                  ]
+                },
+                "control": "select",
+                "span": {
+                  "start": 906,
+                  "end": 926
+                }
+              },
+              {
+                "kind": "Event",
+                "event": "change",
+                "handler": {
+                  "kind": "Inline",
+                  "function": {
+                    "parameters": [],
+                    "body": {
+                      "code": "{ seat.value = \"aisle\"; }",
+                      "span": {
+                        "start": 943,
+                        "end": 968
+                      },
+                      "refs": [
+                        {
+                          "kind": "Write",
+                          "binding": "seat@378",
+                          "operator": "=",
+                          "span": {
+                            "start": 945,
+                            "end": 965
+                          },
+                          "target": {
+                            "start": 945,
+                            "end": 955
+                          },
+                          "value": {
+                            "start": 958,
+                            "end": 965
+                          }
+                        }
+                      ]
+                    },
+                    "span": {
+                      "start": 937,
+                      "end": 968
+                    }
+                  },
+                  "span": {
+                    "start": 937,
+                    "end": 968
+                  }
+                },
+                "span": {
+                  "start": 927,
+                  "end": 969
+                }
+              }
+            ],
+            "children": [
+              {
+                "kind": "Element",
+                "tag": "option",
+                "attributes": [
+                  {
+                    "kind": "Static",
+                    "name": "value",
+                    "value": "aisle",
+                    "span": {
+                      "start": 987,
+                      "end": 1000
+                    }
+                  }
+                ],
+                "children": [
+                  {
+                    "kind": "Text",
+                    "value": "Aisle",
+                    "span": {
+                      "start": 1001,
+                      "end": 1006
+                    }
+                  }
+                ],
+                "span": {
+                  "start": 979,
+                  "end": 1015
+                }
+              },
+              {
+                "kind": "Element",
+                "tag": "option",
+                "attributes": [
+                  {
+                    "kind": "Static",
+                    "name": "value",
+                    "value": "window",
+                    "span": {
+                      "start": 1032,
+                      "end": 1046
+                    }
+                  }
+                ],
+                "children": [
+                  {
+                    "kind": "Text",
+                    "value": "Window",
+                    "span": {
+                      "start": 1047,
+                      "end": 1053
+                    }
+                  }
+                ],
+                "span": {
+                  "start": 1024,
+                  "end": 1062
+                }
+              }
+            ],
+            "span": {
+              "start": 880,
+              "end": 1078
+            }
+          },
+          {
+            "kind": "Element",
+            "tag": "output",
+            "attributes": [],
+            "children": [
+              {
+                "kind": "Text",
+                "value": "[",
+                "span": {
+                  "start": 1093,
+                  "end": 1103
+                }
+              },
+              {
+                "kind": "Interpolation",
+                "value": {
+                  "code": "guest.value",
+                  "span": {
+                    "start": 1104,
+                    "end": 1115
+                  },
+                  "refs": [
+                    {
+                      "kind": "Binding",
+                      "binding": "guest@297",
+                      "span": {
+                        "start": 1104,
+                        "end": 1115
+                      }
+                    }
+                  ]
+                },
+                "span": {
+                  "start": 1103,
+                  "end": 1116
+                }
+              },
+              {
+                "kind": "Text",
+                "value": "] [",
+                "span": {
+                  "start": 1116,
+                  "end": 1119
+                }
+              },
+              {
+                "kind": "Interpolation",
+                "value": {
+                  "code": "String(terms.value)",
+                  "span": {
+                    "start": 1120,
+                    "end": 1139
+                  },
+                  "refs": [
+                    {
+                      "kind": "Global",
+                      "name": "String",
+                      "span": {
+                        "start": 1120,
+                        "end": 1126
+                      }
+                    },
+                    {
+                      "kind": "Binding",
+                      "binding": "terms@322",
+                      "span": {
+                        "start": 1127,
+                        "end": 1138
+                      }
+                    }
+                  ]
+                },
+                "span": {
+                  "start": 1119,
+                  "end": 1140
+                }
+              },
+              {
+                "kind": "Text",
+                "value": "] [",
+                "span": {
+                  "start": 1140,
+                  "end": 1143
+                }
+              },
+              {
+                "kind": "Interpolation",
+                "value": {
+                  "code": "dish.value",
+                  "span": {
+                    "start": 1144,
+                    "end": 1154
+                  },
+                  "refs": [
+                    {
+                      "kind": "Binding",
+                      "binding": "dish@350",
+                      "span": {
+                        "start": 1144,
+                        "end": 1154
+                      }
+                    }
+                  ]
+                },
+                "span": {
+                  "start": 1143,
+                  "end": 1155
+                }
+              },
+              {
+                "kind": "Text",
+                "value": "] [",
+                "span": {
+                  "start": 1155,
+                  "end": 1158
+                }
+              },
+              {
+                "kind": "Interpolation",
+                "value": {
+                  "code": "seat.value",
+                  "span": {
+                    "start": 1159,
+                    "end": 1169
+                  },
+                  "refs": [
+                    {
+                      "kind": "Binding",
+                      "binding": "seat@378",
+                      "span": {
+                        "start": 1159,
+                        "end": 1169
+                      }
+                    }
+                  ]
+                },
+                "span": {
+                  "start": 1158,
+                  "end": 1170
+                }
+              },
+              {
+                "kind": "Text",
+                "value": "]",
+                "span": {
+                  "start": 1170,
+                  "end": 1178
+                }
+              }
+            ],
+            "span": {
+              "start": 1085,
+              "end": 1187
+            }
+          }
+        ],
+        "span": {
+          "start": 415,
+          "end": 1202
+        }
+      }
+    }
+  ],
+  "exports": [
+    {
+      "kind": "default",
+      "name": "default",
+      "local": "Meal",
+      "span": {
+        "start": 256,
+        "end": 1209
+      }
+    }
+  ],
+  "types": [],
+  "imports": [
+    {
+      "specifier": "./GuestField.uf.tsx",
+      "file": "GuestField.uf.tsx",
+      "api": {
+        "file": "GuestField.uf.tsx",
+        "components": [
+          {
+            "name": "GuestField",
+            "export": "default",
+            "props": [],
+            "events": [],
+            "models": [
+              {
+                "name": "name",
+                "optional": true,
+                "type": "string",
+                "default": "\"\""
+              }
+            ],
+            "slots": [],
+            "exposes": [],
+            "inheritAttrs": true,
+            "root": "element",
+            "rootTag": "input",
+            "fallthroughTag": "input",
+            "fallthroughOwn": {
+              "attributes": [
+                {
+                  "name": "type",
+                  "value": "text"
+                },
+                {
+                  "name": "aria-label",
+                  "value": "Guest"
+                },
+                {
+                  "name": "v-model"
+                }
+              ],
+              "listeners": []
+            },
+            "refTag": "input",
+            "refFallthrough": true
+          }
+        ],
+        "keys": []
+      },
+      "names": [
+        {
+          "kind": "Component",
+          "imported": "default",
+          "local": "GuestField",
+          "span": {
+            "start": 52,
+            "end": 62
+          }
+        }
+      ],
+      "span": {
+        "start": 45,
+        "end": 90
+      }
+    }
+  ]
+}

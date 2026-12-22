@@ -1,0 +1,43 @@
+{
+  "version": 1,
+  "steps": [
+    {
+      "action": "click getByRole('option', { name: 'Offers' })",
+      "dom": [
+        "<section aria-label=\"Signup\">",
+        "  <input aria-label=\"Promo\" type=\"text\" uf:value=\"\">",
+        "  <input aria-label=\"Alias\" type=\"text\" uf:value=\"\">",
+        "  <input aria-label=\"Street\" type=\"text\" uf:value=\"\">",
+        "  <input aria-label=\"City\" type=\"text\" uf:value=\"\">",
+        "  <select aria-label=\"Topics\" multiple=\"\" uf:focused=\"\">",
+        "    <option uf:selected=\"true\" value=\"news\">",
+        "      \"News\"",
+        "    </option>",
+        "    <option uf:selected=\"false\" value=\"offers\">",
+        "      \"Offers\"",
+        "    </option>",
+        "  </select>",
+        "  <output>",
+        "    \"[] [] [] [] [news]\"",
+        "  </output>",
+        "  <p>",
+        "    \"Refusals: 0\"",
+        "  </p>",
+        "</section>"
+      ],
+      "aria": [
+        "- region \"Signup\":",
+        "  - textbox \"Promo\"",
+        "  - textbox \"Alias\"",
+        "  - textbox \"Street\"",
+        "  - textbox \"City\"",
+        "  - listbox \"Topics\":",
+        "    - option \"News\" [selected]",
+        "    - option \"Offers\"",
+        "  - status: \"[] [] [] [] [news]\"",
+        "  - paragraph: \"Refusals: 0\""
+      ],
+      "events": {}
+    }
+  ]
+}

@@ -1,0 +1,33 @@
+---
+import type { HTMLAttributes } from "astro/types";
+
+interface Props extends HTMLAttributes<"section"> {
+  class?: string;
+  style?: Record<string, string | number | undefined>;
+}
+
+const { class: className, style, "aria-label": ariaLabel, ...attrs } = Astro.props;
+
+const title = "" as string;
+const place = "Rome" as string;
+const count = 1 as number | string;
+const story = "" as string;
+const rows = ["a", "b"];
+---
+
+<section
+  aria-label={"aria-label" in Astro.props ? ariaLabel : "Notes"}
+  class:list={[className]}
+  style={style}
+  {...attrs}
+>
+  {rows.map((row) => (
+    <p>
+      <input aria-label={`Title ${row}`} value={title} />
+      <input aria-label={`Place ${row}`} value={place} />
+      <input aria-label={`Count ${row}`} value={count} />
+      <textarea aria-label={`Story ${row}`}>{story}</textarea>
+    </p>
+  ))}
+  <output>[{title}] [{place}] [{count}] [{story}]</output>
+</section>

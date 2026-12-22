@@ -1,3 +1,5 @@
+import { listen } from "./_unframework/listen";
+import { useModelDraft } from "./_unframework/useModelDraft";
 import { useModelText } from "./_unframework/useModelText";
 import { type ComponentPropsWithRef, useState } from "react";
 
@@ -7,8 +9,17 @@ export default function Profile({ className, style, ...attributes }: ProfileAttr
   const [name, setName] = useState("");
   const [city, setCity] = useState("Lisbon");
   const [weight, setWeight] = useState(0);
+  const [cityField, setCityDraft] = useModelDraft(city);
+
+  const [inputListeners] = useState(
+    () => (element: Element | null) =>
+      listen(element, "change", (event) => {
+        setCity((event.currentTarget as HTMLInputElement).value);
+        setCityDraft(null);
+      }),
+  );
+
   const nameField = useModelText(name, setName, { trim: true });
-  const cityField = useModelText(city, setCity, { lazy: true });
   const weightField = useModelText(weight, setWeight, { number: true });
 
   return (
@@ -17,7 +28,7 @@ export default function Profile({ className, style, ...attributes }: ProfileAttr
         Name <input {...nameField} />
       </label>
       <label>
-        City <input {...cityField} />
+        City <input {...cityField} ref={inputListeners} />
       </label>
       <label>
         Weight <input {...weightField} />

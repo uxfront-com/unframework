@@ -1,0 +1,179 @@
+{
+  "irVersion": 1,
+  "file": "fallthrough/forwarded-default/ObjectForward.uf.tsx",
+  "components": [
+    {
+      "name": "ObjectForward",
+      "span": {
+        "start": 141,
+        "end": 321
+      },
+      "props": [],
+      "types": [],
+      "slots": {
+        "binding": "slots@190",
+        "type": {
+          "code": "{ default?(): Element }",
+          "span": {
+            "start": 210,
+            "end": 233
+          }
+        },
+        "slots": [
+          {
+            "name": "default",
+            "optional": true,
+            "span": {
+              "start": 212,
+              "end": 231
+            }
+          }
+        ],
+        "span": {
+          "start": 184,
+          "end": 237
+        }
+      },
+      "bindings": [
+        {
+          "id": "slots@190",
+          "name": "slots",
+          "kind": "slots",
+          "span": {
+            "start": 190,
+            "end": 195
+          }
+        }
+      ],
+      "setup": [],
+      "render": {
+        "kind": "Fragment",
+        "children": [
+          {
+            "kind": "Component",
+            "component": "Leaf",
+            "attributes": [
+              {
+                "kind": "Class",
+                "items": [
+                  {
+                    "kind": "Static",
+                    "value": "from-forward",
+                    "span": {
+                      "start": 252,
+                      "end": 272
+                    }
+                  }
+                ],
+                "span": {
+                  "start": 252,
+                  "end": 272
+                }
+              }
+            ],
+            "fills": [
+              {
+                "slot": "default",
+                "children": [
+                  {
+                    "kind": "SlotOutlet",
+                    "slot": "default",
+                    "fallback": [],
+                    "span": {
+                      "start": 291,
+                      "end": 308
+                    }
+                  }
+                ],
+                "span": {
+                  "start": 276,
+                  "end": 308
+                }
+              }
+            ],
+            "span": {
+              "start": 246,
+              "end": 318
+            }
+          }
+        ],
+        "span": {
+          "start": 246,
+          "end": 318
+        }
+      }
+    }
+  ],
+  "exports": [
+    {
+      "kind": "default",
+      "name": "default",
+      "local": "ObjectForward",
+      "span": {
+        "start": 141,
+        "end": 321
+      }
+    }
+  ],
+  "types": [],
+  "imports": [
+    {
+      "specifier": "./Leaf.uf.tsx",
+      "file": "Leaf.uf.tsx",
+      "api": {
+        "file": "Leaf.uf.tsx",
+        "components": [
+          {
+            "name": "Leaf",
+            "export": "default",
+            "props": [],
+            "events": [],
+            "models": [],
+            "slots": [
+              {
+                "name": "default",
+                "optional": true
+              }
+            ],
+            "exposes": [],
+            "inheritAttrs": true,
+            "root": "element",
+            "rootTag": "button",
+            "fallthroughTag": "button",
+            "fallthroughOwn": {
+              "attributes": [
+                {
+                  "name": "type",
+                  "value": "button"
+                },
+                {
+                  "name": "data-part",
+                  "value": "leaf"
+                }
+              ],
+              "listeners": []
+            },
+            "refTag": "button",
+            "refFallthrough": true
+          }
+        ],
+        "keys": []
+      },
+      "names": [
+        {
+          "kind": "Component",
+          "imported": "default",
+          "local": "Leaf",
+          "span": {
+            "start": 113,
+            "end": 117
+          }
+        }
+      ],
+      "span": {
+        "start": 106,
+        "end": 139
+      }
+    }
+  ]
+}

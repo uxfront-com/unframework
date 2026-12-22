@@ -47,6 +47,7 @@ export class NamesDefault {
           @if (this.defaultTemplate(); as template) {
             <ng-container
               [ngTemplateOutlet]="template"
+              [ngTemplateOutletInjector]="'outlet'"
               [ngTemplateOutletContext]="{ $implicit: { item: item }, item: item }"
             />
           }
