@@ -66,14 +66,14 @@ peerDependencyRules:
     # TypeScript <6.1. The Solid and Qwik toolchains run them as oxlint JS plugins with their
     # type-aware rules off, so nothing calls TypeScript's API there (ADR-0042); Qwik's type-aware
     # rules run from tests/toolchains/qwik-eslint, on TypeScript 6. The entries name the catalog's
-    # TypeScript 7 exactly, because a range such as "7" does not match a prerelease.
-    "eslint-plugin-qwik>typescript": "7.1.0-beta"
-    "@typescript-eslint/utils>typescript": "7.1.0-beta"
-    "@typescript-eslint/typescript-estree>typescript": "7.1.0-beta"
-    "@typescript-eslint/project-service>typescript": "7.1.0-beta"
-    "@typescript-eslint/tsconfig-utils>typescript": "7.1.0-beta"
-    "@typescript-eslint/type-utils>typescript": "7.1.0-beta"
-    "ts-api-utils>typescript": "7.1.0-beta"
+    # TypeScript 7 exactly.
+    "eslint-plugin-qwik>typescript": "7.1.2"
+    "@typescript-eslint/utils>typescript": "7.1.2"
+    "@typescript-eslint/typescript-estree>typescript": "7.1.2"
+    "@typescript-eslint/project-service>typescript": "7.1.2"
+    "@typescript-eslint/tsconfig-utils>typescript": "7.1.2"
+    "@typescript-eslint/type-utils>typescript": "7.1.2"
+    "ts-api-utils>typescript": "7.1.2"
 minimumReleaseAgeExclude:
   - "@uxfront/layer-app@0.1.2"
 # The version baseline (plan, Appendix C). Every package takes its tooling from
@@ -164,7 +164,7 @@ catalog:
   svelte-check: 4.7.8
   tsdown: ^0.23.7
   tslib: ^2.9.1
-  typescript: 7.1.0-beta
+  typescript: 7.1.2
   typescript-eslint: 8.74.0
   unplugin: ^3.7.0
   vite: 8.3.8
