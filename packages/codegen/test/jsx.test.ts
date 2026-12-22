@@ -1017,6 +1017,58 @@ describe("models and <component is> (ADR-0054)", () => {
 	});
 });
 
+describe("a slider's `v-model` and its bounds (ADR-0170)", () => {
+	const dialect: JsxDialect = {
+		writesInOrder: true,
+		modelAttribute: () => [js.jsxAttribute("value", js.stringLiteral("v"))],
+	};
+	const type = (value: string) => createStaticAttribute("type", value, at);
+	const model = createModelAttribute(expr("count", ["count", count]), "number", at);
+	const bound = (name: string) => createBoundAttribute(name, expr("tone", ["tone", tone]), at);
+	const spread = (key: string) =>
+		createSpreadAttribute(expr("item", ["item", item]), [createSpreadKey(key, at)], false, at);
+	const inOrder = (...attributes: ElementNode["attributes"]) =>
+		print(el("input", attributes), { dialect });
+
+	it.each(["min", "max", "step"])("prints the `v-model` after a bound `%s`", (name) => {
+		const after = `<input type="range" ${name}={tone} value="v" />`;
+		expect(inOrder(type("range"), model, bound(name))).toBe(after);
+		expect(inOrder(type("range"), bound(name), model)).toBe(after);
+	});
+
+	it("prints the `v-model` right after the last bound, whatever is around it", () => {
+		expect(
+			inOrder(bound("min"), model, bound("title"), bound("max"), bound("lang"), type("range")),
+		).toBe('<input min={tone} title={tone} max={tone} value="v" lang={tone} type="range" />');
+	});
+
+	it("counts a bound among a spread's keys", () => {
+		expect(inOrder(type("range"), model, spread("max"))).toBe(
+			'<input type="range" max={item.max} value="v" />',
+		);
+		expect(inOrder(type("range"), model, spread("title"))).toBe(
+			'<input type="range" value="v" title={item.title} />',
+		);
+	});
+
+	it("keeps the source's order for every other element and dialect", () => {
+		expect(inOrder(type("range"), model, createStaticAttribute("max", "200", at))).toBe(
+			'<input type="range" value="v" max="200" />',
+		);
+		expect(inOrder(type("number"), model, bound("max"))).toBe(
+			'<input type="number" value="v" max={tone} />',
+		);
+		expect(inOrder(bound("type"), model, bound("max"))).toBe(
+			'<input type={tone} value="v" max={tone} />',
+		);
+		expect(
+			print(el("input", [type("range"), model, bound("max")]), {
+				dialect: { ...dialect, writesInOrder: false },
+			}),
+		).toBe('<input type="range" value="v" max={tone} />');
+	});
+});
+
 function printedIdentifier(name: string) {
 	return js.identifier(name);
 }

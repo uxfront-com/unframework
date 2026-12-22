@@ -225,6 +225,13 @@ export interface JsxDialect {
 	 */
 	fillsResolve?: boolean;
 	/**
+	 * Whether the framework writes an element's bound attributes in their printed order, as Solid,
+	 * Solid 2 and Qwik may: a slider's `v-model` then prints after its bound `min`, `max` and `step`,
+	 * since the browser fits a value to the bounds it has when the value is set (ADR-0170). By
+	 * default, a `v-model` prints where the source has it.
+	 */
+	writesInOrder?: boolean;
+	/**
 	 * Where the component renders one of its slots, with its props and fallback (ADR-0054). No
 	 * default: each target renders a slot its own way ({@link jsxSlotProps} and {@link jsxBranch}
 	 * give the parts).
@@ -950,13 +957,49 @@ function hook<
 	return found.bind(context.dialect) as NonNullable<JsxDialect[K]>;
 }
 
+/** The attributes the browser fits a slider's value to. */
+const SLIDER_BOUNDS: ReadonlySet<string> = new Set(["min", "max", "step"]);
+
+/** Whether an attribute binds one of a slider's bounds, by itself or as a key of a spread. */
+function bindsSliderBound(attribute: Attribute): boolean {
+	return (
+		(attribute.kind === "Bound" && SLIDER_BOUNDS.has(attribute.name)) ||
+		(attribute.kind === "Spread" && attribute.keys.some(({ name }) => SLIDER_BOUNDS.has(name)))
+	);
+}
+
+/**
+ * An element's attributes in source order, but for a slider's `v-model`, which moves after the
+ * last bound `min`, `max` or `step` (ADR-0170): see {@link JsxDialect.writesInOrder}. A bound
+ * `type` is not known to be a slider's.
+ */
+function modelAfterBounds(attributes: ReadonlyArray<Attribute>): ReadonlyArray<Attribute> {
+	const slider = attributes.some(
+		(attribute) =>
+			attribute.kind === "Static" && attribute.name === "type" && attribute.value === "range",
+	);
+	const model = attributes.findIndex(({ kind }) => kind === "Model");
+	const bound = attributes.findLastIndex(bindsSliderBound);
+	if (!slider || model === -1 || bound < model) {
+		return attributes;
+	}
+	return [
+		...attributes.slice(0, model),
+		...attributes.slice(model + 1, bound + 1),
+		attributes[model]!,
+		...attributes.slice(bound + 1),
+	];
+}
+
 /**
  * An element's attributes, in source order, each through its dialect hook, then its scope
- * attributes ({@link scopeJsxAttributes}).
+ * attributes ({@link scopeJsxAttributes}). A dialect that {@link JsxDialect.writesInOrder}
+ * prints a slider's `v-model` after its bounds.
  */
 export function jsxAttributes(node: ElementNode, context: JsxContext): Array<AST.JSXAttributeItem> {
 	const { dialect } = context;
-	const attributes = node.attributes.flatMap((attribute) => {
+	const ordered = dialect.writesInOrder ? modelAfterBounds(node.attributes) : node.attributes;
+	const attributes = ordered.flatMap((attribute) => {
 		switch (attribute.kind) {
 			case "Static":
 				return dialect.staticAttribute

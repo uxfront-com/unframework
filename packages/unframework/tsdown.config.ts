@@ -24,7 +24,7 @@ const config: UserConfig = defineConfig({
 	// type-check wherever the JSX types load.
 	banner: ({ fileName }) =>
 		fileName === "jsx-runtime.d.ts" ? { dts: '/// <reference path="./client.d.ts" />' } : undefined,
-	// The repair guides, each composed with its catalogue entry (ADR-0170).
+	// The repair guides, each composed with its catalogue entry (ADR-0171).
 	hooks: { "build:done": ({ options }) => writeGuides(options.outDir) },
 });
 

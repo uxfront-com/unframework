@@ -1784,6 +1784,7 @@ function qwikDialect(
 	/** The name of each setup function's copy in the fills that call it. */
 	const fillCopies = new Map<BindingId, string>();
 	return {
+		writesInOrder: true,
 		conditional(node, context) {
 			const chain = ternaryChain(node, context);
 			return followed.has(node) ? js.jsxFragment([js.jsxExpressionContainer(chain)]) : chain;

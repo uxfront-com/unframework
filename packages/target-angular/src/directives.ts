@@ -154,7 +154,7 @@ export class ${className} implements ${core("OnInit", true)} {
 `;
 }
 
-/** The input that hands a number field's directive its text, and selects the field (ADR-0152). */
+/** The input that hands a number field's or a slider's directive its text, and selects it (ADR-0152). */
 export const NUMBER_TEXT_INPUT = "ufNumberText";
 
 /**
@@ -163,6 +163,8 @@ export const NUMBER_TEXT_INPUT = "ufNumberText";
  * `-` or `2e` as `""`, so the model is `""` too. Angular compares a bound value with the one
  * it bound last, never with the field, so `[value]` would set that `""` and wipe the sign. The
  * first text is always set: the server's field already reads as `""`, and needs its `value=""`.
+ * A slider binds it too (ADR-0170): Angular writes `[attr.max]` after every property binding, and
+ * `ngOnChanges` runs once the attributes are set, so the browser fits the value to its own bounds.
  */
 export function numberTextDirectiveCode(className: string, imports: ImportSet): string {
 	const core = (name: string, type = false) => imports.add("@angular/core", name, { type });

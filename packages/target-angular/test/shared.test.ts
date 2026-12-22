@@ -301,7 +301,7 @@ export function Badge() {
 		]);
 	});
 
-	it("binds NumberText on a number field alone, not a range or a text field (ADR-0152)", () => {
+	it("binds NumberText on a number field and a range, not a text field (ADR-0152, ADR-0170)", () => {
 		const { files, helpers } = emitShared(NUMBERS);
 		const dial = fileAt(files, "dial.ts");
 		expect(dial).toContain('import { NumberText } from "./_unframework/NumberText";');
@@ -313,7 +313,7 @@ export function Badge() {
 		];
 		expect(bindings.map(([, type, input]) => [type, input])).toEqual([
 			["number", "ufNumberText"],
-			["range", "value"],
+			["range", "ufNumberText"],
 			["text", "value"],
 		]);
 	});

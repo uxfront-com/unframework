@@ -1,0 +1,46 @@
+---
+import LazyRoot from "./LazyRoot.astro";
+import MaxRoot from "./MaxRoot.astro";
+import MinRoot from "./MinRoot.astro";
+import SpreadRoot from "./SpreadRoot.astro";
+import StepRoot from "./StepRoot.astro";
+import type { HTMLAttributes } from "astro/types";
+
+interface Props extends HTMLAttributes<"form"> {
+  class?: string;
+  style?: Record<string, string | number | undefined>;
+}
+
+const { class: className, style, "aria-label": ariaLabel, ...attrs } = Astro.props;
+
+const top = 200 as number;
+const low = -50 as number;
+const fine = 0.5 as number;
+const bounds = { max: 200 } as { max: number };
+const level = 150 as number;
+const cold = -20 as number;
+const half = 2.5 as number;
+---
+
+<form
+  aria-label={"aria-label" in Astro.props ? ariaLabel : "Mixer"}
+  class:list={[className]}
+  style={style}
+  {...attrs}
+>
+  <input type="range" aria-label="Max after" value={level} max={top} />
+  <input type="range" aria-label="Max before" max={top} value={level} />
+  <input type="range" aria-label="Lazy after" value={level} max={top} />
+  <input type="range" aria-label="Lazy before" max={top} value={level} />
+  <input type="range" aria-label="Min after" value={cold} min={low} />
+  <input type="range" aria-label="Min before" min={low} value={cold} />
+  <input type="range" aria-label="Step after" value={half} step={fine} />
+  <input type="range" aria-label="Step before" step={fine} value={half} />
+  <input type="range" aria-label="Spread after" value={level} max={bounds.max} />
+  <MaxRoot />
+  <LazyRoot />
+  <MinRoot />
+  <StepRoot />
+  <SpreadRoot />
+  <output>{level} {cold} {half}</output>
+</form>

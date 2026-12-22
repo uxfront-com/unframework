@@ -214,6 +214,10 @@ framework-specific.
   each attribute kind, listeners and template refs included. A listener's names and options are each
   framework's own.
 
+  Attributes print in source order. A dialect whose framework writes them in that order sets
+  `writesInOrder`, and a slider's `v-model` then prints after its bound `min`, `max` and `step`
+  (ADR-0170). The browser fits a value to the bounds it has when the value is set.
+
   A component element (`jsxComponent`, ADR-0053, ADR-0054) prints its props as `label="Name"` or
   `tone={tone}`, and its listeners as `onClear={handler}`. Its `class`, `style` and `ref` go through
   the element hooks.

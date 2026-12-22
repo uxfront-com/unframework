@@ -1,5 +1,12 @@
 # @unframework.dev/compiler
 
+## 0.5.4
+
+### Patch Changes
+
+- Updated dependencies [0b68ede]
+  - @unframework.dev/target-solid2@0.6.3
+
 ## 0.5.3
 
 ### Patch Changes

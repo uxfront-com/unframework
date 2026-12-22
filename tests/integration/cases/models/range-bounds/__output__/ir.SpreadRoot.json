@@ -1,0 +1,176 @@
+{
+  "irVersion": 1,
+  "file": "models/range-bounds/SpreadRoot.uf.tsx",
+  "components": [
+    {
+      "name": "SpreadRoot",
+      "span": {
+        "start": 131,
+        "end": 355
+      },
+      "props": [],
+      "types": [],
+      "bindings": [
+        {
+          "id": "bounds@178",
+          "name": "bounds",
+          "kind": "state",
+          "span": {
+            "start": 178,
+            "end": 184
+          }
+        },
+        {
+          "id": "level@231",
+          "name": "level",
+          "kind": "state",
+          "span": {
+            "start": 231,
+            "end": 236
+          }
+        }
+      ],
+      "setup": [
+        {
+          "kind": "State",
+          "binding": "bounds@178",
+          "type": {
+            "code": "{ max: number }",
+            "span": {
+              "start": 191,
+              "end": 206
+            }
+          },
+          "initial": {
+            "code": "{ max: 200 }",
+            "span": {
+              "start": 208,
+              "end": 220
+            },
+            "refs": []
+          },
+          "span": {
+            "start": 172,
+            "end": 222
+          }
+        },
+        {
+          "kind": "State",
+          "binding": "level@231",
+          "initial": {
+            "code": "150",
+            "span": {
+              "start": 243,
+              "end": 246
+            },
+            "refs": []
+          },
+          "span": {
+            "start": 225,
+            "end": 248
+          }
+        }
+      ],
+      "render": {
+        "kind": "Element",
+        "tag": "input",
+        "attributes": [
+          {
+            "kind": "Static",
+            "name": "type",
+            "value": "range",
+            "span": {
+              "start": 265,
+              "end": 277
+            }
+          },
+          {
+            "kind": "Static",
+            "name": "aria-label",
+            "value": "Spread after, root",
+            "span": {
+              "start": 278,
+              "end": 309
+            }
+          },
+          {
+            "kind": "Model",
+            "value": {
+              "code": "level.value",
+              "span": {
+                "start": 319,
+                "end": 330
+              },
+              "refs": [
+                {
+                  "kind": "Binding",
+                  "binding": "level@231",
+                  "span": {
+                    "start": 319,
+                    "end": 330
+                  }
+                }
+              ]
+            },
+            "control": "number",
+            "span": {
+              "start": 310,
+              "end": 331
+            }
+          },
+          {
+            "kind": "Spread",
+            "value": {
+              "code": "bounds.value",
+              "span": {
+                "start": 336,
+                "end": 348
+              },
+              "refs": [
+                {
+                  "kind": "Binding",
+                  "binding": "bounds@178",
+                  "span": {
+                    "start": 336,
+                    "end": 348
+                  }
+                }
+              ]
+            },
+            "keys": [
+              {
+                "name": "max",
+                "span": {
+                  "start": 193,
+                  "end": 196
+                }
+              }
+            ],
+            "nullish": false,
+            "span": {
+              "start": 332,
+              "end": 349
+            }
+          }
+        ],
+        "children": [],
+        "span": {
+          "start": 258,
+          "end": 352
+        }
+      }
+    }
+  ],
+  "exports": [
+    {
+      "kind": "default",
+      "name": "default",
+      "local": "SpreadRoot",
+      "span": {
+        "start": 131,
+        "end": 355
+      }
+    }
+  ],
+  "types": []
+}

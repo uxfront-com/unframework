@@ -1,0 +1,161 @@
+{
+  "irVersion": 1,
+  "file": "models/range-bounds/LazyRoot.uf.tsx",
+  "components": [
+    {
+      "name": "LazyRoot",
+      "span": {
+        "start": 145,
+        "end": 339
+      },
+      "props": [],
+      "types": [],
+      "bindings": [
+        {
+          "id": "top@190",
+          "name": "top",
+          "kind": "state",
+          "span": {
+            "start": 190,
+            "end": 193
+          }
+        },
+        {
+          "id": "level@214",
+          "name": "level",
+          "kind": "state",
+          "span": {
+            "start": 214,
+            "end": 219
+          }
+        }
+      ],
+      "setup": [
+        {
+          "kind": "State",
+          "binding": "top@190",
+          "initial": {
+            "code": "200",
+            "span": {
+              "start": 200,
+              "end": 203
+            },
+            "refs": []
+          },
+          "span": {
+            "start": 184,
+            "end": 205
+          }
+        },
+        {
+          "kind": "State",
+          "binding": "level@214",
+          "initial": {
+            "code": "150",
+            "span": {
+              "start": 226,
+              "end": 229
+            },
+            "refs": []
+          },
+          "span": {
+            "start": 208,
+            "end": 231
+          }
+        }
+      ],
+      "render": {
+        "kind": "Element",
+        "tag": "input",
+        "attributes": [
+          {
+            "kind": "Static",
+            "name": "type",
+            "value": "range",
+            "span": {
+              "start": 248,
+              "end": 260
+            }
+          },
+          {
+            "kind": "Static",
+            "name": "aria-label",
+            "value": "Lazy after, root",
+            "span": {
+              "start": 261,
+              "end": 290
+            }
+          },
+          {
+            "kind": "Model",
+            "value": {
+              "code": "level.value",
+              "span": {
+                "start": 305,
+                "end": 316
+              },
+              "refs": [
+                {
+                  "kind": "Binding",
+                  "binding": "level@214",
+                  "span": {
+                    "start": 305,
+                    "end": 316
+                  }
+                }
+              ]
+            },
+            "control": "number",
+            "lazy": true,
+            "span": {
+              "start": 291,
+              "end": 317
+            }
+          },
+          {
+            "kind": "Bound",
+            "name": "max",
+            "value": {
+              "code": "top.value",
+              "span": {
+                "start": 323,
+                "end": 332
+              },
+              "refs": [
+                {
+                  "kind": "Binding",
+                  "binding": "top@190",
+                  "span": {
+                    "start": 323,
+                    "end": 332
+                  }
+                }
+              ]
+            },
+            "span": {
+              "start": 318,
+              "end": 333
+            }
+          }
+        ],
+        "children": [],
+        "span": {
+          "start": 241,
+          "end": 336
+        }
+      }
+    }
+  ],
+  "exports": [
+    {
+      "kind": "default",
+      "name": "default",
+      "local": "LazyRoot",
+      "span": {
+        "start": 145,
+        "end": 339
+      }
+    }
+  ],
+  "types": []
+}

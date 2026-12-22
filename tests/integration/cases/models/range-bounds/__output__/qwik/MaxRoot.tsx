@@ -1,0 +1,44 @@
+import { modelText } from "./_unframework/modelText";
+import {
+  $,
+  type CSSProperties,
+  type ClassList,
+  type PropsOf,
+  type Signal,
+  component$,
+  useSignal,
+} from "@qwik.dev/core";
+
+export default component$<
+  Omit<PropsOf<"input">, "class" | "style" | "ref"> & {
+    class?: ClassList;
+    style?: CSSProperties;
+    ref?: Signal<Element | undefined>;
+  }
+>(({ class: className, style, onInput$, ref, ...attributes }) => {
+  const top = useSignal(200);
+  const level = useSignal(150);
+
+  const currentLevel = level.value;
+  const levelInput = useSignal<HTMLInputElement>();
+
+  return (
+    <input
+      type="range"
+      aria-label="Max after, root"
+      max={top.value}
+      ref={(element) => {
+        levelInput.value = element;
+        if (ref) ref.value = element;
+      }}
+      value={modelText.shown(levelInput.value, currentLevel, { number: true })}
+      onInput$={[
+        $((_, element) => (level.value = modelText.read(element, { number: true }))),
+        onInput$,
+      ]}
+      class={className}
+      style={style}
+      {...attributes}
+    />
+  );
+});
