@@ -1,4 +1,4 @@
-# ADR-0170: Qwik runs an element's listeners of one event in one handler
+# ADR-0171: Qwik runs an element's listeners of one event in one handler
 
 - **Status:** Accepted
 - **Date:** 2026-12-22

@@ -1,5 +1,14 @@
 # @unframework.dev/testing
 
+## 0.4.1
+
+### Patch Changes
+
+- Updated dependencies [0b68ede]
+  - @unframework.dev/target-solid2@0.6.3
+  - @unframework.dev/compiler@0.5.4
+  - @unframework.dev/unplugin@0.4.10
+
 ## 0.4.0
 
 ### Minor Changes

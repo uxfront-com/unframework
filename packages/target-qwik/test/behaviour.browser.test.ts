@@ -623,7 +623,7 @@ describe("composition (ADR-0054)", () => {
 	);
 });
 
-describe("an element's listeners of one event, in one handler (ADR-0170)", () => {
+describe("an element's listeners of one event, in one handler (ADR-0171)", () => {
 	const box = (name: string) => page.getByRole("checkbox", { name, exact: true });
 	const checked = (name: string) => (box(name).element() as HTMLInputElement).checked;
 

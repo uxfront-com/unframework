@@ -102,7 +102,7 @@ describe("shared helper modules", () => {
 			const siblings = new Set(Object.keys(SHARED_MODULES).map((each) => `./${each}`));
 			for (const [, specifier] of text.matchAll(/from "([^"]+)"/g)) {
 				if (!siblings.has(specifier!)) {
-					// `runListeners` alone takes a name from Qwik's internal entry (ADR-0170).
+					// `runListeners` alone takes a name from Qwik's internal entry (ADR-0171).
 					expect(specifier).toMatch(
 						name === "runListeners"
 							? /^@qwik\.dev\/core(?:\/internal)?$/

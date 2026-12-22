@@ -569,11 +569,12 @@ Everything a parent passes is a prop, read through the props object (`src/compos
   `ref` callback where it has one (a template ref, an added listener), so an element has one
   `ref`: `ref={(element) => { box = element; …; modelText(name, setName, { trim: true })(element); }}`.
 - `modelText` reproduces Vue's `vModelText`. The field's initial value is its `value` prop, which
-  the server renders. The `ref` it returns writes what the user types, trimmed or cast as
-  `looseToNumber` casts it, on `input` or, lazy, on `change`. It shows that text, trimmed or cast,
-  once the field changes (`12.5kg` becomes `12.5`). It shows each new value of the state (no text
-  for `null` or `undefined`), except where the text already reads as it, or while the user types in
-  a trimmed field what it reads as trimmed.
+  the server renders. On a slider, `value` prints after a bound `min`, `max` or `step`, since the
+  browser fits it to the bounds it has when it's set (ADR-0170). The `ref` it returns writes what
+  the user types, trimmed or cast as `looseToNumber` casts it, on `input` or, lazy, on `change`. It
+  shows that text, trimmed or cast, once the field changes (`12.5kg` becomes `12.5`). It shows each
+  new value of the state (no text for `null` or `undefined`), except where the text already reads as
+  it, or while the user types in a trimmed field what it reads as trimmed.
 - `solid/reactivity` (L5) reports a signal handed to a function in the component or a provider's
   value. So a provided ref is an object literal with a getter, and what's read once is read in
   `untrack`.

@@ -1,5 +1,5 @@
 // A consumer's `preventDefault()` on a component whose root listens to the event itself, on a page
-// Qwik rendered on its server and resumed (ADR-0170). The serialized page holds a `sync$` as the
+// Qwik rendered on its server and resumed (ADR-0171). The serialized page holds a `sync$` as the
 // index of its function, so what picks the consumer's `sync$` listeners out has to know them there
 // too. The corpus never resumes a Qwik page (its `hydration` cell). `trigger` dispatches as Qwik's
 // loader does.

@@ -405,6 +405,7 @@ export function solidJsx(
 		// filled.
 		filledChildren: (children) => [jsxChildrenArray(children)],
 		fillsResolve: true,
+		writesInOrder: true,
 		// A forwarded slot is the prop as it is, which keeps whether the parent filled it, or its
 		// content where the component resolves it, which it then creates once.
 		slotValue: (slot, context) => {

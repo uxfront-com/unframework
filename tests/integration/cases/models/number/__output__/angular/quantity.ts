@@ -36,7 +36,7 @@ import { Component, ElementRef, inject, input, signal, viewChild } from "@angula
         min="0"
         max="10"
         #volumeField
-        [value]="modelText(volumeField, this.volume(), { number: true })"
+        [ufNumberText]="modelText(volumeField, this.volume(), { number: true })"
         (input)="writeModelText(this.volume, volumeField, { number: true })"
       />
       <output>Next: {{ count + 1 }}, volume {{ volume + 1 }}</output>

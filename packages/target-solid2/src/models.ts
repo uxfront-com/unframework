@@ -20,7 +20,8 @@
 //   effect. An element with a spread applies even a static prop again, so there only the server
 //   writes it, `{...(isServer ? { value: untrack(name) } : {})}`, and `modelText` shows it in the
 //   browser. A range input keeps `value={untrack(level)}`: a static one is written before a bound
-//   `max`, which would clamp it.
+//   `max`, which would clamp it. For the same reason it prints after a bound `min`, `max` or `step`
+//   (ADR-0170, codegen's `writesInOrder`).
 // - A checkbox, a radio or a `<select>` whose model may be written back within its own event does the
 //   same (ADR-0169, src/write-backs.ts), since Solid 2 warns that the person's input was lost where
 //   it writes a bound value again: `checked={/* @static */ untrack(agreed)}`, or on the server alone

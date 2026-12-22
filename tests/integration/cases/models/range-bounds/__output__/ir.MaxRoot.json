@@ -1,0 +1,160 @@
+{
+  "irVersion": 1,
+  "file": "models/range-bounds/MaxRoot.uf.tsx",
+  "components": [
+    {
+      "name": "MaxRoot",
+      "span": {
+        "start": 145,
+        "end": 332
+      },
+      "props": [],
+      "types": [],
+      "bindings": [
+        {
+          "id": "top@189",
+          "name": "top",
+          "kind": "state",
+          "span": {
+            "start": 189,
+            "end": 192
+          }
+        },
+        {
+          "id": "level@213",
+          "name": "level",
+          "kind": "state",
+          "span": {
+            "start": 213,
+            "end": 218
+          }
+        }
+      ],
+      "setup": [
+        {
+          "kind": "State",
+          "binding": "top@189",
+          "initial": {
+            "code": "200",
+            "span": {
+              "start": 199,
+              "end": 202
+            },
+            "refs": []
+          },
+          "span": {
+            "start": 183,
+            "end": 204
+          }
+        },
+        {
+          "kind": "State",
+          "binding": "level@213",
+          "initial": {
+            "code": "150",
+            "span": {
+              "start": 225,
+              "end": 228
+            },
+            "refs": []
+          },
+          "span": {
+            "start": 207,
+            "end": 230
+          }
+        }
+      ],
+      "render": {
+        "kind": "Element",
+        "tag": "input",
+        "attributes": [
+          {
+            "kind": "Static",
+            "name": "type",
+            "value": "range",
+            "span": {
+              "start": 247,
+              "end": 259
+            }
+          },
+          {
+            "kind": "Static",
+            "name": "aria-label",
+            "value": "Max after, root",
+            "span": {
+              "start": 260,
+              "end": 288
+            }
+          },
+          {
+            "kind": "Model",
+            "value": {
+              "code": "level.value",
+              "span": {
+                "start": 298,
+                "end": 309
+              },
+              "refs": [
+                {
+                  "kind": "Binding",
+                  "binding": "level@213",
+                  "span": {
+                    "start": 298,
+                    "end": 309
+                  }
+                }
+              ]
+            },
+            "control": "number",
+            "span": {
+              "start": 289,
+              "end": 310
+            }
+          },
+          {
+            "kind": "Bound",
+            "name": "max",
+            "value": {
+              "code": "top.value",
+              "span": {
+                "start": 316,
+                "end": 325
+              },
+              "refs": [
+                {
+                  "kind": "Binding",
+                  "binding": "top@189",
+                  "span": {
+                    "start": 316,
+                    "end": 325
+                  }
+                }
+              ]
+            },
+            "span": {
+              "start": 311,
+              "end": 326
+            }
+          }
+        ],
+        "children": [],
+        "span": {
+          "start": 240,
+          "end": 329
+        }
+      }
+    }
+  ],
+  "exports": [
+    {
+      "kind": "default",
+      "name": "default",
+      "local": "MaxRoot",
+      "span": {
+        "start": 145,
+        "end": 332
+      }
+    }
+  ],
+  "types": []
+}

@@ -122,7 +122,7 @@ export default function Chip({ label }: { label: string }) {
 			"({ label, class: className, style, onClick$, onFocus$, ...attributes })",
 		);
 		// One `$` handler, the array's last entry: Qwik's loader runs an ancestor's listener before
-		// any handler that follows one that returns a promise (ADR-0170).
+		// any handler that follows one that returns a promise (ADR-0171).
 		expect(lines(contents)).toContain(
 			lines(`onClick$={[
           ...syncListeners(onClick$),

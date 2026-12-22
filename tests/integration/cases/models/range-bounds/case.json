@@ -1,0 +1,4 @@
+{
+	"description": "A range input whose `min`, `max` or `step` is bound starts at its model, whether the source writes the bound before or after the `v-model` or in an object it spreads, and where the slider is its component's root.",
+	"main": "Mixer.uf.tsx"
+}
