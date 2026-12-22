@@ -6,3 +6,4 @@ error[UF1101]: This file exports no component.
   |
   = help: A component is an exported PascalCase function whose last statement returns JSX.
   = see: https://unframework.dev/diagnostics/UF1101
+  = guide: node_modules/@uxfront/unframework/dist/guides/UF1101.md

@@ -2,6 +2,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { join, relative } from "node:path";
 
 import { compile, createFileResolver, createSyntacticOracle } from "@unframework.dev/compiler";
+import { guidePath } from "@unframework.dev/diagnostics";
 import { describe, expect, it } from "vitest";
 
 import { project, run, tree, write } from "./helpers.ts";
@@ -334,6 +335,7 @@ export { Card };
 		expect(code).toBe(1);
 		expect(stderr).toContain("error[UF1201]");
 		expect(stderr).toContain("src/Bad.uf.tsx:1:");
+		expect(stderr).toContain(`= guide: ${guidePath("UF1201")}\n`);
 		expect(tree(join(root, "dist"))).toEqual(before);
 	});
 

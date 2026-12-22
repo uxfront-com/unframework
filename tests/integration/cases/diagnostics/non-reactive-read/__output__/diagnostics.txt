@@ -6,3 +6,4 @@ error[UF2010]: `clicks` is a setup `let`, which is not reactive, read in a templ
    |
    = help: Hold a value a template, a getter or an effect reads in a `ref`.
    = see: https://unframework.dev/diagnostics/UF2010
+   = guide: node_modules/@uxfront/unframework/dist/guides/UF2010.md

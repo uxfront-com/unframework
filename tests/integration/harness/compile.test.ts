@@ -159,12 +159,14 @@ function compiled(info: CaseInfo): Promise<Array<CompiledSource>> {
 const firsts = (compiles: ReadonlyArray<CompiledSource>): Array<SourceCompile> =>
 	compiles.map(({ source, text, first }) => ({ source, text, result: first }));
 
-/** `toJsonDiagnostics` without the documentation URL, which only restates the code. */
+/** `toJsonDiagnostics` without the documentation URL and the guide's path, which only restate the code. */
 function jsonDiagnostics(
 	diagnostics: ReadonlyArray<Diagnostic>,
 	texts: ReadonlyMap<string, string>,
 ) {
-	return toJsonDiagnostics(diagnostics, texts).map(({ url: _url, ...diagnostic }) => diagnostic);
+	return toJsonDiagnostics(diagnostics, texts).map(
+		({ url: _url, guide: _guide, ...diagnostic }) => diagnostic,
+	);
 }
 
 const hasErrors = (diagnostics: ReadonlyArray<Diagnostic>, target: string) =>

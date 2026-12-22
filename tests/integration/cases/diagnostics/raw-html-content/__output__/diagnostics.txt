@@ -6,6 +6,7 @@ error[UF3052]: `innerHTML` replaces the content of this <p>, which has children 
    |
    = help: Remove the children, or put the markup in an element of its own beside them: `<div innerHTML={markup} />`.
    = see: https://unframework.dev/diagnostics/UF3052
+   = guide: node_modules/@uxfront/unframework/dist/guides/UF3052.md
 
 error[UF3052]: <hr> is a void element: it holds no content for `innerHTML` to set.
   --> diagnostics/raw-html-content/Notice.uf.tsx:11:11
@@ -15,6 +16,7 @@ error[UF3052]: <hr> is a void element: it holds no content for `innerHTML` to se
    |
    = help: Put the markup in an element that holds content, such as a <div> or a <span>.
    = see: https://unframework.dev/diagnostics/UF3052
+   = guide: node_modules/@uxfront/unframework/dist/guides/UF3052.md
 
 error[UF3052]: The content of <textarea> is text, which the targets set apart from `innerHTML`.
   --> diagnostics/raw-html-content/Notice.uf.tsx:12:17
@@ -24,3 +26,4 @@ error[UF3052]: The content of <textarea> is text, which the targets set apart fr
    |
    = help: A <textarea>'s text is its value: bind it with `v-model`.
    = see: https://unframework.dev/diagnostics/UF3052
+   = guide: node_modules/@uxfront/unframework/dist/guides/UF3052.md

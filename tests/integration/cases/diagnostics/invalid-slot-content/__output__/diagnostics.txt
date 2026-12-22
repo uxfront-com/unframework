@@ -6,3 +6,4 @@ error[UF3040]: The slot `title`'s fill is an arrow function whose body is the JS
    |
    = help: Write each member as a slot's name and an arrow function that returns JSX: `{{ title: () => <h2>Title</h2>, item: ({ item }) => <b>{item.label}</b> }}`.
    = see: https://unframework.dev/diagnostics/UF3040
+   = guide: node_modules/@uxfront/unframework/dist/guides/UF3040.md

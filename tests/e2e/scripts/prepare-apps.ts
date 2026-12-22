@@ -8,7 +8,7 @@
 // are built once. `--only apps` or `--only design-system` installs one kind of copy, as each of
 // those jobs needs.
 import { execFileSync } from "node:child_process";
-import { cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { basename, join } from "node:path";
 
 import {
@@ -58,6 +58,9 @@ const CONSUMED = [
 	"@unframework.dev/testing",
 	"@unframework.dev/visual",
 ];
+
+/** One diagnostic's `guide:` line, spelled out: the installed package has to hold this very path. */
+const PRINTED_GUIDE = "node_modules/@uxfront/unframework/dist/guides/UF3014.md";
 
 function buildAndPack(): Packed {
 	run(
@@ -136,6 +139,10 @@ function installDesignSystem({ tarballs }: Packed, work: string): void {
 		"@unframework.dev/visual",
 	]) {
 		assertInstalledFromTarball(copy, name);
+	}
+	// The path a diagnostic prints, from the project's root (ADR-0171).
+	if (!existsSync(join(copy, PRINTED_GUIDE))) {
+		throw new Error(`${PRINTED_GUIDE} isn't in the design system's copy.`);
 	}
 	process.stdout.write(`[e2e] ${designSystemCopyName}: ${copy}\n`);
 }

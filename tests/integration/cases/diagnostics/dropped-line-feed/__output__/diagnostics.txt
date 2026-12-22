@@ -6,6 +6,7 @@ error[UF3017]: This text starts with a line feed, which the HTML parser drops at
   |
   = help: Start the text with something other than a line feed.
   = see: https://unframework.dev/diagnostics/UF3017
+  = guide: node_modules/@uxfront/unframework/dist/guides/UF3017.md
 
 error[UF3017]: This text starts with a line feed, which the HTML parser drops at the start of a <pre>: when what comes before it renders nothing, React's and Astro's servers write nothing before it, and the other targets a comment.
   --> diagnostics/dropped-line-feed/CodeSample.uf.tsx:11:10
@@ -15,3 +16,4 @@ error[UF3017]: This text starts with a line feed, which the HTML parser drops at
    |
    = help: Start the text with something other than a line feed.
    = see: https://unframework.dev/diagnostics/UF3017
+   = guide: node_modules/@uxfront/unframework/dist/guides/UF3017.md

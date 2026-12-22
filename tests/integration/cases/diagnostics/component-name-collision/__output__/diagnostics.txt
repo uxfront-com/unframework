@@ -9,3 +9,4 @@ error[UF1104]: CARD and Card differ only in case, so their output files collide.
   |
   = help: Rename one of them.
   = see: https://unframework.dev/diagnostics/UF1104
+  = guide: node_modules/@uxfront/unframework/dist/guides/UF1104.md

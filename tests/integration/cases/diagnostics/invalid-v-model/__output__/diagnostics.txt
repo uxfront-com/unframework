@@ -5,6 +5,7 @@ info[UF4001] (astro): The astro target does not support interactivity: Astro com
   |                           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
   |
   = see: https://unframework.dev/diagnostics/UF4001
+  = guide: node_modules/@uxfront/unframework/dist/guides/UF4001.md
 
 error[UF3042]: `v-model` on a component binds a model by its name: Choice declares `picked`.
   --> diagnostics/invalid-v-model/Survey.uf.tsx:18:15
@@ -15,3 +16,4 @@ error[UF3042]: `v-model` on a component binds a model by its name: Choice declar
    = help: Write `v-model:picked`.
    = fix (safe): Bind `picked`
    = see: https://unframework.dev/diagnostics/UF3042
+   = guide: node_modules/@uxfront/unframework/dist/guides/UF3042.md

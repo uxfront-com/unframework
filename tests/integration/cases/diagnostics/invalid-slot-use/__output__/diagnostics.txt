@@ -6,3 +6,4 @@ error[UF3041]: `slots.default` is called without `?.`: a slot is optional, and r
   |
   = help: Write `slots.default?.()`.
   = see: https://unframework.dev/diagnostics/UF3041
+  = guide: node_modules/@uxfront/unframework/dist/guides/UF3041.md

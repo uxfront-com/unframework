@@ -6,6 +6,7 @@ error[UF6007]: `v-focus-trap`'s value is `1`, and `vFocusTrap` takes `boolean`.
    |
    = help: Pass a value of type `boolean`, or change the type argument of `vFocusTrap`'s `defineDirective`.
    = see: https://unframework.dev/diagnostics/UF6007
+   = guide: node_modules/@uxfront/unframework/dist/guides/UF6007.md
 
 error[UF6007]: `v-tone`'s value is `"loud"`, and `vTone` takes `"info" | "warn"`.
   --> diagnostics/directive-value-type/Panel.uf.tsx:32:17
@@ -15,6 +16,7 @@ error[UF6007]: `v-tone`'s value is `"loud"`, and `vTone` takes `"info" | "warn"`
    |
    = help: Pass a value of type `"info" | "warn"`, or change the type argument of `vTone`'s `defineDirective`.
    = see: https://unframework.dev/diagnostics/UF6007
+   = guide: node_modules/@uxfront/unframework/dist/guides/UF6007.md
 
 error[UF6007]: `v-box`'s value is `{ name: string; }`, and `vBox` takes `{ id: string; }`.
   --> diagnostics/directive-value-type/Panel.uf.tsx:33:17
@@ -24,3 +26,4 @@ error[UF6007]: `v-box`'s value is `{ name: string; }`, and `vBox` takes `{ id: s
    |
    = help: Pass a value of type `{ id: string; }`, or change the type argument of `vBox`'s `defineDirective`.
    = see: https://unframework.dev/diagnostics/UF6007
+   = guide: node_modules/@uxfront/unframework/dist/guides/UF6007.md

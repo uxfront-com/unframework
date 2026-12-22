@@ -6,3 +6,4 @@ error[UF1204]: "./tokens.ts" reaches "palette.ts", which imports "react": a shar
   |
   = help: Keep the shared module to plain values, types and functions, and move what needs reactivity into a composable in a `.uf.ts` module.
   = see: https://unframework.dev/diagnostics/UF1204
+  = guide: node_modules/@uxfront/unframework/dist/guides/UF1204.md
