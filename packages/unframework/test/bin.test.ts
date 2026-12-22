@@ -13,7 +13,8 @@ const BIN = fileURLToPath(new URL("../bin/unframework.js", import.meta.url));
 const unframework = (...argv: Array<string>) =>
 	spawnSync(process.execPath, [BIN, ...argv], { encoding: "utf8" });
 
-describe("the bin", () => {
+/** Each run starts Node and loads the command: seconds beside the package's build on a CI runner. */
+describe("the bin", { timeout: 30_000 }, () => {
 	it("is named by the manifest, and the tarball carries it", () => {
 		expect(manifest.bin).toEqual({ unframework: "bin/unframework.js" });
 		expect(manifest.files).toContain("bin");
