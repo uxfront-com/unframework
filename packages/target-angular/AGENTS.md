@@ -34,7 +34,8 @@ where it renders (ADR-0157); a forward into a child's
 to the model's name where the binding has another; a native `v-model` binds `[value]` or
 `[checked]`, a select's options `[defaultSelected]` and then `[selected]`, so a hydrated option
 stays selected, a bound `<textarea>` takes the `TextCaret` directive, a number field binds `[ufNumberText]` of the
-`NumberText` directive in place of `[value]`, so a half-typed `-` stays (ADR-0152), and its write runs first in
+`NumberText` directive in place of `[value]`, so a half-typed `-` stays (ADR-0152), a slider binds it too, since Angular sets `[value]` before
+`[attr.max]` and the browser would clamp it (ADR-0170), and its write runs first in
 the element's one listener of its event, which ends with `showModel` where the component's own
 code can write the model back, as a component's `(nameChange)` does with `showChildModel` (ADR-0153); a capture listener keeps its directive and runs first at
 its target, as on Vue. `class` and `style` fall through as inputs merged into the root, and the host

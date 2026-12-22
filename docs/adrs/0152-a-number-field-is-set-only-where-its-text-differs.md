@@ -1,6 +1,6 @@
 # ADR-0152: A number field is set only where its text differs
 
-- **Status:** Accepted, amended by ADR-0154
+- **Status:** Accepted, amended by ADR-0154, ADR-0170
 - **Date:** 2026-12-17
 - **Plan:** §4.3 (Two-way binding), §6, §9 M3; G2, P1, P4, P6, P7; ADR-0054, ADR-0121; amends
   ADR-0054 and ADR-0150 (how a number field shows its model on Angular and Qwik)

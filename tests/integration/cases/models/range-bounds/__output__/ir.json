@@ -1,0 +1,1399 @@
+{
+  "irVersion": 1,
+  "file": "models/range-bounds/Mixer.uf.tsx",
+  "components": [
+    {
+      "name": "Mixer",
+      "span": {
+        "start": 344,
+        "end": 1646
+      },
+      "props": [],
+      "types": [],
+      "bindings": [
+        {
+          "id": "top@386",
+          "name": "top",
+          "kind": "state",
+          "span": {
+            "start": 386,
+            "end": 389
+          }
+        },
+        {
+          "id": "low@410",
+          "name": "low",
+          "kind": "state",
+          "span": {
+            "start": 410,
+            "end": 413
+          }
+        },
+        {
+          "id": "fine@434",
+          "name": "fine",
+          "kind": "state",
+          "span": {
+            "start": 434,
+            "end": 438
+          }
+        },
+        {
+          "id": "bounds@459",
+          "name": "bounds",
+          "kind": "state",
+          "span": {
+            "start": 459,
+            "end": 465
+          }
+        },
+        {
+          "id": "level@512",
+          "name": "level",
+          "kind": "state",
+          "span": {
+            "start": 512,
+            "end": 517
+          }
+        },
+        {
+          "id": "cold@538",
+          "name": "cold",
+          "kind": "state",
+          "span": {
+            "start": 538,
+            "end": 542
+          }
+        },
+        {
+          "id": "half@563",
+          "name": "half",
+          "kind": "state",
+          "span": {
+            "start": 563,
+            "end": 567
+          }
+        }
+      ],
+      "setup": [
+        {
+          "kind": "State",
+          "binding": "top@386",
+          "initial": {
+            "code": "200",
+            "span": {
+              "start": 396,
+              "end": 399
+            },
+            "refs": []
+          },
+          "span": {
+            "start": 380,
+            "end": 401
+          }
+        },
+        {
+          "kind": "State",
+          "binding": "low@410",
+          "initial": {
+            "code": "-50",
+            "span": {
+              "start": 420,
+              "end": 423
+            },
+            "refs": []
+          },
+          "span": {
+            "start": 404,
+            "end": 425
+          }
+        },
+        {
+          "kind": "State",
+          "binding": "fine@434",
+          "initial": {
+            "code": "0.5",
+            "span": {
+              "start": 445,
+              "end": 448
+            },
+            "refs": []
+          },
+          "span": {
+            "start": 428,
+            "end": 450
+          }
+        },
+        {
+          "kind": "State",
+          "binding": "bounds@459",
+          "type": {
+            "code": "{ max: number }",
+            "span": {
+              "start": 472,
+              "end": 487
+            }
+          },
+          "initial": {
+            "code": "{ max: 200 }",
+            "span": {
+              "start": 489,
+              "end": 501
+            },
+            "refs": []
+          },
+          "span": {
+            "start": 453,
+            "end": 503
+          }
+        },
+        {
+          "kind": "State",
+          "binding": "level@512",
+          "initial": {
+            "code": "150",
+            "span": {
+              "start": 524,
+              "end": 527
+            },
+            "refs": []
+          },
+          "span": {
+            "start": 506,
+            "end": 529
+          }
+        },
+        {
+          "kind": "State",
+          "binding": "cold@538",
+          "initial": {
+            "code": "-20",
+            "span": {
+              "start": 549,
+              "end": 552
+            },
+            "refs": []
+          },
+          "span": {
+            "start": 532,
+            "end": 554
+          }
+        },
+        {
+          "kind": "State",
+          "binding": "half@563",
+          "initial": {
+            "code": "2.5",
+            "span": {
+              "start": 574,
+              "end": 577
+            },
+            "refs": []
+          },
+          "span": {
+            "start": 557,
+            "end": 579
+          }
+        }
+      ],
+      "render": {
+        "kind": "Element",
+        "tag": "form",
+        "attributes": [
+          {
+            "kind": "Static",
+            "name": "aria-label",
+            "value": "Mixer",
+            "span": {
+              "start": 601,
+              "end": 619
+            }
+          }
+        ],
+        "children": [
+          {
+            "kind": "Element",
+            "tag": "input",
+            "attributes": [
+              {
+                "kind": "Static",
+                "name": "type",
+                "value": "range",
+                "span": {
+                  "start": 634,
+                  "end": 646
+                }
+              },
+              {
+                "kind": "Static",
+                "name": "aria-label",
+                "value": "Max after",
+                "span": {
+                  "start": 647,
+                  "end": 669
+                }
+              },
+              {
+                "kind": "Model",
+                "value": {
+                  "code": "level.value",
+                  "span": {
+                    "start": 679,
+                    "end": 690
+                  },
+                  "refs": [
+                    {
+                      "kind": "Binding",
+                      "binding": "level@512",
+                      "span": {
+                        "start": 679,
+                        "end": 690
+                      }
+                    }
+                  ]
+                },
+                "control": "number",
+                "span": {
+                  "start": 670,
+                  "end": 691
+                }
+              },
+              {
+                "kind": "Bound",
+                "name": "max",
+                "value": {
+                  "code": "top.value",
+                  "span": {
+                    "start": 697,
+                    "end": 706
+                  },
+                  "refs": [
+                    {
+                      "kind": "Binding",
+                      "binding": "top@386",
+                      "span": {
+                        "start": 697,
+                        "end": 706
+                      }
+                    }
+                  ]
+                },
+                "span": {
+                  "start": 692,
+                  "end": 707
+                }
+              }
+            ],
+            "children": [],
+            "span": {
+              "start": 627,
+              "end": 710
+            }
+          },
+          {
+            "kind": "Element",
+            "tag": "input",
+            "attributes": [
+              {
+                "kind": "Static",
+                "name": "type",
+                "value": "range",
+                "span": {
+                  "start": 724,
+                  "end": 736
+                }
+              },
+              {
+                "kind": "Static",
+                "name": "aria-label",
+                "value": "Max before",
+                "span": {
+                  "start": 737,
+                  "end": 760
+                }
+              },
+              {
+                "kind": "Bound",
+                "name": "max",
+                "value": {
+                  "code": "top.value",
+                  "span": {
+                    "start": 766,
+                    "end": 775
+                  },
+                  "refs": [
+                    {
+                      "kind": "Binding",
+                      "binding": "top@386",
+                      "span": {
+                        "start": 766,
+                        "end": 775
+                      }
+                    }
+                  ]
+                },
+                "span": {
+                  "start": 761,
+                  "end": 776
+                }
+              },
+              {
+                "kind": "Model",
+                "value": {
+                  "code": "level.value",
+                  "span": {
+                    "start": 786,
+                    "end": 797
+                  },
+                  "refs": [
+                    {
+                      "kind": "Binding",
+                      "binding": "level@512",
+                      "span": {
+                        "start": 786,
+                        "end": 797
+                      }
+                    }
+                  ]
+                },
+                "control": "number",
+                "span": {
+                  "start": 777,
+                  "end": 798
+                }
+              }
+            ],
+            "children": [],
+            "span": {
+              "start": 717,
+              "end": 801
+            }
+          },
+          {
+            "kind": "Element",
+            "tag": "input",
+            "attributes": [
+              {
+                "kind": "Static",
+                "name": "type",
+                "value": "range",
+                "span": {
+                  "start": 815,
+                  "end": 827
+                }
+              },
+              {
+                "kind": "Static",
+                "name": "aria-label",
+                "value": "Lazy after",
+                "span": {
+                  "start": 828,
+                  "end": 851
+                }
+              },
+              {
+                "kind": "Model",
+                "value": {
+                  "code": "level.value",
+                  "span": {
+                    "start": 866,
+                    "end": 877
+                  },
+                  "refs": [
+                    {
+                      "kind": "Binding",
+                      "binding": "level@512",
+                      "span": {
+                        "start": 866,
+                        "end": 877
+                      }
+                    }
+                  ]
+                },
+                "control": "number",
+                "lazy": true,
+                "span": {
+                  "start": 852,
+                  "end": 878
+                }
+              },
+              {
+                "kind": "Bound",
+                "name": "max",
+                "value": {
+                  "code": "top.value",
+                  "span": {
+                    "start": 884,
+                    "end": 893
+                  },
+                  "refs": [
+                    {
+                      "kind": "Binding",
+                      "binding": "top@386",
+                      "span": {
+                        "start": 884,
+                        "end": 893
+                      }
+                    }
+                  ]
+                },
+                "span": {
+                  "start": 879,
+                  "end": 894
+                }
+              }
+            ],
+            "children": [],
+            "span": {
+              "start": 808,
+              "end": 897
+            }
+          },
+          {
+            "kind": "Element",
+            "tag": "input",
+            "attributes": [
+              {
+                "kind": "Static",
+                "name": "type",
+                "value": "range",
+                "span": {
+                  "start": 911,
+                  "end": 923
+                }
+              },
+              {
+                "kind": "Static",
+                "name": "aria-label",
+                "value": "Lazy before",
+                "span": {
+                  "start": 924,
+                  "end": 948
+                }
+              },
+              {
+                "kind": "Bound",
+                "name": "max",
+                "value": {
+                  "code": "top.value",
+                  "span": {
+                    "start": 954,
+                    "end": 963
+                  },
+                  "refs": [
+                    {
+                      "kind": "Binding",
+                      "binding": "top@386",
+                      "span": {
+                        "start": 954,
+                        "end": 963
+                      }
+                    }
+                  ]
+                },
+                "span": {
+                  "start": 949,
+                  "end": 964
+                }
+              },
+              {
+                "kind": "Model",
+                "value": {
+                  "code": "level.value",
+                  "span": {
+                    "start": 979,
+                    "end": 990
+                  },
+                  "refs": [
+                    {
+                      "kind": "Binding",
+                      "binding": "level@512",
+                      "span": {
+                        "start": 979,
+                        "end": 990
+                      }
+                    }
+                  ]
+                },
+                "control": "number",
+                "lazy": true,
+                "span": {
+                  "start": 965,
+                  "end": 991
+                }
+              }
+            ],
+            "children": [],
+            "span": {
+              "start": 904,
+              "end": 994
+            }
+          },
+          {
+            "kind": "Element",
+            "tag": "input",
+            "attributes": [
+              {
+                "kind": "Static",
+                "name": "type",
+                "value": "range",
+                "span": {
+                  "start": 1008,
+                  "end": 1020
+                }
+              },
+              {
+                "kind": "Static",
+                "name": "aria-label",
+                "value": "Min after",
+                "span": {
+                  "start": 1021,
+                  "end": 1043
+                }
+              },
+              {
+                "kind": "Model",
+                "value": {
+                  "code": "cold.value",
+                  "span": {
+                    "start": 1053,
+                    "end": 1063
+                  },
+                  "refs": [
+                    {
+                      "kind": "Binding",
+                      "binding": "cold@538",
+                      "span": {
+                        "start": 1053,
+                        "end": 1063
+                      }
+                    }
+                  ]
+                },
+                "control": "number",
+                "span": {
+                  "start": 1044,
+                  "end": 1064
+                }
+              },
+              {
+                "kind": "Bound",
+                "name": "min",
+                "value": {
+                  "code": "low.value",
+                  "span": {
+                    "start": 1070,
+                    "end": 1079
+                  },
+                  "refs": [
+                    {
+                      "kind": "Binding",
+                      "binding": "low@410",
+                      "span": {
+                        "start": 1070,
+                        "end": 1079
+                      }
+                    }
+                  ]
+                },
+                "span": {
+                  "start": 1065,
+                  "end": 1080
+                }
+              }
+            ],
+            "children": [],
+            "span": {
+              "start": 1001,
+              "end": 1083
+            }
+          },
+          {
+            "kind": "Element",
+            "tag": "input",
+            "attributes": [
+              {
+                "kind": "Static",
+                "name": "type",
+                "value": "range",
+                "span": {
+                  "start": 1097,
+                  "end": 1109
+                }
+              },
+              {
+                "kind": "Static",
+                "name": "aria-label",
+                "value": "Min before",
+                "span": {
+                  "start": 1110,
+                  "end": 1133
+                }
+              },
+              {
+                "kind": "Bound",
+                "name": "min",
+                "value": {
+                  "code": "low.value",
+                  "span": {
+                    "start": 1139,
+                    "end": 1148
+                  },
+                  "refs": [
+                    {
+                      "kind": "Binding",
+                      "binding": "low@410",
+                      "span": {
+                        "start": 1139,
+                        "end": 1148
+                      }
+                    }
+                  ]
+                },
+                "span": {
+                  "start": 1134,
+                  "end": 1149
+                }
+              },
+              {
+                "kind": "Model",
+                "value": {
+                  "code": "cold.value",
+                  "span": {
+                    "start": 1159,
+                    "end": 1169
+                  },
+                  "refs": [
+                    {
+                      "kind": "Binding",
+                      "binding": "cold@538",
+                      "span": {
+                        "start": 1159,
+                        "end": 1169
+                      }
+                    }
+                  ]
+                },
+                "control": "number",
+                "span": {
+                  "start": 1150,
+                  "end": 1170
+                }
+              }
+            ],
+            "children": [],
+            "span": {
+              "start": 1090,
+              "end": 1173
+            }
+          },
+          {
+            "kind": "Element",
+            "tag": "input",
+            "attributes": [
+              {
+                "kind": "Static",
+                "name": "type",
+                "value": "range",
+                "span": {
+                  "start": 1187,
+                  "end": 1199
+                }
+              },
+              {
+                "kind": "Static",
+                "name": "aria-label",
+                "value": "Step after",
+                "span": {
+                  "start": 1200,
+                  "end": 1223
+                }
+              },
+              {
+                "kind": "Model",
+                "value": {
+                  "code": "half.value",
+                  "span": {
+                    "start": 1233,
+                    "end": 1243
+                  },
+                  "refs": [
+                    {
+                      "kind": "Binding",
+                      "binding": "half@563",
+                      "span": {
+                        "start": 1233,
+                        "end": 1243
+                      }
+                    }
+                  ]
+                },
+                "control": "number",
+                "span": {
+                  "start": 1224,
+                  "end": 1244
+                }
+              },
+              {
+                "kind": "Bound",
+                "name": "step",
+                "value": {
+                  "code": "fine.value",
+                  "span": {
+                    "start": 1251,
+                    "end": 1261
+                  },
+                  "refs": [
+                    {
+                      "kind": "Binding",
+                      "binding": "fine@434",
+                      "span": {
+                        "start": 1251,
+                        "end": 1261
+                      }
+                    }
+                  ]
+                },
+                "span": {
+                  "start": 1245,
+                  "end": 1262
+                }
+              }
+            ],
+            "children": [],
+            "span": {
+              "start": 1180,
+              "end": 1265
+            }
+          },
+          {
+            "kind": "Element",
+            "tag": "input",
+            "attributes": [
+              {
+                "kind": "Static",
+                "name": "type",
+                "value": "range",
+                "span": {
+                  "start": 1279,
+                  "end": 1291
+                }
+              },
+              {
+                "kind": "Static",
+                "name": "aria-label",
+                "value": "Step before",
+                "span": {
+                  "start": 1292,
+                  "end": 1316
+                }
+              },
+              {
+                "kind": "Bound",
+                "name": "step",
+                "value": {
+                  "code": "fine.value",
+                  "span": {
+                    "start": 1323,
+                    "end": 1333
+                  },
+                  "refs": [
+                    {
+                      "kind": "Binding",
+                      "binding": "fine@434",
+                      "span": {
+                        "start": 1323,
+                        "end": 1333
+                      }
+                    }
+                  ]
+                },
+                "span": {
+                  "start": 1317,
+                  "end": 1334
+                }
+              },
+              {
+                "kind": "Model",
+                "value": {
+                  "code": "half.value",
+                  "span": {
+                    "start": 1344,
+                    "end": 1354
+                  },
+                  "refs": [
+                    {
+                      "kind": "Binding",
+                      "binding": "half@563",
+                      "span": {
+                        "start": 1344,
+                        "end": 1354
+                      }
+                    }
+                  ]
+                },
+                "control": "number",
+                "span": {
+                  "start": 1335,
+                  "end": 1355
+                }
+              }
+            ],
+            "children": [],
+            "span": {
+              "start": 1272,
+              "end": 1358
+            }
+          },
+          {
+            "kind": "Element",
+            "tag": "input",
+            "attributes": [
+              {
+                "kind": "Static",
+                "name": "type",
+                "value": "range",
+                "span": {
+                  "start": 1372,
+                  "end": 1384
+                }
+              },
+              {
+                "kind": "Static",
+                "name": "aria-label",
+                "value": "Spread after",
+                "span": {
+                  "start": 1385,
+                  "end": 1410
+                }
+              },
+              {
+                "kind": "Model",
+                "value": {
+                  "code": "level.value",
+                  "span": {
+                    "start": 1420,
+                    "end": 1431
+                  },
+                  "refs": [
+                    {
+                      "kind": "Binding",
+                      "binding": "level@512",
+                      "span": {
+                        "start": 1420,
+                        "end": 1431
+                      }
+                    }
+                  ]
+                },
+                "control": "number",
+                "span": {
+                  "start": 1411,
+                  "end": 1432
+                }
+              },
+              {
+                "kind": "Spread",
+                "value": {
+                  "code": "bounds.value",
+                  "span": {
+                    "start": 1437,
+                    "end": 1449
+                  },
+                  "refs": [
+                    {
+                      "kind": "Binding",
+                      "binding": "bounds@459",
+                      "span": {
+                        "start": 1437,
+                        "end": 1449
+                      }
+                    }
+                  ]
+                },
+                "keys": [
+                  {
+                    "name": "max",
+                    "span": {
+                      "start": 474,
+                      "end": 477
+                    }
+                  }
+                ],
+                "nullish": false,
+                "span": {
+                  "start": 1433,
+                  "end": 1450
+                }
+              }
+            ],
+            "children": [],
+            "span": {
+              "start": 1365,
+              "end": 1453
+            }
+          },
+          {
+            "kind": "Component",
+            "component": "MaxRoot",
+            "attributes": [],
+            "fills": [],
+            "span": {
+              "start": 1460,
+              "end": 1471
+            }
+          },
+          {
+            "kind": "Component",
+            "component": "LazyRoot",
+            "attributes": [],
+            "fills": [],
+            "span": {
+              "start": 1478,
+              "end": 1490
+            }
+          },
+          {
+            "kind": "Component",
+            "component": "MinRoot",
+            "attributes": [],
+            "fills": [],
+            "span": {
+              "start": 1497,
+              "end": 1508
+            }
+          },
+          {
+            "kind": "Component",
+            "component": "StepRoot",
+            "attributes": [],
+            "fills": [],
+            "span": {
+              "start": 1515,
+              "end": 1527
+            }
+          },
+          {
+            "kind": "Component",
+            "component": "SpreadRoot",
+            "attributes": [],
+            "fills": [],
+            "span": {
+              "start": 1534,
+              "end": 1548
+            }
+          },
+          {
+            "kind": "Element",
+            "tag": "output",
+            "attributes": [],
+            "children": [
+              {
+                "kind": "Interpolation",
+                "value": {
+                  "code": "level.value",
+                  "span": {
+                    "start": 1573,
+                    "end": 1584
+                  },
+                  "refs": [
+                    {
+                      "kind": "Binding",
+                      "binding": "level@512",
+                      "span": {
+                        "start": 1573,
+                        "end": 1584
+                      }
+                    }
+                  ]
+                },
+                "span": {
+                  "start": 1572,
+                  "end": 1585
+                }
+              },
+              {
+                "kind": "Text",
+                "value": " ",
+                "span": {
+                  "start": 1585,
+                  "end": 1586
+                }
+              },
+              {
+                "kind": "Interpolation",
+                "value": {
+                  "code": "cold.value",
+                  "span": {
+                    "start": 1587,
+                    "end": 1597
+                  },
+                  "refs": [
+                    {
+                      "kind": "Binding",
+                      "binding": "cold@538",
+                      "span": {
+                        "start": 1587,
+                        "end": 1597
+                      }
+                    }
+                  ]
+                },
+                "span": {
+                  "start": 1586,
+                  "end": 1598
+                }
+              },
+              {
+                "kind": "Text",
+                "value": " ",
+                "span": {
+                  "start": 1598,
+                  "end": 1599
+                }
+              },
+              {
+                "kind": "Interpolation",
+                "value": {
+                  "code": "half.value",
+                  "span": {
+                    "start": 1600,
+                    "end": 1610
+                  },
+                  "refs": [
+                    {
+                      "kind": "Binding",
+                      "binding": "half@563",
+                      "span": {
+                        "start": 1600,
+                        "end": 1610
+                      }
+                    }
+                  ]
+                },
+                "span": {
+                  "start": 1599,
+                  "end": 1611
+                }
+              }
+            ],
+            "span": {
+              "start": 1555,
+              "end": 1627
+            }
+          }
+        ],
+        "span": {
+          "start": 595,
+          "end": 1639
+        }
+      }
+    }
+  ],
+  "exports": [
+    {
+      "kind": "default",
+      "name": "default",
+      "local": "Mixer",
+      "span": {
+        "start": 344,
+        "end": 1646
+      }
+    }
+  ],
+  "types": [],
+  "imports": [
+    {
+      "specifier": "./LazyRoot.uf.tsx",
+      "file": "LazyRoot.uf.tsx",
+      "api": {
+        "file": "LazyRoot.uf.tsx",
+        "components": [
+          {
+            "name": "LazyRoot",
+            "export": "default",
+            "props": [],
+            "events": [],
+            "models": [],
+            "slots": [],
+            "exposes": [],
+            "inheritAttrs": true,
+            "root": "element",
+            "rootTag": "input",
+            "fallthroughTag": "input",
+            "fallthroughOwn": {
+              "attributes": [
+                {
+                  "name": "type",
+                  "value": "range"
+                },
+                {
+                  "name": "aria-label",
+                  "value": "Lazy after, root"
+                },
+                {
+                  "name": "v-model_lazy"
+                },
+                {
+                  "name": "max"
+                }
+              ],
+              "listeners": []
+            },
+            "refTag": "input",
+            "refFallthrough": true
+          }
+        ],
+        "keys": []
+      },
+      "names": [
+        {
+          "kind": "Component",
+          "imported": "default",
+          "local": "LazyRoot",
+          "span": {
+            "start": 52,
+            "end": 60
+          }
+        }
+      ],
+      "span": {
+        "start": 45,
+        "end": 86
+      }
+    },
+    {
+      "specifier": "./MaxRoot.uf.tsx",
+      "file": "MaxRoot.uf.tsx",
+      "api": {
+        "file": "MaxRoot.uf.tsx",
+        "components": [
+          {
+            "name": "MaxRoot",
+            "export": "default",
+            "props": [],
+            "events": [],
+            "models": [],
+            "slots": [],
+            "exposes": [],
+            "inheritAttrs": true,
+            "root": "element",
+            "rootTag": "input",
+            "fallthroughTag": "input",
+            "fallthroughOwn": {
+              "attributes": [
+                {
+                  "name": "type",
+                  "value": "range"
+                },
+                {
+                  "name": "aria-label",
+                  "value": "Max after, root"
+                },
+                {
+                  "name": "v-model"
+                },
+                {
+                  "name": "max"
+                }
+              ],
+              "listeners": []
+            },
+            "refTag": "input",
+            "refFallthrough": true
+          }
+        ],
+        "keys": []
+      },
+      "names": [
+        {
+          "kind": "Component",
+          "imported": "default",
+          "local": "MaxRoot",
+          "span": {
+            "start": 94,
+            "end": 101
+          }
+        }
+      ],
+      "span": {
+        "start": 87,
+        "end": 126
+      }
+    },
+    {
+      "specifier": "./MinRoot.uf.tsx",
+      "file": "MinRoot.uf.tsx",
+      "api": {
+        "file": "MinRoot.uf.tsx",
+        "components": [
+          {
+            "name": "MinRoot",
+            "export": "default",
+            "props": [],
+            "events": [],
+            "models": [],
+            "slots": [],
+            "exposes": [],
+            "inheritAttrs": true,
+            "root": "element",
+            "rootTag": "input",
+            "fallthroughTag": "input",
+            "fallthroughOwn": {
+              "attributes": [
+                {
+                  "name": "type",
+                  "value": "range"
+                },
+                {
+                  "name": "aria-label",
+                  "value": "Min after, root"
+                },
+                {
+                  "name": "v-model"
+                },
+                {
+                  "name": "min"
+                }
+              ],
+              "listeners": []
+            },
+            "refTag": "input",
+            "refFallthrough": true
+          }
+        ],
+        "keys": []
+      },
+      "names": [
+        {
+          "kind": "Component",
+          "imported": "default",
+          "local": "MinRoot",
+          "span": {
+            "start": 134,
+            "end": 141
+          }
+        }
+      ],
+      "span": {
+        "start": 127,
+        "end": 166
+      }
+    },
+    {
+      "specifier": "./SpreadRoot.uf.tsx",
+      "file": "SpreadRoot.uf.tsx",
+      "api": {
+        "file": "SpreadRoot.uf.tsx",
+        "components": [
+          {
+            "name": "SpreadRoot",
+            "export": "default",
+            "props": [],
+            "events": [],
+            "models": [],
+            "slots": [],
+            "exposes": [],
+            "inheritAttrs": true,
+            "root": "element",
+            "rootTag": "input",
+            "fallthroughTag": "input",
+            "fallthroughOwn": {
+              "attributes": [
+                {
+                  "name": "type",
+                  "value": "range"
+                },
+                {
+                  "name": "aria-label",
+                  "value": "Spread after, root"
+                },
+                {
+                  "name": "v-model"
+                }
+              ],
+              "listeners": []
+            },
+            "refTag": "input",
+            "refFallthrough": true
+          }
+        ],
+        "keys": []
+      },
+      "names": [
+        {
+          "kind": "Component",
+          "imported": "default",
+          "local": "SpreadRoot",
+          "span": {
+            "start": 174,
+            "end": 184
+          }
+        }
+      ],
+      "span": {
+        "start": 167,
+        "end": 212
+      }
+    },
+    {
+      "specifier": "./StepRoot.uf.tsx",
+      "file": "StepRoot.uf.tsx",
+      "api": {
+        "file": "StepRoot.uf.tsx",
+        "components": [
+          {
+            "name": "StepRoot",
+            "export": "default",
+            "props": [],
+            "events": [],
+            "models": [],
+            "slots": [],
+            "exposes": [],
+            "inheritAttrs": true,
+            "root": "element",
+            "rootTag": "input",
+            "fallthroughTag": "input",
+            "fallthroughOwn": {
+              "attributes": [
+                {
+                  "name": "type",
+                  "value": "range"
+                },
+                {
+                  "name": "aria-label",
+                  "value": "Step after, root"
+                },
+                {
+                  "name": "v-model"
+                },
+                {
+                  "name": "step"
+                }
+              ],
+              "listeners": []
+            },
+            "refTag": "input",
+            "refFallthrough": true
+          }
+        ],
+        "keys": []
+      },
+      "names": [
+        {
+          "kind": "Component",
+          "imported": "default",
+          "local": "StepRoot",
+          "span": {
+            "start": 220,
+            "end": 228
+          }
+        }
+      ],
+      "span": {
+        "start": 213,
+        "end": 254
+      }
+    }
+  ]
+}

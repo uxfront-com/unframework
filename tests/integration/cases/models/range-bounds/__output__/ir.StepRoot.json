@@ -1,0 +1,160 @@
+{
+  "irVersion": 1,
+  "file": "models/range-bounds/StepRoot.uf.tsx",
+  "components": [
+    {
+      "name": "StepRoot",
+      "span": {
+        "start": 145,
+        "end": 337
+      },
+      "props": [],
+      "types": [],
+      "bindings": [
+        {
+          "id": "fine@190",
+          "name": "fine",
+          "kind": "state",
+          "span": {
+            "start": 190,
+            "end": 194
+          }
+        },
+        {
+          "id": "level@215",
+          "name": "level",
+          "kind": "state",
+          "span": {
+            "start": 215,
+            "end": 220
+          }
+        }
+      ],
+      "setup": [
+        {
+          "kind": "State",
+          "binding": "fine@190",
+          "initial": {
+            "code": "0.5",
+            "span": {
+              "start": 201,
+              "end": 204
+            },
+            "refs": []
+          },
+          "span": {
+            "start": 184,
+            "end": 206
+          }
+        },
+        {
+          "kind": "State",
+          "binding": "level@215",
+          "initial": {
+            "code": "2.5",
+            "span": {
+              "start": 227,
+              "end": 230
+            },
+            "refs": []
+          },
+          "span": {
+            "start": 209,
+            "end": 232
+          }
+        }
+      ],
+      "render": {
+        "kind": "Element",
+        "tag": "input",
+        "attributes": [
+          {
+            "kind": "Static",
+            "name": "type",
+            "value": "range",
+            "span": {
+              "start": 249,
+              "end": 261
+            }
+          },
+          {
+            "kind": "Static",
+            "name": "aria-label",
+            "value": "Step after, root",
+            "span": {
+              "start": 262,
+              "end": 291
+            }
+          },
+          {
+            "kind": "Model",
+            "value": {
+              "code": "level.value",
+              "span": {
+                "start": 301,
+                "end": 312
+              },
+              "refs": [
+                {
+                  "kind": "Binding",
+                  "binding": "level@215",
+                  "span": {
+                    "start": 301,
+                    "end": 312
+                  }
+                }
+              ]
+            },
+            "control": "number",
+            "span": {
+              "start": 292,
+              "end": 313
+            }
+          },
+          {
+            "kind": "Bound",
+            "name": "step",
+            "value": {
+              "code": "fine.value",
+              "span": {
+                "start": 320,
+                "end": 330
+              },
+              "refs": [
+                {
+                  "kind": "Binding",
+                  "binding": "fine@190",
+                  "span": {
+                    "start": 320,
+                    "end": 330
+                  }
+                }
+              ]
+            },
+            "span": {
+              "start": 314,
+              "end": 331
+            }
+          }
+        ],
+        "children": [],
+        "span": {
+          "start": 242,
+          "end": 334
+        }
+      }
+    }
+  ],
+  "exports": [
+    {
+      "kind": "default",
+      "name": "default",
+      "local": "StepRoot",
+      "span": {
+        "start": 145,
+        "end": 337
+      }
+    }
+  ],
+  "types": []
+}

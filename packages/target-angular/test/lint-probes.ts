@@ -194,6 +194,14 @@ export default class TodoList {
 
 /** File name → source. */
 export const M2_SOURCES: Readonly<Record<string, string>> = {
+	// A slider as the root, which takes its bounds from its consumer (ADR-0152).
+	"Slider.uf.tsx": `import { defineModel } from "@uxfront/unframework";
+
+export default function Slider() {
+  const level = defineModel<number>("level", { default: 0 });
+  return <input type="range" v-model={level.value} />;
+}
+`,
 	// What a hand-written consumer passes as plain text (ADR-0156): a root that takes both props, a
 	// fragment that takes both and no fallthrough, a model named `title`, and neither declared.
 	"PlainPanel.uf.tsx": `export default function PlainPanel({ id, title }: { id?: string; title?: string }) {
