@@ -371,6 +371,9 @@ describe("canaries", () => {
 		// L10-root-hidden's two shards passed within a minute of the ten, and a cold pnpm cache takes
 		// about 40 s to save after the last step, so GitHub cancelled a job whose steps had passed.
 		expect(runs.get("L10-root-hidden")).toHaveLength(3);
+		// L10-root-inverted's two shards took 277 to 554 s of the 600, and GitHub cancelled one at
+		// 605 s with its canary still running: it runs in three.
+		expect(runs.get("L10-root-inverted")).toHaveLength(3);
 		// L9-rerender-text's two shards took 311 to 501 s of the 600, and GitHub cancelled one whose
 		// container took 155 s to start (ADR-0052): it runs in three.
 		expect(runs.get("L9-rerender-text")).toHaveLength(3);
