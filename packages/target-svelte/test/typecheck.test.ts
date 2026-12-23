@@ -298,12 +298,7 @@ describe("svelte typecheck", () => {
 		expect(found(files["runes.svelte.ts"]!)).toEqual(expected);
 		expect(found(files["Real.svelte"]!)).toEqual([]);
 		expect(found(files["useToggle.svelte.ts"]!)).toEqual([]);
-		// The commented one has no position, and still fails.
-		expect(found(files["Uses.svelte"]!)).toEqual([
-			"TS2307 2:23",
-			"TS2307 7:31",
-			"TS2307 undefined:undefined",
-		]);
+		expect(found(files["Uses.svelte"]!)).toEqual(["TS2307 2:23", "TS2307 7:31", "TS2307 8:28"]);
 		const others = [...results].filter(([path]) => !Object.values(given).includes(path));
 		expect(others.map(([path, messages]) => [realpathSync(path), messages])).toEqual([
 			[
@@ -319,6 +314,45 @@ describe("svelte typecheck", () => {
 				],
 			],
 		]);
+	});
+
+	it("reports a missing .svelte file once for each import of it", checker, async () => {
+		const { "Twice.svelte": twice, "unread.ts": unread } = writeScratch({
+			"Twice.svelte": [
+				'<script lang="ts">',
+				'  // was: import A from "./Gone.svelte"',
+				'  import A from "./Gone.svelte";',
+				'  import type B from "./Gone.svelte";',
+				'  const load = () => import("./Gone.svelte");',
+				'  import /* bare */ "./Gone.svelte";',
+				'  import {} from "./Gone.svelte";',
+				"  const quoted = 'import A from \"./Gone.svelte\"';",
+				"</script>",
+				"",
+				'<!-- import A from "./Gone.svelte" -->',
+				"<A />{load}{quoted}",
+				"",
+			].join("\n"),
+			// Svelte's parser ends the script at the string, so the error has no position.
+			"unread.ts":
+				'export const tag = "</script>";\nexport { default as A } from "./Gone.svelte";\nexport { default as B } from "./Gone.svelte";\n',
+		});
+		const results = await toolchain.typecheck([twice!, unread!], context);
+		const message = "Cannot find module './Gone.svelte' or its corresponding type declarations.";
+		expect(results.get(twice!)).toEqual([
+			{ message, line: 3, column: 17, code: "TS2307" },
+			{ message, line: 4, column: 22, code: "TS2307" },
+			{ message, line: 5, column: 29, code: "TS2307" },
+			{
+				message:
+					"Cannot find module or type declarations for side-effect import of './Gone.svelte'.",
+				line: 6,
+				column: 21,
+				code: "TS2882",
+			},
+			{ message, line: 7, column: 18, code: "TS2307" },
+		]);
+		expect(results.get(unread!)).toEqual([{ message, code: "TS2307" }]);
 	});
 
 	it("knows the runes in a run over a .svelte.ts module alone", checker, async () => {

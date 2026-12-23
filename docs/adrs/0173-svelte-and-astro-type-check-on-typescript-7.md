@@ -30,8 +30,9 @@ TypeScript 7, with a cost: it blanks the `declare module '*.svelte'` block in th
 - **A missing `.svelte` import is found by the compiler's own resolution.** `svelte` declares every
   `*.svelte` module, so `tsc` accepts an import of a file that doesn't exist. `unresolvedImports`
   runs `tsc --listFilesOnly --traceResolution` beside the check and returns what didn't resolve.
-  Svelte's `typecheck` reports each one where `svelte-check` does, as TS2307, or TS2882 for an
-  import without bindings.
+  Svelte's `typecheck` reports each import of one where `svelte-check` does, as TS2307, or TS2882
+  for an import without bindings. Svelte's own parser gives the positions, so an import quoted in
+  a comment or a string isn't one.
 - **Svelte's mapper runs with `SVELTE_TS_CONTENT_MAPPER_EMIT_ON_TEMPLATE_ERROR=false`,** so a file
   Svelte can't parse is reported at the error, and not as a failed transform on line 1 (TS18069).
 - **The parser reads a mapper's own codes,** `svelte-1` and `astro1000`, and the docs link that
@@ -60,6 +61,10 @@ TypeScript 7, with a cost: it blanks the `declare module '*.svelte'` block in th
 - Svelte's check starts two `tsc` processes. They run at once, and the second only resolves.
 - `unresolvedImports` reads the text of a trace, which TypeScript may change. It rejects a run
   without one, and a test covers each form of import.
+- `@ts-ignore` and `@ts-expect-error` don't silence a missing `.svelte` import, since `tsc` never
+  sees the error. `svelte-check` honors both. No output needs either.
+- A missing `.svelte` import is reported in a `<script>` without `lang="ts"` too, where
+  `svelte-check` says nothing.
 - A syntax error in one file hides the type errors of the others until it's fixed, as on React. The
   run still fails.
 
