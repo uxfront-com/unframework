@@ -13,8 +13,8 @@ import { typecheck } from "./typecheck.ts";
 
 /**
  * The Vue target's toolchain, for tests and tooling: @vitejs/plugin-vue in Vite, Vue's own
- * compiler for L3, tsc with `@vue/content-mapper` for L4, oxlint and eslint-plugin-vue for L5, and the `createApp` and
- * `vue/server-renderer` adapters.
+ * compiler for L3, tsc with `@vue/content-mapper` for L4, oxlint and eslint-plugin-vue for L5, and
+ * the `createApp` and `vue/server-renderer` adapters.
  */
 export const toolchain: Toolchain = {
 	name: "vue",

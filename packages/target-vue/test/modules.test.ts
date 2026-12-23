@@ -10,7 +10,7 @@ import { removeScratch, toolchainDir, writeScratch } from "./helpers.ts";
 
 afterAll(removeScratch);
 
-/** vue-tsc's messages on a tree of outputs, by file name, empty when it checks clean. */
+/** The type check's messages on a tree of outputs, by file name, empty when it checks clean. */
 async function typecheck(outputs: Record<string, string>): Promise<Record<string, Array<string>>> {
 	const paths = writeScratch(outputs);
 	const checked = await toolchain.typecheck(Object.values(paths), {
@@ -30,7 +30,7 @@ function clean(outputs: Record<string, string>): Record<string, Array<string>> {
 	return Object.fromEntries(Object.keys(outputs).map((name) => [name, []]));
 }
 
-/** vue-tsc takes about a second; give it room on a loaded machine. */
+/** tsc takes about a second; give it room on a loaded machine. */
 const checker = { timeout: 60_000 };
 
 /** Compiles one file of an in-memory project under `/project` for Vue: its outputs by path. */
