@@ -1,4 +1,5 @@
-// L4 for Vue: one vue-tsc run (TypeScript 6, from the toolchain directory) over every file.
+// L4 for Vue: one run of TypeScript 7's tsc over every file, from the toolchain directory, whose
+// tsconfig names the content mapper that reads `.vue` files, `@vue/content-mapper` (ADR-0174).
 import { resolve } from "node:path";
 
 import type { ToolchainContext, ToolchainMessage } from "@unframework.dev/codegen";
@@ -10,16 +11,18 @@ import {
 	runChecker,
 } from "@unframework.dev/codegen/toolchain-node";
 
+/** TypeScript 7, under the name that leaves `typescript` to the TypeScript 6 lint needs. */
+const TYPESCRIPT = "@typescript/native";
 /** A `--pretty false` diagnostic: `path(line,column): error TS2322: message`. */
 const LOCATED = /^(.+)\((\d+),(\d+)\): (error|warning|message) (TS\d+): (.*)$/;
 /** A diagnostic with no file, such as a configuration error. */
 const UNLOCATED = /^(error|warning|message) (TS\d+): (.*)$/;
 
 /**
- * Type-checks Vue files with vue-tsc and the toolchain's tsconfig (`strictTemplates`), and
- * returns every diagnostic vue-tsc reported, by file: a requested file's own, an imported
+ * Type-checks Vue files with tsc and the toolchain's tsconfig (its `contentMappers`), and
+ * returns every diagnostic tsc reported, by file: a requested file's own, an imported
  * file's, the toolchain tsconfig's, and, under the temporary tsconfig the run used, the ones
- * that belong to no file. Rejects when vue-tsc cannot run, or prints something this parser does
+ * that belong to no file. Rejects when tsc cannot run, or prints something this parser does
  * not understand: a checker whose output is not fully read cannot pass a file.
  */
 export async function typecheck(
@@ -27,8 +30,10 @@ export async function typecheck(
 	context: ToolchainContext,
 ): Promise<Map<string, Array<ToolchainMessage>>> {
 	assertFilesToCheck(files);
-	const bin = resolveToolBin(context.toolchainDir, "vue-tsc", "vue-tsc");
+	const bin = resolveToolBin(context.toolchainDir, TYPESCRIPT, "tsc");
 	const run = await runChecker(context.toolchainDir, bin, files, (tsconfig) => [
+		// A content mapper is a program tsc starts, which it does only when asked.
+		"--runExternalCode",
 		"--noEmit",
 		"--pretty",
 		"false",
@@ -73,14 +78,14 @@ export async function typecheck(
 	}
 
 	if (run.signal || run.code === null) {
-		throw checkerFailed("vue-tsc", run, "it did not finish.");
+		throw checkerFailed("tsc", run, "it did not finish.");
 	}
 	if (unknown.length > 0) {
-		throw checkerFailed("vue-tsc", run, `it printed output this toolchain cannot read.`);
+		throw checkerFailed("tsc", run, `it printed output this toolchain cannot read.`);
 	}
 	if ((run.code === 0) !== (errors === 0)) {
 		throw checkerFailed(
-			"vue-tsc",
+			"tsc",
 			run,
 			`its exit code does not match the ${errors} error(s) read from its output.`,
 		);

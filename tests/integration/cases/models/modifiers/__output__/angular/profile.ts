@@ -38,7 +38,7 @@ import { Component, ElementRef, inject, input, signal, viewChild } from "@angula
         [value]="modelText(weightField, this.weight(), { number: true })"
         (input)="writeModelText(this.weight, weightField, { number: true })"
       /></label>
-      <output>[{{ name }}] from {{ city }}, {{ weight + 1 }}</output>
+      <output>[{{ name }}] from {{ city }}, {{ Number(weight) + 1 }}</output>
     </form>
   `,
 })
@@ -50,7 +50,8 @@ export default class Profile {
   readonly ufElement = viewChild<ElementRef<HTMLFormElement>>("ufElement");
   protected readonly name = signal("");
   protected readonly city = signal("Lisbon");
-  protected readonly weight = signal(0);
+  protected readonly weight = signal<number | string>(0);
+  protected readonly Number = Number;
   protected readonly modelText = modelText;
   protected readonly writeModelText = writeModelText;
   protected readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;

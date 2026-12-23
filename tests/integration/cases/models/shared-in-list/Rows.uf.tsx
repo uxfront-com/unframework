@@ -1,7 +1,7 @@
 import { ref } from "@uxfront/unframework";
 
 export default function Rows() {
-  const many = ref(1);
+  const many = ref<number | string>(1);
   const rows = ["a", "b"];
   return (
     <section aria-label="Rows">

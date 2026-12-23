@@ -19,7 +19,7 @@ export default function Membership(
   const [size, setSize] = createState("s");
   const [name, setName] = createState("");
   const [notes, setNotes] = createState("");
-  const [seats, setSeats] = createState(1);
+  const [seats, setSeats] = createState<number | string>(1);
   const [code, setCode] = createState("");
   const [alerts, setAlerts] = createState(false);
   const [log, setLog] = createState<string[]>([]);

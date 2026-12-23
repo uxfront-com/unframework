@@ -94,7 +94,7 @@ export default class TagEditor {
   protected readonly seats = signal<number | string>("");
   protected readonly label = signal("");
   protected readonly code = signal("");
-  protected readonly limit = signal(1);
+  protected readonly limit = signal<number | string>(1);
   protected readonly owner = signal("");
   protected readonly edits = signal(0);
   protected readonly modelText = modelText;
@@ -122,7 +122,7 @@ export default class TagEditor {
   }
 
   protected onChange_2() {
-    this.limit.set(Math.min(this.limit(), 10));
+    this.limit.set(Math.min(Number(this.limit()), 10));
   }
 
   protected onBlur() {

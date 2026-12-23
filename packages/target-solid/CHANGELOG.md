@@ -1,5 +1,14 @@
 # @unframework.dev/target-solid
 
+## 0.7.3
+
+### Patch Changes
+
+- bf20e49: Start a slider component at its model when its consumer passes `max`, `min` or `step`. With a `v-model` of 150 inside the component, `<Fader max={200} />` showed 100 on Solid, and on Qwik where the slider spreads `{...rest}` inside the root or renders in a list. The browser had fitted the value to its default bounds before the consumer's arrived. Now the slider's `value` prints after the spread of what the consumer passes, as `value={others.value ?? untrack(level)}` on Solid and `value={attributes.value ?? …}` on Qwik. A `value` that a native app passes still wins. One that is `null`, or on Qwik `undefined`, now shows the model instead of the middle of the range.
+- 2e00a20: Start a slider at its model when its `min`, `max` or `step` is bound. An `<input type="range">` with a `max` of 200 and a `v-model` of 150 showed 100 on Angular, on Solid 2 when the `max` came after the `v-model`, and on Solid and Qwik when the slider was also its component's root. The browser had fitted the value to its default bounds before the real ones arrived. Now the value is written after the bounds, so Solid, Solid 2 and Qwik may print a slider's `v-model` after them, and Angular binds the `NumberText` directive on every slider. `JsxDialect` in `@unframework.dev/codegen` gets an optional `writesInOrder`, which asks for that order.
+- Updated dependencies [2e00a20]
+  - @unframework.dev/codegen@0.9.1
+
 ## 0.7.2
 
 ### Patch Changes

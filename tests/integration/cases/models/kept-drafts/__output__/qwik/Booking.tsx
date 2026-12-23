@@ -17,7 +17,7 @@ export default component$<
   const city = useSignal("");
   const notes = useSignal("");
   const guest = useSignal("");
-  const nights = useSignal(0);
+  const nights = useSignal<number | string>(0);
   const alias = useSignal("");
   const team = useSignal("Core");
 

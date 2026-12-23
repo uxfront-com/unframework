@@ -16,7 +16,7 @@ export default function Trip(
   const [city, setCity] = createState("");
   const [code, setCode] = createState("");
   const [about, setAbout] = createState("");
-  const [seats, setSeats] = createState(1);
+  const [seats, setSeats] = createState<number | string>(1);
   const [town, setTown] = createState("");
   const [handle, setHandle] = createState("");
   const [log, setLog] = createState<string[]>([]);
@@ -75,7 +75,8 @@ export default function Trip(
           value={/* @static */ untrack(seats)}
           ref={[
             modelText(seats, setSeats, { lazy: true, number: true }),
-            (element) => element.addEventListener("change", () => record(`seats ${seats() + 1}`)),
+            (element) =>
+              element.addEventListener("change", () => record(`seats ${Number(seats()) + 1}`)),
           ]}
         />
       </label>

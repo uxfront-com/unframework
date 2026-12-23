@@ -19,7 +19,7 @@ export default component$<
   const city = useSignal("");
   const code = useSignal("");
   const about = useSignal("");
-  const seats = useSignal(1);
+  const seats = useSignal<number | string>(1);
   const town = useSignal("");
   const handle = useSignal("");
   const log = useSignal<string[]>([]);
@@ -100,7 +100,7 @@ export default component$<
           onChange$={(_, element) => {
             seats.value = modelText.read(element, { lazy: true, number: true });
             {
-              const line: string = `seats ${seats.value + 1}`;
+              const line: string = `seats ${Number(seats.value) + 1}`;
               log.value = [...log.value, line];
             }
           }}

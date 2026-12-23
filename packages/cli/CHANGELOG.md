@@ -1,5 +1,11 @@
 # @unframework.dev/cli
 
+## 0.4.6
+
+### Patch Changes
+
+- @unframework.dev/compiler@0.5.5
+
 ## 0.4.5
 
 ### Patch Changes

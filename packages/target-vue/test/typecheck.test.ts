@@ -1,11 +1,13 @@
 import { mkdirSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
+import { resolveToolBin, runChecker } from "@unframework.dev/codegen/toolchain-node";
 import { afterAll, describe, expect, it } from "vitest";
 
 import { vueEventInterface } from "../src/listeners.ts";
 import { toolchain } from "../src/toolchain/index.ts";
 import {
+	AMBIENT,
 	emitFormatted,
 	goldenFiles,
 	lower,
@@ -16,12 +18,7 @@ import {
 import { M2_SHAPES } from "./lint-probes.ts";
 
 const context = { toolchainDir, root: toolchainDir };
-/** The declarations of the styling engines' modules, which the styled goldens import (ADR-0064). */
-const STYLEFRAME = join(toolchainDir, "../../integration/styleframe.d.ts");
-const FIXTURE_ENGINE = join(toolchainDir, "../../integration/fixture-engine.d.ts");
-/** `process.env.NODE_ENV`, which an output's `isDev` check reads and an app declares (ADR-0117). */
-const ENVIRONMENT = join(toolchainDir, "environment.d.ts");
-/** vue-tsc takes about a second; give it room on a loaded machine. */
+/** tsc takes about a second; give it room on a loaded machine. */
 const checker = { timeout: 60_000 };
 
 afterAll(removeScratch);
@@ -91,7 +88,7 @@ describe("vue typecheck", () => {
 			].join("\n"),
 		});
 
-		const clean = [...golden, child!, ENVIRONMENT, STYLEFRAME, FIXTURE_ENGINE];
+		const clean = [...golden, child!, ...AMBIENT];
 		const results = await toolchain.typecheck([...clean, broken!], context);
 
 		expect([...results.keys()].toSorted()).toEqual([...clean, broken!].toSorted());
@@ -202,13 +199,13 @@ describe("vue typecheck", () => {
 	});
 
 	it("reports a broken toolchain tsconfig, and errors without a file, too", checker, async () => {
-		// Inside the real toolchain directory, so vue-tsc resolves from it.
+		// Inside the real toolchain directory, so tsc resolves from it.
 		const broken = join(toolchainDir, ".uf-tmp", `broken-toolchain-${process.pid}`);
 		mkdirSync(broken, { recursive: true });
 		try {
 			const config = {
 				extends: "../../tsconfig.json",
-				// An option vue-tsc does not know, and no standard library: global types go missing.
+				// An option tsc does not know, and no standard library: global types go missing.
 				compilerOptions: { notAnOption: true, lib: [], noLib: true },
 			};
 			writeFileSync(join(broken, "tsconfig.json"), JSON.stringify(config));
@@ -232,6 +229,54 @@ describe("vue typecheck", () => {
 		} finally {
 			rmSync(broken, { recursive: true, force: true });
 		}
+	});
+
+	// `.vue` files are read by a program tsc starts (ADR-0174). Without it, nothing is checked.
+	for (const [problem, mapper, code] of [
+		["a missing mapper", undefined, "TS18075"],
+		["a mapper that crashes", "process.exit(1);\n", "TS18099"],
+	] as const) {
+		it(`cannot start: ${problem}`, checker, async () => {
+			// Inside the real toolchain directory, so tsc resolves from it.
+			const broken = join(toolchainDir, ".uf-tmp", `no-mapper-${process.pid}`);
+			const installed = join(broken, "node_modules/broken-mapper");
+			mkdirSync(installed, { recursive: true });
+			try {
+				if (mapper !== undefined) {
+					const contentMapper = { exec: ["node", "start.js"], extensions: [".vue"] };
+					const manifest = {
+						name: "broken-mapper",
+						version: "1.0.0",
+						typescript: { contentMapper },
+					};
+					writeFileSync(join(installed, "package.json"), JSON.stringify(manifest));
+					writeFileSync(join(installed, "start.js"), mapper);
+				}
+				const config = {
+					extends: "../../tsconfig.json",
+					contentMappers: [{ package: "broken-mapper" }],
+				};
+				writeFileSync(join(broken, "tsconfig.json"), JSON.stringify(config));
+				const [golden] = goldenFiles();
+				const results = await toolchain.typecheck([golden!], {
+					toolchainDir: broken,
+					root: broken,
+				});
+				const codes = [...results.values()].flat().map((message) => message.code);
+				expect(codes).toContain(code);
+			} finally {
+				rmSync(broken, { recursive: true, force: true });
+			}
+		});
+	}
+
+	it("cannot start: a run without --runExternalCode", checker, async () => {
+		// `typecheck` always passes the flag, so this runs the same tsc over the same tsconfig.
+		const bin = resolveToolBin(toolchainDir, "@typescript/native", "tsc");
+		const [golden] = goldenFiles();
+		const run = await runChecker(toolchainDir, bin, [golden!], (tsconfig) => ["-p", tsconfig]);
+		expect(run.code).not.toBe(0);
+		expect(run.stdout).toContain("TS18068");
 	});
 
 	it("rejects when a listed file does not exist", async () => {

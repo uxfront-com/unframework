@@ -76,7 +76,7 @@ export default class Trip {
   protected readonly city = signal("");
   protected readonly code = signal("");
   protected readonly about = signal("");
-  protected readonly seats = signal(1);
+  protected readonly seats = signal<number | string>(1);
   protected readonly town = signal("");
   protected readonly handle = signal("");
   protected readonly log = signal<string[]>([]);
@@ -106,7 +106,7 @@ export default class Trip {
   }
 
   protected onChange_3() {
-    this.record(`seats ${this.seats() + 1}`);
+    this.record(`seats ${Number(this.seats()) + 1}`);
   }
 
   protected onInput() {

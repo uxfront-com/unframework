@@ -124,7 +124,7 @@ export default class Membership {
   protected readonly size = signal("s");
   protected readonly name = signal("");
   protected readonly notes = signal("");
-  protected readonly seats = signal(1);
+  protected readonly seats = signal<number | string>(1);
   protected readonly code = signal("");
   protected readonly alerts = signal(false);
   protected readonly log = signal<string[]>([]);

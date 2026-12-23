@@ -1,5 +1,12 @@
 # @unframework.dev/target-astro
 
+## 0.7.3
+
+### Patch Changes
+
+- Updated dependencies [2e00a20]
+  - @unframework.dev/codegen@0.9.1
+
 ## 0.7.2
 
 ### Patch Changes

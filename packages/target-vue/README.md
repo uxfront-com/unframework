@@ -257,10 +257,12 @@ For tests and tooling (the target's main entry never loads it):
     imported from a `.ts` module or another `.vue` file of the tree (ADR-0067). A `.ts` module,
     a shared one (ADR-0070) or a composable's (ADR-0069), goes through Vite's TypeScript
     transform instead.
-  - L4 runs vue-tsc with `strictTemplates`, from the toolchain directory, once over every file.
-    `tests/toolchains/vue/tsconfig.json` allows `data-*` and the few HTML attributes Vue's
-    element types lack, and sets `fallthroughAttributes`, so a component takes its root's
-    attributes and listeners (ADR-0118).
+  - L4 runs TypeScript 7.1's `tsc --runExternalCode` from the toolchain directory, once over
+    every file (ADR-0174). That directory installs it as `@typescript/native`, with
+    `@vue/content-mapper`, which its tsconfig names under `contentMappers`. The mapper always
+    checks templates strictly, and lets a component take its root's attributes and listeners
+    (ADR-0118). `tests/toolchains/vue/tsconfig.json` allows `data-*` and the few HTML attributes
+    Vue's element types lack. `test/vue-tsc-agrees.test.ts` holds vue-tsc to the same answers.
   - L5 (ADR-0042) runs oxlint's shared baseline over the script block and ESLint with
     eslint-plugin-vue over the whole file, with typescript-eslint's `no-unused-vars`, which
     oxlint doesn't run on a `.vue` file. No rule is off for M2. A `.ts` module is oxlint's

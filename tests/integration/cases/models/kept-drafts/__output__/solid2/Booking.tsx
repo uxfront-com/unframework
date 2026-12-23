@@ -14,7 +14,7 @@ export default function Booking(
   const [city, setCity] = createState("");
   const [notes, setNotes] = createState("");
   const [guest, setGuest] = createState("");
-  const [nights, setNights] = createState(0);
+  const [nights, setNights] = createState<number | string>(0);
   const [alias, setAlias] = createState("");
   const [team, setTeam] = createState("Core");
 

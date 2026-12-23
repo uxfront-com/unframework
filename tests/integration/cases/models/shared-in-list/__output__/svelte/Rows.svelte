@@ -13,7 +13,7 @@
 
   let { class: className, style, ref = $bindable(null), ...attributes }: Props = $props();
 
-  let many = $state(1);
+  let many = $state<number | string>(1);
   const rows = ["a", "b"];
 
   const manyField = { value: untrack(() => many) };

@@ -10,7 +10,7 @@ const { class: className, style, "aria-label": ariaLabel, ...attrs } = Astro.pro
 
 const name = "" as string;
 const city = "Lisbon" as string;
-const weight = 0 as number;
+const weight = 0 as number | string;
 ---
 
 <form
@@ -22,5 +22,5 @@ const weight = 0 as number;
   <label>Name <input value={name} /></label>
   <label>City <input value={city} /></label>
   <label>Weight <input value={weight} /></label>
-  <output>[{name}] from {city}, {weight + 1}</output>
+  <output>[{name}] from {city}, {Number(weight) + 1}</output>
 </form>

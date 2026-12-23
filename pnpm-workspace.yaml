@@ -121,11 +121,16 @@ catalog:
   "@types/react": 19.3.0
   "@types/react-dom": 19.3.0
   "@typescript-eslint/scope-manager": 8.74.0
+  # The `typescript` below under the name the toolchains install it by, beside the TypeScript 6 that
+  # typescript-eslint needs there (ADR-0174). The two move together.
+  "@typescript/native": npm:typescript@7.1.2
   "@uxfront/site-checks": 0.1.2
   "@uxfront/typescript-config": ^0.2.2
   "@vitejs/plugin-react": 6.3.0
   "@vitejs/plugin-vue": 6.0.11
   "@vitest/browser-playwright": 5.1.2
+  # An alpha, pinned exactly: npm's `latest` tag points at an older one, alpha.0 (ADR-0174).
+  "@vue/content-mapper": 4.0.0-alpha.16
   ajv: ^8.20.0
   astro: 7.4.13
   astro-eslint-parser: 3.2.0
