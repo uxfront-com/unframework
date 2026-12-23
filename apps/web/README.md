@@ -144,7 +144,7 @@ A button that becomes a link when it has an `href` is one of the first component
 
 Every diagnostic the compiler prints links to its code's repair guide, `/guides/<code>.md`, a markdown file that tells an agent how to repair that one code. The sources are in `content/guides/`, and [`AGENTS.md`](AGENTS.md) says how to write one.
 
-`modules/guides.ts` puts each code's entry from the diagnostics catalog above its source and publishes the result as a static file while the site builds. The build fails on a guide whose file names no code in the catalog. In `pnpm dev`, restart the server to see a change to a guide.
+`modules/guides.ts` puts each code's entry from the diagnostics catalog above its source and publishes the result as a static file while the site builds. The build fails on a guide whose file names no code in the catalog, and `check:seo` fails unless every code's guide is in `dist` at the address a diagnostic prints. In `pnpm dev`, restart the server to see a change to a guide.
 
 The guides aren't pages, so the sidebar, the search, `sitemap.xml` and `llms.txt` leave them out. Each one repeats its code's section of the Diagnostics page, and that page is the one for people.
 
@@ -171,6 +171,7 @@ The site as a whole has:
 - An `llms.txt` with its H1, the `>` summary under it and a link to every docs page's markdown copy, and an `llms-full.txt` with no MDC attribute residue (`&#x22;`) and no HTML tables.
 - No temporary redirect (302 or 307, or a rule with no status, which Cloudflare sends as a 302) in `_redirects`.
 - The `www` and `workers.dev` host rules in `_headers`.
+- A repair guide for every diagnostic code, at the address `guideUrl()` prints, that holds the catalog's exact words. This is the site's own rule, `repair-guides`, in the config's `extraRules`.
 
 Google and Bing verify the site by a DNS record, not a token in the code, so the check has nothing to read for them. `scripts/structured-data.test.ts` tests the structured data with `node --test` (`pnpm test`).
 

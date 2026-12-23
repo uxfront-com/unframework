@@ -29,6 +29,8 @@ The catalog's words already live in two places: `catalogue.ts`, and the diagnost
   description came out as `globalThis._importMeta_.env.DEV`. The module runs before the bundler.
 - A guide whose file names no cataloged code fails the site's build and the test, and a code with no
   guide fails the test.
+- `check:seo` reads the built site and fails unless every code's guide is at the address `guideUrl()`
+  gives, in the catalog's exact words. CI runs it after the site's build.
 - `guideUrl()`, beside `docsUrl()`, gives the link. `formatDiagnostic` prints it as `= guide:` under
   `= see:`, and `toJsonDiagnostics` carries it as `guide`.
 - The sitemap, `llms.txt` and the site's search leave the guides out, since each repeats its code's
