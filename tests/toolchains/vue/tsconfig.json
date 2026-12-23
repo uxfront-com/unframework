@@ -1,6 +1,7 @@
 {
 	"$schema": "https://json.schemastore.org/tsconfig",
-	// L4 for the Vue target: vue-tsc (TypeScript 6) over every case's golden Vue output, with the
+	// L4 for the Vue target: TypeScript 7's tsc, reading `.vue` files through Vue's content mapper
+	// (ADR-0174), over every case's golden Vue output, with the
 	// type strictness every target's checker shares (the strictest of the seven frameworks'
 	// project defaults; harness/toolchain-strictness.unit.test.ts). The toolchain's `typecheck`
 	// extends this file with an explicit file list, so these options are the contract for both.
@@ -25,20 +26,31 @@
 		"types": [],
 		// Consumer fixtures (ADR-0059) sit here, outside tests/integration, where nothing resolves
 		// `vue`: map it to the copy the outputs resolve, so both sides see one declaration. Its
-		// subpaths too: vue-tsc types native elements through `vue/jsx-runtime`.
+		// subpaths too: the mapper types native elements through `vue/jsx-runtime`.
 		"paths": {
 			"vue": ["../../integration/node_modules/vue"],
 			"vue/*": ["../../integration/node_modules/vue/*"]
 		}
 	},
+	// The mapper that lets tsc read `.vue` files. It always checks what `vueCompilerOptions` turns on
+	// below, but for `dataAttributes`, which each of the two reads only from its own options: change
+	// both together.
+	"contentMappers": [
+		{
+			"package": "@vue/content-mapper",
+			"options": { "dataAttributes": ["data-*", "accept-charset"] }
+		}
+	],
+	// For vue-tsc, which has to agree with the mapper
+	// (packages/target-vue/test/vue-tsc-agrees.test.ts).
 	// Unknown components, props and events in templates are errors, as in a strict TSX target.
 	// `data-*` attributes are allowed on every element, as in HTML and every other target's types:
 	// Vue's element types do not declare them, so strict templates would reject each one. The same
 	// holds for `accept-charset`, which Vue renders as written but its types misspell
 	// (`acceptcharset`); TSX lets the source through, so only the Vue output would fail (ADR-0042).
 	// A consumer's attributes and listeners that a component does not declare fall through to
-	// its root, or to the element that binds `$attrs` (ADR-0118): vue-tsc types them from that
-	// element, as Vue's own option for typed fallthrough does, so a consumer may pass the root's
+	// its root, or to the element that binds `$attrs` (ADR-0118): both type them from that
+	// element, vue-tsc through `fallthroughAttributes`, so a consumer may pass the root's
 	// `id`, `aria-*` and listeners, and still no prop the component does not declare.
 	"vueCompilerOptions": {
 		"strictTemplates": true,

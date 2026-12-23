@@ -12,7 +12,7 @@ export default component$<
 >(({ class: className, style, ...attributes }) => {
   const name = useSignal("");
   const city = useSignal("Lisbon");
-  const weight = useSignal(0);
+  const weight = useSignal<number | string>(0);
 
   const currentName = name.value;
   const nameInput = useSignal<HTMLInputElement>();
@@ -48,7 +48,7 @@ export default component$<
         />
       </label>
       <output>
-        [{name.value}] from {city.value}, {weight.value + 1}
+        [{name.value}] from {city.value}, {Number(weight.value) + 1}
       </output>
     </form>
   );

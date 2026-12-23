@@ -6,7 +6,7 @@ const keys = ref(0);
 const city = ref("");
 const notes = ref("");
 const guest = ref("");
-const nights = ref(0);
+const nights = ref<number | string>(0);
 const alias = ref("");
 const team = ref("Core");
 

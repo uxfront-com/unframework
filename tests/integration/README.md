@@ -340,7 +340,7 @@ of its component (`generic-slot-props`), which leaves the target's other slots c
 The `L4-consumer` canary types every output's props, events and slots `any`, and declares every
 exported `interface` and type alias, and each name of a type re-export, `any`, so every directive
 must go unmet. On Vue it also turns `inheritAttrs` off and binds `v-bind="{ ...$attrs }"` for
-`v-bind="$attrs"`, since vue-tsc's `fallthroughAttributes` would still check a declared prop the
+`v-bind="$attrs"`, since Vue's checker would still check a declared prop the
 root also takes, or a misspelt one, against the root's attributes (ADR-0118).
 `../toolchains/README.md` has the layout and the notes per checker.
 

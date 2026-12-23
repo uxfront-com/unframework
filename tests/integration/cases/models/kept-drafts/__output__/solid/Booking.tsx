@@ -10,7 +10,7 @@ export default function Booking(
   const [city, setCity] = createSignal("");
   const [notes, setNotes] = createSignal("");
   const [guest, setGuest] = createSignal("");
-  const [nights, setNights] = createSignal(0);
+  const [nights, setNights] = createSignal<number | string>(0);
   const [alias, setAlias] = createSignal("");
   const [team, setTeam] = createSignal("Core");
 

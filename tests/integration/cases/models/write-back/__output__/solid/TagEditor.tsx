@@ -8,7 +8,7 @@ export default function TagEditor(
   const [seats, setSeats] = createSignal<number | string>("");
   const [label, setLabel] = createSignal("");
   const [code, setCode] = createSignal("");
-  const [limit, setLimit] = createSignal(1);
+  const [limit, setLimit] = createSignal<number | string>(1);
   const [owner, setOwner] = createSignal("");
   const [edits, setEdits] = createSignal(0);
 
@@ -82,7 +82,7 @@ export default function TagEditor(
             ref={(element) => {
               modelText(limit, setLimit, { lazy: true, number: true })(element);
               element.addEventListener("change", () => {
-                setLimit(Math.min(limit(), 10));
+                setLimit(Math.min(Number(limit()), 10));
               });
             }}
           />

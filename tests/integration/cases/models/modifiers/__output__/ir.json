@@ -6,7 +6,7 @@
       "name": "Profile",
       "span": {
         "start": 45,
-        "end": 553
+        "end": 578
       },
       "props": [],
       "types": [],
@@ -75,17 +75,24 @@
         {
           "kind": "State",
           "binding": "weight@143",
+          "type": {
+            "code": "number | string",
+            "span": {
+              "start": 156,
+              "end": 171
+            }
+          },
           "initial": {
             "code": "0",
             "span": {
-              "start": 156,
-              "end": 157
+              "start": 173,
+              "end": 174
             },
             "refs": []
           },
           "span": {
             "start": 137,
-            "end": 159
+            "end": 176
           }
         }
       ],
@@ -98,8 +105,8 @@
             "name": "aria-label",
             "value": "Profile",
             "span": {
-              "start": 181,
-              "end": 201
+              "start": 198,
+              "end": 218
             }
           }
         ],
@@ -113,8 +120,8 @@
                 "kind": "Text",
                 "value": "Name ",
                 "span": {
-                  "start": 216,
-                  "end": 230
+                  "start": 233,
+                  "end": 247
                 }
               },
               {
@@ -126,16 +133,16 @@
                     "value": {
                       "code": "name.value",
                       "span": {
-                        "start": 251,
-                        "end": 261
+                        "start": 268,
+                        "end": 278
                       },
                       "refs": [
                         {
                           "kind": "Binding",
                           "binding": "name@89",
                           "span": {
-                            "start": 251,
-                            "end": 261
+                            "start": 268,
+                            "end": 278
                           }
                         }
                       ]
@@ -143,21 +150,21 @@
                     "control": "text",
                     "trim": true,
                     "span": {
-                      "start": 237,
-                      "end": 262
+                      "start": 254,
+                      "end": 279
                     }
                   }
                 ],
                 "children": [],
                 "span": {
-                  "start": 230,
-                  "end": 265
+                  "start": 247,
+                  "end": 282
                 }
               }
             ],
             "span": {
-              "start": 209,
-              "end": 280
+              "start": 226,
+              "end": 297
             }
           },
           {
@@ -169,8 +176,8 @@
                 "kind": "Text",
                 "value": "City ",
                 "span": {
-                  "start": 294,
-                  "end": 308
+                  "start": 311,
+                  "end": 325
                 }
               },
               {
@@ -182,16 +189,16 @@
                     "value": {
                       "code": "city.value",
                       "span": {
-                        "start": 329,
-                        "end": 339
+                        "start": 346,
+                        "end": 356
                       },
                       "refs": [
                         {
                           "kind": "Binding",
                           "binding": "city@113",
                           "span": {
-                            "start": 329,
-                            "end": 339
+                            "start": 346,
+                            "end": 356
                           }
                         }
                       ]
@@ -199,21 +206,21 @@
                     "control": "text",
                     "lazy": true,
                     "span": {
-                      "start": 315,
-                      "end": 340
+                      "start": 332,
+                      "end": 357
                     }
                   }
                 ],
                 "children": [],
                 "span": {
-                  "start": 308,
-                  "end": 343
+                  "start": 325,
+                  "end": 360
                 }
               }
             ],
             "span": {
-              "start": 287,
-              "end": 358
+              "start": 304,
+              "end": 375
             }
           },
           {
@@ -225,8 +232,8 @@
                 "kind": "Text",
                 "value": "Weight ",
                 "span": {
-                  "start": 372,
-                  "end": 388
+                  "start": 389,
+                  "end": 405
                 }
               },
               {
@@ -238,16 +245,16 @@
                     "value": {
                       "code": "weight.value",
                       "span": {
-                        "start": 411,
-                        "end": 423
+                        "start": 428,
+                        "end": 440
                       },
                       "refs": [
                         {
                           "kind": "Binding",
                           "binding": "weight@143",
                           "span": {
-                            "start": 411,
-                            "end": 423
+                            "start": 428,
+                            "end": 440
                           }
                         }
                       ]
@@ -255,21 +262,21 @@
                     "control": "text",
                     "number": true,
                     "span": {
-                      "start": 395,
-                      "end": 424
+                      "start": 412,
+                      "end": 441
                     }
                   }
                 ],
                 "children": [],
                 "span": {
-                  "start": 388,
-                  "end": 427
+                  "start": 405,
+                  "end": 444
                 }
               }
             ],
             "span": {
-              "start": 365,
-              "end": 442
+              "start": 382,
+              "end": 459
             }
           },
           {
@@ -281,8 +288,8 @@
                 "kind": "Text",
                 "value": "[",
                 "span": {
-                  "start": 457,
-                  "end": 467
+                  "start": 474,
+                  "end": 484
                 }
               },
               {
@@ -290,31 +297,31 @@
                 "value": {
                   "code": "name.value",
                   "span": {
-                    "start": 468,
-                    "end": 478
+                    "start": 485,
+                    "end": 495
                   },
                   "refs": [
                     {
                       "kind": "Binding",
                       "binding": "name@89",
                       "span": {
-                        "start": 468,
-                        "end": 478
+                        "start": 485,
+                        "end": 495
                       }
                     }
                   ]
                 },
                 "span": {
-                  "start": 467,
-                  "end": 479
+                  "start": 484,
+                  "end": 496
                 }
               },
               {
                 "kind": "Text",
                 "value": "] from ",
                 "span": {
-                  "start": 479,
-                  "end": 486
+                  "start": 496,
+                  "end": 503
                 }
               },
               {
@@ -322,67 +329,75 @@
                 "value": {
                   "code": "city.value",
                   "span": {
-                    "start": 487,
-                    "end": 497
+                    "start": 504,
+                    "end": 514
                   },
                   "refs": [
                     {
                       "kind": "Binding",
                       "binding": "city@113",
                       "span": {
-                        "start": 487,
-                        "end": 497
+                        "start": 504,
+                        "end": 514
                       }
                     }
                   ]
                 },
                 "span": {
-                  "start": 486,
-                  "end": 498
+                  "start": 503,
+                  "end": 515
                 }
               },
               {
                 "kind": "Text",
                 "value": ", ",
                 "span": {
-                  "start": 498,
-                  "end": 500
+                  "start": 515,
+                  "end": 517
                 }
               },
               {
                 "kind": "Interpolation",
                 "value": {
-                  "code": "weight.value + 1",
+                  "code": "Number(weight.value) + 1",
                   "span": {
-                    "start": 501,
-                    "end": 517
+                    "start": 518,
+                    "end": 542
                   },
                   "refs": [
+                    {
+                      "kind": "Global",
+                      "name": "Number",
+                      "span": {
+                        "start": 518,
+                        "end": 524
+                      }
+                    },
                     {
                       "kind": "Binding",
                       "binding": "weight@143",
                       "span": {
-                        "start": 501,
-                        "end": 513
+                        "start": 525,
+                        "end": 537
                       }
                     }
                   ]
                 },
                 "span": {
-                  "start": 500,
-                  "end": 518
+                  "start": 517,
+                  "end": 543
                 }
               }
             ],
             "span": {
-              "start": 449,
-              "end": 534
+              "start": 466,
+              "end": 559
             }
           }
         ],
         "span": {
-          "start": 175,
-          "end": 546
+          "start": 192,
+          "end": 571
         }
       }
     }
@@ -394,7 +409,7 @@
       "local": "Profile",
       "span": {
         "start": 45,
-        "end": 553
+        "end": 578
       }
     }
   ],

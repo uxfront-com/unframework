@@ -39,7 +39,7 @@ import { Component, ElementRef, inject, input, signal, viewChild } from "@angula
         [ufNumberText]="modelText(volumeField, this.volume(), { number: true })"
         (input)="writeModelText(this.volume, volumeField, { number: true })"
       />
-      <output>Next: {{ count + 1 }}, volume {{ volume + 1 }}</output>
+      <output>Next: {{ Number(count) + 1 }}, volume {{ volume + 1 }}</output>
       <button type="button" (click)="onTen()">Ten</button>
     </section>
   `,
@@ -50,8 +50,9 @@ export default class Quantity {
   readonly ufAttributes = input<Record<string, unknown>>();
   readonly ufListeners = input<Listeners>();
   readonly ufElement = viewChild<ElementRef<HTMLElement>>("ufElement");
-  protected readonly count = signal(2);
+  protected readonly count = signal<number | string>(2);
   protected readonly volume = signal(5);
+  protected readonly Number = Number;
   protected readonly modelText = modelText;
   protected readonly writeModelText = writeModelText;
 

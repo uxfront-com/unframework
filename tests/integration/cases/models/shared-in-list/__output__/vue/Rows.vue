@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref } from "vue";
 
-const many = ref(1);
+const many = ref<number | string>(1);
 const rows = ["a", "b"];
 </script>
 

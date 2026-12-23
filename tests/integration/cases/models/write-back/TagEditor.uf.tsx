@@ -7,7 +7,7 @@ export default function TagEditor() {
   const seats = ref<number | string>("");
   const label = ref("");
   const code = ref("");
-  const limit = ref(1);
+  const limit = ref<number | string>(1);
   const owner = ref("");
   const edits = ref(0);
 
@@ -40,7 +40,7 @@ export default function TagEditor() {
       <div>
         <label>
           Limit
-          <input type="number" v-model_lazy={limit.value} onChange={() => { limit.value = Math.min(limit.value, 10); }} />
+          <input type="number" v-model_lazy={limit.value} onChange={() => { limit.value = Math.min(Number(limit.value), 10); }} />
         </label>
       </div>
       <div>

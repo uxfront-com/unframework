@@ -18,7 +18,7 @@ export default function Membership({ className, style, ...attributes }: Membersh
   const nameRef = useRef(name);
   const [notes, setNotes] = useState("");
   const notesRef = useRef(notes);
-  const [seats, setSeats] = useState(1);
+  const [seats, setSeats] = useState<number | string>(1);
   const seatsRef = useRef(seats);
   const [code, setCode] = useState("");
   const codeRef = useRef(code);

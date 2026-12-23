@@ -10,7 +10,7 @@ export default function Trip() {
   const city = ref("");
   const code = ref("");
   const about = ref("");
-  const seats = ref(1);
+  const seats = ref<number | string>(1);
   const town = ref("");
   const handle = ref("");
   const log = ref<string[]>([]);
@@ -52,7 +52,7 @@ export default function Trip() {
         <input
           type="number"
           v-model_lazy={seats.value}
-          onChange={() => record(`seats ${seats.value + 1}`)}
+          onChange={() => record(`seats ${Number(seats.value) + 1}`)}
         />
       </label>
       <Town v-model:town={town.value} onHeard={record} />

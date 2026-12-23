@@ -4,7 +4,7 @@ import { type ComponentPropsWithRef, useRef, useState } from "react";
 export type QuantityAttributes = Omit<ComponentPropsWithRef<"section">, "children">;
 
 export default function Quantity({ className, style, ...attributes }: QuantityAttributes) {
-  const [count, setCount] = useState(2);
+  const [count, setCount] = useState<number | string>(2);
   const countRef = useRef(count);
   const [volume, setVolume] = useState(5);
   const countField = useModelText(
@@ -22,7 +22,7 @@ export default function Quantity({ className, style, ...attributes }: QuantityAt
       <input type="number" aria-label="Count" min="0" {...countField} />
       <input type="range" aria-label="Volume" min="0" max="10" {...volumeField} />
       <output>
-        Next: {count + 1}, volume {volume + 1}
+        Next: {Number(count) + 1}, volume {volume + 1}
       </output>
       <button
         type="button"

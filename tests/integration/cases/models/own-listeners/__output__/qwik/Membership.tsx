@@ -19,7 +19,7 @@ export default component$<
   const size = useSignal("s");
   const name = useSignal("");
   const notes = useSignal("");
-  const seats = useSignal(1);
+  const seats = useSignal<number | string>(1);
   const code = useSignal("");
   const alerts = useSignal(false);
   const log = useSignal<string[]>([]);
