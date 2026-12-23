@@ -4,6 +4,14 @@ One package per target: the checker, the tsconfig and the lint configurations th
 projects (L3, L4, L5) run over every case's golden output (ADR-0022, ADR-0028, ADR-0042).
 TypeScript 6 lives only in the Vue, Svelte, Astro and Angular packages and in `qwik-eslint`.
 
+The checkers of React, Solid, Qwik, Svelte and Astro run on TypeScript 7.1.2. Svelte's and Astro's
+packages hold it as `@typescript/native`, since their `typescript` is the TypeScript 6 their lint
+needs. `tsc` reads `.svelte` files through `@sveltejs/ts-content-mapper` and `.astro` files through
+`@astrojs/ts-content-mapper`, which each `tsconfig.json` names and only `--runExternalCode` runs
+(ADR-0173). `svelte-check` and `astro check`, which users run, stay installed for the two
+`*-agrees` tests in `packages/target-svelte` and `packages/target-astro`. The Vue and Angular
+checkers run on TypeScript 6.
+
 ## Consumer fixtures (L4)
 
 L4 also checks that each output's public types stop a consumer that misuses them (plan §7.2,

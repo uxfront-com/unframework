@@ -1,14 +1,14 @@
 // The toolchain projects (L3, L4, L5): one framework-compile pass, one checker run and one lint
 // run per target, over every case's output, then one test per case. The tools run once in
-// beforeAll (per target, one tsgo / vue-tsc / svelte-check / ngc / astro check run, one oxlint
-// run and, for a template language, one ESLint run, plan §7.3); a tool that cannot start fails
-// its own layer on every case, loudly, and so does one that reports a problem outside the
-// outputs (its configuration, a file an output imports): every case was checked with it. Each
-// tool settles on its own, so a linter that cannot read a canary's corrupted file fails L5 and
-// leaves L3's and L4's evidence alone. With UF_CANARY, the cases are compiled afresh with the
-// canary under `.canary/<id>/<target>/` and those files are checked instead of the goldens. L4's
-// checker run also reads each case's consumer fixtures (ADR-0059, `consumers.ts`), copied beside
-// a canary's compile so they import it.
+// beforeAll (per target, one tsgo / vue-tsc / ngc run, one oxlint run and, for a template
+// language, one ESLint run, plan §7.3); a tool that cannot start fails its own layer on every
+// case, loudly, and so does one that reports a problem outside the outputs (its configuration, a
+// file an output imports): every case was checked with it. Each tool settles on its own, so a
+// linter that cannot read a canary's corrupted file fails L5 and leaves L3's and L4's evidence
+// alone. With UF_CANARY, the cases are compiled afresh with the canary under
+// `.canary/<id>/<target>/` and those files are checked instead of the goldens. L4's checker run
+// also reads each case's consumer fixtures (ADR-0059, `consumers.ts`), copied beside a canary's
+// compile so they import it.
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
@@ -58,7 +58,8 @@ interface Checked {
  * The declarations the checker reads beside the outputs, from the target's toolchain package: a
  * styled output imports its sheet (`import "./Card.uf.tsx.css"`), which type-checks only through
  * `declare module "*.css"` (ADR-0023, ADR-0063). Each target's M4 lane lists its own. React,
- * Vue and Svelte read `process.env.NODE_ENV` for `isDev`, which an app declares (ADR-0117).
+ * Vue and Svelte read `process.env.NODE_ENV` for `isDev`, and Astro `import.meta.env.DEV`, which
+ * an app declares (ADR-0117).
  */
 const DECLARATIONS: Readonly<Record<string, ReadonlyArray<string>>> = {
 	react: ["sheets.d.ts", "environment.d.ts"],
@@ -66,7 +67,7 @@ const DECLARATIONS: Readonly<Record<string, ReadonlyArray<string>>> = {
 	solid: ["sheets.d.ts"],
 	solid2: ["sheets.d.ts"],
 	svelte: ["sheets.d.ts", "environment.d.ts"],
-	astro: ["sheets.d.ts"],
+	astro: ["sheets.d.ts", "environment.d.ts"],
 	qwik: ["sheets.d.ts"],
 };
 

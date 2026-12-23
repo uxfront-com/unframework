@@ -1,6 +1,6 @@
 # ADR-0028: How the L3 and L4 checkers changed between the spikes and M0
 
-- **Status:** Accepted
+- **Status:** Accepted, amended by ADR-0173
 - **Date:** 2026-10-01
 - **Plan:** §7.2 (L3, L4), §7.7, P2; amends ADR-0022 and ADR-0025
 

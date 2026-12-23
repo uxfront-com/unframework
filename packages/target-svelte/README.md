@@ -84,8 +84,8 @@ instance script when it takes props or has a setup, and its markup (plan §6):
   value once: `return { get on() { return on; }, toggle };`. The module imports every type its
   parameters, setup and functions name, and declares the module's types and constants it reads.
 
-  A caller imports it as `import { useToggle } from "./useToggle.svelte"`. svelte-check and the
-  unplugin resolve that to the module. It keeps the object, `const toggle = useToggle(false)`,
+  A caller imports it as `import { useToggle } from "./useToggle.svelte"`. svelte-check, `tsc` and
+  the unplugin resolve that to the module. It keeps the object, `const toggle = useToggle(false)`,
   and reads each destructured name through it, `toggle.on` and `toggle.toggle()`, in the script
   and the markup alike. The object takes the name of the one member the call renames
   (`const wide = useMediaQuery(…)` for `{ matches: wide }`), or else the composable's exported
@@ -262,9 +262,12 @@ Its toolchain, for tests and tooling (the target's main entry never loads it):
   composable's `.svelte.ts` module (ADR-0069) as vite-plugin-svelte does, Vite's TypeScript
   transform then `compileModule`, and a shared `.ts` module (ADR-0070) with the transform alone.
 
-  L4 runs svelte-check, from the toolchain directory, once over every file, for types only
-  (`--diagnostic-sources js`: the compiler's warnings are L3's). In L4, warnings fail as errors
-  do. It refuses files under `node_modules`, which svelte-check reports clean unchecked.
+  L4 runs TypeScript 7's `tsc`, from the toolchain directory, once over every file, for types only
+  (the compiler's warnings are L3's). The directory has to install `@typescript/native`
+  (`npm:typescript@7.1.2`) and `@sveltejs/ts-content-mapper`, and its `tsconfig.json` has to name
+  the mapper under `contentMappers` (ADR-0173). `svelte` declares every `*.svelte` module, so `tsc`
+  accepts an import of a file that doesn't exist. L4 finds those in a second run, which only
+  resolves modules, and reports each one as TS2307 or TS2882.
 
   L5 runs oxlint's shared baseline over the script and ESLint with eslint-plugin-svelte over the
   whole file and over each `.svelte.ts` module, and a shared `.ts` module is oxlint's alone

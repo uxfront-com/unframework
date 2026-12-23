@@ -95,6 +95,9 @@ catalog:
   "@angular/platform-server": 22.3.0
   "@astrojs/check": 0.9.12
   "@astrojs/compiler-rs": 0.5.3
+  # The content mappers through which TypeScript 7 reads `.astro` and `.svelte` files (L4,
+  # ADR-0173). Both are young, so they're exact.
+  "@astrojs/ts-content-mapper": 0.2.1
   "@babel/core": 7.29.7
   "@babel/preset-typescript": 7.29.7
   # The wasm runtime Astro's checker loads (`@astrojs/astro2tsx`), pinned in its toolchain: a peer
@@ -114,6 +117,7 @@ catalog:
   "@styleframe/runtime": 3.2.3
   "@styleframe/theme": 4.0.0
   "@sveltejs/package": 3.0.3
+  "@sveltejs/ts-content-mapper": 0.2.2
   "@sveltejs/vite-plugin-svelte": 7.3.2
   "@types/babel__core": ^7.20.5
   "@types/node": ^24.19.2
@@ -121,6 +125,9 @@ catalog:
   "@types/react": 19.3.0
   "@types/react-dom": 19.3.0
   "@typescript-eslint/scope-manager": 8.74.0
+  # The same TypeScript 7 as `typescript` below, for the toolchains whose `typescript` is the
+  # TypeScript 6 their lint needs (ADR-0173). Move the two together.
+  "@typescript/native": npm:typescript@7.1.2
   "@uxfront/site-checks": 0.1.2
   "@uxfront/typescript-config": ^0.2.2
   "@vitejs/plugin-react": 6.3.0

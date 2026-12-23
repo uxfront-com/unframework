@@ -17,7 +17,7 @@ export const packageDir: string = fileURLToPath(new URL("..", import.meta.url));
 export const repoRoot: string = join(packageDir, "../..");
 export const integrationDir: string = join(repoRoot, "tests/integration");
 export const casesDir: string = join(integrationDir, "cases");
-/** Where svelte-check is installed, beside the toolchain's tsconfig. */
+/** Where TypeScript 7 and Svelte's content mapper are installed, beside the toolchain's tsconfig. */
 export const toolchainDir: string = join(repoRoot, "tests/toolchains/svelte");
 
 /** Every file under a directory, recursively, as absolute paths. */

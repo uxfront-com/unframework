@@ -667,7 +667,8 @@ of them (`--project`, `pnpm test:baselines:check`) is a partial run.
   rerender), server renderer, compiler check (L3), type check (L4), lint (L5) and production
   compile (L15).
 - `../toolchains/<name>`: the checkers and tsconfigs that type-check each target's outputs,
-  with TypeScript 6 where a checker still needs it, and the lint configurations:
+  with TypeScript 7 for React, Solid, Qwik, Svelte and Astro (the last two through content
+  mappers, ADR-0173) and TypeScript 6 for Vue and Angular, and the lint configurations:
   `output.oxlintrc.json` for every target (not `.oxlintrc.json`, which the repository's own
   lint would pick up), and `eslint.config.js` for the template languages (Vue, Svelte, Astro,
   Angular). Qwik's type-aware rules run in ESLint from `../toolchains/qwik-eslint`, a lint host

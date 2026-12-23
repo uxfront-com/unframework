@@ -4,6 +4,7 @@ import { join } from "node:path";
 import type { ToolchainMessage } from "@unframework.dev/codegen";
 import { afterAll, describe, expect, it } from "vitest";
 
+import { MAPPER_FAULTS, withBrokenMapper } from "../../codegen/test/broken-mappers.ts";
 import { toolchain } from "../src/toolchain/index.ts";
 import {
 	corpus,
@@ -19,7 +20,7 @@ import {
 } from "./helpers.ts";
 
 const context = { toolchainDir, root: toolchainDir };
-/** svelte-check takes about a second; give it room on a loaded machine. */
+/** The check takes about a second; give it room on a loaded machine. */
 const checker = { timeout: 60_000 };
 
 afterAll(removeScratch);
@@ -34,8 +35,8 @@ const FIXTURE_ENGINE = join(toolchainDir, "../../integration/fixture-engine.d.ts
 
 /**
  * Type-checks a golden output with a toolchain tsconfig that extends the real one with
- * `compilerOptions`. The toolchain sits inside the real toolchain directory, so svelte-check
- * resolves from it; `tsconfig` is where its tsconfig was.
+ * `compilerOptions`. The toolchain sits inside the real toolchain directory, so TypeScript and
+ * the mapper resolve from it; `tsconfig` is where its tsconfig was.
  */
 async function checkWithBrokenToolchain(
 	compilerOptions: object,
@@ -219,29 +220,125 @@ describe("svelte typecheck", () => {
 		);
 	});
 
-	// svelte-check returns no diagnostics for a file under node_modules, and counts it as checked.
-	it("rejects a file svelte-check would skip, under node_modules", async () => {
-		const directory = join(
-			packageDir,
-			".uf-tmp",
-			`node_modules-${process.pid}`,
-			"node_modules",
-			"pkg",
-		);
+	it("checks a file under node_modules, which svelte-check skips", checker, async () => {
+		const root = join(packageDir, ".uf-tmp", `node_modules-${process.pid}`);
+		const directory = join(root, "node_modules", "pkg");
 		mkdirSync(directory, { recursive: true });
 		try {
 			const hidden = join(directory, "Hidden.svelte");
-			writeFileSync(hidden, "<p>hidden</p>\n");
-			await expect(toolchain.typecheck([hidden], context)).rejects.toThrow(
-				`svelte-check reports every file under node_modules as clean without checking it, so it cannot type-check:\n${hidden}`,
+			writeFileSync(
+				hidden,
+				'<script lang="ts">\n  const n: number = "s";\n</script>\n\n<p>{n}</p>\n',
 			);
+			expect((await toolchain.typecheck([hidden], context)).get(hidden)).toEqual([
+				expect.objectContaining({ line: 2, code: "TS2322" }),
+			]);
 		} finally {
-			rmSync(join(packageDir, ".uf-tmp", `node_modules-${process.pid}`), {
-				recursive: true,
-				force: true,
-			});
+			rmSync(root, { recursive: true, force: true });
 		}
 	});
+
+	// `svelte` declares every `*.svelte` module, so tsc accepts each of these (ADR-0173).
+	it("reports every import of a .svelte file that does not exist", checker, async () => {
+		const script = [
+			'import Default from "./Default.svelte";',
+			'import type Type from "./Type.svelte";',
+			'import "./Bare.svelte";',
+			'export { default as Named } from "./Named.svelte";',
+			'export * from "./Star.svelte";',
+			'export type Queried = import("./Queried.svelte").default;',
+			'export const lazy = () => import("./Lazy.svelte");',
+			'import Aliased from "$lib/Aliased.svelte";',
+			'import Packaged from "no-package/Packaged.svelte";',
+			// Both exist: a component, and a composable's module by its name without `.ts` (ADR-0069).
+			'import Real from "./Real.svelte";',
+			'import { useToggle } from "./useToggle.svelte";',
+			'export const text = "./NotImported.svelte";',
+			"export { Default, Aliased, Packaged, Real, useToggle, type Type };",
+			"",
+		].join("\n");
+		const files = writeScratch({
+			"Real.svelte": "<svelte:options runes={true} />\n\n<p>real</p>\n",
+			"useToggle.svelte.ts": "export function useToggle() {\n  return $state({ on: false });\n}\n",
+			"module.ts": script,
+			"runes.svelte.ts": script,
+			"helper.ts": 'import Gone from "./HelperGone.svelte";\nexport const helper = Gone;\n',
+			"Uses.svelte": [
+				'<script lang="ts">',
+				'  import Missing from "./Missing.svelte";',
+				'  import { helper } from "./helper";',
+				"</script>",
+				"",
+				"<Missing />{typeof helper}",
+				'<button onclick={() => import("./Handler.svelte")}>load</button>',
+				'{#await import(/* later */ "./Commented.svelte") then loaded}{loaded}{/await}',
+				"",
+			].join("\n"),
+		});
+		// Not `helper.ts`, which only `Uses.svelte` reaches.
+		const { "helper.ts": helper, ...given } = files;
+		const results = await toolchain.typecheck(Object.values(given), context);
+		const found = (path: string) =>
+			results
+				.get(path)
+				?.map(({ code, line, column }) => `${code} ${line}:${column}`)
+				.toSorted();
+		const expected = [
+			"TS2307 1:21",
+			"TS2307 2:23",
+			"TS2307 4:34",
+			"TS2307 5:15",
+			"TS2307 6:30",
+			"TS2307 7:34",
+			"TS2307 8:21",
+			"TS2307 9:22",
+			"TS2882 3:8",
+		];
+		expect(found(files["module.ts"]!)).toEqual(expected);
+		expect(found(files["runes.svelte.ts"]!)).toEqual(expected);
+		expect(found(files["Real.svelte"]!)).toEqual([]);
+		expect(found(files["useToggle.svelte.ts"]!)).toEqual([]);
+		// The commented one has no position, and still fails.
+		expect(found(files["Uses.svelte"]!)).toEqual([
+			"TS2307 2:23",
+			"TS2307 7:31",
+			"TS2307 undefined:undefined",
+		]);
+		const others = [...results].filter(([path]) => !Object.values(given).includes(path));
+		expect(others.map(([path, messages]) => [realpathSync(path), messages])).toEqual([
+			[
+				realpathSync(helper!),
+				[
+					{
+						message:
+							"Cannot find module './HelperGone.svelte' or its corresponding type declarations.",
+						line: 1,
+						column: 18,
+						code: "TS2307",
+					},
+				],
+			],
+		]);
+	});
+
+	it("knows the runes in a run over a .svelte.ts module alone", checker, async () => {
+		const { "useCount.svelte.ts": module } = writeScratch({
+			"useCount.svelte.ts": "export function useCount() {\n  return $state({ count: 0 });\n}\n",
+		});
+		expect(await toolchain.typecheck([module!], context)).toEqual(new Map([[module!, []]]));
+	});
+
+	it.each(MAPPER_FAULTS)(
+		"reports $code when the check cannot start: the mapper $fault",
+		checker,
+		async (fault) => {
+			const { "Clean.svelte": clean } = writeScratch({ "Clean.svelte": "<p>clean</p>\n" });
+			const results = await withBrokenMapper(toolchainDir, ".svelte", fault, (broken) =>
+				toolchain.typecheck([clean!], { toolchainDir: broken, root: broken }),
+			);
+			expect([...results.values()].flat().map(({ code }) => code)).toContain(fault.code);
+		},
+	);
 
 	it("rejects when a listed file does not exist", async () => {
 		const missing = join(toolchainDir, ".uf-tmp", "Missing.svelte");

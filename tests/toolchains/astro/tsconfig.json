@@ -1,9 +1,10 @@
 {
 	"$schema": "https://json.schemastore.org/tsconfig",
-	// Layer L4 for Astro: `astro check` (TypeScript 6) over every case's golden Astro output, with
-	// the type strictness every target's checker shares: Astro's strict preset, plus the flags it
-	// leaves out (harness/toolchain-strictness.unit.test.ts). The toolchain's typecheck() extends
-	// this file with a temporary one that lists the files to check.
+	// Layer L4 for Astro: TypeScript 7's `tsc` over every case's golden Astro output, which it reads
+	// through Astro's content mapper (ADR-0173), with the type strictness every target's checker
+	// shares: Astro's strict preset, plus the flags it leaves out
+	// (harness/toolchain-strictness.unit.test.ts). The toolchain's typecheck() extends this file with
+	// a temporary one that lists the files to check.
 	"extends": "astro/tsconfigs/strict",
 	"compilerOptions": {
 		"noUncheckedIndexedAccess": true,
@@ -14,10 +15,8 @@
 		// Only Astro's own types: nothing from @types/* hoisted elsewhere in the workspace.
 		"types": []
 	},
-	// Only `astro check` reads `.astro` files. tsgo finds no input here, and since 7.1.1 its `--showConfig`,
-	// which harness/toolchain-strictness.unit.test.ts reads, fails on that (TS18003) unless the
-	// config names `references`. An empty list changes nothing for `astro check`.
-	"references": [],
+	// Runs only under `--runExternalCode`.
+	"contentMappers": [{ "package": "@astrojs/ts-content-mapper", "extensions": [".astro"] }],
 	"include": ["../../integration/cases/**/__output__/astro/**/*.astro", "consumers/**/*.astro"],
 	"exclude": []
 }

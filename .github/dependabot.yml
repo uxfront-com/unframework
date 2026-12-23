@@ -4,7 +4,7 @@ updates:
   # before an update PR proposes it, and a new major waits 14 days. Each package goes into
   # the first group it matches: first-party packages at any update type, then third-party
   # minors and patches, then third-party majors, so each month brings at most three PRs.
-  # @types/node majors and every typescript update are ignored.
+  # @types/node majors and every TypeScript update are ignored.
   - package-ecosystem: npm
     directory: /
     schedule:
@@ -29,6 +29,8 @@ updates:
       # pnpm-workspace.yaml name the same version. Dependabot doesn't update those, so it's
       # bumped by hand, with all of them in one change.
       - dependency-name: "typescript"
+      # The same TypeScript under its second name, which moves with it (ADR-0173).
+      - dependency-name: "@typescript/native"
     commit-message:
       prefix: chore
       include: scope
