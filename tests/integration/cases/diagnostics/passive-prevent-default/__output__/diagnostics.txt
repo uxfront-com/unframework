@@ -7,4 +7,4 @@ error[UF3034]: `event.preventDefault()` runs in a passive `wheel` listener, whic
    = help: Remove the call, or make the listener not passive (`onWheel`) where it must prevent the default.
    = fix (safe): Remove `preventDefault()`, which prevents nothing here
    = see: https://unframework.dev/diagnostics/UF3034
-   = guide: https://unframework.dev/guides/UF3034.md
+   = agent guide: https://unframework.dev/diagnostics/UF3034.md

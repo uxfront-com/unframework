@@ -6,4 +6,4 @@ error[UF3045]: Stack's root is not one element or one component, so no target kn
    |
    = help: Give Stack one root element, or pass what it declares.
    = see: https://unframework.dev/diagnostics/UF3045
-   = guide: https://unframework.dev/guides/UF3045.md
+   = agent guide: https://unframework.dev/diagnostics/UF3045.md

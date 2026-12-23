@@ -9,4 +9,4 @@ error[UF3022]: This `style` sets `margin-top` and `margin`, which set the same t
   |
   = help: Set each property once, with its final value.
   = see: https://unframework.dev/diagnostics/UF3022
-  = guide: https://unframework.dev/guides/UF3022.md
+  = agent guide: https://unframework.dev/diagnostics/UF3022.md

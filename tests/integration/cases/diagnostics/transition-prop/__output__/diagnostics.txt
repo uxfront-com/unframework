@@ -6,7 +6,7 @@ error[UF3058]: `name` is bound: each target writes the transition's class names 
    |
    = help: Write the name as a string: `name="fade"`.
    = see: https://unframework.dev/diagnostics/UF3058
-   = guide: https://unframework.dev/guides/UF3058.md
+   = agent guide: https://unframework.dev/diagnostics/UF3058.md
 
 error[UF3058]: `name` is empty: it is the prefix of the transition's class names, one name with no whitespace.
   --> diagnostics/transition-prop/Disclosure.uf.tsx:14:19
@@ -16,7 +16,7 @@ error[UF3058]: `name` is empty: it is the prefix of the transition's class names
    |
    = help: Write the name as a string: `name="fade"`.
    = see: https://unframework.dev/diagnostics/UF3058
-   = guide: https://unframework.dev/guides/UF3058.md
+   = agent guide: https://unframework.dev/diagnostics/UF3058.md
 
 error[UF3058]: `appear` is bound: each target decides when the component compiles whether the first element enters, so it is the bare attribute, `{true}` or `{false}`.
   --> diagnostics/transition-prop/Disclosure.uf.tsx:17:19
@@ -26,4 +26,4 @@ error[UF3058]: `appear` is bound: each target decides when the component compile
    |
    = help: Write `appear` alone, or leave it out.
    = see: https://unframework.dev/diagnostics/UF3058
-   = guide: https://unframework.dev/guides/UF3058.md
+   = agent guide: https://unframework.dev/diagnostics/UF3058.md

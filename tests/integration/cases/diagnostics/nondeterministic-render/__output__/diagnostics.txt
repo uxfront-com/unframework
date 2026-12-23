@@ -6,4 +6,4 @@ error[UF3019]: `Math.random` reads chance, so the server's render and the browse
   |
   = help: Pass the value in as a prop, computed where it is decided.
   = see: https://unframework.dev/diagnostics/UF3019
-  = guide: https://unframework.dev/guides/UF3019.md
+  = agent guide: https://unframework.dev/diagnostics/UF3019.md

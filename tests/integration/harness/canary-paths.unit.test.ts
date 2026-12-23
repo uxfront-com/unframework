@@ -86,7 +86,7 @@ const TESTED_DOC_FILES: ReadonlyArray<string> = [
 	"apps/web/content/changelog/first-release.md",
 	"apps/web/content/docs/4.tooling/5.testing.md",
 	"apps/web/content/docs/4.tooling/6.visual.md",
-	"apps/web/content/guides/UF3014.md",
+	"apps/web/content/docs/3.reference/2.diagnostics/UF3014.md",
 	"docs/adrs/0085-the-public-api-of-unframework-testing.md",
 	"docs/adrs/0113-preview-controls-reach-an-examples-components.md",
 	".github/CONTRIBUTING.md",
@@ -127,9 +127,9 @@ const READS: Readonly<Record<string, { docs: ReadonlyArray<string>; why: string 
 		],
 		why: "it joins these two pages to the directory, and lists only a temporary one",
 	},
-	"tests/repo/test/guides.test.ts: apps/web/content/guides": {
-		docs: ["apps/web/content/guides/*.md"],
-		why: "it lists the directory through the site's readGuides",
+	"tests/repo/test/guides.test.ts: packages/unframework": {
+		docs: [],
+		why: "it links the package into a temporary project, and lists only the diagnostics' pages",
 	},
 	"tests/repo/test/template.test.ts: README.md": {
 		docs: [],
@@ -333,7 +333,7 @@ describe("the canary path filter", () => {
 			"apps/web/content/docs/3.reference/2.diagnostics.md",
 			"apps/web/content/docs/4.tooling/5.testing.md",
 			"apps/web/content/changelog/first-release.md",
-			"apps/web/content/guides/UF3014.md",
+			"apps/web/content/docs/3.reference/2.diagnostics/UF3014.md",
 			"docs/adrs/0085-the-public-api-of-unframework-testing.md",
 			"docs/adrs/0113-preview-controls-reach-an-examples-components.md",
 			".github/CONTRIBUTING.md",

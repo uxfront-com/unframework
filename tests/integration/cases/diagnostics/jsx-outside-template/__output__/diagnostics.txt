@@ -6,4 +6,4 @@ error[UF3012]: renderIcon is a helper that returns JSX, and JSX can only be in a
   |
   = help: Inline the JSX where it is used, or extract a component: an exported function with a PascalCase name.
   = see: https://unframework.dev/diagnostics/UF3012
-  = guide: https://unframework.dev/guides/UF3012.md
+  = agent guide: https://unframework.dev/diagnostics/UF3012.md

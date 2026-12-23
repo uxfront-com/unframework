@@ -7,7 +7,7 @@ error[UF3039]: Badge's `tone` takes `"info" | "warning"`, and "warn" is none of 
    = help: Pass one of the literals of `tone`, or add "warn" to its type in Badge.
    = fix (likely): Write `"warning"`
    = see: https://unframework.dev/diagnostics/UF3039
-   = guide: https://unframework.dev/guides/UF3039.md
+   = agent guide: https://unframework.dev/diagnostics/UF3039.md
 
 error[UF3039]: Tag's `tone` takes `"info" | "warning"`, and "warn" is none of them. Did you mean "warning"?
   --> diagnostics/literal-outside-union/Status.uf.tsx:13:51
@@ -18,4 +18,4 @@ error[UF3039]: Tag's `tone` takes `"info" | "warning"`, and "warn" is none of th
    = help: Pass one of the literals of `tone`, or add "warn" to its type in Tag.
    = fix (likely): Write `"warning"`
    = see: https://unframework.dev/diagnostics/UF3039
-   = guide: https://unframework.dev/guides/UF3039.md
+   = agent guide: https://unframework.dev/diagnostics/UF3039.md

@@ -6,4 +6,4 @@ error[UF3005]: `slot` is template syntax: Svelte rejects it outside a component 
   |
   = help: A component's slots are filled with a slot object: `<Card>{{ title: () => <h2>Notes</h2> }}</Card>`.
   = see: https://unframework.dev/diagnostics/UF3005
-  = guide: https://unframework.dev/guides/UF3005.md
+  = agent guide: https://unframework.dev/diagnostics/UF3005.md

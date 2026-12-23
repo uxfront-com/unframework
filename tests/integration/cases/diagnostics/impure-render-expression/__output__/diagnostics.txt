@@ -7,4 +7,4 @@ error[UF3021]: `sort` changes the array it is called on, which may be a prop: re
   = help: `toSorted` returns a changed copy instead.
   = fix (safe): Write `toSorted`
   = see: https://unframework.dev/diagnostics/UF3021
-  = guide: https://unframework.dev/guides/UF3021.md
+  = agent guide: https://unframework.dev/diagnostics/UF3021.md

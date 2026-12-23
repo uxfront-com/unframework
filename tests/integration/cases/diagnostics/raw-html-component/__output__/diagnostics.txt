@@ -6,4 +6,4 @@ error[UF3035]: Card declares no prop `innerHTML`, and it is no attribute of <sec
    |
    = help: Pass a prop Card declares or an attribute of <section>, or declare `innerHTML` in its props.
    = see: https://unframework.dev/diagnostics/UF3035
-   = guide: https://unframework.dev/guides/UF3035.md
+   = agent guide: https://unframework.dev/diagnostics/UF3035.md

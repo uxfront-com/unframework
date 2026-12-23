@@ -9,4 +9,4 @@ error[UF3003]: <tr> cannot be a child of <table>: it belongs inside <thead>, <tb
    |
    = help: Wrap the rows in a <tbody>.
    = see: https://unframework.dev/diagnostics/UF3003
-   = guide: https://unframework.dev/guides/UF3003.md
+   = agent guide: https://unframework.dev/diagnostics/UF3003.md

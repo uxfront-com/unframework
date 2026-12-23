@@ -43,10 +43,10 @@ tests/integration  the corpus (cases/<area>/<name>/) and its harness (harness/, 
 tests/toolchains   one per target: the checker, tsconfig and lint configs for its golden outputs
 tests/e2e          eight apps on packed tarballs of a sample design system (design-system/),
                    installed outside the repository and driven by Playwright
-tests/repo         repo invariants: package layering, the package template, the diagnostics page,
-                   the repair guides
-apps/web           unframework.dev: a Nuxt homepage, Docus docs (content/docs) and the diagnostics'
-                   repair guides (content/guides)
+tests/repo         repo invariants: package layering, the package template, the diagnostics index
+                   and each code's page
+apps/web           unframework.dev: a Nuxt homepage and Docus docs (content/docs), with a page for
+                   each diagnostic code
 docs/              plan.md, status.md and adrs/
 ```
 
@@ -217,10 +217,10 @@ change it would collide with:
 - **A capability:** `CapabilityName` and `CAPABILITY_NAMES` in `packages/codegen/src/target.ts`,
   and `packages/codegen/src/capabilities.ts`. A new one needs a cell in every target and in
   `apps/web/content/docs/3.reference/1.targets.md`, and two changes that each add one merge in order.
-- **A diagnostic:** `packages/diagnostics/src/catalogue.ts`,
-  `apps/web/content/docs/3.reference/2.diagnostics.md` and the code's repair guide,
-  `apps/web/content/guides/<code>.md`. Codes go in order and are never reused, so two changes
-  that add codes merge in order.
+- **A diagnostic:** `packages/diagnostics/src/catalogue.ts`, its row in
+  `apps/web/content/docs/3.reference/2.diagnostics.md` and the code's page,
+  `apps/web/content/docs/3.reference/2.diagnostics/<code>.md`. Codes go in order and are never
+  reused, so two changes that add codes merge in order.
 - **Shared expectations** under `cases/**/__expected__/`: Vue writes them for every target (or a
   case's `reference` target in `case.json`, ADR-0057), so a change to Vue's rendering goes first,
   and two changes never regenerate the same cases at once.
@@ -291,7 +291,8 @@ The plan describes the target state, and the code is the truth for what is built
   spelling (analyze, normalize, behavior, artifact). Older comments and messages move to it when
   you next touch them. Code identifiers keep their own names, like `catalogue` and
   `CatalogueEntry`. Text quoted from the code stays exactly as the code emits it, so a diagnostic's
-  title or description changes in `catalogue.ts` and on the diagnostics page in one commit.
+  title or description changes in `catalogue.ts`, in the diagnostics index and on the code's page in
+  one commit.
 
 ### Docs pages
 
@@ -308,11 +309,11 @@ Each page's type comes from the first row whose path matches it:
 | `apps/web/content/docs/1.getting-started/1.introduction.md`  | Introduction    |                                                                                     |
 | `apps/web/content/docs/1.getting-started/2.installation.md`  | Installation    |                                                                                     |
 | `apps/web/content/docs/2.components/*.md`                    | Concept         |                                                                                     |
+| `apps/web/content/docs/3.reference/2.diagnostics/*.md`       | skip            | A diagnostic code's page has its own shape, which `apps/web/AGENTS.md` gives        |
 | `apps/web/content/docs/3.reference/*.md`                     | Reference       |                                                                                     |
 | `apps/web/content/docs/4.tooling/{1.configuration,2.cli}.md` | Reference       |                                                                                     |
 | `apps/web/content/docs/4.tooling/*.md`                       | Concept         |                                                                                     |
 | `apps/web/content/changelog/*.md`                            | Changelog entry |                                                                                     |
-| `apps/web/content/guides/*.md`                               | skip            | A repair guide has its own shape, which `apps/web/AGENTS.md` gives                  |
 | `README.md`                                                  | skip            | Opens with a centered HTML logo and title, which the structure check can't read yet |
 | `packages/*/README.md`                                       | README          |                                                                                     |
 
@@ -333,15 +334,15 @@ file that reads it:
 
 | Kept heading                  | Read by                                                                                                      |
 | ----------------------------- | ------------------------------------------------------------------------------------------------------------ |
-| Syntax and components         | `tests/repo/test/diagnostics-page.test.ts:24`, against `BANDS` in `packages/diagnostics/src/catalogue.ts:18` |
-| Setup and macros              | `tests/repo/test/diagnostics-page.test.ts:24`, against `BANDS` in `packages/diagnostics/src/catalogue.ts:18` |
-| JSX and cross-component usage | `tests/repo/test/diagnostics-page.test.ts:24`, against `BANDS` in `packages/diagnostics/src/catalogue.ts:18` |
-| Portability (capabilities)    | `tests/repo/test/diagnostics-page.test.ts:24`, against `BANDS` in `packages/diagnostics/src/catalogue.ts:18` |
-| Styles                        | `tests/repo/test/diagnostics-page.test.ts:24`, against `BANDS` in `packages/diagnostics/src/catalogue.ts:18` |
-| Types                         | `tests/repo/test/diagnostics-page.test.ts:24`, against `BANDS` in `packages/diagnostics/src/catalogue.ts:18` |
-| Config and tooling            | `tests/repo/test/diagnostics-page.test.ts:24`, against `BANDS` in `packages/diagnostics/src/catalogue.ts:18` |
-| Plugins                       | `tests/repo/test/diagnostics-page.test.ts:24`, against `BANDS` in `packages/diagnostics/src/catalogue.ts:18` |
-| Internal                      | `tests/repo/test/diagnostics-page.test.ts:24`, against `BANDS` in `packages/diagnostics/src/catalogue.ts:18` |
+| Syntax and components         | `tests/repo/test/diagnostics-page.test.ts:31`, against `BANDS` in `packages/diagnostics/src/catalogue.ts:18` |
+| Setup and macros              | `tests/repo/test/diagnostics-page.test.ts:31`, against `BANDS` in `packages/diagnostics/src/catalogue.ts:18` |
+| JSX and cross-component usage | `tests/repo/test/diagnostics-page.test.ts:31`, against `BANDS` in `packages/diagnostics/src/catalogue.ts:18` |
+| Portability (capabilities)    | `tests/repo/test/diagnostics-page.test.ts:31`, against `BANDS` in `packages/diagnostics/src/catalogue.ts:18` |
+| Styles                        | `tests/repo/test/diagnostics-page.test.ts:31`, against `BANDS` in `packages/diagnostics/src/catalogue.ts:18` |
+| Types                         | `tests/repo/test/diagnostics-page.test.ts:31`, against `BANDS` in `packages/diagnostics/src/catalogue.ts:18` |
+| Config and tooling            | `tests/repo/test/diagnostics-page.test.ts:31`, against `BANDS` in `packages/diagnostics/src/catalogue.ts:18` |
+| Plugins                       | `tests/repo/test/diagnostics-page.test.ts:31`, against `BANDS` in `packages/diagnostics/src/catalogue.ts:18` |
+| Internal                      | `tests/repo/test/diagnostics-page.test.ts:31`, against `BANDS` in `packages/diagnostics/src/catalogue.ts:18` |
 | New                           | `apps/web/scripts/changelog.test.ts:12`                                                                      |
 | Improved                      | `apps/web/scripts/changelog.test.ts:12`                                                                      |
 | Fixed                         | `apps/web/scripts/changelog.test.ts:12`                                                                      |

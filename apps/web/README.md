@@ -1,6 +1,6 @@
 # web
 
-Static Nuxt site for https://unframework.dev: the homepage, the documentation at `/docs`, the changelog at `/changelog` and the diagnostics' repair guides at `/guides`, prerendered and deployed to Cloudflare Workers as static assets. It is built like [uxfront.com](https://github.com/uxfront-com/uxfront/tree/main/apps/web) and [opencomponents.dev](https://github.com/uxfront-com/open-components), from the same homepage kit, with the docs on [Docus](https://docus.dev).
+Static Nuxt site for https://unframework.dev: the homepage, the documentation at `/docs` and the changelog at `/changelog`, prerendered and deployed to Cloudflare Workers as static assets. It is built like [uxfront.com](https://github.com/uxfront-com/uxfront/tree/main/apps/web) and [opencomponents.dev](https://github.com/uxfront-com/open-components), from the same homepage kit, with the docs on [Docus](https://docus.dev).
 
 ## Commands
 
@@ -140,13 +140,11 @@ A button that becomes a link when it has an `href` is one of the first component
 
 `scripts/changelog.test.ts` (`pnpm test`) fails an entry whose `date` isn't `YYYY-MM-DD`, whose `version` isn't `x.y.z` or another entry's, whose `release` isn't that version's, or whose headings aren't the three above, and fails when there are no entries.
 
-## The repair guides
+## The diagnostics' pages
 
-Every diagnostic the compiler prints links to its code's repair guide, `/guides/<code>.md`, a markdown file that tells an agent how to repair that one code. The sources are in `content/guides/`, and [`AGENTS.md`](AGENTS.md) says how to write one.
+Every diagnostic the compiler prints links to its code's page twice: `/diagnostics/<code>` opens the page, and `/diagnostics/<code>.md` opens its markdown copy, for agents. The pages are docs pages in `content/docs/3.reference/2.diagnostics/`, and [`AGENTS.md`](AGENTS.md) says how to write one. The sidebar leaves them out, and the Diagnostics page is their index.
 
-`modules/guides.ts` puts each code's entry from the diagnostics catalog above its source and publishes the result as a static file while the site builds. The build fails on a guide whose file names no code in the catalog, and `check:seo` fails unless every code's guide is in `dist` at the address a diagnostic prints. In `pnpm dev`, restart the server to see a change to a guide.
-
-The guides aren't pages, so the sidebar, the search, `sitemap.xml` and `llms.txt` leave them out. Each one repeats its code's section of the Diagnostics page, and that page is the one for people.
+Both addresses are redirects, so a released compiler's links keep opening if the docs move. A `nitro:init` hook in `nuxt.config.ts` writes them to `_redirects` from the diagnostics catalog, above the route rules: four for each code, since the page and its copy each need a rule for the code in upper and in lower case. Cloudflare allows 2,000 static rules. In `pnpm dev`, which has no `_redirects`, `/diagnostics/<code>` opens the index.
 
 ## The SEO check
 
@@ -168,10 +166,10 @@ The site as a whole has:
 
 - A sitemap that lists every indexable page in `dist`, and only those, each with a `<lastmod>` date. A page with a `noindex` meta tag, a path `_redirects` sends elsewhere, or a `_headers` rule without a host that sends `noindex`, like `404.html`, `200.html` and `docs.html`, isn't indexable.
 - A `robots.txt` with its `Sitemap:` line and a group that allows `/` for each AI crawler.
-- An `llms.txt` with its H1, the `>` summary under it and a link to every docs page's markdown copy, and an `llms-full.txt` with no MDC attribute residue (`&#x22;`) and no HTML tables.
+- An `llms.txt` with its H1, the `>` summary under it and a link to every docs page's markdown copy, and an `llms-full.txt` with no MDC attribute residue (`&#x22;`) and no HTML tables outside code blocks. This is the site's own rule too, `llms-full-clean`, since the shared `markdown-clean` reads a table in a code block as a leftover one.
 - No temporary redirect (302 or 307, or a rule with no status, which Cloudflare sends as a 302) in `_redirects`.
 - The `www` and `workers.dev` host rules in `_headers`.
-- A repair guide for every diagnostic code, at the address `guideUrl()` prints, that holds the catalog's exact words. This is the site's own rule, `repair-guides`, in the config's `extraRules`.
+- Redirects that take both links of every diagnostic code, `docsUrl()` and `guideUrl()`, to the code's own page and markdown copy in `dist`. This is the site's own rule, `diagnostic-links`, in the config's `extraRules`.
 
 Google and Bing verify the site by a DNS record, not a token in the code, so the check has nothing to read for them. `scripts/structured-data.test.ts` tests the structured data with `node --test` (`pnpm test`).
 

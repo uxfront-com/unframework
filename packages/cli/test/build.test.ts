@@ -335,7 +335,7 @@ export { Card };
 		expect(code).toBe(1);
 		expect(stderr).toContain("error[UF1201]");
 		expect(stderr).toContain("src/Bad.uf.tsx:1:");
-		expect(stderr).toContain(`= guide: ${guideUrl("UF1201")}\n`);
+		expect(stderr).toContain(`= agent guide: ${guideUrl("UF1201")}\n`);
 		expect(tree(join(root, "dist"))).toEqual(before);
 	});
 

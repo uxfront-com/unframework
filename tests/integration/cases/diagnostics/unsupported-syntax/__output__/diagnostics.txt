@@ -6,4 +6,4 @@ error[UF1002]: A component whose root is an SVG <text> is not supported yet: its
   |
   = help: Make the <svg> the root.
   = see: https://unframework.dev/diagnostics/UF1002
-  = guide: https://unframework.dev/guides/UF1002.md
+  = agent guide: https://unframework.dev/diagnostics/UF1002.md

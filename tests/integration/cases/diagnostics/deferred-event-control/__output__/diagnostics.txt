@@ -6,4 +6,4 @@ error[UF3033]: `preventDefault()` must run while the event is dispatched, and it
    |
    = help: Call it before the first `await`, under the same test if it is conditional (`if (event.key === "Enter") event.preventDefault();`).
    = see: https://unframework.dev/diagnostics/UF3033
-   = guide: https://unframework.dev/guides/UF3033.md
+   = agent guide: https://unframework.dev/diagnostics/UF3033.md
