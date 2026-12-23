@@ -218,6 +218,7 @@ describe("solid output where Solid needs a rewrite (src/render.ts, src/attribute
 		"KeyedRows",
 		"ForwardedSlot",
 		"OptionText",
+		"BoundSlider",
 		"SelectRow",
 		"NumberText",
 		"UnmatchedSelect",

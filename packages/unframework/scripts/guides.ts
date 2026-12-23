@@ -1,5 +1,5 @@
 /**
- * The repair guides (ADR-0171): `guides/<code>.md` holds what the catalogue doesn't say about a
+ * The repair guides (ADR-0173): `guides/<code>.md` holds what the catalogue doesn't say about a
  * diagnostic, which is how an agent repairs it, an example and the command that confirms it. The
  * build composes each with its catalogue entry and writes it to `dist/guides/<code>.md`.
  */

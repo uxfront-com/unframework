@@ -170,13 +170,11 @@ export default component$<
         type="text"
         aria-label="Voucher"
         value={currentVoucher}
-        onInput$={[
-          $((_, element) => {
-            voucherControl.value = element;
-            return (voucher.value = element.value);
-          }),
-          refuseVoucher,
-        ]}
+        onInput$={(_, element) => {
+          voucherControl.value = element;
+          voucher.value = element.value;
+          void refuseVoucher();
+        }}
       />
       <textarea
         aria-label="Comment"

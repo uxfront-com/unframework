@@ -1,3 +1,4 @@
+import { runListeners, syncListeners } from "./_unframework/runListeners";
 import {
   $,
   type CSSProperties,
@@ -21,7 +22,13 @@ export const SaveButton = component$<
   return (
     <button
       type="button"
-      onClick$={[$(() => onSave$?.()), onClick$]}
+      onClick$={[
+        ...syncListeners(onClick$),
+        $((event, element) => {
+          onSave$?.();
+          runListeners(onClick$, event, element);
+        }),
+      ]}
       class={className}
       style={style}
       {...attributes}

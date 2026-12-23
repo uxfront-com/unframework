@@ -6,7 +6,7 @@
 // `tests/integration/pending/` until every target's lane has landed
 // (../../codegen/test/composable-cases.ts).
 import { mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { createOptimizer } from "@qwik.dev/optimizer";
@@ -103,6 +103,8 @@ async function expectToolchainClean(
 	mkdirSync(directory, { recursive: true });
 	const files = outputs.map(({ path, contents }) => {
 		const absolute = join(directory, path);
+		// A shared helper's module is in a folder of its own, `_unframework/`.
+		mkdirSync(dirname(absolute), { recursive: true });
 		writeFileSync(absolute, contents);
 		return { path: absolute, contents };
 	});
@@ -1080,9 +1082,11 @@ export default function Probe() {
     message.value = "Reached";
   }
   return (
-    <button type="button" onClick={bump}>
-      {count.value} {message.value}
-    </button>
+    <p>
+      <button type="button" onClick={bump}>
+        {count.value} {message.value}
+      </button>
+    </p>
   );
 }
 `,

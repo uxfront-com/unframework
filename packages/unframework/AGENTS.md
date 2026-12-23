@@ -12,7 +12,7 @@ Never hand-edit `src/vendor/`: `vendor:jsx` writes it.
 ## Write a repair guide
 
 A repair guide tells an agent how to repair one `UF` code, from a file installed with the package,
-so it needs no web request (ADR-0171). Its source is `guides/<code>.md`, and the build puts the
+so it needs no web request (ADR-0173). Its source is `guides/<code>.md`, and the build puts the
 catalog's title and description above it and writes `dist/guides/<code>.md`. `test/guides.test.ts`
 checks every guide, and fails a code with none:
 

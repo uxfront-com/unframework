@@ -1,3 +1,4 @@
+import { runListeners, syncListeners } from "./_unframework/runListeners";
 import { $, type CSSProperties, type ClassList, type PropsOf, component$ } from "@qwik.dev/core";
 
 function charge() {
@@ -10,7 +11,13 @@ export default component$<
   return (
     <button
       type="button"
-      onClick$={[$(charge), onClick$]}
+      onClick$={[
+        ...syncListeners(onClick$),
+        $((event, element) => {
+          charge();
+          runListeners(onClick$, event, element);
+        }),
+      ]}
       class={className}
       style={style}
       {...attributes}

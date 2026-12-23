@@ -1,3 +1,4 @@
+import { runListeners, syncListeners } from "./_unframework/runListeners";
 import {
   $,
   type CSSProperties,
@@ -37,10 +38,6 @@ export default component$<
     { strategy: "document-ready" },
   );
 
-  const onKeydown = $((event: KeyboardEvent) => {
-    if (event.key === "Escape") onClose$?.();
-  });
-
   return (
     <div
       role="dialog"
@@ -48,7 +45,13 @@ export default component$<
       aria-labelledby={titleId}
       tabIndex={-1}
       class={["dialog", className]}
-      onKeyDown$={[onKeydown, onKeyDown$]}
+      onKeyDown$={[
+        ...syncListeners(onKeyDown$),
+        $((event, element) => {
+          if (event.key === "Escape") onClose$?.();
+          runListeners(onKeyDown$, event, element);
+        }),
+      ]}
       style={style}
       {...attributes}
     >

@@ -1,4 +1,5 @@
 import { modelText } from "./_unframework/modelText";
+import { runListeners, syncListeners } from "./_unframework/runListeners";
 import {
   $,
   type CSSProperties,
@@ -54,8 +55,11 @@ export default component$<
         }}
         value={modelText.shown(offsetInput.value, currentOffset, { number: true })}
         onInput$={[
-          $((_, element) => setOffset(modelText.read(element, { number: true }))),
-          onInput$,
+          ...syncListeners(onInput$),
+          $((event, element) => {
+            setOffset(modelText.read(element, { number: true }));
+            runListeners(onInput$, event, element);
+          }),
         ]}
         class={className}
         style={style}

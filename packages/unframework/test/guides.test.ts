@@ -1,4 +1,4 @@
-// The repair guides (ADR-0171): each has the shape an agent reads, and its example is proven by the
+// The repair guides (ADR-0173): each has the shape an agent reads, and its example is proven by the
 // command its own `## Confirm` gives, run on both versions.
 import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";

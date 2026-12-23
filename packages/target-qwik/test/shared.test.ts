@@ -72,6 +72,8 @@ describe("shared helper modules", () => {
 		expect(SHARED_HELPER_NAMES).toEqual([
 			"scopeAttributes",
 			"styleObject",
+			"syncListeners",
+			"runListeners",
 			"nextTick",
 			"modelText",
 			"modelCopies",
@@ -100,7 +102,12 @@ describe("shared helper modules", () => {
 			const siblings = new Set(Object.keys(SHARED_MODULES).map((each) => `./${each}`));
 			for (const [, specifier] of text.matchAll(/from "([^"]+)"/g)) {
 				if (!siblings.has(specifier!)) {
-					expect(specifier).toMatch(/^@qwik\.dev\/core(?:\/build)?$/);
+					// `runListeners` alone takes a name from Qwik's internal entry (ADR-0171).
+					expect(specifier).toMatch(
+						name === "runListeners"
+							? /^@qwik\.dev\/core(?:\/internal)?$/
+							: /^@qwik\.dev\/core(?:\/build)?$/,
+					);
 				}
 			}
 		},

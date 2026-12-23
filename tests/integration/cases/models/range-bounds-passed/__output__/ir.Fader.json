@@ -1,0 +1,162 @@
+{
+  "irVersion": 1,
+  "file": "models/range-bounds-passed/Fader.uf.tsx",
+  "components": [
+    {
+      "name": "Fader",
+      "span": {
+        "start": 184,
+        "end": 323
+      },
+      "props": [
+        {
+          "name": "start",
+          "optional": false,
+          "type": {
+            "code": "number",
+            "span": {
+              "start": 77,
+              "end": 83
+            }
+          },
+          "binding": "start@216",
+          "span": {
+            "start": 70,
+            "end": 84
+          }
+        }
+      ],
+      "propsParameter": {
+        "form": "destructured",
+        "type": {
+          "code": "FaderProps",
+          "span": {
+            "start": 225,
+            "end": 235
+          }
+        },
+        "span": {
+          "start": 214,
+          "end": 235
+        }
+      },
+      "types": [
+        "FaderProps"
+      ],
+      "bindings": [
+        {
+          "id": "start@216",
+          "name": "start",
+          "kind": "prop",
+          "span": {
+            "start": 216,
+            "end": 221
+          }
+        },
+        {
+          "id": "level@247",
+          "name": "level",
+          "kind": "state",
+          "span": {
+            "start": 247,
+            "end": 252
+          }
+        }
+      ],
+      "setup": [
+        {
+          "kind": "State",
+          "binding": "level@247",
+          "initial": {
+            "code": "start",
+            "span": {
+              "start": 259,
+              "end": 264
+            },
+            "refs": [
+              {
+                "kind": "Binding",
+                "binding": "start@216",
+                "span": {
+                  "start": 259,
+                  "end": 264
+                }
+              }
+            ]
+          },
+          "span": {
+            "start": 241,
+            "end": 266
+          }
+        }
+      ],
+      "render": {
+        "kind": "Element",
+        "tag": "input",
+        "attributes": [
+          {
+            "kind": "Static",
+            "name": "type",
+            "value": "range",
+            "span": {
+              "start": 283,
+              "end": 295
+            }
+          },
+          {
+            "kind": "Model",
+            "value": {
+              "code": "level.value",
+              "span": {
+                "start": 305,
+                "end": 316
+              },
+              "refs": [
+                {
+                  "kind": "Binding",
+                  "binding": "level@247",
+                  "span": {
+                    "start": 305,
+                    "end": 316
+                  }
+                }
+              ]
+            },
+            "control": "number",
+            "span": {
+              "start": 296,
+              "end": 317
+            }
+          }
+        ],
+        "children": [],
+        "span": {
+          "start": 276,
+          "end": 320
+        }
+      }
+    }
+  ],
+  "exports": [
+    {
+      "kind": "default",
+      "name": "default",
+      "local": "Fader",
+      "span": {
+        "start": 184,
+        "end": 323
+      }
+    }
+  ],
+  "types": [
+    {
+      "name": "FaderProps",
+      "exported": false,
+      "code": "interface FaderProps {\n  start: number;\n}",
+      "span": {
+        "start": 45,
+        "end": 86
+      }
+    }
+  ]
+}

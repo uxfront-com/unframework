@@ -2,6 +2,7 @@
 // servers and builds with each framework's own plugin. The project sits under this package,
 // gitignored, because the outputs import their frameworks from the project's own directory.
 import {
+	existsSync,
 	mkdirSync,
 	mkdtempSync,
 	readFileSync,
@@ -178,6 +179,19 @@ async function fetchAll(server: ViteDevServer): Promise<Map<string, string>> {
 	return seen;
 }
 
+/**
+ * Waits for the client's dependency bundle to reach the disk. Vite's `server.close()` does not: from
+ * the crawl's end its optimizer no longer holds the bundle it would cancel, so the bundle writes on
+ * into a directory the test has removed, or is removing.
+ */
+async function dependenciesBundled(server: ViteDevServer): Promise<void> {
+	const client = server.environments.client;
+	await client.waitForRequestsIdle();
+	await client.depsOptimizer?.scanProcessing;
+	const discovered = Object.values(client.depsOptimizer?.metadata.discovered ?? {});
+	await Promise.all(discovered.map((dep) => dep.processing));
+}
+
 const joined = (modules: ReadonlyMap<string, string>) => [...modules.values()].join("\n");
 
 /** The text of every chunk a build wrote. */
@@ -219,8 +233,11 @@ describe.each(VITE_TARGETS)("a package's sources on %s", (target, toolchain) => 
 			const optimized = server.environments.client.depsOptimizer?.metadata.depInfoList ?? [];
 			expect(optimized.map((dep) => dep.id).filter((id) => id.includes("@ds/kit"))).toEqual([]);
 		} finally {
+			await dependenciesBundled(server);
 			await server.close();
 		}
+		// The bundle moves to `deps` once it is whole, so nothing writes after the root is removed.
+		expect(existsSync(join(root, ".vite/deps/_metadata.json"))).toBe(true);
 	});
 
 	it("loads them through SSR, in the module graph", { timeout: SLOW }, async () => {

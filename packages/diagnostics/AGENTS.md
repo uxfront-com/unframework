@@ -20,4 +20,4 @@ behind it (Loud, never silent).
    its entry.
 7. Write its repair guide, `packages/unframework/guides/<code>.md`, in the format
    `packages/unframework/AGENTS.md` gives. `guidePath()` points every printed diagnostic there, and
-   the umbrella's tests fail a code with no guide (ADR-0171).
+   the umbrella's tests fail a code with no guide (ADR-0173).

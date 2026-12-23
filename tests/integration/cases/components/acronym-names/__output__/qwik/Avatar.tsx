@@ -1,3 +1,4 @@
+import { runListeners, syncListeners } from "./_unframework/runListeners";
 import {
   $,
   type CSSProperties,
@@ -22,7 +23,13 @@ export default component$<
     <button
       type="button"
       data-user={userID}
-      onClick$={[$(() => onPickedURL$?.(imageURL)), onClick$]}
+      onClick$={[
+        ...syncListeners(onClick$),
+        $((event, element) => {
+          onPickedURL$?.(imageURL);
+          runListeners(onClick$, event, element);
+        }),
+      ]}
       class={className}
       style={style}
       {...attributes}

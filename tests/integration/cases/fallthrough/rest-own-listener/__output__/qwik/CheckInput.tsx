@@ -1,3 +1,4 @@
+import { runListeners, syncListeners } from "./_unframework/runListeners";
 import {
   $,
   type CSSProperties,
@@ -45,7 +46,13 @@ export default component$<
       <input
         type="checkbox"
         checked={currentChecked}
-        onChange$={[$((_, element) => setChecked(element.checked)), onChange$]}
+        onChange$={[
+          ...syncListeners(onChange$),
+          $((event, element) => {
+            setChecked(element.checked);
+            runListeners(onChange$, event, element);
+          }),
+        ]}
         class={className}
         style={style}
         {...attributes}

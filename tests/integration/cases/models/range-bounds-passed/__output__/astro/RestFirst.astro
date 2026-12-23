@@ -1,0 +1,33 @@
+---
+import { scopeAttributes } from "./_unframework/scopeAttributes";
+import type { HTMLAttributes } from "astro/types";
+
+interface RestFirstProps {
+  name: string;
+  start: number;
+}
+
+interface Props extends RestFirstProps, Omit<HTMLAttributes<"input">, "name" | "start"> {
+  class?: string;
+  style?: Record<string, string | number | undefined>;
+}
+
+const { name, start, class: className, style, type, ...attrs } = Astro.props;
+
+/** What the consumer passes, but its styled parents' scope attributes, which the root keeps. */
+function withoutScope(rest: object): Record<string, unknown> {
+  return Object.fromEntries(Object.entries(rest).filter(([key]) => !key.startsWith("data-uf-")));
+}
+
+const level = start;
+---
+
+<label
+  {...scopeAttributes(Astro.props)}
+>{name} <input
+  type={"type" in Astro.props ? type : "range"}
+  {...withoutScope(attrs)}
+  value={level}
+  class:list={[className]}
+  style={style}
+/></label>

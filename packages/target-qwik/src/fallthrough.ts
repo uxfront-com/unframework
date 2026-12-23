@@ -8,7 +8,8 @@
 // Base>`, without the props the root sets itself. Spread last, the consumer's attribute wins over
 // the element's own; its `class` and `style` are props the element merges as before; and its
 // listener of an event the element listens to itself is a prop the element's listener runs
-// after its own, `onClick$={[$(…), onClick$]}`.
+// after its own, in one handler (./listeners.ts, `chainedListener`). Only a slider's `value` prints
+// after the rest, and reads the consumer's first (ADR-0172).
 // A ref on a component that exposes nothing holds its root element: Qwik's `ref` on an element
 // takes the signal, so it passes on in the rest, or where the root has a ref of its own, or the
 // rest spreads elsewhere, the root takes it beside its own, `ref={(element) => { … }}`. A root

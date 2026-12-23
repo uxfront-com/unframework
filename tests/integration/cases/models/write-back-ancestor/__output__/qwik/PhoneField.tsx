@@ -1,3 +1,4 @@
+import { runListeners, syncListeners } from "./_unframework/runListeners";
 import {
   $,
   type CSSProperties,
@@ -36,7 +37,13 @@ export default component$<
       type="text"
       aria-label="Phone"
       value={currentNumber}
-      onInput$={[$((_, element) => setNumber(element.value)), onInput$]}
+      onInput$={[
+        ...syncListeners(onInput$),
+        $((event, element) => {
+          setNumber(element.value);
+          runListeners(onInput$, event, element);
+        }),
+      ]}
       class={className}
       style={style}
       {...attributes}

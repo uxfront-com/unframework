@@ -1,0 +1,46 @@
+---
+import Channel from "./Channel.astro";
+import Fader from "./Fader.astro";
+import LazyFader from "./LazyFader.astro";
+import ModelChannel from "./ModelChannel.astro";
+import ModelFader from "./ModelFader.astro";
+import RestFirst from "./RestFirst.astro";
+import type { HTMLAttributes } from "astro/types";
+
+interface Props extends HTMLAttributes<"form"> {
+  class?: string;
+  style?: Record<string, string | number | undefined>;
+}
+
+const { class: className, style, "aria-label": ariaLabel, ...attrs } = Astro.props;
+
+const top = 200 as number;
+const low = -50 as number;
+const fine = 0.5 as number;
+const bus = 150 as number;
+const aux = 150 as number;
+const rows = [{ id: 1, top: 199 }];
+---
+
+<form
+  aria-label={"aria-label" in Astro.props ? ariaLabel : "Desk"}
+  class:list={[className]}
+  style={style}
+  {...attrs}
+>
+  <Fader aria-label="Max, root" start={150} max={top} />
+  <Fader aria-label="Min, root" start={-20} min={low} />
+  <Fader aria-label="Step, root" start={2.5} step={fine} />
+  <Fader aria-label="Static max, root" start={150} max="200" />
+  <LazyFader aria-label="Lazy, root" start={150} max={top} />
+  <Channel name="Max, rest" start={150} max={top} />
+  <Channel name="Min, rest" start={-20} min={low} />
+  <Channel name="Step, rest" start={2.5} step={fine} />
+  <RestFirst name="Max, rest first" start={150} max={top} />
+  {rows.map((row) => (
+    <Fader aria-label="Row, root" start={150} max={row.top + 1} />
+  ))}
+  <ModelFader aria-label="Model, root" value={bus} max={top} />
+  <ModelChannel name="Model, rest" value={aux} max={top} />
+  <output>{bus} {aux}</output>
+</form>

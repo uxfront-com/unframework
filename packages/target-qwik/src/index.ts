@@ -119,6 +119,7 @@ import type { Passed } from "./fallthrough.ts";
 import { generatedInterface, typeParameterDeclaration } from "./generics.ts";
 import type { GeneratedInterface } from "./generics.ts";
 import {
+	listenersHelper,
 	modelCopiesHelper,
 	modelTextHelper,
 	nextTickHelper,
@@ -233,9 +234,13 @@ export const qwik: Target = defineTarget({
 		},
 		// Qwik's own props' rest (ADR-0118, ./fallthrough.ts): what a consumer passes and a component
 		// does not declare is `...attributes`, which its root, or the element that spreads the
-		// source's `{...rest}`, spreads last, its listener of an event the element listens to beside
-		// the element's own, `onClick$={[$(…), onClick$]}`.
-		fallthrough: { support: "native" },
+		// source's `{...rest}`, spreads last, its listener of an event the element listens to run
+		// with the element's own (./listeners.ts, ADR-0171).
+		fallthrough: {
+			support: "emulated",
+			helper: "runListeners",
+			note: "What a consumer passes and a component does not declare is the props' rest, as in Qwik's own components (ADR-0118). Its listener of an event the element listens to itself goes through two shared helpers, since Qwik's loader runs an ancestor's listener before an element's second `$` handler: `syncListeners` puts its `sync$` listeners before the element's one `$` handler, so they run as the event is dispatched, and `runListeners` calls the others at that handler's end (ADR-0171).",
+		},
 		"contextual-root": { support: "native" },
 		expose: {
 			support: "emulated",
@@ -433,21 +438,22 @@ export const qwik: Target = defineTarget({
 		const teleport = teleportNames(component, names);
 		// A transition's branches lag its conditional (ADR-0100).
 		const transitions = qwikTransitions(component, plan, names);
+		const dialect = qwikDialect(
+			component,
+			module,
+			namespaces,
+			options,
+			followed,
+			listeners,
+			plan,
+			locals,
+			scope,
+		);
 		const jsx = jsxContext({
 			component,
 			module,
 			dialect: {
-				...qwikDialect(
-					component,
-					module,
-					namespaces,
-					options,
-					followed,
-					listeners,
-					plan,
-					locals,
-					scope,
-				),
+				...dialect,
 				...(teleport ? { teleport: teleportJsx(teleport) } : {}),
 				...(transitions ? { transition: transitions.jsx } : {}),
 				// On the root, a consumer's ref fills beside the directive's list (ADR-0118).
@@ -468,6 +474,17 @@ export const qwik: Target = defineTarget({
 						restHelper ? js.callExpression(js.identifier(restHelper), [rest]) : rest,
 					);
 					return [printed.rest];
+				},
+				// A slider's value prints after what its consumer passes (ADR-0172).
+				modelAttribute: (attribute, element, context) => {
+					const attributes = dialect.modelAttribute!(attribute, element, context);
+					if (passed?.isTarget(element) && isSlider(element)) {
+						printed.sliderValue = attributes.find(
+							(item): item is JsxAttributeNode =>
+								item.type === "JSXAttribute" && item.name.name === "value",
+						);
+					}
+					return attributes;
 				},
 				// A template ref beside a directive is filled by the directive's own `ref` (ADR-0099),
 				// and a repeated field's by the one that shows its model (ADR-0154).
@@ -1234,8 +1251,18 @@ function keyDeclarations(
 interface PrintedPassed {
 	/** The props' rest, `{...rest}`, as printed where the source spreads it. */
 	rest?: JsxSpreadAttribute;
+	/** The `value` of a slider that spreads the rest, as its `v-model` printed it (ADR-0172). */
+	sliderValue?: JsxAttributeNode | undefined;
 	/** Whether the root's directive ref fills the consumer's ref. */
 	merged: boolean;
+}
+
+/** Whether an element is a slider, whose value the browser fits to the bounds it has (ADR-0170). */
+function isSlider(element: ElementNode): boolean {
+	return element.attributes.some(
+		(attribute) =>
+			attribute.kind === "Static" && attribute.name === "type" && attribute.value === "range",
+	);
 }
 
 /** Whether a printed element is the component's root element. */
@@ -1247,7 +1274,8 @@ function isRoot(component: UfComponent, element: ElementNode): boolean {
 /**
  * Completes what falls through in the printed render (ADR-0118, ./fallthrough.ts): the element
  * that spreads the props' rest merges the consumer's `class` and `style` and spreads the rest
- * last, so the consumer's attribute wins over its own; and the root takes a consumer's ref apart
+ * last, so the consumer's attribute wins over its own; a slider's value follows the rest, since
+ * the browser fits it to the bounds in it (ADR-0172); and the root takes a consumer's ref apart
  * from the rest, beside its own, where it has one or the rest spreads elsewhere. Returns the
  * problem where the root's own ref cannot take the consumer's too.
  */
@@ -1278,6 +1306,12 @@ function passThrough(
 				attributes.splice(at, 1);
 			}
 			attributes.push(spread);
+			const { sliderValue } = printed;
+			const valueAt = sliderValue ? attributes.indexOf(sliderValue) : -1;
+			if (sliderValue && valueAt >= 0) {
+				attributes.splice(valueAt, 1);
+				attributes.push(passedValue(sliderValue, passed));
+			}
 		}
 	}
 	if (!passed.rootRef) {
@@ -1290,6 +1324,23 @@ function passThrough(
 		}
 	}
 	return undefined;
+}
+
+/**
+ * A slider's `value`, printed after the rest, which reads the consumer's first, as the rest's own
+ * wins: `value={attributes.value ?? …}` (ADR-0172). A component that declares `value` takes it out
+ * of the rest, so its slider prints the model alone.
+ */
+function passedValue(own: JsxAttributeNode, passed: Passed): JsxAttributeNode {
+	const shown = attributeValue(own);
+	if (passed.declared.has("value") || passed.rest === undefined || shown === undefined) {
+		return own;
+	}
+	const value = js.memberExpression(js.identifier(passed.rest), "value");
+	return js.jsxAttribute(
+		"value",
+		js.jsxExpressionContainer(js.logicalExpression("??", value, shown)),
+	);
 }
 
 /**
@@ -1613,6 +1664,20 @@ function helpers(
 			shared.set("styleObject", names.once("styleObject"));
 		} else {
 			found.push(styleObjectHelper(names.once("styleObject")));
+		}
+	}
+	if (names.has("runListeners")) {
+		const local = { syncs: names.once("syncListeners"), run: names.once("runListeners") };
+		if (shared) {
+			shared.set("syncListeners", local.syncs);
+			shared.set("runListeners", local.run);
+		} else {
+			found.push(
+				listenersHelper(local, {
+					multi: names.core("QRLEventHandlerMulti", { type: true }),
+					isSync: names.imports.add("@qwik.dev/core/internal", "_isSyncQrl"),
+				}),
+			);
 		}
 	}
 	if (names.has("nextTick")) {

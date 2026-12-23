@@ -1,0 +1,238 @@
+{
+  "irVersion": 1,
+  "file": "models/range-bounds-passed/Channel.uf.tsx",
+  "components": [
+    {
+      "name": "Channel",
+      "span": {
+        "start": 204,
+        "end": 458
+      },
+      "props": [
+        {
+          "name": "name",
+          "optional": false,
+          "type": {
+            "code": "string",
+            "span": {
+              "start": 93,
+              "end": 99
+            }
+          },
+          "binding": "name@238",
+          "span": {
+            "start": 87,
+            "end": 100
+          }
+        },
+        {
+          "name": "start",
+          "optional": false,
+          "type": {
+            "code": "number",
+            "span": {
+              "start": 110,
+              "end": 116
+            }
+          },
+          "binding": "start@244",
+          "span": {
+            "start": 103,
+            "end": 117
+          }
+        }
+      ],
+      "propsParameter": {
+        "form": "destructured",
+        "type": {
+          "code": "ChannelProps",
+          "span": {
+            "start": 262,
+            "end": 274
+          }
+        },
+        "span": {
+          "start": 236,
+          "end": 274
+        }
+      },
+      "types": [
+        "ChannelProps"
+      ],
+      "inheritAttrs": false,
+      "bindings": [
+        {
+          "id": "name@238",
+          "name": "name",
+          "kind": "prop",
+          "span": {
+            "start": 238,
+            "end": 242
+          }
+        },
+        {
+          "id": "start@244",
+          "name": "start",
+          "kind": "prop",
+          "span": {
+            "start": 244,
+            "end": 249
+          }
+        },
+        {
+          "id": "level@328",
+          "name": "level",
+          "kind": "state",
+          "span": {
+            "start": 328,
+            "end": 333
+          }
+        }
+      ],
+      "setup": [
+        {
+          "kind": "State",
+          "binding": "level@328",
+          "initial": {
+            "code": "start",
+            "span": {
+              "start": 340,
+              "end": 345
+            },
+            "refs": [
+              {
+                "kind": "Binding",
+                "binding": "start@244",
+                "span": {
+                  "start": 340,
+                  "end": 345
+                }
+              }
+            ]
+          },
+          "span": {
+            "start": 322,
+            "end": 347
+          }
+        }
+      ],
+      "render": {
+        "kind": "Element",
+        "tag": "label",
+        "attributes": [],
+        "children": [
+          {
+            "kind": "Interpolation",
+            "value": {
+              "code": "name",
+              "span": {
+                "start": 378,
+                "end": 382
+              },
+              "refs": [
+                {
+                  "kind": "Binding",
+                  "binding": "name@238",
+                  "span": {
+                    "start": 378,
+                    "end": 382
+                  }
+                }
+              ]
+            },
+            "span": {
+              "start": 377,
+              "end": 383
+            }
+          },
+          {
+            "kind": "Text",
+            "value": " ",
+            "span": {
+              "start": 383,
+              "end": 384
+            }
+          },
+          {
+            "kind": "Element",
+            "tag": "input",
+            "attributes": [
+              {
+                "kind": "Static",
+                "name": "type",
+                "value": "range",
+                "span": {
+                  "start": 391,
+                  "end": 403
+                }
+              },
+              {
+                "kind": "Model",
+                "value": {
+                  "code": "level.value",
+                  "span": {
+                    "start": 413,
+                    "end": 424
+                  },
+                  "refs": [
+                    {
+                      "kind": "Binding",
+                      "binding": "level@328",
+                      "span": {
+                        "start": 413,
+                        "end": 424
+                      }
+                    }
+                  ]
+                },
+                "control": "number",
+                "span": {
+                  "start": 404,
+                  "end": 425
+                }
+              },
+              {
+                "kind": "Rest",
+                "span": {
+                  "start": 426,
+                  "end": 435
+                }
+              }
+            ],
+            "children": [],
+            "span": {
+              "start": 384,
+              "end": 438
+            }
+          }
+        ],
+        "span": {
+          "start": 363,
+          "end": 451
+        }
+      }
+    }
+  ],
+  "exports": [
+    {
+      "kind": "default",
+      "name": "default",
+      "local": "Channel",
+      "span": {
+        "start": 204,
+        "end": 458
+      }
+    }
+  ],
+  "types": [
+    {
+      "name": "ChannelProps",
+      "exported": false,
+      "code": "interface ChannelProps {\n  name: string;\n  start: number;\n}",
+      "span": {
+        "start": 60,
+        "end": 119
+      }
+    }
+  ]
+}

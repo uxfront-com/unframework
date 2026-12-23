@@ -140,7 +140,7 @@ function installDesignSystem({ tarballs }: Packed, work: string): void {
 	]) {
 		assertInstalledFromTarball(copy, name);
 	}
-	// The path a diagnostic prints, from the project's root (ADR-0171).
+	// The path a diagnostic prints, from the project's root (ADR-0173).
 	if (!existsSync(join(copy, PRINTED_GUIDE))) {
 		throw new Error(`${PRINTED_GUIDE} isn't in the design system's copy.`);
 	}

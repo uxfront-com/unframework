@@ -12,9 +12,9 @@ export default function StepRoot(
       type="range"
       aria-label="Step after, root"
       step={fine()}
-      value={untrack(level)}
       ref={modelText(level, setLevel, { number: true })}
       {...props}
+      value={props.value ?? untrack(level)}
     />
   );
 }

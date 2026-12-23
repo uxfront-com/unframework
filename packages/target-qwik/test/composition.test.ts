@@ -109,17 +109,69 @@ export default function Chip({ label, tone }: { label: string; tone?: string }) 
 
 	it("runs a consumer's listener of an event the root listens to after the root's own", async () => {
 		const contents = await emitSource(
-			`export default function Chip({ label }: { label: string }) {
-  function note() {}
-  return <button type="button" onClick={note} onFocus={() => note()}>{label}</button>;
+			`import { ref } from "@uxfront/unframework";
+
+export default function Chip({ label }: { label: string }) {
+  const count = ref(0);
+  function note() { count.value++; }
+  return <button type="button" onClick={note} onFocus={() => note()}>{label}{count.value}</button>;
 }`,
 			{ fallthrough: true },
 		);
 		expect(contents).toContain(
 			"({ label, class: className, style, onClick$, onFocus$, ...attributes })",
 		);
-		expect(contents).toContain("onClick$={[$(note), onClick$]}");
-		expect(contents).toContain("onFocus$={[$(() => note()), onFocus$]}");
+		// One `$` handler, the array's last entry: Qwik's loader runs an ancestor's listener before
+		// any handler that follows one that returns a promise (ADR-0171).
+		expect(lines(contents)).toContain(
+			lines(`onClick$={[
+          ...syncListeners(onClick$),
+          $((event, element) => {
+            count.value++;
+            runListeners(onClick$, event, element);
+          }),
+        ]}
+        onFocus$={[
+          ...syncListeners(onFocus$),
+          $((event, element) => {
+            count.value++;
+            runListeners(onFocus$, event, element);
+          }),
+        ]}`),
+		);
+	});
+
+	it("writes a root's own listener without a block, beside names of its own", async () => {
+		const contents = await emitSource(
+			`export default function Chip({ label }: { label: string }) {
+  return <button type="button" onClick={() => { const { event, element, runListeners } = { event: "a", element: "b", runListeners: "c" }; console.info(event, element, runListeners); }}>{label}</button>;
+}`,
+			{ fallthrough: true },
+		);
+		expect(lines(contents)).toMatch(
+			/\$\(\((event_\d), (element_\d)\) => \{\nconst \{ event, element, runListeners \} = [^]*\n(runListeners_\d)\(onClick\$, \1, \2\);\n\}\),/,
+		);
+	});
+
+	it("runs a consumer's listener of a `v-model` root's event after the write, in one handler", async () => {
+		const contents = await emitSource(
+			`import { defineModel } from "@uxfront/unframework";
+
+export default function Check() {
+  const checked = defineModel<boolean>("checked", { default: false });
+  return <input type="checkbox" v-model={checked.value} />;
+}`,
+			{ fallthrough: true },
+		);
+		expect(lines(contents)).toContain(
+			lines(`onChange$={[
+          ...syncListeners(onChange$),
+          $((event, element) => {
+            setChecked(element.checked);
+            runListeners(onChange$, event, element);
+          }),
+        ]}`),
+		);
 	});
 
 	it("spreads the rest on the element that spreads the source's, and keeps the scope on the root", async () => {
@@ -314,7 +366,15 @@ export default function Box({ label }: { label: string }) {
 		expect(contents).not.toContain("passive:wheel");
 		expect(contents).toContain("window:onKeyDown$={(event, element) => {");
 		expect(contents).toContain("({ label, class: className, style, onWheel$, ...attributes })");
-		expect(contents).toContain("onWheel$={[$(() => count.value++), onWheel$]}");
+		expect(lines(contents)).toContain(
+			lines(`onWheel$={[
+          ...syncListeners(onWheel$),
+          $((event, element) => {
+            count.value++;
+            runListeners(onWheel$, event, element);
+          }),
+        ]}`),
+		);
 	});
 
 	it(
@@ -1780,12 +1840,28 @@ export default function Fields() {
 		const contents = await emitSource(fields);
 		expect(contents.match(/onInput\$=/g)).toHaveLength(1);
 		expect(contents.match(/onChange\$=/g)).toHaveLength(2);
-		expect(contents).toContain(
-			"onInput$={[$((_, element) => (text.value = element.value)), $(() => count.value++)]}",
+		expect(lines(contents)).toContain(
+			lines(`onInput$={(_, element) => {
+          text.value = element.value;
+          count.value++;
+        }}`),
 		);
-		expect(contents).toContain(
-			"onChange$={[$((_, element) => (size.value = element.value)), $(() => count.value++)]}",
+		expect(lines(contents)).toContain(
+			lines(`onChange$={(_, element) => {
+          size.value = element.value;
+          count.value++;
+        }}`),
 		);
+	});
+
+	it("takes the control under a name the source doesn't use", async () => {
+		const contents = await emitSource(`import { ref } from "@uxfront/unframework";
+
+export default function Field() {
+  const element = ref("");
+  return <input aria-label="Name" v-model={element.value} />;
+}`);
+		expect(contents).toContain("onInput$={(_, element_1) => (element.value = element_1.value)}");
 	});
 
 	it(

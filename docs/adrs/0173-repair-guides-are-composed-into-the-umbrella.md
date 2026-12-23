@@ -1,4 +1,4 @@
-# ADR-0171: Repair guides are composed into the umbrella
+# ADR-0173: Repair guides are composed into the umbrella
 
 - **Status:** Accepted
 - **Date:** 2026-12-22

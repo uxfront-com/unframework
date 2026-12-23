@@ -2,7 +2,6 @@ import GuestField from "./GuestField";
 import { passModel } from "./_unframework/passModel";
 import { showModel } from "./_unframework/showModel";
 import {
-  $,
   type CSSProperties,
   type ClassList,
   type PropsOf,
@@ -53,15 +52,11 @@ export default component$<
         type="checkbox"
         aria-label="Terms"
         checked={currentTerms}
-        onChange$={[
-          $((_, element) => {
-            termsControl.value = element;
-            return (terms.value = element.checked);
-          }),
-          $(() => {
-            terms.value = false;
-          }),
-        ]}
+        onChange$={(_, element) => {
+          termsControl.value = element;
+          terms.value = element.checked;
+          terms.value = false;
+        }}
       />
       <input
         type="radio"
@@ -80,27 +75,19 @@ export default component$<
         value="salad"
         aria-label="Salad"
         checked={currentDish === "salad"}
-        onChange$={[
-          $((_, element) => {
-            dishControl.value = element;
-            return (dish.value = "salad");
-          }),
-          $(() => {
-            dish.value = "soup";
-          }),
-        ]}
+        onChange$={(_, element) => {
+          dishControl.value = element;
+          dish.value = "salad";
+          dish.value = "soup";
+        }}
       />
       <select
         aria-label="Seat"
-        onChange$={[
-          $((_, element) => {
-            seatControl.value = element;
-            return (seat.value = element.value);
-          }),
-          $(() => {
-            seat.value = "aisle";
-          }),
-        ]}
+        onChange$={(_, element) => {
+          seatControl.value = element;
+          seat.value = element.value;
+          seat.value = "aisle";
+        }}
       >
         <option selected={currentSeat === "aisle"} value="aisle">
           Aisle

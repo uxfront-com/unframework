@@ -622,3 +622,63 @@ describe("composition (ADR-0054)", () => {
 		},
 	);
 });
+
+describe("an element's listeners of one event, in one handler (ADR-0171)", () => {
+	const box = (name: string) => page.getByRole("checkbox", { name, exact: true });
+	const checked = (name: string) => (box(name).element() as HTMLInputElement).checked;
+
+	it("runs a consumer's control first, and each listener once, before what is around", async () => {
+		await start("PreventedClicks");
+		await act(() => userEvent.click(box("Box one")));
+		expect(status()).toBe("box true,consumer,around,");
+		expect(checked("Box one")).toBe(false);
+		// The component renders again, so its handler takes the consumer's listeners again.
+		await click("Rename");
+		await act(() => userEvent.click(box("Box two")));
+		expect(status()).toBe("box true,consumer,around,");
+		expect(checked("Box two")).toBe(false);
+	});
+
+	it("runs the listeners a wrapper passes on, its own before its consumer's", async () => {
+		await start("PreventedClicks");
+		await act(() => userEvent.click(box("Wrapped one")));
+		expect(status()).toBe("box true,wrap,consumer,around,");
+		expect(checked("Wrapped one")).toBe(false);
+		await click("Rename");
+		// No consumer's listener: the wrapper's own runs, and the box is checked.
+		await act(() => userEvent.click(box("Plain")));
+		expect(status()).toBe("box false,wrap,around,");
+		expect(checked("Plain")).toBe(true);
+	});
+
+	// Qwik renders once for the write and for the listeners after it, so `showModel` has to put
+	// the control back (ADR-0153).
+	const control = (name: string) =>
+		page.getByLabelText(name, { exact: true }).element() as HTMLInputElement;
+
+	it.each(["agree", "picks", "x", "y", "yearly"])("unchecks %s again", async (name) => {
+		await start("WriteBacks");
+		for (let edit = 0; edit < 2; edit++) {
+			await act(() => userEvent.click(control(name)));
+			expect(control(name).checked).toBe(false);
+			expect(control("monthly").checked).toBe(true);
+		}
+	});
+
+	it.each(["size", "sizes"])("selects the option of %s again", async (name) => {
+		await start("WriteBacks");
+		for (let edit = 0; edit < 2; edit++) {
+			await act(() => userEvent.selectOptions(control(name), ["m"]));
+			expect(control(name).value).toBe("s");
+		}
+	});
+
+	it.each(["late", "trimmed", "inner", "outer", "loose", "passed"])("empties %s", async (name) => {
+		await start("WriteBacks");
+		await act(() => userEvent.click(control(name)));
+		for (let edit = 0; edit < 2; edit++) {
+			await act(() => userEvent.keyboard("a"));
+			expect(control(name).value).toBe("");
+		}
+	});
+});

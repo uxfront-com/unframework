@@ -1,0 +1,24 @@
+---
+import type { HTMLAttributes } from "astro/types";
+
+interface FaderProps {
+  start: number;
+}
+
+interface Props extends FaderProps, Omit<HTMLAttributes<"input">, "start"> {
+  class?: string;
+  style?: Record<string, string | number | undefined>;
+}
+
+const { start, class: className, style, type, ...attrs } = Astro.props;
+
+const level = start;
+---
+
+<input
+  type={"type" in Astro.props ? type : "range"}
+  value={level}
+  class:list={[className]}
+  style={style}
+  {...attrs}
+/>

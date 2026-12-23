@@ -3263,7 +3263,7 @@ export function docsUrl(code: DiagnosticCode): string {
 
 /**
  * The path of a code's repair guide, from the root of a project that installs the authoring
- * package (ADR-0171). It's the same on every machine, so output stays deterministic (P8).
+ * package (ADR-0173). It's the same on every machine, so output stays deterministic (P8).
  */
 export function guidePath(code: DiagnosticCode): string {
 	return `node_modules/${AUTHORING_PACKAGE}/dist/guides/${code}.md`;

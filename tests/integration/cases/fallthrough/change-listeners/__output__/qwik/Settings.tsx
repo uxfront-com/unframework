@@ -27,11 +27,6 @@ export default component$<
     await record(`${name}: input on ${(element as Element).localName}`);
   });
 
-  const change = $(async (name: string, event: Event, element: Element) => {
-    const target = element as HTMLInputElement;
-    await record(`${name}: change on ${target.localName} checked=${target.checked}`);
-  });
-
   return (
     <section aria-label="Settings" class={className} style={style} {...attributes}>
       <form aria-label="Notifications" onChange$={() => record("form change")}>
@@ -62,22 +57,34 @@ export default component$<
             }
           }}
         />
+        <Check
+          label="Agree"
+          onInput$={(event, element) => input("agree", event, element)}
+          onChange$={(_, element) => {
+            const target = element as HTMLInputElement;
+            {
+              const line: string = `${"agree"}: change on ${target.localName} checked=${target.checked}`;
+              log.value = [...log.value, line];
+            }
+          }}
+        />
+        <div role="radiogroup" aria-label="Size">
+          {sizes.map((size) => (
+            <Choice
+              key={size}
+              value={size}
+              onPick$={(value) => record(`pick ${value}`)}
+              onChange$={(_, element) => {
+                const target = element as HTMLInputElement;
+                {
+                  const line: string = `${"size"}: change on ${target.localName} checked=${target.checked}`;
+                  log.value = [...log.value, line];
+                }
+              }}
+            />
+          ))}
+        </div>
       </form>
-      <Check
-        label="Agree"
-        onInput$={(event, element) => input("agree", event, element)}
-        onChange$={(event, element) => change("agree", event, element)}
-      />
-      <div role="radiogroup" aria-label="Size">
-        {sizes.map((size) => (
-          <Choice
-            key={size}
-            value={size}
-            onPick$={(value) => record(`pick ${value}`)}
-            onChange$={(event, element) => change("size", event, element)}
-          />
-        ))}
-      </div>
       <ol aria-label="Log">
         {log.value.map((entry, index) => (
           <li key={index}>{entry}</li>
