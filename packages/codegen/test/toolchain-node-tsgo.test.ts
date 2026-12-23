@@ -182,8 +182,19 @@ describe("unresolvedImports", { timeout: 60_000 }, () => {
 		expect(
 			Object.fromEntries(unresolved.map(({ path, specifier }) => [specifier, realpathSync(path)])),
 		).toEqual({ "./Gone.x": realpathSync(uses), "./Reached.x": realpathSync(helper) });
-		// A file the caller gave comes back in the caller's own spelling.
-		expect(unresolved.map(({ path }) => path)).toContain(uses);
+	});
+
+	it("returns a file the caller gave in the caller's own spelling", async () => {
+		const toolchainDir = realToolchain({ ...strictOptions, moduleResolution: "bundler" });
+		const real = realpathSync(temporaryDir());
+		const link = join(temporaryDir(), "link");
+		symlinkSync(real, link, "dir");
+		writeFileSync(join(real, "a.ts"), 'export { x } from "./Gone.x";\n');
+		writeFileSync(join(real, "b.ts"), 'export * from "./a";\n');
+		// tsgo traces `a.ts` by its real path too, since `b.ts` reaches it there.
+		const given = join(link, "a.ts");
+		const unresolved = await imports(toolchainDir, [given, join(real, "b.ts")]);
+		expect(new Set(unresolved.map(({ path }) => path))).toEqual(new Set([given]));
 	});
 
 	it("rejects a run without a trace, and one that crashed", async () => {
