@@ -6,4 +6,4 @@ error[UF3028]: Setting `textContent` changes the element's text behind its frame
    |
    = help: Render it from state: keep what the element shows in a ref, and let the template render it.
    = see: https://unframework.dev/diagnostics/UF3028
-   = guide: https://unframework.dev/guides/UF3028.md
+   = agent guide: https://unframework.dev/diagnostics/UF3028.md

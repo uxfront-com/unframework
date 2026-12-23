@@ -6,4 +6,4 @@ error[UF6005]: `label` is declared with different types or optionality by `Label
    |
    = help: Declare the member once, or give both declarations the same type and optionality.
    = see: https://unframework.dev/diagnostics/UF6005
-   = guide: https://unframework.dev/guides/UF6005.md
+   = agent guide: https://unframework.dev/diagnostics/UF6005.md

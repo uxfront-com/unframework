@@ -7,7 +7,7 @@ error[UF1102]: statusBadge returns JSX, as a component does, but a component's n
   = help: Name it in PascalCase, such as `StatusBadge`: JSX reads a lower-case tag as an HTML element.
   = fix (likely): Rename `statusBadge` to `StatusBadge`
   = see: https://unframework.dev/diagnostics/UF1102
-  = guide: https://unframework.dev/guides/UF1102.md
+  = agent guide: https://unframework.dev/diagnostics/UF1102.md
 
 error[UF1102]: Presence returns a conditional or a list, and a component returns an element or a fragment.
   --> diagnostics/invalid-component/Presence.uf.tsx:12:10
@@ -18,4 +18,4 @@ error[UF1102]: Presence returns a conditional or a list, and a component returns
    = help: Wrap it in a fragment: `<>{…}</>`.
    = fix (likely): Wrap it in a fragment
    = see: https://unframework.dev/diagnostics/UF1102
-   = guide: https://unframework.dev/guides/UF1102.md
+   = agent guide: https://unframework.dev/diagnostics/UF1102.md

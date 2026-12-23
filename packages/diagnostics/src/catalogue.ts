@@ -3261,10 +3261,7 @@ export function docsUrl(code: DiagnosticCode): string {
 	return `https://unframework.dev/diagnostics/${code}`;
 }
 
-/**
- * The link to a code's repair guide, a markdown file the docs site publishes for agents
- * (ADR-0173).
- */
+/** The link for agents: the code's documentation page as markdown, its repair included (ADR-0173). */
 export function guideUrl(code: DiagnosticCode): string {
-	return `https://unframework.dev/guides/${code}.md`;
+	return `${docsUrl(code)}.md`;
 }

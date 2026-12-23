@@ -14,10 +14,10 @@ behind it (Loud, never silent).
 4. If a mechanical rewrite exists, attach a fix with a confidence of `safe` or `likely`. The tests
    apply every fix and compile the result again.
 5. Add a `cases/diagnostics/<name>` case that triggers it, or an `EXEMPT_CODES` entry with a reason.
-6. Add its section to `apps/web/content/docs/3.reference/2.diagnostics.md`, under its band, with
-   the catalogue entry's text and the anchor `[UFxxxx]{#UFxxxx}`: `docsUrl()` links
-   `/diagnostics/UFxxxx`, which redirects there. `tests/repo` fails a section that differs from
-   its entry.
-7. Write its repair guide, `apps/web/content/guides/<code>.md`, in the format
-   `apps/web/AGENTS.md` gives. `guideUrl()` links every printed diagnostic to it, and `tests/repo`
-   fails a code with no guide (ADR-0173).
+6. Add its row to the index, `apps/web/content/docs/3.reference/2.diagnostics.md`, under its band,
+   with the catalogue entry's name and title. The code links to its page and keeps the anchor
+   `{#UFxxxx}`.
+7. Write its page, `apps/web/content/docs/3.reference/2.diagnostics/<code>.md`, in the format
+   `apps/web/AGENTS.md` gives. It opens with the entry's text, and then says how to repair the
+   code. `docsUrl()` and `guideUrl()` link every printed diagnostic to it, and `tests/repo` fails a
+   code with no row or no page, and text that differs from its entry (ADR-0173).

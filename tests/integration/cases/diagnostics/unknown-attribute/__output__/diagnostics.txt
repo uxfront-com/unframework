@@ -6,4 +6,4 @@ error[UF3006]: `alt` is not an attribute of <a>.
   |
   = help: `alt` is an attribute of <area>, <img> and <input>.
   = see: https://unframework.dev/diagnostics/UF3006
-  = guide: https://unframework.dev/guides/UF3006.md
+  = agent guide: https://unframework.dev/diagnostics/UF3006.md

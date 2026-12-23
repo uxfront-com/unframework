@@ -7,4 +7,4 @@ error[UF1203]: "./Countdown.uf.tsx" is this module's own file: a component rende
   = help: Remove the import, and render the component by its own name, as in `<Countdown />`.
   = fix (likely): Remove the import, and render each component by its own name
   = see: https://unframework.dev/diagnostics/UF1203
-  = guide: https://unframework.dev/guides/UF1203.md
+  = agent guide: https://unframework.dev/diagnostics/UF1203.md

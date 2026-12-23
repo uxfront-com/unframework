@@ -3,14 +3,26 @@
 // as this site's own checker did before it moved to the shared package, so the rules check what
 // they checked then.
 
-import { join } from "node:path";
-
-import { catalogue, guideUrl } from "@unframework.dev/diagnostics";
+import { catalogue, docsUrl, guideUrl } from "@unframework.dev/diagnostics";
 import { defineConfig } from "@uxfront/site-checks";
 
-import { composeGuide, readGuides } from "./guides.ts";
+/** A fenced code block, indented where it's in a list. */
+const CODE_BLOCK = /^([ \t]*)(`{3,}).*\n[\s\S]*?^\1\2`*[ \t]*$/gm;
 
-const GUIDES = join(import.meta.dirname, "..", "content", "guides");
+/** Where `_redirects` sends a path, by the first rule that matches it, as Cloudflare reads the file. */
+function redirectOf(redirects: string, path: string): string | undefined {
+	for (const line of redirects.split("\n")) {
+		const [from, to] = line.trim().split(/\s+/);
+		// A placeholder, like `:code`, stands for one segment.
+		if (
+			from &&
+			new RegExp(`^${from.replaceAll(".", "\\.").replaceAll(/:\w+/g, "[^/]+")}$`).test(path)
+		) {
+			return to;
+		}
+	}
+	return undefined;
+}
 
 export default defineConfig({
 	site: "https://unframework.dev",
@@ -74,7 +86,6 @@ export default defineConfig({
 		"llms-summary": { position: "second" },
 		"llms-links": { scope: ["/docs/*"], form: "parens" },
 		"llms-full": true,
-		"markdown-clean": { files: ["llms-full.txt"], tables: "line-start" },
 		"redirects-permanent": { needsDestination: true },
 		"headers-noindex": {
 			patterns: ["https://www.unframework.dev/*", "https://:version.:subdomain.workers.dev/*"],
@@ -82,19 +93,41 @@ export default defineConfig({
 	},
 	extraRules: [
 		{
-			// Released compilers print these links, so each must keep opening its code's guide
-			// (ADR-0173), in the catalogue's words: Nitro's bundler would rewrite some of them.
-			id: "repair-guides",
-			check({ site, read, report }) {
-				const sources = readGuides(GUIDES);
+			// Released compilers print these links, so each must keep opening its code's page, or the
+			// page's markdown copy (ADR-0173).
+			id: "diagnostic-links",
+			check({ read, report }) {
+				const redirects = read("_redirects") ?? "";
 				for (const code of catalogue.keys()) {
-					const file = guideUrl(code).replace(`${site}/`, "");
-					const published = read(file);
-					if (published === undefined) {
-						report(file, `no file here, where a printed ${code} links`);
-					} else if (published !== composeGuide(code, sources.get(code) ?? "")) {
-						report(file, `isn't ${code}'s catalogue entry followed by its source`);
+					for (const [link, extension, opening] of [
+						[docsUrl(code), ".html", `<title>${code} `],
+						[guideUrl(code), "", `# ${code} `],
+					] as const) {
+						const { pathname } = new URL(link);
+						for (const path of [pathname, pathname.toLowerCase()]) {
+							const to = redirectOf(redirects, path);
+							const file = to && read(`${to.slice(1)}${extension}`);
+							if (!file) {
+								report(path, `opens no file in dist: _redirects sends it to ${to ?? "nothing"}`);
+							} else if (!file.includes(opening)) {
+								report(path, `opens ${to}, which isn't ${code}'s`);
+							}
+						}
 					}
+				}
+			},
+		},
+		{
+			// The shared rule, `markdown-clean`, reads a table in a code block as a leftover one, and a
+			// diagnostic's example can hold one.
+			id: "llms-full-clean",
+			check({ read, report }) {
+				const text = read("llms-full.txt") ?? "";
+				if (/^\s*<(?:table|thead|tbody|tr)\b/im.test(text.replaceAll(CODE_BLOCK, ""))) {
+					report("llms-full.txt", "has an HTML table");
+				}
+				if (text.includes("&#x22;")) {
+					report("llms-full.txt", "has &#x22;, left over from an MDC attribute");
 				}
 			},
 		},

@@ -148,7 +148,7 @@ prints the diagnostics on standard output, a config's included, in the format as
 error isn't a diagnostic, so it goes to standard error as plain text. The formats:
 
 - `pretty`, the default: `formatDiagnostics`' code frames, and nothing when there are none.
-  Each ends with the links to the code's page and to its repair guide.
+  Each ends with the link to the code's page, and the link to that page as markdown for agents.
 - `json`: `toJsonDiagnostics`' array, with the same two as `url` and `guide`.
 - `sarif`: `toSarif`'s log, version 2.1.0.
 

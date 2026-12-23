@@ -6,7 +6,7 @@ error[UF2038]: An awaited value is bound whole, by a `const` that declares one n
   |
   = help: Write `const value = await load(…);` at the top level of the component's body, and read what you need from `value` after it.
   = see: https://unframework.dev/diagnostics/UF2038
-  = guide: https://unframework.dev/guides/UF2038.md
+  = agent guide: https://unframework.dev/diagnostics/UF2038.md
 
 error[UF2038]: `await` here is inside other code, and an async setup awaits only as the whole value of a top-level `const`, which every target lowers its own way.
  --> diagnostics/nested-await/Profile.uf.tsx:8:19
@@ -16,7 +16,7 @@ error[UF2038]: `await` here is inside other code, and an async setup awaits only
   |
   = help: Write `const value = await load(…);` at the top level of the component's body, and read what you need from `value` after it.
   = see: https://unframework.dev/diagnostics/UF2038
-  = guide: https://unframework.dev/guides/UF2038.md
+  = agent guide: https://unframework.dev/diagnostics/UF2038.md
 
 error[UF2038]: `await` here is inside other code, and an async setup awaits only as the whole value of a top-level `const`, which every target lowers its own way.
  --> diagnostics/nested-await/Profile.uf.tsx:9:3
@@ -26,7 +26,7 @@ error[UF2038]: `await` here is inside other code, and an async setup awaits only
   |
   = help: Write `const value = await load(…);` at the top level of the component's body, and read what you need from `value` after it.
   = see: https://unframework.dev/diagnostics/UF2038
-  = guide: https://unframework.dev/guides/UF2038.md
+  = agent guide: https://unframework.dev/diagnostics/UF2038.md
 
 error[UF2038]: `await` here is inside other code, and an async setup awaits only as the whole value of a top-level `const`, which every target lowers its own way.
   --> diagnostics/nested-await/Profile.uf.tsx:11:5
@@ -36,4 +36,4 @@ error[UF2038]: `await` here is inside other code, and an async setup awaits only
    |
    = help: Write `const value = await load(…);` at the top level of the component's body, and read what you need from `value` after it.
    = see: https://unframework.dev/diagnostics/UF2038
-   = guide: https://unframework.dev/guides/UF2038.md
+   = agent guide: https://unframework.dev/diagnostics/UF2038.md

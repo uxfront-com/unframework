@@ -7,4 +7,4 @@ error[UF1001]: Unexpected token: JSX text cannot hold a raw `>`.
   = help: Write `&gt;` for the character: every JSX implementation decodes it; a string expression, `{'>'}`, renders the character too.
   = fix (likely): Write `&gt;`
   = see: https://unframework.dev/diagnostics/UF1001
-  = guide: https://unframework.dev/guides/UF1001.md
+  = agent guide: https://unframework.dev/diagnostics/UF1001.md

@@ -6,7 +6,7 @@ error[UF3053]: `to` is bound: each target selects the element from the selector 
    |
    = help: Write the selector as a string: `to="body"`.
    = see: https://unframework.dev/diagnostics/UF3053
-   = guide: https://unframework.dev/guides/UF3053.md
+   = agent guide: https://unframework.dev/diagnostics/UF3053.md
 
 error[UF3053]: `to` is empty: it is the selector of an element.
   --> diagnostics/teleport-target/Overlay.uf.tsx:15:17
@@ -16,4 +16,4 @@ error[UF3053]: `to` is empty: it is the selector of an element.
    |
    = help: Write the selector as a string: `to="body"`.
    = see: https://unframework.dev/diagnostics/UF3053
-   = guide: https://unframework.dev/guides/UF3053.md
+   = agent guide: https://unframework.dev/diagnostics/UF3053.md

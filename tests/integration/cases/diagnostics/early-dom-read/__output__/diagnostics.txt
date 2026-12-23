@@ -7,4 +7,4 @@ error[UF2018]: A watcher's callback reads the template ref `list`, and runs befo
    = help: Run it after the DOM updates: `watch(source, callback, { flush: "post" })`.
    = fix (likely): Add `{ flush: "post" }`
    = see: https://unframework.dev/diagnostics/UF2018
-   = guide: https://unframework.dev/guides/UF2018.md
+   = agent guide: https://unframework.dev/diagnostics/UF2018.md

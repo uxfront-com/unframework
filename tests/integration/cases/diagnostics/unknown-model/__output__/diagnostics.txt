@@ -5,7 +5,7 @@ info[UF4001] (astro): The astro target does not support interactivity: Astro com
   |                           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
   |
   = see: https://unframework.dev/diagnostics/UF4001
-  = guide: https://unframework.dev/guides/UF4001.md
+  = agent guide: https://unframework.dev/diagnostics/UF4001.md
 
 error[UF3037]: Choice declares no model `pikced`. Did you mean `picked`?
   --> diagnostics/unknown-model/Survey.uf.tsx:18:15
@@ -16,4 +16,4 @@ error[UF3037]: Choice declares no model `pikced`. Did you mean `picked`?
    = help: Bind a model Choice declares with `defineModel`.
    = fix (likely): Write `picked`
    = see: https://unframework.dev/diagnostics/UF3037
-   = guide: https://unframework.dev/guides/UF3037.md
+   = agent guide: https://unframework.dev/diagnostics/UF3037.md

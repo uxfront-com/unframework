@@ -12,7 +12,7 @@ export interface JsonDiagnostic {
 	start: Position;
 	end: Position;
 	url: string;
-	/** The link to the code's repair guide, a markdown file. */
+	/** The link for agents: the page at `url` as markdown. */
 	guide: string;
 	help?: string;
 	target?: string;

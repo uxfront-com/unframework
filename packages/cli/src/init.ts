@@ -67,10 +67,10 @@ code, so read https://unframework.dev/docs before you change one.
 
 - \`unframework check\` reports diagnostics and writes no file. Add \`--format json\` to parse them.
 - \`unframework explain <code>\` prints what a diagnostic means, with a link to its documentation.
-- A diagnostic's \`guide:\` line, or \`guide\` in the JSON, links to a markdown file that says how to
-  repair that code. Read it before you edit the source.
+- A diagnostic's \`agent guide:\` line, or \`guide\` in the JSON, links to a markdown file that says
+  how to repair that code. Read it before you edit the source.
 - Some output has no such line, like \`unframework visual\`'s. Read the code's guide at
-  \`https://unframework.dev/guides/<code>.md\`.
+  \`https://unframework.dev/diagnostics/<code>.md\`.
 - With no network, run \`unframework explain <code>\` instead.
 - \`tsc --noEmit -p tsconfig.uf.json\` type-checks the sources, once the project has \`typescript\`.
 - \`unframework build\` writes each target to \`dist/<target>\`. It cleans that directory first, so

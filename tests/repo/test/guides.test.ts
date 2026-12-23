@@ -1,19 +1,27 @@
-// The repair guides (ADR-0173): each has the shape an agent reads, and its example is proven by the
-// command its own `## Confirm` gives, run on both versions.
-import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+// The repair guides (ADR-0173): each code's docs page, from its `## Repair` on, has the shape an agent
+// reads, and its example is proven by the command its own `## Confirm` gives, run on both versions.
+// diagnostics-page.test.ts checks that every code has a page, and what comes above the repair.
+import {
+	mkdirSync,
+	mkdtempSync,
+	readdirSync,
+	readFileSync,
+	rmSync,
+	symlinkSync,
+	writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 
 import { main } from "@unframework.dev/cli";
-import { catalogue, lookup } from "@unframework.dev/diagnostics";
+import { lookup } from "@unframework.dev/diagnostics";
 import type { Diagnostic } from "@unframework.dev/diagnostics";
 import { checkExamples, discoverExamples, readExampleRequirements } from "@unframework.dev/visual";
 import { afterEach, describe, expect, it } from "vitest";
 
-import { composeGuide, readGuides } from "../../../apps/web/scripts/guides.ts";
 import { root as repository } from "./workspace.ts";
 
-const GUIDES = join(repository, "apps/web/content/guides");
+const PAGES = join(repository, "apps/web/content/docs/3.reference/2.diagnostics");
 const PACKAGE = join(repository, "packages/unframework");
 
 const NOT_A_SOURCE =
@@ -164,38 +172,21 @@ async function checkExample(code: string, guide: Guide): Promise<Array<string>> 
 	];
 }
 
-const guides = [...readGuides(GUIDES)].map(([code, source]) => ({
-	code,
-	source,
-	guide: parseGuide(source),
-}));
-
-describe("the repair guides", () => {
-	// Every printed diagnostic points to its code's guide, so a missing one is a dead link.
-	it("cover every catalogued code", () => {
-		const written = new Set(guides.map(({ code }) => code));
-		expect([...catalogue.keys()].filter((code) => !written.has(code))).toEqual([]);
+const guides = readdirSync(PAGES)
+	.toSorted()
+	.map((file) => {
+		const page = readFileSync(join(PAGES, file), "utf8");
+		// The catalogue's words come first. A page with no repair is read whole, and fails its shape.
+		const source = page.slice(Math.max(0, page.search(/^## Repair$/m)));
+		return { code: file.replace(/\.md$/, ""), source, guide: parseGuide(source) };
 	});
 
+describe("the repair guides", () => {
 	it("lists only catalogued codes as having no example", () => {
 		expect(Object.keys(NO_EXAMPLE).filter((code) => !lookup(code))).toEqual([]);
 	});
 
 	describe.each(guides)("$code", ({ code, source, guide }) => {
-		it("names a catalogued code", () => {
-			expect(lookup(code)).toBeDefined();
-		});
-
-		it("opens with the catalogue's exact words", () => {
-			const entry = lookup(code)!;
-			const composed = composeGuide(code, source);
-			expect(composed.startsWith(`# ${code} ${entry.name}\n\n`)).toBe(true);
-			expect(composed).toContain(`.** ${entry.title}.\n`);
-			expect(composed).toContain(
-				`\n## What the compiler found\n\n${entry.description.trimEnd()}\n\n## Repair\n`,
-			);
-		});
-
 		it("has an example, or a reason to have none", () => {
 			expect(guide.headings).toEqual(code in NO_EXAMPLE ? HEADINGS : HEADINGS_WITH_EXAMPLE);
 		});
@@ -249,20 +240,5 @@ describe("an example confirmed with `unframework visual`", { timeout: 30_000 }, 
 		expect(await checkExample("UF3004", visual(broken, broken))).toEqual([
 			"The repaired version reports error UF3004.",
 		]);
-	});
-});
-
-describe("a composed guide", () => {
-	it("opens with the catalogue's entry, and keeps no formatter marker", () => {
-		const source =
-			"## Repair\n\n1. Do it:\n\n   <!-- prettier-ignore -->\n   ```sh\n   a\n   ```\n";
-		const entry = lookup("UF4002")!;
-		expect(composeGuide("UF4002", source)).toBe(
-			`# UF4002 sheet-order\n\n**Info.** ${entry.title}.\n\n## What the compiler found\n\n${entry.description}\n\n## Repair\n\n1. Do it:\n\n   \`\`\`sh\n   a\n   \`\`\`\n`,
-		);
-	});
-
-	it("needs a catalogued code", () => {
-		expect(() => composeGuide("UF9999", "")).toThrow("guides/UF9999.md names no code");
 	});
 });

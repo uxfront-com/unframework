@@ -12,6 +12,17 @@ table td:first-child > code {
 	white-space: nowrap;
 }
 
+/* Inline code wraps anywhere, so a long expression doesn't make a page wider than a phone. */
+:not(pre) > code {
+	overflow-wrap: anywhere;
+}
+
+/* A link to a code's row in the diagnostics index stops below the sticky header, with the row in
+   view. The rows' anchors are the only ones in capitals. */
+[id^="UF"] {
+	scroll-margin-top: calc(var(--ui-header-height) + 5rem);
+}
+
 @layer theme {
 	/* Nuxt UI draws light-mode links in the 500 shade, below WCAG AA contrast on
      white. The rules below replace both of its defaults, so dark mode is restated. */

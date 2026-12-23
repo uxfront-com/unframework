@@ -6,4 +6,4 @@ error[UF2027]: `watchEffect` writes `history.value`, which it also reads: Vue ig
    |
    = help: Watch the sources with `watch(sources, callback)`, whose callback is untracked, and write the state there.
    = see: https://unframework.dev/diagnostics/UF2027
-   = guide: https://unframework.dev/guides/UF2027.md
+   = agent guide: https://unframework.dev/diagnostics/UF2027.md

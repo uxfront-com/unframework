@@ -6,4 +6,4 @@ error[UF3044]: `is` reads a value no target can render without knowing every tag
   |
   = help: Choose from a known set: `is={href ? "a" : "button"}`, `is={compact ? Chip : Card}`, or a prop typed as a union of tags.
   = see: https://unframework.dev/diagnostics/UF3044
-  = guide: https://unframework.dev/guides/UF3044.md
+  = agent guide: https://unframework.dev/diagnostics/UF3044.md

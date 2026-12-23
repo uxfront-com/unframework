@@ -6,4 +6,4 @@ error[UF6002]: `{ [Key in "label" | "title"]: string }` needs a type checker to 
   |
   = help: Write the type out with interfaces, aliases, unions and object types, or compile with the tsgo type oracle, `@unframework.dev/type-oracle-tsgo`.
   = see: https://unframework.dev/diagnostics/UF6002
-  = guide: https://unframework.dev/guides/UF6002.md
+  = agent guide: https://unframework.dev/diagnostics/UF6002.md

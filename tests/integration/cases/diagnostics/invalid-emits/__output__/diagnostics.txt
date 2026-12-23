@@ -6,4 +6,4 @@ error[UF2009]: The call-signature form of `defineEmits` is Vue's: unframework de
   |
   = help: Declare each event as a named tuple: `defineEmits<{ change: [value: number] }>()`.
   = see: https://unframework.dev/diagnostics/UF2009
-  = guide: https://unframework.dev/guides/UF2009.md
+  = agent guide: https://unframework.dev/diagnostics/UF2009.md

@@ -7,4 +7,4 @@ error[UF2028]: `defineModel` is called without a name: every target names a mode
   = help: Name the model and give it static options: `defineModel<string>("value", { default: "" })`.
   = fix (safe): Name the model `"value"`
   = see: https://unframework.dev/diagnostics/UF2028
-  = guide: https://unframework.dev/guides/UF2028.md
+  = agent guide: https://unframework.dev/diagnostics/UF2028.md

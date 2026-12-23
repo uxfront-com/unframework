@@ -6,4 +6,4 @@ error[UF1202]: "./Avatar.uf.tsx" cannot be resolved: the compiler finds no compo
   |
   = help: Import a `.uf.tsx` file of the project by its relative path, as in `./Field.uf.tsx`.
   = see: https://unframework.dev/diagnostics/UF1202
-  = guide: https://unframework.dev/guides/UF1202.md
+  = agent guide: https://unframework.dev/diagnostics/UF1202.md

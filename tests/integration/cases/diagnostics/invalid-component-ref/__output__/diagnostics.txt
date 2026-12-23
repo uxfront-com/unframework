@@ -6,4 +6,4 @@ error[UF3046]: A ref on `Hint` holds its root <small>, an `HTMLElement`, and thi
    |
    = help: Type it as the root element: `useTemplateRef<HTMLElement>()`.
    = see: https://unframework.dev/diagnostics/UF3046
-   = guide: https://unframework.dev/guides/UF3046.md
+   = agent guide: https://unframework.dev/diagnostics/UF3046.md

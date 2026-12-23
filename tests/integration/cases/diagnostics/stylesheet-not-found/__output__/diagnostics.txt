@@ -6,4 +6,4 @@ error[UF5005]: "./Alert.css" cannot be read: the compiler finds no stylesheet th
   |
   = help: Check the path and its case, or create the file.
   = see: https://unframework.dev/diagnostics/UF5005
-  = guide: https://unframework.dev/guides/UF5005.md
+  = agent guide: https://unframework.dev/diagnostics/UF5005.md

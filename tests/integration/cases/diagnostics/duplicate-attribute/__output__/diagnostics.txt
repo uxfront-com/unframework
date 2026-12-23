@@ -9,4 +9,4 @@ error[UF3007]: `href` is set twice on this <a>.
    |
    = help: Keep one: remove the attribute, or the key from the spread's type.
    = see: https://unframework.dev/diagnostics/UF3007
-   = guide: https://unframework.dev/guides/UF3007.md
+   = agent guide: https://unframework.dev/diagnostics/UF3007.md

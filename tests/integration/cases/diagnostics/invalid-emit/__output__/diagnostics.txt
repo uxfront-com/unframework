@@ -6,4 +6,4 @@ error[UF2017]: "closed" is not an event the component declares: it declares "clo
   |
   = help: Declare the event in `defineEmits`, or emit one it declares.
   = see: https://unframework.dev/diagnostics/UF2017
-  = guide: https://unframework.dev/guides/UF2017.md
+  = agent guide: https://unframework.dev/diagnostics/UF2017.md

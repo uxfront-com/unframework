@@ -7,4 +7,4 @@ error[UF2019]: `OnCleanup` is an authoring type, which the compiler erases with 
    = help: Leave the annotation out where TypeScript infers the type, or write the type itself.
    = fix (likely): Remove the annotation
    = see: https://unframework.dev/diagnostics/UF2019
-   = guide: https://unframework.dev/guides/UF2019.md
+   = agent guide: https://unframework.dev/diagnostics/UF2019.md

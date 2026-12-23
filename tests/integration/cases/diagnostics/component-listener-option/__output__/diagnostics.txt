@@ -5,7 +5,7 @@ info[UF4001] (astro): The astro target does not support interactivity: Astro com
   |                           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
   |
   = see: https://unframework.dev/diagnostics/UF4001
-  = guide: https://unframework.dev/guides/UF4001.md
+  = agent guide: https://unframework.dev/diagnostics/UF4001.md
 
 error[UF3043]: `onSaveOnce` listens to SaveButton's `save` with the option `Once`: a component's event is no DOM event, and takes no listener option.
   --> diagnostics/component-listener-option/Toolbar.uf.tsx:18:25
@@ -16,4 +16,4 @@ error[UF3043]: `onSaveOnce` listens to SaveButton's `save` with the option `Once
    = help: Write `onSave`.
    = fix (safe): Remove `Once`
    = see: https://unframework.dev/diagnostics/UF3043
-   = guide: https://unframework.dev/guides/UF3043.md
+   = agent guide: https://unframework.dev/diagnostics/UF3043.md
