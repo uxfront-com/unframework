@@ -10,7 +10,7 @@ import type { Diagnostic } from "@unframework.dev/diagnostics";
 import { checkExamples, discoverExamples, readExampleRequirements } from "@unframework.dev/visual";
 import { afterEach, describe, expect, it } from "vitest";
 
-import { composeGuide, readGuides } from "../../../apps/web/modules/guides/compose.ts";
+import { composeGuide, readGuides } from "../../../apps/web/scripts/guides.ts";
 import { root as repository } from "./workspace.ts";
 
 const GUIDES = join(repository, "apps/web/content/guides");

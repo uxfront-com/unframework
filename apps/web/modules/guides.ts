@@ -2,7 +2,7 @@ import { join } from "node:path";
 
 import { defineNuxtModule } from "@nuxt/kit";
 
-import { writeGuides } from "./guides/compose";
+import { writeGuides } from "../scripts/guides";
 
 const GUIDES_SOURCE = "content/guides";
 
@@ -20,7 +20,7 @@ export default defineNuxtModule({
 	setup(_options, nuxt) {
 		const dir = join(nuxt.options.buildDir, "guides");
 		nuxt.options.nitro.publicAssets ||= [];
-		nuxt.options.nitro.publicAssets.push({ dir, baseURL: "/guides" });
+		nuxt.options.nitro.publicAssets.push({ dir, baseURL: "/guides", maxAge: 0 });
 		nuxt.hook("build:before", () => {
 			writeGuides(join(nuxt.options.rootDir, GUIDES_SOURCE), dir);
 		});
