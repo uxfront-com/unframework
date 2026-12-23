@@ -83,6 +83,10 @@ describe("the diagnostics reference", () => {
 			// The sidebar lists the index alone.
 			navigation: "false",
 		});
+		// So the button is the page's way back to the index.
+		expect(page).toMatch(
+			/^links:\n {2}- label: All diagnostics\n {4}to: \/docs\/reference\/diagnostics$/m,
+		);
 		// A copied code block carries `<!-- prettier-ignore -->`, which keeps oxfmt off its code.
 		const text = body.replaceAll("<!-- prettier-ignore -->\n", "");
 		const opening = `\n## What the compiler found\n\n${entry.description.trimEnd()}\n\n## Repair\n`;

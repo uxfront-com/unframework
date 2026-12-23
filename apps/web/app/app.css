@@ -12,8 +12,9 @@ table td:first-child > code {
 	white-space: nowrap;
 }
 
-/* Inline code wraps anywhere, so a long expression doesn't make a page wider than a phone. */
-:not(pre) > code {
+/* Inline code wraps anywhere, so a long expression doesn't make a page wider than a phone. Not in a
+   table, which scrolls in its own box: there it would squeeze the columns and cut short names apart. */
+code:not(pre *, table *, .ux-site *) {
 	overflow-wrap: anywhere;
 }
 
