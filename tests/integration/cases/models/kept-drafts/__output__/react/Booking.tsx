@@ -13,7 +13,7 @@ export default function Booking({ className, style, ...attributes }: BookingAttr
   const cityRef = useRef(city);
   const [notes, setNotes] = useState("");
   const [guest, setGuest] = useState("");
-  const [nights, setNights] = useState(0);
+  const [nights, setNights] = useState<number | string>(0);
   const [alias, setAlias] = useState("");
   const aliasRef = useRef(alias);
   const [team, setTeam] = useState("Core");

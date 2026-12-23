@@ -5,7 +5,7 @@ const alias = ref("");
 const seats = ref<number | string>("");
 const label = ref("");
 const code = ref("");
-const limit = ref(1);
+const limit = ref<number | string>(1);
 const owner = ref("");
 const edits = ref(0);
 
@@ -30,7 +30,7 @@ function onChange_1() {
 }
 
 function onChange_2() {
-  limit.value = Math.min(limit.value, 10);
+  limit.value = Math.min(Number(limit.value), 10);
 }
 
 function onBlur() {

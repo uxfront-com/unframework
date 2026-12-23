@@ -13,7 +13,7 @@ export default function TagEditor(
   const [seats, setSeats] = createState<number | string>("");
   const [label, setLabel] = createState("");
   const [code, setCode] = createState("");
-  const [limit, setLimit] = createState(1);
+  const [limit, setLimit] = createState<number | string>(1);
   const [owner, setOwner] = createState("");
   const [edits, setEdits] = createState(0);
 
@@ -90,7 +90,7 @@ export default function TagEditor(
               modelText(limit, setLimit, { lazy: true, number: true }),
               (element) =>
                 element.addEventListener("change", () => {
-                  setLimit(Math.min(limit(), 10));
+                  setLimit(Math.min(Number(limit()), 10));
                 }),
             ]}
           />

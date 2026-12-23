@@ -16,7 +16,7 @@ export default component$<
   const seats = useSignal<number | string>("");
   const label = useSignal("");
   const code = useSignal("");
-  const limit = useSignal(1);
+  const limit = useSignal<number | string>(1);
   const owner = useSignal("");
   const edits = useSignal(0);
 
@@ -133,7 +133,7 @@ export default component$<
             onChange$={(_, element) => {
               limitControl.value = element;
               limit.value = modelText.read(element, { lazy: true, number: true });
-              limit.value = Math.min(limit.value, 10);
+              limit.value = Math.min(Number(limit.value), 10);
             }}
           />
         </label>

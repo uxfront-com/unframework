@@ -3,7 +3,7 @@ import { ref } from "@uxfront/unframework";
 export default function Profile() {
   const name = ref("");
   const city = ref("Lisbon");
-  const weight = ref(0);
+  const weight = ref<number | string>(0);
   return (
     <form aria-label="Profile">
       <label>
@@ -16,7 +16,7 @@ export default function Profile() {
         Weight <input v-model_number={weight.value} />
       </label>
       <output>
-        [{name.value}] from {city.value}, {weight.value + 1}
+        [{name.value}] from {city.value}, {Number(weight.value) + 1}
       </output>
     </form>
   );

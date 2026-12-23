@@ -8,7 +8,7 @@ interface Props extends HTMLAttributes<"section"> {
 
 const { class: className, style, "aria-label": ariaLabel, ...attrs } = Astro.props;
 
-const many = 1 as number;
+const many = 1 as number | string;
 const rows = ["a", "b"];
 ---
 

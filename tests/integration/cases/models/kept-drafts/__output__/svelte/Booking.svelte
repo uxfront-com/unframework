@@ -18,7 +18,7 @@
   let city = $state("");
   let notes = $state("");
   let guest = $state("");
-  let nights = $state(0);
+  let nights = $state<number | string>(0);
   let alias = $state("");
   let team = $state("Core");
 

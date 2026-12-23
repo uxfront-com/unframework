@@ -11,7 +11,7 @@ export default function Profile(
 ) {
   const [name, setName] = createState("");
   const [city, setCity] = createState("Lisbon");
-  const [weight, setWeight] = createState(0);
+  const [weight, setWeight] = createState<number | string>(0);
 
   return (
     <form aria-label="Profile" {...props}>
@@ -31,7 +31,7 @@ export default function Profile(
         />
       </label>
       <output>
-        [{name()}] from {city()}, {weight() + 1}
+        [{name()}] from {city()}, {Number(weight()) + 1}
       </output>
     </form>
   );

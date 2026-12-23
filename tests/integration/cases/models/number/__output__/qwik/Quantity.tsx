@@ -10,7 +10,7 @@ import {
 export default component$<
   Omit<PropsOf<"section">, "class" | "style"> & { class?: ClassList; style?: CSSProperties }
 >(({ class: className, style, ...attributes }) => {
-  const count = useSignal(2);
+  const count = useSignal<number | string>(2);
   const volume = useSignal(5);
 
   const currentCount = count.value;
@@ -38,7 +38,7 @@ export default component$<
         onInput$={(_, element) => (volume.value = modelText.read(element, { number: true }))}
       />
       <output>
-        Next: {count.value + 1}, volume {volume.value + 1}
+        Next: {Number(count.value) + 1}, volume {volume.value + 1}
       </output>
       <button type="button" onClick$={() => (count.value = 10)}>
         Ten

@@ -8,7 +8,7 @@ interface Props extends HTMLAttributes<"section"> {
 
 const { class: className, style, "aria-label": ariaLabel, ...attrs } = Astro.props;
 
-const count = 2 as number;
+const count = 2 as number | string;
 const volume = 5 as number;
 ---
 
@@ -20,6 +20,6 @@ const volume = 5 as number;
 >
   <input type="number" aria-label="Count" min="0" value={count} />
   <input type="range" aria-label="Volume" min="0" max="10" value={volume} />
-  <output>Next: {count + 1}, volume {volume + 1}</output>
+  <output>Next: {Number(count) + 1}, volume {volume + 1}</output>
   <button type="button">Ten</button>
 </section>

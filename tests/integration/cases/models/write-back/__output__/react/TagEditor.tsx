@@ -14,7 +14,7 @@ export default function TagEditor({ className, style, ...attributes }: TagEditor
   const labelRef = useRef(label);
   const [code, setCode] = useState("");
   const codeRef = useRef(code);
-  const [limit, setLimit] = useState(1);
+  const [limit, setLimit] = useState<number | string>(1);
   const limitRef = useRef(limit);
   const [owner, setOwner] = useState("");
   const ownerRef = useRef(owner);
@@ -55,7 +55,7 @@ export default function TagEditor({ className, style, ...attributes }: TagEditor
         ) as typeof limit;
         setLimit(limitRef.current);
         setLimitDraft(null);
-        limitRef.current = Math.min(limitRef.current, 10);
+        limitRef.current = Math.min(Number(limitRef.current), 10);
         setLimit(limitRef.current);
       }),
   );

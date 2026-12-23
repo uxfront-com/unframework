@@ -20,8 +20,16 @@ import target from "../src/index.ts";
 export const packageDir: string = fileURLToPath(new URL("..", import.meta.url));
 export const repoRoot: string = join(packageDir, "../..");
 export const casesDir: string = join(repoRoot, "tests/integration/cases");
-/** Where vue-tsc is installed, beside the toolchain's tsconfig. */
+/** Where the checkers are installed, beside the toolchain's tsconfig. */
 export const toolchainDir: string = join(repoRoot, "tests/toolchains/vue");
+/** The declarations of what a golden output reads and no output declares. */
+export const AMBIENT: Array<string> = [
+	// `process.env.NODE_ENV`, which an output's `isDev` check reads and an app declares (ADR-0117).
+	join(toolchainDir, "environment.d.ts"),
+	// The styling engines' modules, which the styled goldens import (ADR-0064).
+	join(repoRoot, "tests/integration/styleframe.d.ts"),
+	join(repoRoot, "tests/integration/fixture-engine.d.ts"),
+];
 
 /** Every file under a directory, recursively, as absolute paths. */
 function filesUnder(directory: string): Array<string> {

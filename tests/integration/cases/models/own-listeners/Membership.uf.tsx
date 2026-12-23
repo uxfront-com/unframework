@@ -12,7 +12,7 @@ export default function Membership() {
   const size = ref("s");
   const name = ref("");
   const notes = ref("");
-  const seats = ref(1);
+  const seats = ref<number | string>(1);
   const code = ref("");
   const alerts = ref(false);
   const log = ref<string[]>([]);

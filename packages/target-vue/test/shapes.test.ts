@@ -1,5 +1,5 @@
 // The shapes this target chooses for props (ADR-0034), emitted from sources and run
-// through the toolchain's L3 (@vue/compiler-sfc), L4 (vue-tsc with strict templates) and L5
+// through the toolchain's L3 (@vue/compiler-sfc), L4 (tsc with Vue's content mapper) and L5
 // (oxlint and eslint-plugin-vue): each choice the emitter makes for a lint rule or a type check is
 // pinned here, beside the goldens the other toolchain tests check.
 import type { ToolchainContext } from "@unframework.dev/codegen";
@@ -45,7 +45,7 @@ export default function Required(props: { label: string; count: number }) {
 export default function Optional(props: { label: string; note?: string | null; tags?: string[] }) {
   return <p title={props.note ?? undefined}>{props.label}{props.tags?.join()}</p>;
 }`,
-	// Locals renamed away from a macro (TS2451 under vue-tsc) and from a template global.
+	// Locals renamed away from a macro (TS2451 under Vue's checker) and from a template global.
 	"Renamed.vue": `
 export default function Renamed({ defineProps, console, require = "r", items }: { defineProps: string; console?: string; require?: string; items: string[] }) {
   return (
@@ -86,7 +86,7 @@ export default function Inline({ label, on = false }: { label: string; on?: bool
   return <button type="button" disabled={on} aria-pressed={on}>{label}</button>;
 }`,
 	// Unread props whose `_` local is named like the parameters and helpers of Vue's compiled
-	// code, and like nothing vue-tsc declares (render.test.ts renders it).
+	// code, and like nothing Vue's checker declares (render.test.ts renders it).
 	"Internals.vue": `
 export default function Internals({ label, items, cache = 1, openBlock = false }: { label: string; items: string[]; ctx?: string; cache?: number; push?: string; parent?: string; attrs?: string; openBlock?: boolean; toDisplayString?: string; normalizeClass?: string; renderList?: string; mergeProps?: string; defineComponent?: string; ssrRenderAttrs?: string; ssrInterpolate?: string }) {
   return <ul class={label}>{items.map((item) => <li key={item}>{item}</li>)}{label === "a" && <li>{label}</li>}</ul>;
@@ -153,7 +153,7 @@ describe("vue output shapes (L3, L4, L5)", { timeout: 60_000 }, () => {
 		const codes = ((await toolchain.typecheck([path!], context)).get(path!) ?? []).map(
 			({ code }) => code,
 		);
-		// vue-tsc 3.3.12 declares only the macros a setup doesn't bind (vuejs/language-tools#6191), so
+		// Vue's checker declares only the macros a setup doesn't bind (vuejs/language-tools#6191), so
 		// the local's own initializer calls it before its declaration.
 		expect(codes).toContain("TS2448");
 	});

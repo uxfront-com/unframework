@@ -12,7 +12,7 @@ export default function Rows(
     style?: JSX.CSSProperties;
   },
 ) {
-  const [many, setMany] = createState(1);
+  const [many, setMany] = createState<number | string>(1);
 
   return (
     <section aria-label="Rows" {...props}>

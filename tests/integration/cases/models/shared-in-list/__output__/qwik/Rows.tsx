@@ -14,7 +14,7 @@ const rows = ["a", "b"];
 export default component$<
   Omit<PropsOf<"section">, "class" | "style"> & { class?: ClassList; style?: CSSProperties }
 >(({ class: className, style, ...attributes }) => {
-  const many = useSignal(1);
+  const many = useSignal<number | string>(1);
 
   const currentMany = many.value;
   const manyCopies = useConstant((): Set<HTMLInputElement> => new Set());

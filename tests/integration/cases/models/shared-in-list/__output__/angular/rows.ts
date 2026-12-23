@@ -38,7 +38,7 @@ export default class Rows {
   readonly ufAttributes = input<Record<string, unknown>>();
   readonly ufListeners = input<Listeners>();
   readonly ufElement = viewChild<ElementRef<HTMLElement>>("ufElement");
-  protected readonly many = signal(1);
+  protected readonly many = signal<number | string>(1);
   protected readonly rows = ["a", "b"];
   protected readonly modelText = modelText;
   protected readonly writeModelText = writeModelText;
