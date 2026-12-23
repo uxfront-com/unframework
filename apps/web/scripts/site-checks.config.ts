@@ -16,7 +16,9 @@ function redirectOf(redirects: string, path: string): string | undefined {
 		// A placeholder, like `:code`, stands for one segment.
 		if (
 			from &&
-			new RegExp(`^${from.replaceAll(".", "\\.").replaceAll(/:\w+/g, "[^/]+")}$`).test(path)
+			new RegExp(`^${from.replaceAll(".", String.raw`\.`).replaceAll(/:\w+/g, "[^/]+")}$`).test(
+				path,
+			)
 		) {
 			return to;
 		}
