@@ -1,4 +1,4 @@
-import { docsUrl } from "./catalogue.ts";
+import { docsUrl, guideUrl } from "./catalogue.ts";
 import { LineIndex } from "./location.ts";
 import type { Diagnostic, Span } from "./types.ts";
 
@@ -6,7 +6,7 @@ import type { Diagnostic, Span } from "./types.ts";
 export interface FormatOptions {
 	/** Colours the output with ANSI escapes. Defaults to `false`, so output is stable. */
 	color?: boolean;
-	/** Prints the documentation link. Defaults to `true`. */
+	/** Prints the links to the documentation and to its markdown copy for agents. Defaults to `true`. */
 	docs?: boolean;
 }
 
@@ -31,6 +31,7 @@ const styles = {
  *   |
  *   = help: Write the component with the authoring API from "@uxfront/unframework".
  *   = see: https://unframework.dev/diagnostics/UF1201
+ *   = agent guide: https://unframework.dev/diagnostics/UF1201.md
  * ```
  */
 export function formatDiagnostic(
@@ -79,7 +80,10 @@ export function formatDiagnostic(
 		output.push(`${pad} = ${paint("bold", `fix (${fix.confidence})`)}: ${fix.title}`);
 	}
 	if (options.docs !== false) {
-		output.push(`${pad} = see: ${docsUrl(diagnostic.code)}`);
+		output.push(
+			`${pad} = see: ${docsUrl(diagnostic.code)}`,
+			`${pad} = agent guide: ${guideUrl(diagnostic.code)}`,
+		);
 	}
 	return output.join("\n");
 }

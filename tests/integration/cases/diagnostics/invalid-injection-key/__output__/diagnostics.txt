@@ -6,3 +6,4 @@ error[UF2033]: `ThemeKey` is not exported: an injection key is exported, so the 
   |
   = help: Declare it as `export const ThemeKey: InjectionKey<Theme> = Symbol("theme");`, in the module of the component that provides it.
   = see: https://unframework.dev/diagnostics/UF2033
+  = agent guide: https://unframework.dev/diagnostics/UF2033.md

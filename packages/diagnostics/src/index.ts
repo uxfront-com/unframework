@@ -8,7 +8,7 @@ export type {
 	TextEdit,
 } from "./types.ts";
 export { AUTHORING_PACKAGE } from "./authoring-package.ts";
-export { BANDS, catalogue, docsUrl, lookup } from "./catalogue.ts";
+export { BANDS, catalogue, docsUrl, guideUrl, lookup } from "./catalogue.ts";
 export type { CatalogueEntry } from "./catalogue.ts";
 export { createDiagnostic, hasErrors, sortDiagnostics } from "./create.ts";
 export type { DiagnosticInit } from "./create.ts";

@@ -6,3 +6,4 @@ error[UF2014]: A template expression calls `greet`, and it writes `renders.value
    |
    = help: Call it from client code (a handler, a watcher's callback, a lifecycle hook), or compute the value without it.
    = see: https://unframework.dev/diagnostics/UF2014
+   = agent guide: https://unframework.dev/diagnostics/UF2014.md

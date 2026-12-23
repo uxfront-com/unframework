@@ -7,3 +7,4 @@ error[UF3047]: <Haeder> names no component in scope: a PascalCase tag is an impo
    = help: Import it, as in `import Haeder from "./Haeder.uf.tsx";`, or declare it in this module.
    = fix (likely): Write `Header`
    = see: https://unframework.dev/diagnostics/UF3047
+   = agent guide: https://unframework.dev/diagnostics/UF3047.md

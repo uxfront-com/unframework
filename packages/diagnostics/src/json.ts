@@ -1,4 +1,4 @@
-import { docsUrl } from "./catalogue.ts";
+import { docsUrl, guideUrl } from "./catalogue.ts";
 import { strictPositions } from "./location.ts";
 import type { Position } from "./location.ts";
 import type { Diagnostic, DiagnosticCode, Severity } from "./types.ts";
@@ -12,6 +12,8 @@ export interface JsonDiagnostic {
 	start: Position;
 	end: Position;
 	url: string;
+	/** The link for agents: the page at `url` as markdown. */
+	guide: string;
 	help?: string;
 	target?: string;
 	related?: Array<{ start: Position; end: Position; message: string }>;
@@ -38,6 +40,7 @@ export function toJsonDiagnostics(
 			start: position(file, diagnostic.span.start),
 			end: position(file, diagnostic.span.end),
 			url: docsUrl(diagnostic.code),
+			guide: guideUrl(diagnostic.code),
 		};
 		if (diagnostic.help) {
 			json.help = diagnostic.help;

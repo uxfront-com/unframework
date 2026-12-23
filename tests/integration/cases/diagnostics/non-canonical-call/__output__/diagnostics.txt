@@ -10,3 +10,4 @@ error[UF2025]: `nextTick` is given a callback: `await nextTick()` is its one for
    = help: Make the function `async`, `await nextTick()`, and write the callback's code after it.
    = fix (safe): Await `nextTick()` in an `async` function
    = see: https://unframework.dev/diagnostics/UF2025
+   = agent guide: https://unframework.dev/diagnostics/UF2025.md

@@ -159,12 +159,14 @@ function compiled(info: CaseInfo): Promise<Array<CompiledSource>> {
 const firsts = (compiles: ReadonlyArray<CompiledSource>): Array<SourceCompile> =>
 	compiles.map(({ source, text, first }) => ({ source, text, result: first }));
 
-/** `toJsonDiagnostics` without the documentation URL, which only restates the code. */
+/** `toJsonDiagnostics` without the links to the documentation and the guide, which only restate the code. */
 function jsonDiagnostics(
 	diagnostics: ReadonlyArray<Diagnostic>,
 	texts: ReadonlyMap<string, string>,
 ) {
-	return toJsonDiagnostics(diagnostics, texts).map(({ url: _url, ...diagnostic }) => diagnostic);
+	return toJsonDiagnostics(diagnostics, texts).map(
+		({ url: _url, guide: _guide, ...diagnostic }) => diagnostic,
+	);
 }
 
 const hasErrors = (diagnostics: ReadonlyArray<Diagnostic>, target: string) =>
@@ -265,8 +267,10 @@ async function checkDiagnostics(
 		}
 		// The file is target-independent: fail the targets whose own diagnostics differ, with the
 		// difference in theirs, which every other target's would bury in a case of several.
-		const expected = JSON.parse(readFileSync(path, "utf8")) as Array<Omit<JsonDiagnostic, "url">>;
-		const own = (list: ReadonlyArray<Omit<JsonDiagnostic, "url">>) =>
+		const expected = JSON.parse(readFileSync(path, "utf8")) as Array<
+			Omit<JsonDiagnostic, "url" | "guide">
+		>;
+		const own = (list: ReadonlyArray<Omit<JsonDiagnostic, "url" | "guide">>) =>
 			`${JSON.stringify(forTarget(list, target), null, 2)}\n`;
 		if (own(expected) !== own(actual)) {
 			const file = relative(ROOT, path).split(sep).join("/");

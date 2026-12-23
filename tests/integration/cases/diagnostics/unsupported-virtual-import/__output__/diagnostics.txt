@@ -6,3 +6,4 @@ error[UF5006]: `badge` is imported from a module that passes through, and a temp
   |
   = help: Call it in a `class`, as in `class={badge()}`.
   = see: https://unframework.dev/diagnostics/UF5006
+  = agent guide: https://unframework.dev/diagnostics/UF5006.md

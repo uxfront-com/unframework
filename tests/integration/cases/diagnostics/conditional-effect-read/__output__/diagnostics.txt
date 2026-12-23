@@ -6,3 +6,4 @@ error[UF2015]: `watchEffect` reads `query.value` in or after an `if`: React's ef
    |
    = help: Read every value first, into locals (`const enabled = live.value;`), or watch explicit sources with `watch`.
    = see: https://unframework.dev/diagnostics/UF2015
+   = agent guide: https://unframework.dev/diagnostics/UF2015.md

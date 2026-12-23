@@ -6,3 +6,4 @@ error[UF2002]: A prop's default must be a static value: Vue hoists defaults out 
   |
   = help: Write the value itself: a literal, or an array or object of literals.
   = see: https://unframework.dev/diagnostics/UF2002
+  = agent guide: https://unframework.dev/diagnostics/UF2002.md

@@ -5,3 +5,4 @@ error[UF3002]: <title> names the document: React moves it into the <head>, and t
   |        ^^^^^
   |
   = see: https://unframework.dev/diagnostics/UF3002
+  = agent guide: https://unframework.dev/diagnostics/UF3002.md

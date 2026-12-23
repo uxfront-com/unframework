@@ -385,6 +385,9 @@ importers:
       '@types/node':
         specifier: ^24.19.2
         version: 24.19.2
+      '@unframework.dev/diagnostics':
+        specifier: workspace:*
+        version: link:../../packages/diagnostics
       '@uxfront/site-checks':
         specifier: 'catalog:'
         version: 0.1.2
@@ -1607,6 +1610,9 @@ importers:
       '@types/node':
         specifier: 'catalog:'
         version: 24.19.2
+      '@unframework.dev/cli':
+        specifier: workspace:*
+        version: link:../../packages/cli
       '@unframework.dev/codegen':
         specifier: workspace:*
         version: link:../../packages/codegen
@@ -1616,6 +1622,9 @@ importers:
       '@unframework.dev/diagnostics':
         specifier: workspace:*
         version: link:../../packages/diagnostics
+      '@unframework.dev/visual':
+        specifier: workspace:*
+        version: link:../../packages/visual
       '@uxfront/typescript-config':
         specifier: 'catalog:'
         version: 0.2.2

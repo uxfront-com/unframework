@@ -6,3 +6,4 @@ error[UF5004]: `:root` matches an element of the page, never one of this compone
   |
   = help: Wrap the selector in `:global()`, or move the rule to a global stylesheet.
   = see: https://unframework.dev/diagnostics/UF5004
+  = agent guide: https://unframework.dev/diagnostics/UF5004.md

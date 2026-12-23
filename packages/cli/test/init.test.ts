@@ -43,6 +43,9 @@ describe("init", () => {
 			"`unframework explain <code>`",
 			"`unframework build`",
 			"`tsc --noEmit -p tsconfig.uf.json`",
+			"`agent guide:` line",
+			"`https://unframework.dev/diagnostics/<code>.md`",
+			"With no network, run `unframework explain <code>`",
 		]) {
 			expect(files["AGENTS.md"]).toContain(line);
 		}

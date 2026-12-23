@@ -6,6 +6,7 @@ error[UF3057]: <Transition> holds one element, or one conditional of elements, a
    |
    = help: Wrap the content in one element, and keep a condition inside the <Transition>.
    = see: https://unframework.dev/diagnostics/UF3057
+   = agent guide: https://unframework.dev/diagnostics/UF3057.md
 
 error[UF3057]: <Transition> holds one element, or one conditional of elements, and this is text: each target runs the classes on that element.
   --> diagnostics/transition-child/Disclosure.uf.tsx:16:19
@@ -15,6 +16,7 @@ error[UF3057]: <Transition> holds one element, or one conditional of elements, a
    |
    = help: Wrap the content in one element, and keep a condition inside the <Transition>.
    = see: https://unframework.dev/diagnostics/UF3057
+   = agent guide: https://unframework.dev/diagnostics/UF3057.md
 
 error[UF3057]: <Transition> holds one element, or one conditional of elements, and this is a component: each target runs the classes on that element.
   --> diagnostics/transition-child/Disclosure.uf.tsx:18:9
@@ -24,3 +26,4 @@ error[UF3057]: <Transition> holds one element, or one conditional of elements, a
    |
    = help: Wrap the content in one element, and keep a condition inside the <Transition>.
    = see: https://unframework.dev/diagnostics/UF3057
+   = agent guide: https://unframework.dev/diagnostics/UF3057.md

@@ -6,3 +6,4 @@ error[UF3010]: U+0007 is a control character, which HTML does not allow in a doc
   |
   = help: Remove it.
   = see: https://unframework.dev/diagnostics/UF3010
+  = agent guide: https://unframework.dev/diagnostics/UF3010.md

@@ -124,7 +124,7 @@ describe("LineIndex", () => {
 });
 
 describe("formatDiagnostic", () => {
-	it("renders a code frame with help and docs", () => {
+	it("renders a code frame with help, the docs link and the repair guide", () => {
 		expect(formatDiagnostic(frameworkImport(), source)).toMatchInlineSnapshot(`
       "error[UF1201]: "react" is a React module, and components are framework-free.
        --> Widget.uf.tsx:1:26
@@ -133,7 +133,8 @@ describe("formatDiagnostic", () => {
         |                          ^^^^^^^
         |
         = help: Write the component with the authoring API from "@uxfront/unframework".
-        = see: https://unframework.dev/diagnostics/UF1201"
+        = see: https://unframework.dev/diagnostics/UF1201
+        = agent guide: https://unframework.dev/diagnostics/UF1201.md"
     `);
 	});
 
@@ -193,13 +194,14 @@ describe("formatDiagnostic", () => {
 });
 
 describe("toJsonDiagnostics", () => {
-	it("resolves positions and links the docs", () => {
+	it("resolves positions, and points to the docs and the repair guide", () => {
 		const [json] = toJsonDiagnostics([frameworkImport()], new Map([[file, source]]));
 		expect(json).toMatchObject({
 			code: "UF1201",
 			start: { line: 1, column: 26, offset: 25 },
 			end: { line: 1, column: 33, offset: 32 },
 			url: "https://unframework.dev/diagnostics/UF1201",
+			guide: "https://unframework.dev/diagnostics/UF1201.md",
 		});
 	});
 

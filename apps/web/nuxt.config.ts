@@ -2,6 +2,8 @@ import { existsSync } from "node:fs";
 import { readFile, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 
+import { catalogue, docsUrl, guideUrl } from "@unframework.dev/diagnostics";
+
 import { SITE_URL } from "./app/data/site";
 
 // The crawlers that build AI search answers and models, which robots.txt names
@@ -27,6 +29,27 @@ const NOINDEX_HOSTS = [
 	"https://www.unframework.dev/*",
 	"https://:version.:subdomain.workers.dev/*",
 ];
+
+// Where the docs serve a diagnostic code's page. Nuxt Content writes every path in lower case.
+const DIAGNOSTIC_PAGES = "/docs/reference/diagnostics";
+
+/**
+ * The redirects from the two links a diagnostic prints, `docsUrl()` and `guideUrl()`, to the code's
+ * page and its markdown copy (ADR-0175). Each rule is exact, for the code in upper and in lower case,
+ * since a placeholder can't change a code's case.
+ */
+function diagnosticRedirects(): Array<string> {
+	return [...catalogue.keys()].flatMap((code) => {
+		const page = `${DIAGNOSTIC_PAGES}/${code.toLowerCase()}`;
+		return [
+			[docsUrl(code), page],
+			[guideUrl(code), `/raw${page}.md`],
+		].flatMap(([link, to]) => {
+			const from = new URL(link!).pathname;
+			return [`${from} ${to} 301`, `${from.toLowerCase()} ${to} 301`];
+		});
+	});
+}
 
 // Docus reads the site URL from the environment: for canonical URLs, robots.txt
 // and llms.txt at build time, and for the sitemap when it's prerendered.
@@ -133,13 +156,12 @@ export default defineNuxtConfig({
 		"/raw/docs.md": {
 			redirect: { to: "/raw/docs/getting-started/introduction.md", statusCode: 301 },
 		},
-		// Every diagnostic links its code (`docsUrl()` in @unframework.dev/diagnostics), which opens
-		// the code's section of the reference. The page's path is lower case, as Nuxt Content
-		// writes every path, and each section carries an anchor in the code's own case
-		// (`[UF1001]{#UF1001}`). The Cloudflare preset writes this rule to _redirects, which
-		// fills in the placeholder; `nuxt dev` redirects to the page's top.
+		// A code this site doesn't know, like one of a newer compiler, opens the diagnostics index.
+		// The `nitro:init` hook below writes an exact rule above this one for each code it knows.
+		// They aren't route rules, since Nuxt sends those that redirect to the browser too. `nuxt dev`
+		// writes no _redirects, so it opens the index for every code.
 		"/diagnostics/:code": {
-			redirect: { to: "/docs/reference/diagnostics#:code", statusCode: 301 },
+			redirect: { to: `${DIAGNOSTIC_PAGES}#:code`, statusCode: 301 },
 		},
 		// Nitro's SPA fallback, empty and unlinked, which Cloudflare serves at /200 (audit finding C11).
 		"/200": { headers: { "X-Robots-Tag": "noindex" } },
@@ -202,6 +224,12 @@ export default defineNuxtConfig({
 					.split("\n")
 					.filter((line) => line && !/\s404$/.test(line));
 				await (rules.length ? writeFile(file, rules.join("\n")) : rm(file));
+			});
+			// Cloudflare takes the first rule that matches, so these go above the route rules'.
+			nitro.hooks.hook("compiled", async () => {
+				const file = join(nitro.options.output.dir, "_redirects");
+				const rules = existsSync(file) ? await readFile(file, "utf8") : "";
+				await writeFile(file, [...diagnosticRedirects(), rules].filter(Boolean).join("\n"));
 			});
 			// routeRules match paths only, so the host rules are appended by hand.
 			nitro.hooks.hook("compiled", async () => {

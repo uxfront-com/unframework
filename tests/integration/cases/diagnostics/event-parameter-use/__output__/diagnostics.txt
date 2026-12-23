@@ -6,3 +6,4 @@ error[UF3032]: `event.isComposing` is not a member every target's event has: Rea
   |
   = help: Read the members every target's event has (`key`, `code`, the modifier keys, `button`, `clientX`, `currentTarget`, `target`, `preventDefault()`, …), or listen natively from `onMounted` through a template ref (`addEventListener`).
   = see: https://unframework.dev/diagnostics/UF3032
+  = agent guide: https://unframework.dev/diagnostics/UF3032.md

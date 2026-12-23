@@ -3260,3 +3260,8 @@ export function lookup(code: string): CatalogueEntry | undefined {
 export function docsUrl(code: DiagnosticCode): string {
 	return `https://unframework.dev/diagnostics/${code}`;
 }
+
+/** The link for agents: the code's documentation page as markdown, its repair included (ADR-0175). */
+export function guideUrl(code: DiagnosticCode): string {
+	return `${docsUrl(code)}.md`;
+}

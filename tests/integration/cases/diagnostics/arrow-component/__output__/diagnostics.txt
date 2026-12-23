@@ -7,3 +7,4 @@ error[UF1102]: Card is an arrow function in a `const`, and a component is a func
   = help: Declare it as a function: `export function Card(props: Props) { return …; }`.
   = fix (likely): Declare `Card` as a function
   = see: https://unframework.dev/diagnostics/UF1102
+  = agent guide: https://unframework.dev/diagnostics/UF1102.md

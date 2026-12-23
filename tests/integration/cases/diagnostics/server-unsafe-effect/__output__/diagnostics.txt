@@ -6,3 +6,4 @@ error[UF2013]: An immediate watcher's callback writes `heading.value`: Vue runs 
    |
    = help: Derive the value with `computed`, or write it from `onMounted` and a watcher without `immediate`.
    = see: https://unframework.dev/diagnostics/UF2013
+   = agent guide: https://unframework.dev/diagnostics/UF2013.md

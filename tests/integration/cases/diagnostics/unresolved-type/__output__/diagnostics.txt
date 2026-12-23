@@ -6,3 +6,4 @@ error[UF6001]: `BadgeProp` is neither declared nor imported by this module: the 
   |
   = help: Declare the type in this module, or import it from the module that declares it.
   = see: https://unframework.dev/diagnostics/UF6001
+  = agent guide: https://unframework.dev/diagnostics/UF6001.md

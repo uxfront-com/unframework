@@ -85,8 +85,10 @@ export const SITE_PATHS: ReadonlyArray<string> = ["apps/web/content/**"];
 export const TESTED_DOCS: ReadonlyArray<string> = [
 	// tests/repo/test/targets-page.test.ts renders the table from the targets' cells.
 	"apps/web/content/docs/3.reference/1.targets.md",
-	// tests/repo/test/diagnostics-page.test.ts compares each section with the catalogue.
+	// tests/repo/test/diagnostics-page.test.ts compares the index and each code's page with the
+	// catalogue, and guides.test.ts beside it compiles each page's example.
 	"apps/web/content/docs/3.reference/2.diagnostics.md",
+	"apps/web/content/docs/3.reference/2.diagnostics/**",
 	// listCases (harness/cases.ts) fails on a stray file in a case's directory.
 	"tests/integration/cases/**",
 	// apps/web/scripts/changelog.test.ts checks the front matter of every entry.

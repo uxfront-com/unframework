@@ -6,3 +6,4 @@ error[UF3004]: `className` is written `class`: elements take HTML's attribute na
   |
   = fix (safe): Rename `className` to `class`
   = see: https://unframework.dev/diagnostics/UF3004
+  = agent guide: https://unframework.dev/diagnostics/UF3004.md

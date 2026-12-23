@@ -6,6 +6,7 @@ error[UF3008]: `aria-hidden` takes `"true"` or `"false"`, and "yes" is not one.
   |
   = help: Write a value ARIA defines: assistive technology ignores any other.
   = see: https://unframework.dev/diagnostics/UF3008
+  = agent guide: https://unframework.dev/diagnostics/UF3008.md
 
 error[UF3008]: `href` runs a `javascript:` URL: React blocks these, and the compiler cannot analyse the code.
  --> diagnostics/unportable-attribute-value/Rating.uf.tsx:9:10
@@ -15,3 +16,4 @@ error[UF3008]: `href` runs a `javascript:` URL: React blocks these, and the comp
   |
   = help: Run code from an event handler.
   = see: https://unframework.dev/diagnostics/UF3008
+  = agent guide: https://unframework.dev/diagnostics/UF3008.md

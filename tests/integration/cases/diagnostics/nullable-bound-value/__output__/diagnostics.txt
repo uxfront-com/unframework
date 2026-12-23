@@ -6,3 +6,4 @@ error[UF1002]: A bound `value` on <meter> that may be null or undefined is not s
   |
   = help: Render the element only where the value is there, as in `{value != null && <meter value={value}>…</meter>}`, or give it a fallback, as in `value={value ?? 0}`.
   = see: https://unframework.dev/diagnostics/UF1002
+  = agent guide: https://unframework.dev/diagnostics/UF1002.md

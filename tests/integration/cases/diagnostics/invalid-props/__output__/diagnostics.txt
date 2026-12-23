@@ -6,3 +6,4 @@ error[UF2001]: `label` is required, so its default would never apply.
   |
   = help: Make it optional (`label?:`), or remove the default.
   = see: https://unframework.dev/diagnostics/UF2001
+  = agent guide: https://unframework.dev/diagnostics/UF2001.md
