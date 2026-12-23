@@ -1,5 +1,23 @@
 # @unframework.dev/compiler
 
+## 0.5.5
+
+### Patch Changes
+
+- Updated dependencies [f19d74f]
+- Updated dependencies [bf20e49]
+- Updated dependencies [2e00a20]
+- Updated dependencies [2affc67]
+  - @unframework.dev/target-qwik@0.8.1
+  - @unframework.dev/target-solid@0.7.3
+  - @unframework.dev/codegen@0.9.1
+  - @unframework.dev/target-solid2@0.6.4
+  - @unframework.dev/target-angular@0.8.2
+  - @unframework.dev/target-vue@0.6.0
+  - @unframework.dev/target-astro@0.7.3
+  - @unframework.dev/target-react@0.8.3
+  - @unframework.dev/target-svelte@0.7.2
+
 ## 0.5.4
 
 ### Patch Changes
