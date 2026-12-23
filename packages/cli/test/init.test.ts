@@ -44,7 +44,7 @@ describe("init", () => {
 			"`unframework build`",
 			"`tsc --noEmit -p tsconfig.uf.json`",
 			"`guide:` line",
-			"`node_modules/@uxfront/unframework/dist/guides/<code>.md`",
+			"`https://unframework.dev/guides/<code>.md`",
 		]) {
 			expect(files["AGENTS.md"]).toContain(line);
 		}

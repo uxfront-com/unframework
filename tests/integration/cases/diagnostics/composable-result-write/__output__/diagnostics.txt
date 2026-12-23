@@ -6,4 +6,4 @@ error[UF2036]: `on` is a ref a composable returns, which its caller reads and ne
    |
    = help: Return a function from the composable that changes it, and call that: `toggle()`.
    = see: https://unframework.dev/diagnostics/UF2036
-   = guide: node_modules/@uxfront/unframework/dist/guides/UF2036.md
+   = guide: https://unframework.dev/guides/UF2036.md

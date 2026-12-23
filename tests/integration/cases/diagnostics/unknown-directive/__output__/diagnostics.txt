@@ -6,7 +6,7 @@ error[UF3055]: `v-missing` applies `vMissing`, and the module declares or import
   |
   = help: Import it from the `.uf.ts` module that exports it, `import { vMissing } from "./…uf.ts";`, or declare it at the module's top level with `defineDirective`.
   = see: https://unframework.dev/diagnostics/UF3055
-  = guide: node_modules/@uxfront/unframework/dist/guides/UF3055.md
+  = guide: https://unframework.dev/guides/UF3055.md
 
 error[UF3055]: `v-count` applies `vCount`, which is a constant of the module, not a directive.
  --> diagnostics/unknown-directive/Card.uf.tsx:9:10
@@ -16,4 +16,4 @@ error[UF3055]: `v-count` applies `vCount`, which is a constant of the module, no
   |
   = help: Import it from the `.uf.ts` module that exports it, `import { vCount } from "./…uf.ts";`, or declare it at the module's top level with `defineDirective`.
   = see: https://unframework.dev/diagnostics/UF3055
-  = guide: node_modules/@uxfront/unframework/dist/guides/UF3055.md
+  = guide: https://unframework.dev/guides/UF3055.md

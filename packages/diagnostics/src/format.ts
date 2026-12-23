@@ -1,4 +1,4 @@
-import { docsUrl, guidePath } from "./catalogue.ts";
+import { docsUrl, guideUrl } from "./catalogue.ts";
 import { LineIndex } from "./location.ts";
 import type { Diagnostic, Span } from "./types.ts";
 
@@ -6,7 +6,7 @@ import type { Diagnostic, Span } from "./types.ts";
 export interface FormatOptions {
 	/** Colours the output with ANSI escapes. Defaults to `false`, so output is stable. */
 	color?: boolean;
-	/** Prints the documentation link and the path of the repair guide. Defaults to `true`. */
+	/** Prints the links to the documentation and the repair guide. Defaults to `true`. */
 	docs?: boolean;
 }
 
@@ -31,7 +31,7 @@ const styles = {
  *   |
  *   = help: Write the component with the authoring API from "@uxfront/unframework".
  *   = see: https://unframework.dev/diagnostics/UF1201
- *   = guide: node_modules/@uxfront/unframework/dist/guides/UF1201.md
+ *   = guide: https://unframework.dev/guides/UF1201.md
  * ```
  */
 export function formatDiagnostic(
@@ -82,7 +82,7 @@ export function formatDiagnostic(
 	if (options.docs !== false) {
 		output.push(
 			`${pad} = see: ${docsUrl(diagnostic.code)}`,
-			`${pad} = guide: ${guidePath(diagnostic.code)}`,
+			`${pad} = guide: ${guideUrl(diagnostic.code)}`,
 		);
 	}
 	return output.join("\n");

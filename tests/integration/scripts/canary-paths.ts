@@ -91,6 +91,8 @@ export const TESTED_DOCS: ReadonlyArray<string> = [
 	"tests/integration/cases/**",
 	// apps/web/scripts/changelog.test.ts checks the front matter of every entry.
 	"apps/web/content/changelog/**",
+	// tests/repo/test/guides.test.ts compiles each repair guide's example.
+	"apps/web/content/guides/**",
 	// tests/e2e/harness/harness.unit.test.ts installs what these two pages tell a project to install.
 	"apps/web/content/docs/4.tooling/5.testing.md",
 	"apps/web/content/docs/4.tooling/6.visual.md",

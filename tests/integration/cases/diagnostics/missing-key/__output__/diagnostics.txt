@@ -7,4 +7,4 @@ error[UF3013]: A list's element needs a `key`: the frameworks match each item's 
    = help: Key it by something unique and stable in the item: `key={item.id}`.
    = fix (likely): Key the element by its index, `key={index}`
    = see: https://unframework.dev/diagnostics/UF3013
-   = guide: node_modules/@uxfront/unframework/dist/guides/UF3013.md
+   = guide: https://unframework.dev/guides/UF3013.md

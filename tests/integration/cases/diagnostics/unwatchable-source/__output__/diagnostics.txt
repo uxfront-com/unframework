@@ -7,4 +7,4 @@ error[UF2020]: `page` is a prop's value, which nothing can watch: a watcher's so
    = help: Watch the ref itself, or a getter that reads the value: `watch(() => page, …)`.
    = fix (safe): Watch `() => page`
    = see: https://unframework.dev/diagnostics/UF2020
-   = guide: node_modules/@uxfront/unframework/dist/guides/UF2020.md
+   = guide: https://unframework.dev/guides/UF2020.md

@@ -7,4 +7,4 @@ error[UF3035]: Field declares no prop `lable`, and it is no attribute of <label>
    = help: Pass a prop Field declares or an attribute of <label>, or declare `lable` in its props.
    = fix (likely): Write `label`
    = see: https://unframework.dev/diagnostics/UF3035
-   = guide: node_modules/@uxfront/unframework/dist/guides/UF3035.md
+   = guide: https://unframework.dev/guides/UF3035.md

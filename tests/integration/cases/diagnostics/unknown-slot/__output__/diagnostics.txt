@@ -7,4 +7,4 @@ error[UF3038]: Layout declares no slot `tilte`. Did you mean `title`?
    = help: Fill a slot Layout declares with `defineSlots`.
    = fix (likely): Write `title`
    = see: https://unframework.dev/diagnostics/UF3038
-   = guide: node_modules/@uxfront/unframework/dist/guides/UF3038.md
+   = guide: https://unframework.dev/guides/UF3038.md

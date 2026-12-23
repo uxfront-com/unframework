@@ -7,4 +7,4 @@ error[UF2006]: `defineEmits` returns the component's `emit`, which nothing binds
   = help: Bind it: `const emit = defineEmits<{ … }>();`.
   = fix (likely): Bind it as `const emit`
   = see: https://unframework.dev/diagnostics/UF2006
-  = guide: node_modules/@uxfront/unframework/dist/guides/UF2006.md
+  = guide: https://unframework.dev/guides/UF2006.md

@@ -6,4 +6,4 @@ error[UF2035]: `inject` needs the component it runs in, and a composable runs in
   |
   = help: Call `inject` in the component, and pass what the composable needs from it as an argument.
   = see: https://unframework.dev/diagnostics/UF2035
-  = guide: node_modules/@uxfront/unframework/dist/guides/UF2035.md
+  = guide: https://unframework.dev/guides/UF2035.md

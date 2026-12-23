@@ -3,7 +3,6 @@ import {
 	cpSync,
 	mkdirSync,
 	mkdtempSync,
-	readdirSync,
 	readFileSync,
 	rmSync,
 	symlinkSync,
@@ -16,7 +15,6 @@ import { fileURLToPath } from "node:url";
 
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
-import { composeGuide, readGuides } from "../scripts/guides.ts";
 import { PROBES_DIRECTORY, runProbes } from "../scripts/run-probes.ts";
 
 const PACKAGE = fileURLToPath(new URL("..", import.meta.url));
@@ -102,19 +100,6 @@ describe("the published package", { timeout: 30_000 }, () => {
 		);
 		expect(readFileSync(join(dist, "jsx-runtime.d.ts"), "utf8")).toMatch(
 			/^\/\/\/ <reference path="\.\/client\.d\.ts" \/>\n/,
-		);
-	});
-
-	it("ships every repair guide, composed with its catalogue entry", () => {
-		const directory = join(consumer, "node_modules", "@uxfront/unframework", "dist", "guides");
-		const shipped = readdirSync(directory).map((file) => [
-			file,
-			readFileSync(join(directory, file), "utf8"),
-		]);
-		expect(Object.fromEntries(shipped)).toEqual(
-			Object.fromEntries(
-				[...readGuides()].map(([code, source]) => [`${code}.md`, composeGuide(code, source)]),
-			),
 		);
 	});
 

@@ -3,7 +3,6 @@
 import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
-import { fileURLToPath } from "node:url";
 
 import { main } from "@unframework.dev/cli";
 import { catalogue, lookup } from "@unframework.dev/diagnostics";
@@ -11,9 +10,11 @@ import type { Diagnostic } from "@unframework.dev/diagnostics";
 import { checkExamples, discoverExamples, readExampleRequirements } from "@unframework.dev/visual";
 import { afterEach, describe, expect, it } from "vitest";
 
-import { composeGuide, readGuides } from "../scripts/guides.ts";
+import { composeGuide, readGuides } from "../../../apps/web/modules/guides/compose.ts";
+import { root as repository } from "./workspace.ts";
 
-const PACKAGE = fileURLToPath(new URL("..", import.meta.url));
+const GUIDES = join(repository, "apps/web/content/guides");
+const PACKAGE = join(repository, "packages/unframework");
 
 const NOT_A_SOURCE =
 	"A config, a project, a packager or a bundler causes it, and not a component's source.";
@@ -97,7 +98,7 @@ afterEach(() => {
 	}
 });
 
-/** A throwaway project holding an example's files, with this package installed. */
+/** A throwaway project holding an example's files, with the authoring package installed. */
 function project(files: Files): string {
 	const root = mkdtempSync(join(tmpdir(), "uf-guide-"));
 	roots.push(root);
@@ -163,14 +164,14 @@ async function checkExample(code: string, guide: Guide): Promise<Array<string>> 
 	];
 }
 
-const guides = [...readGuides()].map(([code, source]) => ({
+const guides = [...readGuides(GUIDES)].map(([code, source]) => ({
 	code,
 	source,
 	guide: parseGuide(source),
 }));
 
 describe("the repair guides", () => {
-	// Every printed diagnostic points to its code's guide, so a missing one is a dead path.
+	// Every printed diagnostic points to its code's guide, so a missing one is a dead link.
 	it("cover every catalogued code", () => {
 		const written = new Set(guides.map(({ code }) => code));
 		expect([...catalogue.keys()].filter((code) => !written.has(code))).toEqual([]);
@@ -183,6 +184,16 @@ describe("the repair guides", () => {
 	describe.each(guides)("$code", ({ code, source, guide }) => {
 		it("names a catalogued code", () => {
 			expect(lookup(code)).toBeDefined();
+		});
+
+		it("opens with the catalogue's exact words", () => {
+			const entry = lookup(code)!;
+			const composed = composeGuide(code, source);
+			expect(composed.startsWith(`# ${code} ${entry.name}\n\n`)).toBe(true);
+			expect(composed).toContain(`.** ${entry.title}.\n`);
+			expect(composed).toContain(
+				`\n## What the compiler found\n\n${entry.description.trimEnd()}\n\n## Repair\n`,
+			);
 		});
 
 		it("has an example, or a reason to have none", () => {

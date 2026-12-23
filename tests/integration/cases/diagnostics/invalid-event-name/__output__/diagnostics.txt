@@ -7,4 +7,4 @@ error[UF2008]: `level-change` is not camelCase in ASCII letters and digits, star
   = help: Name the event in camelCase, as its own word: `change`, `levelChange`, `select`.
   = fix (safe): Rename the event `level-change` to `levelChange`
   = see: https://unframework.dev/diagnostics/UF2008
-  = guide: node_modules/@uxfront/unframework/dist/guides/UF2008.md
+  = guide: https://unframework.dev/guides/UF2008.md

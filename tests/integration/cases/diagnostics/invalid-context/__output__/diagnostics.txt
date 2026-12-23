@@ -9,4 +9,4 @@ error[UF2032]: `DepthKey` is injected after the component provides it: a compone
    |
    = help: Move the `inject` above the `provide`.
    = see: https://unframework.dev/diagnostics/UF2032
-   = guide: node_modules/@uxfront/unframework/dist/guides/UF2032.md
+   = guide: https://unframework.dev/guides/UF2032.md

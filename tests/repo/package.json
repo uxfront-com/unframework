@@ -2,7 +2,7 @@
 	"name": "@unframework.dev/repo-tests",
 	"version": "0.0.0",
 	"private": true,
-	"description": "Repo invariants: the package layering rules, the package template every package follows, the diagnostics reference page against the catalogue, and the targets page's capability table against the targets' cells.",
+	"description": "Repo invariants: the package layering rules, the package template every package follows, the diagnostics reference page and the repair guides against the catalogue, and the targets page's capability table against the targets' cells.",
 	"type": "module",
 	"scripts": {
 		"check-types": "tsc --noEmit",
@@ -10,9 +10,11 @@
 	},
 	"devDependencies": {
 		"@types/node": "catalog:",
+		"@unframework.dev/cli": "workspace:*",
 		"@unframework.dev/codegen": "workspace:*",
 		"@unframework.dev/compiler": "workspace:*",
 		"@unframework.dev/diagnostics": "workspace:*",
+		"@unframework.dev/visual": "workspace:*",
 		"@uxfront/typescript-config": "catalog:",
 		"oxc-parser": "catalog:",
 		"vitest": "catalog:"

@@ -6,7 +6,7 @@ error[UF2037]: `defineDirective` takes the value's type as its type argument: th
   |
   = help: Write `defineDirective<boolean>({ … })`, or `defineDirective<boolean, HTMLDialogElement>({ … })`.
   = see: https://unframework.dev/diagnostics/UF2037
-  = guide: node_modules/@uxfront/unframework/dist/guides/UF2037.md
+  = guide: https://unframework.dev/guides/UF2037.md
 
 error[UF2037]: `ref` is the authoring API's, which a directive's hook never calls: it runs in the browser, apart from any component's setup.
   --> diagnostics/invalid-directive/Panel.uf.tsx:14:19
@@ -16,7 +16,7 @@ error[UF2037]: `ref` is the authoring API's, which a directive's hook never call
    |
    = help: Keep a component's state in the component, and pass what the hook needs as the directive's value.
    = see: https://unframework.dev/diagnostics/UF2037
-   = guide: node_modules/@uxfront/unframework/dist/guides/UF2037.md
+   = guide: https://unframework.dev/guides/UF2037.md
 
 error[UF2037]: `defineDirective` declares a directive as the value of a `const` at the module's top level, where every output that applies it can declare it once.
   --> diagnostics/invalid-directive/Panel.uf.tsx:20:18
@@ -26,4 +26,4 @@ error[UF2037]: `defineDirective` declares a directive as the value of a `const` 
    |
    = help: Declare it at the module's top level: `export const vFocusTrap = defineDirective<boolean>({ mounted(el, value) { … } });`.
    = see: https://unframework.dev/diagnostics/UF2037
-   = guide: node_modules/@uxfront/unframework/dist/guides/UF2037.md
+   = guide: https://unframework.dev/guides/UF2037.md

@@ -1,8 +1,6 @@
 import { defineConfig } from "tsdown";
 import type { UserConfig } from "tsdown";
 
-import { writeGuides } from "./scripts/guides.ts";
-
 const config: UserConfig = defineConfig({
 	entry: [
 		"src/index.ts",
@@ -24,8 +22,6 @@ const config: UserConfig = defineConfig({
 	// type-check wherever the JSX types load.
 	banner: ({ fileName }) =>
 		fileName === "jsx-runtime.d.ts" ? { dts: '/// <reference path="./client.d.ts" />' } : undefined,
-	// The repair guides, each composed with its catalogue entry (ADR-0173).
-	hooks: { "build:done": ({ options }) => writeGuides(options.outDir) },
 });
 
 export default config;

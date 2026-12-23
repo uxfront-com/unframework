@@ -5,7 +5,7 @@ info[UF4001] (astro): The astro target does not support interactivity: Astro com
   |                           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
   |
   = see: https://unframework.dev/diagnostics/UF4001
-  = guide: node_modules/@uxfront/unframework/dist/guides/UF4001.md
+  = guide: https://unframework.dev/guides/UF4001.md
 
 error[UF3036]: SaveButton declares no event `svae`, and `svae` is no DOM event: `onSvae` listens to an event the component emits, or to a DOM event that falls through to its root. Did you mean `onSave`?
   --> diagnostics/unknown-event/Toolbar.uf.tsx:19:19
@@ -16,4 +16,4 @@ error[UF3036]: SaveButton declares no event `svae`, and `svae` is no DOM event: 
    = help: Listen to an event SaveButton declares with `defineEmits`, or listen on an element inside it.
    = fix (likely): Write `onSave`
    = see: https://unframework.dev/diagnostics/UF3036
-   = guide: node_modules/@uxfront/unframework/dist/guides/UF3036.md
+   = guide: https://unframework.dev/guides/UF3036.md

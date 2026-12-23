@@ -6,7 +6,7 @@ error[UF2040]: `isDev` is read only as the whole test of an `if` with no `else`:
   |
   = help: Write `if (isDev) { … }` at the top of the setup or in client code.
   = see: https://unframework.dev/diagnostics/UF2040
-  = guide: node_modules/@uxfront/unframework/dist/guides/UF2040.md
+  = guide: https://unframework.dev/guides/UF2040.md
 
 error[UF2040]: `isDev` is read only as the whole test of an `if` with no `else`: each target writes its framework's own development check in its place, which a production build drops with its block.
  --> diagnostics/misplaced-dev-check/Badge.uf.tsx:9:33
@@ -16,7 +16,7 @@ error[UF2040]: `isDev` is read only as the whole test of an `if` with no `else`:
   |
   = help: Write `if (isDev) { … }` at the top of the setup or in client code.
   = see: https://unframework.dev/diagnostics/UF2040
-  = guide: node_modules/@uxfront/unframework/dist/guides/UF2040.md
+  = guide: https://unframework.dev/guides/UF2040.md
 
 error[UF2040]: `isDev` is read only as the whole test of an `if` with no `else`: each target writes its framework's own development check in its place, which a production build drops with its block.
   --> diagnostics/misplaced-dev-check/Badge.uf.tsx:14:7
@@ -26,7 +26,7 @@ error[UF2040]: `isDev` is read only as the whole test of an `if` with no `else`:
    |
    = help: Write `if (isDev) { … }` at the top of the setup or in client code.
    = see: https://unframework.dev/diagnostics/UF2040
-   = guide: node_modules/@uxfront/unframework/dist/guides/UF2040.md
+   = guide: https://unframework.dev/guides/UF2040.md
 
 error[UF2040]: `isDev` is read only as the whole test of an `if` with no `else`: each target writes its framework's own development check in its place, which a production build drops with its block.
   --> diagnostics/misplaced-dev-check/Badge.uf.tsx:19:8
@@ -36,7 +36,7 @@ error[UF2040]: `isDev` is read only as the whole test of an `if` with no `else`:
    |
    = help: Write `if (isDev) { … }` at the top of the setup or in client code.
    = see: https://unframework.dev/diagnostics/UF2040
-   = guide: node_modules/@uxfront/unframework/dist/guides/UF2040.md
+   = guide: https://unframework.dev/guides/UF2040.md
 
 error[UF2040]: `isDev` is read only as the whole test of an `if` with no `else`: each target writes its framework's own development check in its place, which a production build drops with its block.
   --> diagnostics/misplaced-dev-check/Badge.uf.tsx:23:18
@@ -46,7 +46,7 @@ error[UF2040]: `isDev` is read only as the whole test of an `if` with no `else`:
    |
    = help: Write `if (isDev) { … }` at the top of the setup or in client code.
    = see: https://unframework.dev/diagnostics/UF2040
-   = guide: node_modules/@uxfront/unframework/dist/guides/UF2040.md
+   = guide: https://unframework.dev/guides/UF2040.md
 
 error[UF2040]: `isDev` is read only as the whole test of an `if` with no `else`: each target writes its framework's own development check in its place, which a production build drops with its block.
   --> diagnostics/misplaced-dev-check/Badge.uf.tsx:27:22
@@ -56,7 +56,7 @@ error[UF2040]: `isDev` is read only as the whole test of an `if` with no `else`:
    |
    = help: Write `if (isDev) { … }` at the top of the setup or in client code.
    = see: https://unframework.dev/diagnostics/UF2040
-   = guide: node_modules/@uxfront/unframework/dist/guides/UF2040.md
+   = guide: https://unframework.dev/guides/UF2040.md
 
 error[UF2040]: `mode` tests `isDev`, and a template expression calls it: a development build would render otherwise than a production one. Only client code tests `isDev`, or calls a function that does.
   --> diagnostics/misplaced-dev-check/Badge.uf.tsx:27:43
@@ -66,4 +66,4 @@ error[UF2040]: `mode` tests `isDev`, and a template expression calls it: a devel
    |
    = help: Write `if (isDev) { … }` at the top of the setup or in client code.
    = see: https://unframework.dev/diagnostics/UF2040
-   = guide: node_modules/@uxfront/unframework/dist/guides/UF2040.md
+   = guide: https://unframework.dev/guides/UF2040.md

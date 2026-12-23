@@ -43,8 +43,10 @@ tests/integration  the corpus (cases/<area>/<name>/) and its harness (harness/, 
 tests/toolchains   one per target: the checker, tsconfig and lint configs for its golden outputs
 tests/e2e          eight apps on packed tarballs of a sample design system (design-system/),
                    installed outside the repository and driven by Playwright
-tests/repo         repo invariants: package layering, the package template, the diagnostics page
-apps/web           unframework.dev: a Nuxt homepage and Docus docs (content/docs)
+tests/repo         repo invariants: package layering, the package template, the diagnostics page,
+                   the repair guides
+apps/web           unframework.dev: a Nuxt homepage, Docus docs (content/docs) and the diagnostics'
+                   repair guides (content/guides)
 docs/              plan.md, status.md and adrs/
 ```
 
@@ -215,7 +217,7 @@ change it would collide with:
   `apps/web/content/docs/3.reference/1.targets.md`, and two changes that each add one merge in order.
 - **A diagnostic:** `packages/diagnostics/src/catalogue.ts`,
   `apps/web/content/docs/3.reference/2.diagnostics.md` and the code's repair guide,
-  `packages/unframework/guides/<code>.md`. Codes go in order and are never reused, so two changes
+  `apps/web/content/guides/<code>.md`. Codes go in order and are never reused, so two changes
   that add codes merge in order.
 - **Shared expectations** under `cases/**/__expected__/`: Vue writes them for every target (or a
   case's `reference` target in `case.json`, ADR-0057), so a change to Vue's rendering goes first,
@@ -308,6 +310,7 @@ Each page's type comes from the first row whose path matches it:
 | `apps/web/content/docs/4.tooling/{1.configuration,2.cli}.md` | Reference       |                                                                                     |
 | `apps/web/content/docs/4.tooling/*.md`                       | Concept         |                                                                                     |
 | `apps/web/content/changelog/*.md`                            | Changelog entry |                                                                                     |
+| `apps/web/content/guides/*.md`                               | skip            | A repair guide has its own shape, which `apps/web/AGENTS.md` gives                  |
 | `README.md`                                                  | skip            | Opens with a centered HTML logo and title, which the structure check can't read yet |
 | `packages/*/README.md`                                       | README          |                                                                                     |
 

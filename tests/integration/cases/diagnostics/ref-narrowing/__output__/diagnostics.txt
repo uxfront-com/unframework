@@ -7,4 +7,4 @@ error[UF3031]: `query.value` is used as a member read through `.`, which relies 
    = help: Read it into a local before the condition that narrows it, and test the local, which every target narrows: `const queryValue = query.value;`.
    = fix (likely): Read `query.value` into `queryValue` first
    = see: https://unframework.dev/diagnostics/UF3031
-   = guide: node_modules/@uxfront/unframework/dist/guides/UF3031.md
+   = guide: https://unframework.dev/guides/UF3031.md

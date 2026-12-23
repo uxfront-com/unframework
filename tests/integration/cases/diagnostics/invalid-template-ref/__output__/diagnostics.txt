@@ -6,4 +6,4 @@ error[UF3027]: `entry` is attached inside a list, where Vue fills a template ref
    |
    = help: Attach it to an element outside the list.
    = see: https://unframework.dev/diagnostics/UF3027
-   = guide: node_modules/@uxfront/unframework/dist/guides/UF3027.md
+   = guide: https://unframework.dev/guides/UF3027.md

@@ -1,6 +1,6 @@
 # web
 
-Static Nuxt site for https://unframework.dev: the homepage, the documentation at `/docs` and the changelog at `/changelog`, prerendered and deployed to Cloudflare Workers as static assets. It is built like [uxfront.com](https://github.com/uxfront-com/uxfront/tree/main/apps/web) and [opencomponents.dev](https://github.com/uxfront-com/open-components), from the same homepage kit, with the docs on [Docus](https://docus.dev).
+Static Nuxt site for https://unframework.dev: the homepage, the documentation at `/docs`, the changelog at `/changelog` and the diagnostics' repair guides at `/guides`, prerendered and deployed to Cloudflare Workers as static assets. It is built like [uxfront.com](https://github.com/uxfront-com/uxfront/tree/main/apps/web) and [opencomponents.dev](https://github.com/uxfront-com/open-components), from the same homepage kit, with the docs on [Docus](https://docus.dev).
 
 ## Commands
 
@@ -139,6 +139,14 @@ A button that becomes a link when it has an `href` is one of the first component
 - `app/pages/changelog/` holds the two pages, and `app/components/changelog/ChangelogEntry.vue` the entry they both show. Their Tailwind classes are listed in `app/app.css`'s sources, since Docus's Tailwind doesn't scan the app. The docs header links to the changelog from `docsTheme.headerLinks` in `app/app.config.ts`, and the homepage header from `CHANGELOG_URL` in `app/data/site.ts`.
 
 `scripts/changelog.test.ts` (`pnpm test`) fails an entry whose `date` isn't `YYYY-MM-DD`, whose `version` isn't `x.y.z` or another entry's, whose `release` isn't that version's, or whose headings aren't the three above, and fails when there are no entries.
+
+## The repair guides
+
+Every diagnostic the compiler prints links to its code's repair guide, `/guides/<code>.md`, a markdown file that tells an agent how to repair that one code. The sources are in `content/guides/`, and [`AGENTS.md`](AGENTS.md) says how to write one.
+
+`modules/guides.ts` puts each code's entry from the diagnostics catalog above its source and publishes the result as a static file while the site builds. The build fails on a guide whose file names no code in the catalog. In `pnpm dev`, restart the server to see a change to a guide.
+
+The guides aren't pages, so the sidebar, the search, `sitemap.xml` and `llms.txt` leave them out. Each one repeats its code's section of the Diagnostics page, and that page is the one for people.
 
 ## The SEO check
 

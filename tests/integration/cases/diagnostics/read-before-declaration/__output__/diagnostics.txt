@@ -6,4 +6,4 @@ error[UF2023]: `tax` is declared after the code that reads it here, which the se
   |
   = help: Declare `tax` before what reads it.
   = see: https://unframework.dev/diagnostics/UF2023
-  = guide: node_modules/@uxfront/unframework/dist/guides/UF2023.md
+  = guide: https://unframework.dev/guides/UF2023.md
