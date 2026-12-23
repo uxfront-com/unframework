@@ -21,9 +21,9 @@ tag, and a child named like a Vue built-in (`BaseTransition`, `Component`, `Keep
 is `v-bind="$attrs"` on its element (`restAttrs($attrs)` there and `scopeAttrs($attrs)` on the root
 where it is not the root, its attributes typed behind `/* @vue-ignore */`), a ref on a child that
 exposes nothing is a `computed` of the child instance's `$el`, or `toRef(() => …)` where the child's
-root is a `<component is>`, whose `$el` changes with its tag (ADR-0122), L4 sets vue-tsc's
-`fallthroughAttributes` so a consumer's `id` or `@click` type-checks under `strictTemplates`
-(ADR-0118), a range input's `v-model` takes `.number`, a bound `<textarea>` takes a local directive,
+root is a `<component is>`, whose `$el` changes with its tag (ADR-0122), L4's content
+mapper types a consumer's `id` or `@click` from the root, as vue-tsc's `fallthroughAttributes` does
+(ADR-0118, ADR-0174), a range input's `v-model` takes `.number`, a bound `<textarea>` takes a local directive,
 `vTextCaret`, that puts its caret after its text once mounted (ADR-0095), and an injection key is a
 `Symbol` in a `<script lang="ts">` block beside `<script setup>`.
 

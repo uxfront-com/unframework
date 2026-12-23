@@ -17,7 +17,7 @@
   let seats = $state<number | string>("");
   let label = $state("");
   let code = $state("");
-  let limit = $state(1);
+  let limit = $state<number | string>(1);
   let owner = $state("");
   let edits = $state(0);
 
@@ -63,7 +63,7 @@
     <label>Limit<input
       type="number"
       {...limitField} {@attach modelText(() => limit, (value) => (limit = value), { lazy: true, number: true })}
-      onchange={() => { limit = Math.min(limit, 10); }}
+      onchange={() => { limit = Math.min(Number(limit), 10); }}
     /></label>
   </div
   ><div>

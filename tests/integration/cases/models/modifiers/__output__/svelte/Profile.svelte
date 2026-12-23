@@ -15,7 +15,7 @@
 
   let name = $state("");
   let city = $state("Lisbon");
-  let weight = $state(0);
+  let weight = $state<number | string>(0);
 
   const nameField = { value: untrack(() => name) };
   const cityField = { value: untrack(() => city) };
@@ -32,5 +32,5 @@
   ><label>Weight <input
     {...weightField} {@attach modelText(() => weight, (value) => (weight = value), { number: true })}
   /></label
-  ><output>[{name}] from {city}, {weight + 1}</output>
+  ><output>[{name}] from {city}, {Number(weight) + 1}</output>
 </form>

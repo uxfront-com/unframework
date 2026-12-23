@@ -172,7 +172,9 @@ corpus's and the e2e apps' own are in their `AGENTS.md`.
   `astro check`. TypeScript 6 (`@typescript/typescript6`) lives only in
   `tests/toolchains/{vue,svelte,astro,angular}` and in `tests/toolchains/qwik-eslint`, the lint
   host that runs Qwik's type-aware rules (ADR-0045). The Angular compiler stack loads from
-  `tests/toolchains/angular` and is never a package dependency. A missing `@angular/compiler-cli`
+  `tests/toolchains/angular` and is never a package dependency. Vue's outputs type-check on
+  TypeScript 7, through `@vue/content-mapper` (ADR-0174): TypeScript 6 stays beside it for lint and
+  for the `vue-tsc` that has to agree with it. A missing `@angular/compiler-cli`
   or `@typescript/typescript6` elsewhere means the wrong module imports it. The e2e apps have two
   exceptions (`tests/e2e/AGENTS.md`).
 

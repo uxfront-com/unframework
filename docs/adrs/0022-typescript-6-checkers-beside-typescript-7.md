@@ -1,6 +1,6 @@
 # ADR-0022: TypeScript 6 checkers live beside TypeScript 7
 
-- **Status:** Accepted (M0 spike), amended by ADR-0028, ADR-0118 and ADR-0173
+- **Status:** Accepted (M0 spike), amended by ADR-0028, ADR-0118, ADR-0173 and ADR-0174
 - **Date:** 2026-10-01
 - **Plan:** §9 (M0 spike 5); §5.2, §5.5, §7.2 (L4), §7.3, §7.9, R8, Appendix C
 
@@ -121,6 +121,8 @@ Every toolchain tsconfig also sets `strict`, `noEmit`, `skipLibCheck` and `types
   oxlint walked into the packages' `node_modules` for 96 s until tsgolint died with SIGPIPE.
 - Incremental installs keep stale peer resolutions. Verify a topology change from a deleted lockfile
   and no `node_modules`.
+
+See also ADR-0174, which moves Vue's checker to TypeScript 7.1.
 
 **Open:**
 

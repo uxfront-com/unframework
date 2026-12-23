@@ -9,7 +9,7 @@ export default function Quantity(
     style?: JSX.CSSProperties;
   },
 ) {
-  const [count, setCount] = createState(2);
+  const [count, setCount] = createState<number | string>(2);
   const [volume, setVolume] = createState(5);
 
   return (
@@ -30,7 +30,7 @@ export default function Quantity(
         ref={modelText(volume, setVolume, { number: true })}
       />
       <output>
-        Next: {count() + 1}, volume {volume() + 1}
+        Next: {Number(count()) + 1}, volume {volume() + 1}
       </output>
       <button type="button" onClick={() => setCount(10)}>
         Ten

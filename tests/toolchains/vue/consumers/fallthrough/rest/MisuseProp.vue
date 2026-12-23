@@ -3,6 +3,8 @@ import Field from "../../../../../integration/cases/fallthrough/rest/__output__/
 </script>
 
 <template>
-	<!-- @uf-expect TS2561 Field.prop:label -->
-	<Field lable="Name" />
+	<main>
+		<!-- @uf-expect TS2345 Field.prop:label -->
+		<Field lable="Name" />
+	</main>
 </template>

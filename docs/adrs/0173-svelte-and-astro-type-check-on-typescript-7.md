@@ -47,8 +47,8 @@ TypeScript 7, with a cost: it blanks the `declare module '*.svelte'` block in th
 
 **Positive:**
 
-- TypeScript 6 is left with the Vue and Angular checkers, with lint, and with the two tests that
-  run `svelte-check` and `astro check`.
+- With Vue's move (ADR-0174), TypeScript 6 is left with the Angular checker, with lint, and with the
+  tests that run `vue-tsc`, `svelte-check` and `astro check`.
 - L4 has one runner for six targets, so its rules for a run that can't be trusted hold for Svelte and
   Astro as well.
 - Two gaps close: Astro's L4 reports an error in a file that an output imports (ADR-0028), and

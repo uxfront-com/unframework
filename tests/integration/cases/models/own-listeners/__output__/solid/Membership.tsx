@@ -15,7 +15,7 @@ export default function Membership(
   const [size, setSize] = createSignal("s");
   const [name, setName] = createSignal("");
   const [notes, setNotes] = createSignal("");
-  const [seats, setSeats] = createSignal(1);
+  const [seats, setSeats] = createSignal<number | string>(1);
   const [code, setCode] = createSignal("");
   const [alerts, setAlerts] = createSignal(false);
   const [log, setLog] = createSignal<string[]>([]);

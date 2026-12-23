@@ -1,6 +1,6 @@
 // The composable and shared-module cases on Vue (ADR-0069, ADR-0070): each compiles through
 // `compile()` with no error, and its outputs, the composables' modules and the copied `.ts`
-// modules among them, pass Vue's compiler (L3), vue-tsc (L4) and the lint rules (L5) as the
+// modules among them, pass Vue's compiler (L3), the type check (L4) and the lint rules (L5) as the
 // corpus's toolchain project runs them. The cases wait in `tests/integration/pending/` until every
 // target's lane has landed (../../codegen/test/composable-cases.ts).
 import { afterAll, describe, expect, it } from "vitest";

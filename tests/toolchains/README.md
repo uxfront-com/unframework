@@ -2,15 +2,17 @@
 
 One package per target: the checker, the tsconfig and the lint configurations that the toolchain
 projects (L3, L4, L5) run over every case's golden output (ADR-0022, ADR-0028, ADR-0042).
-TypeScript 6 lives only in the Vue, Svelte, Astro and Angular packages and in `qwik-eslint`.
+TypeScript 6 lives only in the Vue, Svelte, Astro and Angular packages and in `qwik-eslint`. Vue's
+outputs type-check on TypeScript 7.1, installed beside it as `@typescript/native`, through Vue's
+`@vue/content-mapper` (ADR-0174).
 
 The checkers of React, Solid, Qwik, Svelte and Astro run on TypeScript 7.1.2. Svelte's and Astro's
 packages hold it as `@typescript/native`, since their `typescript` is the TypeScript 6 their lint
 needs. `tsc` reads `.svelte` files through `@sveltejs/ts-content-mapper` and `.astro` files through
 `@astrojs/ts-content-mapper`, which each `tsconfig.json` names and only `--runExternalCode` runs
 (ADR-0173). `svelte-check` and `astro check`, which users run, stay installed for the two
-`*-agrees` tests in `packages/target-svelte` and `packages/target-astro`. The Vue and Angular
-checkers run on TypeScript 6.
+`*-agrees` tests in `packages/target-svelte` and `packages/target-astro`. The Angular checker runs
+on TypeScript 6.
 
 ## Consumer fixtures (L4)
 
@@ -64,10 +66,15 @@ them, and every directive must then go unmet (`pnpm test:canaries L4-consumer`).
 
 - Nothing resolves React, Solid, Qwik or Vue from this directory, where the fixtures sit. Those
   four tsconfigs map the framework with `paths` to `tests/integration`'s copy, the one the outputs
-  resolve. Without it, vue-tsc checks a handler passed by name (`@open="open"`) against nothing.
+  resolve. Without it, Vue's checker checks a handler passed by name (`@open="open"`) against nothing.
 - `solid2` holds Solid 2 itself, which `tests/integration` doesn't: it is the only place Solid 2
   is installed for the corpus, and every solid2 layer resolves Solid from here (ADR-0102). Its
   tsconfig maps `solid-js` and `@solidjs/web` with `paths` to its own copy, for the outputs and the
   fixtures alike, and names `@solidjs/web`'s JSX runtime's types, which `paths` would otherwise
   look for past the package's `exports`.
+- Vue's mapper reports a prop that a component's root component requires where the component is used,
+  not inside it. So a misuse fixture puts the component it misuses inside an element. vue-tsc reports
+  it inside, and `packages/target-vue/test/vue-tsc-agrees.test.ts` runs it over every output and
+  fixture. The two checkers read `dataAttributes` from their own options in `vue/tsconfig.json`:
+  change both together.
 - Angular reports a mistyped handler argument as TS2345, not TS2322.

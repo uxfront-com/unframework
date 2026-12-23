@@ -7,7 +7,7 @@ const rows = ["a", "b"];
 export default function Rows(
   props: Omit<ComponentProps<"section">, "style"> & { style?: JSX.CSSProperties },
 ) {
-  const [many, setMany] = createSignal(1);
+  const [many, setMany] = createSignal<number | string>(1);
 
   return (
     <section aria-label="Rows" {...props}>

@@ -21,7 +21,7 @@
   let city = $state("");
   let code = $state("");
   let about = $state("");
-  let seats = $state(1);
+  let seats = $state<number | string>(1);
   let town = $state("");
   let handle = $state("");
   let log = $state.raw<string[]>([]);
@@ -56,7 +56,7 @@
   ><label>Seats<input
     type="number"
     {...seatsField} {@attach modelText(() => seats, (value) => (seats = value), { lazy: true, number: true })}
-    onchange={() => record(`seats ${seats + 1}`)}
+    onchange={() => record(`seats ${Number(seats) + 1}`)}
   /></label
   ><Town bind:town onheard={record}
   /><Nickname onheard={record} oninput={() => record("consumer")}

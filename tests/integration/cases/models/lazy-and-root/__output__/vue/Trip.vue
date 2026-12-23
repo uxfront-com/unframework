@@ -7,7 +7,7 @@ import { ref, shallowRef } from "vue";
 const city = ref("");
 const code = ref("");
 const about = ref("");
-const seats = ref(1);
+const seats = ref<number | string>(1);
 const town = ref("");
 const handle = ref("");
 const log = shallowRef<string[]>([]);
@@ -39,7 +39,11 @@ const vTextCaret = {
       @change.once="record(`first about ${about}`)"
       @change="record(`about ${about}`)"
     ></textarea></label>
-    <label>Seats<input v-model.lazy="seats" type="number" @change="record(`seats ${seats + 1}`)" /></label>
+    <label>Seats<input
+      v-model.lazy="seats"
+      type="number"
+      @change="record(`seats ${Number(seats) + 1}`)"
+    /></label>
     <Town v-model:town="town" @heard="record" />
     <Nickname @heard="record" @input="() => record('consumer')" />
     <Handle v-model:handle="handle" @input="() => record(`handle ${handle}`)" />

@@ -1,8 +1,8 @@
-// L4 against the attribute vocabulary (ADR-0037, ADR-0040): vue-tsc with strict templates checks
+// L4 against the attribute vocabulary (ADR-0037, ADR-0040): Vue's content mapper (ADR-0174) checks
 // every attribute of a native element against Vue's element types, where TSX leaves a hyphenated
 // name the types do not declare unchecked. So a source can type-check with a hyphenated attribute
 // that its Vue output fails on (`accept-charset`: Vue's types declare `acceptcharset`). Every
-// hyphenated attribute the analyser accepts, on its element, must be a name vue-tsc knows. A name
+// hyphenated attribute the analyser accepts, on its element, must be a name it knows. A name
 // Vue's types lack goes in the toolchain's `dataAttributes` (tests/toolchains/vue/tsconfig.json),
 // or the analyser rejects it. Values are out of scope: a declared name's value is checked in the
 // source already, against the same Vue types the authoring JSX types are vendored from.
@@ -92,7 +92,7 @@ function accepted(): Map<Pair, ElementNode> {
 }
 
 describe("vue attribute vocabulary (L4)", { timeout: 60_000 }, () => {
-	it("passes vue-tsc for every hyphenated attribute the analyser accepts", async () => {
+	it("passes the type check for every hyphenated attribute the analyser accepts", async () => {
 		const trees = accepted();
 		// Most of them: ARIA's, SVG's presentation attributes on each SVG element, and a few more.
 		expect(trees.size).toBeGreaterThan(1000);
@@ -135,7 +135,7 @@ describe("vue attribute vocabulary (L4)", { timeout: 60_000 }, () => {
 // parameter takes the interface `@vue/runtime-dom`'s `Events` gives its event: a parameter typed
 // otherwise would not take what Vue passes (typecheck.test.ts shows `error`'s). The table is
 // lib.dom's (`DOM_EVENTS`) but where Vue's types differ; an event Vue's types lack keeps
-// lib.dom's (vue-tsc accepts a `<dialog>`'s `@close` with `Event`).
+// lib.dom's (Vue's checker accepts a `<dialog>`'s `@close` with `Event`).
 describe("vue event interfaces", () => {
 	it("are the ones `@vue/runtime-dom`'s `Events` declares, for every event of the vocabulary", () => {
 		const types = readFileSync(

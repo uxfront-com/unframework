@@ -13,7 +13,7 @@
 
   let { class: className, style, ref = $bindable(null), ...attributes }: Props = $props();
 
-  let count = $state(2);
+  let count = $state<number | string>(2);
   let volume = $state(5);
 
   const countField = { value: untrack(() => count) };
@@ -32,6 +32,6 @@
     min="0"
     max="10"
     {...volumeField} {@attach modelText(() => volume, (value) => (volume = value), { number: true })}
-  /><output>Next: {count + 1}, volume {volume + 1}</output
+  /><output>Next: {Number(count) + 1}, volume {volume + 1}</output
   ><button type="button" onclick={() => (count = 10)}>Ten</button>
 </section>

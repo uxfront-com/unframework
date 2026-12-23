@@ -12,7 +12,7 @@ export default function Trip(
   const [city, setCity] = createSignal("");
   const [code, setCode] = createSignal("");
   const [about, setAbout] = createSignal("");
-  const [seats, setSeats] = createSignal(1);
+  const [seats, setSeats] = createSignal<number | string>(1);
   const [town, setTown] = createSignal("");
   const [handle, setHandle] = createSignal("");
   const [log, setLog] = createSignal<string[]>([]);
@@ -69,7 +69,7 @@ export default function Trip(
           value={untrack(seats)}
           ref={(element) => {
             modelText(seats, setSeats, { lazy: true, number: true })(element);
-            element.addEventListener("change", () => record(`seats ${seats() + 1}`));
+            element.addEventListener("change", () => record(`seats ${Number(seats()) + 1}`));
           }}
         />
       </label>

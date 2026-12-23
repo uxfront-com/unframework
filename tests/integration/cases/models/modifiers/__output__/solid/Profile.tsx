@@ -6,7 +6,7 @@ export default function Profile(
 ) {
   const [name, setName] = createSignal("");
   const [city, setCity] = createSignal("Lisbon");
-  const [weight, setWeight] = createSignal(0);
+  const [weight, setWeight] = createSignal<number | string>(0);
 
   return (
     <form aria-label="Profile" {...props}>
@@ -21,7 +21,7 @@ export default function Profile(
         <input value={untrack(weight)} ref={modelText(weight, setWeight, { number: true })} />
       </label>
       <output>
-        [{name()}] from {city()}, {weight() + 1}
+        [{name()}] from {city()}, {Number(weight()) + 1}
       </output>
     </form>
   );

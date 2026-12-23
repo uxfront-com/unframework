@@ -16,7 +16,7 @@ export default function Trip({ className, style, ...attributes }: TripAttributes
   const codeRef = useRef(code);
   const [about, setAbout] = useState("");
   const aboutRef = useRef(about);
-  const [seats, setSeats] = useState(1);
+  const [seats, setSeats] = useState<number | string>(1);
   const seatsRef = useRef(seats);
   const [town, setTown] = useState("");
   const [handle, setHandle] = useState("");
@@ -84,7 +84,7 @@ export default function Trip({ className, style, ...attributes }: TripAttributes
         ) as typeof seats;
         setSeats(seatsRef.current);
         setSeatsDraft(null);
-        record(`seats ${seatsRef.current + 1}`);
+        record(`seats ${Number(seatsRef.current) + 1}`);
       }),
   );
 

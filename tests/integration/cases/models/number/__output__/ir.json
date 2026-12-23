@@ -6,7 +6,7 @@
       "name": "Quantity",
       "span": {
         "start": 45,
-        "end": 546
+        "end": 571
       },
       "props": [],
       "types": [],
@@ -21,12 +21,12 @@
           }
         },
         {
-          "id": "volume@114",
+          "id": "volume@131",
           "name": "volume",
           "kind": "state",
           "span": {
-            "start": 114,
-            "end": 120
+            "start": 131,
+            "end": 137
           }
         }
       ],
@@ -34,33 +34,40 @@
         {
           "kind": "State",
           "binding": "count@90",
+          "type": {
+            "code": "number | string",
+            "span": {
+              "start": 102,
+              "end": 117
+            }
+          },
           "initial": {
             "code": "2",
             "span": {
-              "start": 102,
-              "end": 103
+              "start": 119,
+              "end": 120
             },
             "refs": []
           },
           "span": {
             "start": 84,
-            "end": 105
+            "end": 122
           }
         },
         {
           "kind": "State",
-          "binding": "volume@114",
+          "binding": "volume@131",
           "initial": {
             "code": "5",
             "span": {
-              "start": 127,
-              "end": 128
+              "start": 144,
+              "end": 145
             },
             "refs": []
           },
           "span": {
-            "start": 108,
-            "end": 130
+            "start": 125,
+            "end": 147
           }
         }
       ],
@@ -73,8 +80,8 @@
             "name": "aria-label",
             "value": "Order",
             "span": {
-              "start": 155,
-              "end": 173
+              "start": 172,
+              "end": 190
             }
           }
         ],
@@ -88,8 +95,8 @@
                 "name": "type",
                 "value": "number",
                 "span": {
-                  "start": 188,
-                  "end": 201
+                  "start": 205,
+                  "end": 218
                 }
               },
               {
@@ -97,8 +104,8 @@
                 "name": "aria-label",
                 "value": "Count",
                 "span": {
-                  "start": 202,
-                  "end": 220
+                  "start": 219,
+                  "end": 237
                 }
               },
               {
@@ -106,8 +113,8 @@
                 "name": "min",
                 "value": "0",
                 "span": {
-                  "start": 221,
-                  "end": 228
+                  "start": 238,
+                  "end": 245
                 }
               },
               {
@@ -115,31 +122,31 @@
                 "value": {
                   "code": "count.value",
                   "span": {
-                    "start": 238,
-                    "end": 249
+                    "start": 255,
+                    "end": 266
                   },
                   "refs": [
                     {
                       "kind": "Binding",
                       "binding": "count@90",
                       "span": {
-                        "start": 238,
-                        "end": 249
+                        "start": 255,
+                        "end": 266
                       }
                     }
                   ]
                 },
                 "control": "number",
                 "span": {
-                  "start": 229,
-                  "end": 250
+                  "start": 246,
+                  "end": 267
                 }
               }
             ],
             "children": [],
             "span": {
-              "start": 181,
-              "end": 253
+              "start": 198,
+              "end": 270
             }
           },
           {
@@ -151,8 +158,8 @@
                 "name": "type",
                 "value": "range",
                 "span": {
-                  "start": 267,
-                  "end": 279
+                  "start": 284,
+                  "end": 296
                 }
               },
               {
@@ -160,8 +167,8 @@
                 "name": "aria-label",
                 "value": "Volume",
                 "span": {
-                  "start": 280,
-                  "end": 299
+                  "start": 297,
+                  "end": 316
                 }
               },
               {
@@ -169,8 +176,8 @@
                 "name": "min",
                 "value": "0",
                 "span": {
-                  "start": 300,
-                  "end": 307
+                  "start": 317,
+                  "end": 324
                 }
               },
               {
@@ -178,8 +185,8 @@
                 "name": "max",
                 "value": "10",
                 "span": {
-                  "start": 308,
-                  "end": 316
+                  "start": 325,
+                  "end": 333
                 }
               },
               {
@@ -187,31 +194,31 @@
                 "value": {
                   "code": "volume.value",
                   "span": {
-                    "start": 326,
-                    "end": 338
+                    "start": 343,
+                    "end": 355
                   },
                   "refs": [
                     {
                       "kind": "Binding",
-                      "binding": "volume@114",
+                      "binding": "volume@131",
                       "span": {
-                        "start": 326,
-                        "end": 338
+                        "start": 343,
+                        "end": 355
                       }
                     }
                   ]
                 },
                 "control": "number",
                 "span": {
-                  "start": 317,
-                  "end": 339
+                  "start": 334,
+                  "end": 356
                 }
               }
             ],
             "children": [],
             "span": {
-              "start": 260,
-              "end": 342
+              "start": 277,
+              "end": 359
             }
           },
           {
@@ -223,40 +230,48 @@
                 "kind": "Text",
                 "value": "Next: ",
                 "span": {
-                  "start": 357,
-                  "end": 372
+                  "start": 374,
+                  "end": 389
                 }
               },
               {
                 "kind": "Interpolation",
                 "value": {
-                  "code": "count.value + 1",
+                  "code": "Number(count.value) + 1",
                   "span": {
-                    "start": 373,
-                    "end": 388
+                    "start": 390,
+                    "end": 413
                   },
                   "refs": [
+                    {
+                      "kind": "Global",
+                      "name": "Number",
+                      "span": {
+                        "start": 390,
+                        "end": 396
+                      }
+                    },
                     {
                       "kind": "Binding",
                       "binding": "count@90",
                       "span": {
-                        "start": 373,
-                        "end": 384
+                        "start": 397,
+                        "end": 408
                       }
                     }
                   ]
                 },
                 "span": {
-                  "start": 372,
-                  "end": 389
+                  "start": 389,
+                  "end": 414
                 }
               },
               {
                 "kind": "Text",
                 "value": ", volume ",
                 "span": {
-                  "start": 389,
-                  "end": 398
+                  "start": 414,
+                  "end": 423
                 }
               },
               {
@@ -264,29 +279,29 @@
                 "value": {
                   "code": "volume.value + 1",
                   "span": {
-                    "start": 399,
-                    "end": 415
+                    "start": 424,
+                    "end": 440
                   },
                   "refs": [
                     {
                       "kind": "Binding",
-                      "binding": "volume@114",
+                      "binding": "volume@131",
                       "span": {
-                        "start": 399,
-                        "end": 411
+                        "start": 424,
+                        "end": 436
                       }
                     }
                   ]
                 },
                 "span": {
-                  "start": 398,
-                  "end": 416
+                  "start": 423,
+                  "end": 441
                 }
               }
             ],
             "span": {
-              "start": 349,
-              "end": 432
+              "start": 366,
+              "end": 457
             }
           },
           {
@@ -298,8 +313,8 @@
                 "name": "type",
                 "value": "button",
                 "span": {
-                  "start": 447,
-                  "end": 460
+                  "start": 472,
+                  "end": 485
                 }
               },
               {
@@ -312,8 +327,8 @@
                     "body": {
                       "code": "(count.value = 10)",
                       "span": {
-                        "start": 476,
-                        "end": 494
+                        "start": 501,
+                        "end": 519
                       },
                       "refs": [
                         {
@@ -321,16 +336,16 @@
                           "binding": "count@90",
                           "operator": "=",
                           "span": {
-                            "start": 476,
-                            "end": 494
+                            "start": 501,
+                            "end": 519
                           },
                           "target": {
-                            "start": 477,
-                            "end": 488
+                            "start": 502,
+                            "end": 513
                           },
                           "value": {
-                            "start": 491,
-                            "end": 493
+                            "start": 516,
+                            "end": 518
                           },
                           "arrowBody": true
                         }
@@ -338,18 +353,18 @@
                     },
                     "expression": true,
                     "span": {
-                      "start": 470,
-                      "end": 494
+                      "start": 495,
+                      "end": 519
                     }
                   },
                   "span": {
-                    "start": 470,
-                    "end": 494
+                    "start": 495,
+                    "end": 519
                   }
                 },
                 "span": {
-                  "start": 461,
-                  "end": 495
+                  "start": 486,
+                  "end": 520
                 }
               }
             ],
@@ -358,20 +373,20 @@
                 "kind": "Text",
                 "value": "Ten",
                 "span": {
-                  "start": 496,
-                  "end": 515
+                  "start": 521,
+                  "end": 540
                 }
               }
             ],
             "span": {
-              "start": 439,
-              "end": 524
+              "start": 464,
+              "end": 549
             }
           }
         ],
         "span": {
-          "start": 146,
-          "end": 539
+          "start": 163,
+          "end": 564
         }
       }
     }
@@ -383,7 +398,7 @@
       "local": "Quantity",
       "span": {
         "start": 45,
-        "end": 546
+        "end": 571
       }
     }
   ],

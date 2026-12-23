@@ -1,5 +1,5 @@
 // The attributes Vue's element types lack (`VUE_UNTYPED_ATTRIBUTES`, ADR-0147): the table holds
-// only what vue-tsc rejects written plainly, and each shape the target binds them in compiles
+// only what Vue's checker rejects written plainly, and each shape the target binds them in compiles
 // (L3), type-checks under strict templates (L4) and lints (L5).
 import type { ToolchainContext } from "@unframework.dev/codegen";
 import { afterAll, describe, expect, it } from "vitest";
@@ -19,7 +19,7 @@ import {
 afterAll(removeScratch);
 
 const context: ToolchainContext = { toolchainDir, root: packageDir };
-/** vue-tsc takes about a second; give it room on a loaded machine. */
+/** tsc takes about a second; give it room on a loaded machine. */
 const checker = { timeout: 60_000 };
 
 /** Each name of the table, with the elements it is on: a `<div>` for every one. */
@@ -86,9 +86,9 @@ export default function Menu({ target, open }: { target?: string; open: boolean 
 		expect(problems).toEqual([]);
 	});
 
-	// vue-tsc rejects an object that shares no key with the tag's type (TS2559), and checks no
+	// Vue's checker rejects an object that shares no key with the tag's type (TS2559), and checks no
 	// directive, `data-*`, `key` or `ref`.
-	it("bind an untyped object where vue-tsc checks nothing else on the tag", async () => {
+	it("bind an untyped object where the type checker checks nothing else on the tag", async () => {
 		const { templates, problems } = await check(`
 interface Attrs {
   popover?: "auto" | "manual";
@@ -124,7 +124,7 @@ export default function Bare({ attrs, items, open }: { attrs?: Attrs; items: str
 		expect(problems).toEqual([]);
 	});
 
-	// The consumer's value wins, so its object comes last, and vue-tsc types what it passes from
+	// The consumer's value wins, so its object comes last, and Vue's checker types what it passes from
 	// `v-bind="$attrs"` as written alone.
 	it("bind beside what the consumer passes, before it", async () => {
 		const { templates, problems } = await check(`

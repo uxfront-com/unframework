@@ -21,7 +21,7 @@
   let size = $state("s");
   let name = $state("");
   let notes = $state("");
-  let seats = $state(1);
+  let seats = $state<number | string>(1);
   let code = $state("");
   let alerts = $state(false);
   let log = $state.raw<string[]>([]);

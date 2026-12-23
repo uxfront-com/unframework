@@ -8,7 +8,7 @@ export type ProfileAttributes = Omit<ComponentPropsWithRef<"form">, "children">;
 export default function Profile({ className, style, ...attributes }: ProfileAttributes) {
   const [name, setName] = useState("");
   const [city, setCity] = useState("Lisbon");
-  const [weight, setWeight] = useState(0);
+  const [weight, setWeight] = useState<number | string>(0);
   const [cityField, setCityDraft] = useModelDraft(city);
 
   const [inputListeners] = useState(
@@ -34,7 +34,7 @@ export default function Profile({ className, style, ...attributes }: ProfileAttr
         Weight <input {...weightField} />
       </label>
       <output>
-        [{name}] from {city}, {weight + 1}
+        [{name}] from {city}, {Number(weight) + 1}
       </output>
     </form>
   );

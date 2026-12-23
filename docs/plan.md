@@ -526,8 +526,8 @@ interface Reference {
   local probe used it to resolve an imported `extends` chain for props.
 - TS 7.1, planned stable on Nov 24, 2026, is meant to stabilise that API and add content mappers.
   Content mappers are TypeScript 7's replacement for Volar and tsserver plugins.
-- The Vue, Svelte, Astro and Angular checkers still need TypeScript 6 until then. Svelte's and
-  Astro's have since moved to 7.1.2 (ADR-0173).
+- The Angular checker still needs TypeScript 6. Vue's, Svelte's and Astro's moved to 7.1 in December
+  2026, through their content mappers (ADR-0173, ADR-0174).
 
 **Why TSX helps.** The source is TSX, so tsgo type-checks it directly:
 
@@ -583,12 +583,14 @@ better. No other package changes.
 **Checking the outputs:**
 
 - tsgo type-checks the TSX outputs (React, Solid, Qwik).
-- tsgo also type-checks the Svelte and Astro outputs, through `@sveltejs/ts-content-mapper` and
-  `@astrojs/ts-content-mapper` (ADR-0173).
-- vue-tsc and `@angular/compiler-cli` (peer `>=6.0 <6.1`) still need TypeScript 6
-  (`@typescript/typescript6`), and so does typescript-eslint in every template language's lint.
-  That dependency stays confined to `tests/toolchains/*`.
-- Each checker moves to TypeScript 7 as its ecosystem does: Vue's content mapper, Angular's ngp.
+- TypeScript 7.1's tsc also type-checks the Vue, Svelte and Astro outputs, through
+  `@vue/content-mapper`, `@sveltejs/ts-content-mapper` and `@astrojs/ts-content-mapper`. Tests check
+  that vue-tsc, svelte-check and `astro check`, which users run, agree (ADR-0173, ADR-0174).
+- `@angular/compiler-cli` (peer `>=6.0 <6.1`) still needs TypeScript 6
+  (`@typescript/typescript6`), and so do those three checkers and typescript-eslint. That dependency
+  stays confined to `tests/toolchains/*`.
+- Each checker moves to TypeScript 7 as its ecosystem does. Vue's, Svelte's and Astro's did with
+  their content mappers, and Angular's waits for ngp.
 
 ### 5.6 Typing components for their consumers
 
@@ -817,7 +819,7 @@ carries that reason into the parity matrix (§7.7).
 | L1  | Diagnostics         | Expected diagnostics exactly, nothing unexpected. Fixes apply and the result recompiles clean.                                                                     | compiler                                                                                                                                            | M0                         |
 | L2  | Golden output       | The IR and all seven outputs match `__output__`. The IR validates against the schema. Output is formatted and deterministic: compiling twice gives the same bytes. | `toMatchFileSnapshot`                                                                                                                               | M0                         |
 | L3  | Framework compile   | Each output is accepted by its framework's own compiler with zero warnings.                                                                                        | `@vue/compiler-sfc`, `svelte/compiler`, ngtsc AOT with strict templates, the Qwik optimizer, the Solid compiler, React Compiler, the Astro compiler | M0                         |
-| L4  | Types               | Outputs type-check. A consumer file that misuses a prop, event, model or slot must fail on every typed target.                                                     | tsgo (Svelte and Astro through content mappers), vue-tsc, ngc                                                                                       | M0; consumer tests from M3 |
+| L4  | Types               | Outputs type-check. A consumer file that misuses a prop, event, model or slot must fail on every typed target.                                                     | tsgo (Vue, Svelte and Astro through content mappers), ngc                                                                                           | M0; consumer tests from M3 |
 | L5  | Idiom and lint      | Framework lint rules pass with zero warnings. Conformance invariants are AST-based, not substring checks.                                                          | oxlint, eslint-plugin-react-hooks, -solid, -vue, -svelte, angular-eslint, -qwik, -astro                                                             | M1                         |
 | L6  | SSR parity          | Normalised server HTML equals `__expected__/ssr.*.html` on every target.                                                                                           | each framework's server renderer, and the Astro Container API                                                                                       | M0                         |
 | L7  | DOM and a11y parity | The client-rendered DOM (with form-control properties) and the accessibility tree equal the shared expectations.                                                   | Vitest Browser Mode with Playwright (Chromium)                                                                                                      | M0                         |
@@ -835,7 +837,7 @@ carries that reason into the parity matrix (§7.7).
 ```
 tests/integration/vitest.config.ts   (Vitest 5 projects)
 ├── compile              node      L1 L2  compile every case to all seven targets; write or compare __output__
-├── toolchain:<target>   node ×7   L3 L4 L5  one tsgo / vue-tsc / ngc run per
+├── toolchain:<target>   node ×7   L3 L4 L5  one tsgo / ngc run per
 │                                  target over all the __output__ trees, not one run per case
 ├── ssr:<target>         node ×7   L6     render each case's SSR scenarios and compare to __expected__
 └── browser:<target>     chromium ×7  L7–L11, L13  the same *.test.ts files; `./Counter.uf.tsx` resolves
@@ -1412,7 +1414,7 @@ Then `1.0.0` ships.
 | R5  | Angular: input timing, host elements, no attribute spread, projection through templates.                                                        | Spikes in M0 and M1, helper directives declared as "emulated", and D6.                                                                                         |
 | R6  | Qwik 2 is still in beta (47 betas, no date), and its QRL capture rules are strict.                                                              | The target is marked experimental and pinned exactly. The corpus runs the real optimizer. M8 reviewed D7 and moved it to the 2.0 release candidate (ADR-0094). |
 | R7  | Solid 2.0 is a release candidate with different APIs.                                                                                           | Versioned targets: `solid` and `solid@1` select Solid 1.9, and `solid@2` is an additive, opt-in target on Solid 2.0.0 (ADR-0102).                              |
-| R8  | The Vue and Angular checkers need TypeScript 6. Svelte's and Astro's have moved (ADR-0173).                                                     | Confined to `tests/toolchains/*`. Each one moves when its content mapper or ngp ships.                                                                         |
+| R8  | The Angular checker needs TypeScript 6. Vue's, Svelte's and Astro's have moved (ADR-0173, ADR-0174).                                            | Confined to `tests/toolchains/*`. It moves when ngp ships.                                                                                                     |
 | R9  | Browser tests get slow or flaky at about 250 cases × 7 targets.                                                                                 | One checker run per target, sharding, settle hooks, no retries on parity failures, and trace views for failures.                                               |
 | R10 | Visual drift from fonts or the OS.                                                                                                              | Bundled fonts, Linux baselines in CI, and the live cross-target mode locally.                                                                                  |
 | R11 | Styleframe builds require a licence.                                                                                                            | A CI licence or a deterministic stub, decided in M4.                                                                                                           |
@@ -1734,10 +1736,11 @@ These are npm `latest` versions on 2026-10-01. Each target pins its tested range
 | Package                                   | Version           | Notes                                                                            |
 | ----------------------------------------- | ----------------- | -------------------------------------------------------------------------------- |
 | typescript                                | 7.1.2             | the first stable 7.1, with the API and content mappers                           |
-| @typescript/native                        | 7.1.2             | `npm:typescript@7.1.2`, beside the TypeScript 6 of a toolchain's lint            |
+| @typescript/native                        | 7.1.2             | `npm:typescript@7.1.2`, beside a toolchain's TypeScript 6; they move together    |
+| @vue/content-mapper                       | 4.0.0-alpha.16    | L4 for Vue on TypeScript 7 (ADR-0174); an alpha, so pinned exactly               |
 | @sveltejs/ts-content-mapper               | 0.2.2             | L4 for Svelte on TypeScript 7 (ADR-0173)                                         |
 | @astrojs/ts-content-mapper                | 0.2.1             | L4 for Astro on TypeScript 7 (ADR-0173)                                          |
-| @typescript/typescript6                   | 6.0.2             | for vue-tsc and Angular until they move, and for typescript-eslint               |
+| @typescript/typescript6                   | 6.0.2             | for Angular, lint, and the vue-tsc, svelte-check and `astro check` tests         |
 | react / react-dom                         | 19.3.0            | React Compiler 1.0                                                               |
 | vue / @vue/runtime-dom                    | 3.5.43            | 3.6.0-rc.10 has Vapor; the JSX types are vendored from runtime-dom               |
 | svelte                                    | 5.57.1            | async is still experimental, so output never uses it                             |

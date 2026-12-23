@@ -84,7 +84,7 @@ export default class Booking {
   protected readonly city = signal("");
   protected readonly notes = signal("");
   protected readonly guest = signal("");
-  protected readonly nights = signal(0);
+  protected readonly nights = signal<number | string>(0);
   protected readonly alias = signal("");
   protected readonly team = signal("Core");
   protected readonly showModel = injectShowModel();

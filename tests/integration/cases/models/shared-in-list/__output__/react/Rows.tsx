@@ -6,7 +6,7 @@ export type RowsAttributes = Omit<ComponentPropsWithRef<"section">, "children">;
 const rows = ["a", "b"];
 
 export default function Rows({ className, style, ...attributes }: RowsAttributes) {
-  const [many, setMany] = useState(1);
+  const [many, setMany] = useState<number | string>(1);
   const manyField = useModelText(many, setMany, { number: true });
 
   return (
