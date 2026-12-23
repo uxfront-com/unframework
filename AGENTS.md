@@ -45,8 +45,8 @@ tests/e2e          eight apps on packed tarballs of a sample design system (desi
                    installed outside the repository and driven by Playwright
 tests/repo         repo invariants: package layering, the package template, the diagnostics index
                    and each code's page
-apps/web           unframework.dev: a Nuxt homepage, Docus docs (content/docs), with a page
-                   for each diagnostic code
+apps/web           unframework.dev: a Nuxt homepage and Docus docs (content/docs), with a page for
+                   each diagnostic code
 docs/              plan.md, status.md and adrs/
 ```
 
@@ -217,10 +217,10 @@ change it would collide with:
 - **A capability:** `CapabilityName` and `CAPABILITY_NAMES` in `packages/codegen/src/target.ts`,
   and `packages/codegen/src/capabilities.ts`. A new one needs a cell in every target and in
   `apps/web/content/docs/3.reference/1.targets.md`, and two changes that each add one merge in order.
-- **A diagnostic:** `packages/diagnostics/src/catalogue.ts`,
-  its row in `apps/web/content/docs/3.reference/2.diagnostics.md` and the code's page,
-  `apps/web/content/docs/3.reference/2.diagnostics/<code>.md`. Codes go in order and are never reused, so two changes
-  that add codes merge in order.
+- **A diagnostic:** `packages/diagnostics/src/catalogue.ts`, its row in
+  `apps/web/content/docs/3.reference/2.diagnostics.md` and the code's page,
+  `apps/web/content/docs/3.reference/2.diagnostics/<code>.md`. Codes go in order and are never
+  reused, so two changes that add codes merge in order.
 - **Shared expectations** under `cases/**/__expected__/`: Vue writes them for every target (or a
   case's `reference` target in `case.json`, ADR-0057), so a change to Vue's rendering goes first,
   and two changes never regenerate the same cases at once.
@@ -291,7 +291,8 @@ The plan describes the target state, and the code is the truth for what is built
   spelling (analyze, normalize, behavior, artifact). Older comments and messages move to it when
   you next touch them. Code identifiers keep their own names, like `catalogue` and
   `CatalogueEntry`. Text quoted from the code stays exactly as the code emits it, so a diagnostic's
-  title or description changes in `catalogue.ts`, in the diagnostics index and on the code's page in one commit.
+  title or description changes in `catalogue.ts`, in the diagnostics index and on the code's page in
+  one commit.
 
 ### Docs pages
 

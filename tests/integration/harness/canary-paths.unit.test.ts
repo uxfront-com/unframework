@@ -127,6 +127,10 @@ const READS: Readonly<Record<string, { docs: ReadonlyArray<string>; why: string 
 		],
 		why: "it joins these two pages to the directory, and lists only a temporary one",
 	},
+	"tests/repo/test/guides.test.ts: packages/unframework": {
+		docs: [],
+		why: "it links the package into a temporary project, and lists only the diagnostics' pages",
+	},
 	"tests/repo/test/template.test.ts: README.md": {
 		docs: [],
 		why: "it requires each package's README, which runsTests handles for a deletion",
