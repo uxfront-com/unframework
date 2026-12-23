@@ -41,7 +41,7 @@ describe("svelte toolchain", () => {
 		expect((await toolchain.vite("ssr", context)).optimizeDeps).toBeUndefined();
 	});
 
-	// G2: what the target emits passes Svelte's compiler, svelte-check and the linters with
+	// G2: what the target emits passes Svelte's compiler, the type check and the linters with
 	// no message. The corpus's own run is the integration `toolchain:svelte` project's.
 	it(
 		"passes L3, L4 and L5 on what the target emits for each shape",

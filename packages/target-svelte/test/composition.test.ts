@@ -1,5 +1,5 @@
 // Composition across files (ADR-0053 to ADR-0055): what the target emits for sources that import
-// each other, rendered by Svelte's server and checked by svelte-check. Each expectation is what
+// each other, rendered by Svelte's server and type-checked. Each expectation is what
 // Vue renders for the same sources.
 import { pathToFileURL } from "node:url";
 
@@ -14,7 +14,7 @@ import { compileSources, removeScratch, toolchainDir, writeScratch } from "./hel
 
 afterAll(removeScratch);
 
-/** svelte-check takes about a second; give it room on a loaded machine. */
+/** The type check takes about a second; give it room on a loaded machine. */
 const checker = { timeout: 60_000 };
 
 /** Renders a source's output on Svelte's server, its siblings compiled beside it. */
@@ -67,7 +67,7 @@ function withExtensions(code: string): string {
 		.replaceAll(/(from\s+["']\.\.?\/_unframework\/[\w$-]+)(["'])/g, "$1.js$2");
 }
 
-/** svelte-check's messages on every output of the sources, by file name. */
+/** The type check's messages on every output of the sources, by file name. */
 async function check(sources: Record<string, string>): Promise<Record<string, Array<string>>> {
 	const paths = writeScratch(await compileSources(sources));
 	const results = await toolchain.typecheck(Object.values(paths), {
@@ -316,7 +316,7 @@ describe("svelte composition across files", () => {
 			"",
 		].join("\n");
 		// Field's root still picks its styled parents' scope attributes out of its props, through
-		// the shared helper's module, which svelte-check reads too (ADR-0121).
+		// the shared helper's module, which the type check reads too (ADR-0121).
 		expect(await check({ "Field.uf.tsx": field, "Form.uf.tsx": form })).toEqual({
 			"Field.svelte": [],
 			"Form.svelte": [],

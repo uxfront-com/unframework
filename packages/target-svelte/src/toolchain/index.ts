@@ -14,8 +14,8 @@ export { awaitsAtTop } from "./async.ts";
 
 /**
  * The Svelte target's toolchain, for tests and tooling: @sveltejs/vite-plugin-svelte in Vite,
- * Svelte's own compiler for L3, svelte-check for L4, oxlint and eslint-plugin-svelte for L5, and
- * the `mount` and `svelte/server` adapters.
+ * Svelte's own compiler for L3, TypeScript 7 with Svelte's content mapper for L4, oxlint and
+ * eslint-plugin-svelte for L5, and the `mount` and `svelte/server` adapters.
  */
 export const toolchain: Toolchain = {
 	name: "svelte",

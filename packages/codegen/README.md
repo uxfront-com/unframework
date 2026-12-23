@@ -475,7 +475,11 @@ framework-specific.
   the targets' toolchains share, since targets can't import each other. `resolveInstalled` and
   `resolveToolBin` find tools in a toolchain directory without NODE_PATH. `runChecker` runs a
   checker over a temporary tsconfig that extends the toolchain's, with `diagnosticsByFile` and
-  `checkerFailed` to read its output. `typecheckWithTsgo` is L4 for the TSX targets.
+  `checkerFailed` to read its output. `typecheckWithTsgo` is L4 on TypeScript 7: for the TSX
+  targets as it is, and for Svelte and Astro through a content mapper (ADR-0173). Its options name
+  the package that holds TypeScript 7, let the tsconfig's mappers run (`runExternalCode`) and set
+  their environment. `unresolvedImports` returns the imports that TypeScript can't resolve to a
+  file, which an ambient `declare module "*.svelte"` hides from the type check.
 
   For L5 (ADR-0042), `lintWithOxlint` runs oxlint with the toolchain directory's
   `output.oxlintrc.json` (the shared baseline, and the JSX targets' framework rules).

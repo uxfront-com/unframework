@@ -568,7 +568,7 @@ describe("the M2 output through the toolchain", { timeout: 60_000 }, () => {
 	};
 
 	it.each([false, true])(
-		"passes Astro's compiler, astro check and the linters with no finding (formatted: %s)",
+		"passes Astro's compiler, the type check and the linters with no finding (formatted: %s)",
 		async (format) => {
 			const directory = join(scratch.path, `toolchain-${format}`);
 			mkdirSync(directory, { recursive: true });

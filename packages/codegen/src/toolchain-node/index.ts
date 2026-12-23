@@ -13,4 +13,5 @@ export { lintWithEslint, lintWithOxlint, mergeLintResults } from "./lint.ts";
 export type { EslintOptions, LintOptions } from "./lint.ts";
 export { compileScriptModules, transformScriptModule } from "./modules.ts";
 export { resolveInstalled, resolveToolBin } from "./resolve.ts";
-export { typecheckWithTsgo } from "./tsgo.ts";
+export { typecheckWithTsgo, unresolvedImports } from "./tsgo.ts";
+export type { TsgoOptions, UnresolvedImport } from "./tsgo.ts";
