@@ -1,10 +1,11 @@
 {
 	"$schema": "https://json.schemastore.org/tsconfig",
-	// L4 for the Svelte target: svelte-check (TypeScript 6) over every case's golden Svelte output,
-	// types only (`--diagnostic-sources js`: the Svelte compiler's warnings are L3's), with the
-	// type strictness every target's checker shares (the strictest of the seven frameworks'
-	// project defaults; harness/toolchain-strictness.unit.test.ts). The toolchain's `typecheck`
-	// extends this file with an explicit file list, so these options are the contract for both. Svelte resolves from the files' own location (tests/integration).
+	// L4 for the Svelte target: TypeScript 7's `tsc` over every case's golden Svelte output, which it
+	// reads through Svelte's content mapper (ADR-0173). Types only: the Svelte compiler's warnings
+	// are L3's. The type strictness is the one every target's checker shares (the strictest of the
+	// seven frameworks' project defaults; harness/toolchain-strictness.unit.test.ts). The
+	// toolchain's `typecheck` extends this file with an explicit file list, so these options are the
+	// contract for both. Svelte resolves from the files' own location (tests/integration).
 	"compilerOptions": {
 		"target": "es2024",
 		"module": "esnext",
@@ -20,11 +21,11 @@
 		"skipLibCheck": true,
 		"isolatedModules": true,
 		"verbatimModuleSyntax": true,
-		"types": []
+		// Svelte's ambient types, `$state` among them: a run over `.svelte.ts` modules alone has no
+		// component to bring them in.
+		"types": ["svelte"]
 	},
-	// Only svelte-check reads `.svelte` files. tsgo finds no input here, and since 7.1.1 its `--showConfig`,
-	// which harness/toolchain-strictness.unit.test.ts reads, fails on that (TS18003) unless the
-	// config names `references`. An empty list changes nothing for svelte-check.
-	"references": [],
+	// Runs only under `--runExternalCode`.
+	"contentMappers": [{ "package": "@sveltejs/ts-content-mapper", "extensions": [".svelte"] }],
 	"include": ["../../integration/cases/**/__output__/svelte/**/*.svelte", "consumers/**/*.svelte"]
 }

@@ -58,13 +58,14 @@ export function assertFilesToCheck(
  * the `bin` script with Node and `args(tsconfig)` from the toolchain directory, and removes the
  * tsconfig afterwards. Rejects what {@link assertFilesToCheck} rejects, a toolchain without a
  * tsconfig, and a process that cannot start. A run that fails is returned, not rejected: reading
- * its output is the caller's job.
+ * its output is the caller's job. `env` adds to the process's environment.
  */
 export async function runChecker(
 	toolchainDir: string,
 	bin: string,
 	files: ReadonlyArray<string>,
 	args: (tsconfig: string) => Array<string>,
+	env?: Readonly<Record<string, string>>,
 ): Promise<CheckerRun> {
 	assertFilesToCheck(files);
 	const base = join(toolchainDir, "tsconfig.json");
@@ -80,7 +81,8 @@ export async function runChecker(
 		// `include: []` drops the base's globs, so only the listed files are checked.
 		const config = { extends: realpathSync(base), include: [], files };
 		await writeFile(tsconfig, `${JSON.stringify(config, null, 2)}\n`);
-		return { cwd, tsconfig, ...(await execute(process.execPath, [bin, ...args(tsconfig)], cwd)) };
+		const run = await execute(process.execPath, [bin, ...args(tsconfig)], cwd, undefined, env);
+		return { cwd, tsconfig, ...run };
 	} finally {
 		await rm(directory, { recursive: true, force: true });
 	}
@@ -93,14 +95,15 @@ export type ProcessRun = Pick<CheckerRun, "code" | "signal" | "stdout" | "stderr
  * Runs a tool as a process in `cwd` and collects its output, as every gate runs its tools:
  * without the test runner's NODE_OPTIONS and NODE_PATH, and without colour. `input` goes to its
  * standard input, which then closes: a request whose size grows with the corpus goes there, since
- * Linux refuses one argument over 128 KiB (`spawn E2BIG`). Rejects only when the process cannot
- * start; how it ended is the caller's to judge.
+ * Linux refuses one argument over 128 KiB (`spawn E2BIG`). `extraEnv` adds to its environment.
+ * Rejects only when the process cannot start; how it ended is the caller's to judge.
  */
 export function execute(
 	command: string,
 	args: Array<string>,
 	cwd: string,
 	input?: string,
+	extraEnv?: Readonly<Record<string, string>>,
 ): Promise<ProcessRun> {
 	return new Promise((resolvePromise, reject) => {
 		// NODE_OPTIONS belongs to the test runner, not to the checker. Without NODE_PATH, the
@@ -109,7 +112,7 @@ export function execute(
 		const { NODE_OPTIONS: _options, NODE_PATH: _path, ...env } = process.env;
 		const child = spawn(command, args, {
 			cwd,
-			env: { ...env, NO_COLOR: "1", FORCE_COLOR: "0" },
+			env: { ...env, ...extraEnv, NO_COLOR: "1", FORCE_COLOR: "0" },
 			stdio: "pipe",
 		});
 		// Without `input`, standard input ends at once. A process that exits before it reads all of
@@ -176,7 +179,7 @@ export function diagnosticsByFile(
  * Maps the paths a checker prints back to the caller's own spelling of each file, also when
  * the checker resolved a symlink on the way. A path no file matches is returned as it is.
  */
-function pathKeys(files: ReadonlyArray<string>): (path: string) => string {
+export function pathKeys(files: ReadonlyArray<string>): (path: string) => string {
 	const keys = new Map<string, string>();
 	for (const file of files) {
 		keys.set(resolve(file), file);

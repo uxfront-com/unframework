@@ -1,4 +1,4 @@
-// The repair guides (ADR-0173): each code's docs page, from its `## Repair` on, has the shape an agent
+// The repair guides (ADR-0175): each code's docs page, from its `## Repair` on, has the shape an agent
 // reads, and its example is proven by the command its own `## Confirm` gives, run on both versions.
 // diagnostics-page.test.ts checks that every code has a page, and what comes above the repair.
 import {

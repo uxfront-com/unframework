@@ -9,7 +9,7 @@ const repo = join(import.meta.dirname, "..", "..", "..");
 /** The integration project: the root the harness runs Astro output from. */
 export const integrationRoot: string = join(repo, "tests", "integration");
 
-/** The Astro toolchain directory: `@astrojs/check` on TypeScript 6, and its tsconfig. */
+/** The Astro toolchain directory: TypeScript 7, Astro's content mapper and their tsconfig. */
 export const toolchainDir: string = join(repo, "tests", "toolchains", "astro");
 
 /** Every committed golden Astro output in the corpus. */

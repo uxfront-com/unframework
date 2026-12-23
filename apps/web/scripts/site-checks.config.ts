@@ -96,7 +96,7 @@ export default defineConfig({
 	extraRules: [
 		{
 			// Released compilers print these links, so each must keep opening its code's page, or the
-			// page's markdown copy (ADR-0173).
+			// page's markdown copy (ADR-0175).
 			id: "diagnostic-links",
 			check({ read, report }) {
 				const redirects = read("_redirects") ?? "";

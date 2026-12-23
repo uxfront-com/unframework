@@ -11,7 +11,7 @@ import { compileSources, removeScratch, toolchainDir, writeScratch } from "./hel
 
 afterAll(removeScratch);
 
-/** svelte-check's messages on a tree of outputs, by file name, empty when it checks clean. */
+/** The type check's messages on a tree of outputs, by file name, empty when it checks clean. */
 async function typecheck(outputs: Record<string, string>): Promise<Record<string, Array<string>>> {
 	const paths = writeScratch(outputs);
 	const checked = await toolchain.typecheck(Object.values(paths), {
@@ -31,7 +31,7 @@ function clean(outputs: Record<string, string>): Record<string, Array<string>> {
 	return Object.fromEntries(Object.keys(outputs).map((name) => [name, []]));
 }
 
-/** svelte-check takes a few seconds; give it room on a loaded machine. */
+/** The type check takes a few seconds; give it room on a loaded machine. */
 const checker = { timeout: 60_000 };
 
 const TOGGLE = [

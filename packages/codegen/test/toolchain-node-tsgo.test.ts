@@ -13,7 +13,8 @@ import { dirname, join } from "node:path";
 
 import { afterAll, describe, expect, it } from "vitest";
 
-import { typecheckWithTsgo } from "../src/toolchain-node/index.ts";
+import { typecheckWithTsgo, unresolvedImports } from "../src/toolchain-node/index.ts";
+import type { TsgoOptions } from "../src/toolchain-node/index.ts";
 
 const temporaries: Array<string> = [];
 afterAll(() => {
@@ -37,8 +38,8 @@ function write(name: string, contents: string): string {
 	return path;
 }
 
-const check = (toolchainDir: string, files: ReadonlyArray<string>) =>
-	typecheckWithTsgo(files, { toolchainDir, root: toolchainDir });
+const check = (toolchainDir: string, files: ReadonlyArray<string>, options?: TsgoOptions) =>
+	typecheckWithTsgo(files, { toolchainDir, root: toolchainDir }, options);
 
 /** The workspace's own TypeScript 7, installed into a toolchain directory of the test's own. */
 function realToolchain(compilerOptions: object): string {
@@ -164,15 +165,65 @@ describe("typecheckWithTsgo with TypeScript 7", { timeout: 60_000 }, () => {
 	});
 });
 
-/** A toolchain directory with a tsconfig and, optionally, a fake `typescript` running `tsc`. */
-function fakeToolchain(options: { version?: string; tsc?: string; tsconfig?: boolean }): string {
+describe("unresolvedImports", { timeout: 60_000 }, () => {
+	const imports = (toolchainDir: string, files: ReadonlyArray<string>) =>
+		unresolvedImports(files, { toolchainDir, root: toolchainDir });
+
+	it("returns what an ambient wildcard module hides from the type check", async () => {
+		const toolchainDir = realToolchain({ ...strictOptions, moduleResolution: "bundler" });
+		const ambient = write("ambient.d.ts", 'declare module "*.x" {\n  export const x: 1;\n}\n');
+		const helper = write("reached.ts", 'export { x } from "./Reached.x";\n');
+		const uses = write(
+			"Hidden.ts",
+			'import { x } from "./Gone.x";\nimport { x as y } from "./reached";\nexport { x, y };\n',
+		);
+		expect((await check(toolchainDir, [ambient, uses])).get(uses)).toEqual([]);
+		const unresolved = await imports(toolchainDir, [ambient, uses]);
+		expect(
+			Object.fromEntries(unresolved.map(({ path, specifier }) => [specifier, realpathSync(path)])),
+		).toEqual({ "./Gone.x": realpathSync(uses), "./Reached.x": realpathSync(helper) });
+	});
+
+	it("returns a file the caller gave in the caller's own spelling", async () => {
+		const toolchainDir = realToolchain({ ...strictOptions, moduleResolution: "bundler" });
+		const real = realpathSync(temporaryDir());
+		const link = join(temporaryDir(), "link");
+		symlinkSync(real, link, "dir");
+		writeFileSync(join(real, "a.ts"), 'export { x } from "./Gone.x";\n');
+		writeFileSync(join(real, "b.ts"), 'export * from "./a";\n');
+		// tsgo traces `a.ts` by its real path too, since `b.ts` reaches it there.
+		const given = join(link, "a.ts");
+		const unresolved = await imports(toolchainDir, [given, join(real, "b.ts")]);
+		expect(new Set(unresolved.map(({ path }) => path))).toEqual(new Set([given]));
+	});
+
+	it("rejects a run without a trace, and one that crashed", async () => {
+		await expect(imports(installed(printing("/A.tsx\n", 0)), files)).rejects.toThrow(
+			/printed no module resolution/,
+		);
+		await expect(imports(installed(printing("", 2, "panic\n")), files)).rejects.toThrow(
+			/wrote to stderr \(exit code 2\):\npanic/,
+		);
+	});
+});
+
+/**
+ * A toolchain directory with a tsconfig and, optionally, a fake `typescript` running `tsc`,
+ * installed as `name`.
+ */
+function fakeToolchain(options: {
+	version?: string;
+	tsc?: string;
+	tsconfig?: boolean;
+	name?: string;
+}): string {
 	const directory = temporaryDir();
 	writeFileSync(join(directory, "package.json"), `{ "name": "fake", "private": true }`);
 	if (options.tsconfig ?? true) {
 		writeFileSync(join(directory, "tsconfig.json"), "{}");
 	}
 	if (options.version) {
-		const typescript = join(directory, "node_modules/typescript");
+		const typescript = join(directory, "node_modules", options.name ?? "typescript");
 		mkdirSync(join(typescript, "bin"), { recursive: true });
 		writeFileSync(
 			join(typescript, "package.json"),
@@ -250,12 +301,73 @@ describe("tsgo's output", () => {
 	});
 });
 
+describe("a check through a content mapper", () => {
+	it("runs the TypeScript 7 installed under another name", async () => {
+		const directory = fakeToolchain({ version: "7.1.2", name: "@typescript/native" });
+		const options = { typescript: "@typescript/native" };
+		expect([...(await check(directory, files, options)).values()]).toEqual([[], []]);
+		await expect(check(directory, files)).rejects.toThrow(/not installed for .*, as typescript\./);
+	});
+
+	it("passes --runExternalCode and the environment only when asked", async () => {
+		const tsc = [
+			'const flag = process.argv.includes("--runExternalCode");',
+			'console.log("error TS1: " + flag + " " + process.env.UF_MAPPER_SETTING);',
+			"process.exitCode = 1;",
+		].join("\n");
+		const printed = async (options?: TsgoOptions) =>
+			[...(await check(installed(tsc), files, options)).values()].flat()[0]?.message;
+		expect(await printed()).toBe("false undefined");
+		expect(await printed({ runExternalCode: true, env: { UF_MAPPER_SETTING: "on" } })).toBe(
+			"true on",
+		);
+	});
+
+	it("reads a mapper's own errors, and the docs link after one", async () => {
+		const [first, second] = files;
+		const tsc = printing(
+			[
+				`${first}(3,9): error svelte-1: \`</span>\` closes nothing`,
+				"https://svelte.dev/e/element_invalid_closing_tag",
+				`${second}(1,2): error astro1000: Expected a closing tag`,
+				"",
+			].join("\n"),
+			2,
+		);
+		expect(Object.fromEntries(await check(installed(tsc), files))).toEqual({
+			[first!]: [
+				{
+					message: "`</span>` closes nothing\nhttps://svelte.dev/e/element_invalid_closing_tag",
+					line: 3,
+					column: 9,
+					code: "svelte-1",
+				},
+			],
+			[second!]: [{ message: "Expected a closing tag", line: 1, column: 2, code: "astro1000" }],
+		});
+	});
+
+	it.each([
+		["another line after a mapper's error", "svelte-1", "panic: the checker crashed"],
+		["a link after TypeScript's own error", "TS2304", "https://svelte.dev/e/x"],
+	])("rejects %s", async (_name, code, line) => {
+		const tsc = printing(`${files[0]}(1,1): error ${code}: message\n${line}\n`, 2);
+		await expect(check(installed(tsc), files)).rejects.toThrow(`cannot read:\n${line}`);
+	});
+});
+
 /** A fake toolchain with TypeScript 7 installed. */
 const installed = (tsc = "") => fakeToolchain({ version: "7.0.2", tsc });
 
 describe("a tsgo run that cannot be trusted", () => {
 	it("rejects a check over no files", async () => {
 		await expect(check(installed(), [])).rejects.toThrow(/received no files/);
+	});
+
+	it("rejects a relative path", async () => {
+		await expect(check(installed(), ["A.tsx"])).rejects.toThrow(
+			"typecheck needs absolute paths, got: A.tsx",
+		);
 	});
 
 	it("rejects files that do not exist", async () => {

@@ -21,7 +21,7 @@ would change its whitespace.
 ## Write a repair guide
 
 Each `UF` code has a docs page, `content/docs/3.reference/2.diagnostics/<code>.md`, that says what the
-code means and how to repair it (ADR-0173). A diagnostic links to it twice: `see:` opens the page, and
+code means and how to repair it (ADR-0175). A diagnostic links to it twice: `see:` opens the page, and
 `agent guide:` opens its markdown copy, so write the repair for an agent. Two tests check every page,
 and fail a code with none:
 

@@ -86,8 +86,8 @@ per component (ADR-0034, ADR-0046):
     as a boolean
   - `autocorrect` on any element but a form control as an object spread,
     `{...{ autocorrect: "off" }}`, since Astro's JSX types declare it on form controls only. That
-    spread renders the same and passes `astro check` (`src/markup.ts`, pinned against
-    `astro check` by `test/attributes.test.ts`).
+    spread renders the same and passes the type check (`src/markup.ts`, pinned against Astro's
+    own types by `test/attributes.test.ts`).
   - text with `{`, `}`, `<` and `>` as references, and text holding a line break or a tab, or at
     the root's outer edges with whitespace or starting with `---`, as a string expression
   - a state's or a computed's `count.value` as the constant `count`. Listeners and `ref={…}`
@@ -266,8 +266,10 @@ Its toolchain, for tests and tooling (the target's main entry never loads it):
   - L3 runs `@astrojs/compiler-rs` with Astro's options and reports every diagnostic. It refuses
     a compiler version other than the one `astro` uses. L3 also runs Vite's TypeScript transform
     over a `.ts` module, a shared one (ADR-0070) or a composable's (ADR-0069).
-  - L4 runs `astro check` (`AstroCheck`, TypeScript 6) from the toolchain directory, once over
-    every file.
+  - L4 runs TypeScript 7's `tsc` from the toolchain directory, once over every file. The directory
+    has to install `@typescript/native` (`npm:typescript@7.1.2`) and `@astrojs/ts-content-mapper`,
+    and its `tsconfig.json` has to name the mapper under `contentMappers` (ADR-0173). An error in a
+    file that an output imports is reported too, under that file.
   - L5 (ADR-0042) runs oxlint's shared baseline over the frontmatter and ESLint with
     eslint-plugin-astro over the whole file. A `.ts` module is oxlint's alone. A component other
     than a file's main one has a component id (`X.uf.tsx.Icon.astro`, ADR-0053). The browser

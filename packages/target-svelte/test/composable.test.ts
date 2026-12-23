@@ -1,6 +1,6 @@
 // The composable and shared-module cases on Svelte (ADR-0069, ADR-0070): each compiles through
 // `compile()` with no error, and its outputs, the composables' `.svelte.ts` modules and the
-// copied `.ts` modules among them, pass Svelte's compiler (L3), svelte-check (L4) and the lint
+// copied `.ts` modules among them, pass Svelte's compiler (L3), the type check (L4) and the lint
 // rules (L5) as the corpus's toolchain project runs them. The cases wait in
 // `tests/integration/pending/` until every target's lane has landed
 // (../../codegen/test/composable-cases.ts).

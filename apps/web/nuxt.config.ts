@@ -35,7 +35,7 @@ const DIAGNOSTIC_PAGES = "/docs/reference/diagnostics";
 
 /**
  * The redirects from the two links a diagnostic prints, `docsUrl()` and `guideUrl()`, to the code's
- * page and its markdown copy (ADR-0173). Each rule is exact, for the code in upper and in lower case,
+ * page and its markdown copy (ADR-0175). Each rule is exact, for the code in upper and in lower case,
  * since a placeholder can't change a code's case.
  */
 function diagnosticRedirects(): Array<string> {

@@ -2,15 +2,17 @@
 	"name": "@unframework.dev/toolchain-astro",
 	"version": "0.0.0",
 	"private": true,
-	"description": "The astro test toolchain: the checker and tsconfig that type-check every case's astro golden output in one run (L4), with TypeScript 6 until the checker moves to TypeScript 7, and the oxlint and ESLint (eslint-plugin-astro) configs that lint it (L5).",
+	"description": "The astro test toolchain: the checker and tsconfig that type-check every case's astro golden output in one run (L4), with TypeScript 7 and Astro's content mapper, and the oxlint and ESLint (eslint-plugin-astro) configs that lint it (L5).",
 	"type": "module",
 	"scripts": {
-		"check": "astro check --noSync --minimumFailingSeverity warning"
+		"check": "tsc --runExternalCode --noEmit -p tsconfig.json"
 	},
 	"devDependencies": {
 		"@astrojs/check": "catalog:",
+		"@astrojs/ts-content-mapper": "catalog:",
 		"@emnapi/core": "catalog:",
 		"@emnapi/runtime": "catalog:",
+		"@typescript/native": "catalog:",
 		"astro": "catalog:",
 		"astro-eslint-parser": "catalog:",
 		"eslint": "catalog:",

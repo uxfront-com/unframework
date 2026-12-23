@@ -1,7 +1,7 @@
 // What falls through a component (ADR-0118): the attributes and DOM listeners it does not
 // declare land on its root, or on the element that spreads its props' rest, and a ref on a child
 // that exposes nothing holds its root element. Each source pair is emitted as `compile()` does,
-// rendered by Svelte's server and checked by svelte-check.
+// rendered by Svelte's server and type-checked.
 import { pathToFileURL } from "node:url";
 
 import type { Component } from "svelte";
@@ -14,7 +14,7 @@ import { compileSources, removeScratch, toolchainDir, writeScratch } from "./hel
 
 afterAll(removeScratch);
 
-/** svelte-check takes about a second; give it room on a loaded machine. */
+/** The type check takes about a second; give it room on a loaded machine. */
 const checker = { timeout: 120_000 };
 
 /** Renders a source's output on Svelte's server, its siblings compiled beside it. */
@@ -36,7 +36,7 @@ async function render(sources: Record<string, string>, main: string): Promise<st
 	return renderToString(module.default, { props: {} });
 }
 
-/** svelte-check's messages on every output of the sources, by file name. */
+/** The type check's messages on every output of the sources, by file name. */
 async function check(sources: Record<string, string>): Promise<Record<string, Array<string>>> {
 	const paths = writeScratch(await compileSources(sources));
 	const results = await toolchain.typecheck(Object.values(paths), {

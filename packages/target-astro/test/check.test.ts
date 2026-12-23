@@ -4,6 +4,7 @@ import { join } from "node:path";
 
 import { afterAll, describe, expect, it } from "vitest";
 
+import { MAPPER_FAULTS, withBrokenMapper } from "../../codegen/test/broken-mappers.ts";
 import { astroTypecheck } from "../src/toolchain/check.ts";
 import { scratchDirectory } from "./astro.ts";
 import { goldenAstroFiles, integrationRoot, toolchainDir } from "./workspace.ts";
@@ -18,12 +19,34 @@ function write(name: string, contents: string): string {
 	return path;
 }
 
-describe("astro check over output (L4)", { timeout: 60_000 }, () => {
+/**
+ * Runs `check` with a toolchain directory of its own inside the real one, so TypeScript and the
+ * mapper resolve as installed there, with `config` for its tsconfig, or none.
+ */
+async function withToolchain(
+	config: object | undefined,
+	check: (directory: string) => Promise<void>,
+): Promise<void> {
+	mkdirSync(join(toolchainDir, ".uf-tmp"), { recursive: true });
+	const directory = mkdtempSync(join(toolchainDir, ".uf-tmp", "test-"));
+	try {
+		if (config) {
+			writeFileSync(join(directory, "tsconfig.json"), JSON.stringify(config));
+		}
+		await check(directory);
+	} finally {
+		rmSync(directory, { recursive: true, force: true });
+	}
+}
+
+describe("the type check over Astro output (L4)", { timeout: 60_000 }, () => {
 	it("passes every golden output, in one run, with an entry per file", async () => {
-		// With the declarations of the styling engines' modules, which the styled goldens import
-		// (ADR-0064).
+		// With what the harness passes: the sheets', `import.meta.env`'s and the styling engines'
+		// modules' declarations (ADR-0063, ADR-0117, ADR-0064).
 		const files = [
 			...goldenAstroFiles().map((golden) => golden.path),
+			join(toolchainDir, "sheets.d.ts"),
+			join(toolchainDir, "environment.d.ts"),
 			join(toolchainDir, "../../integration/styleframe.d.ts"),
 			join(toolchainDir, "../../integration/fixture-engine.d.ts"),
 		];
@@ -31,7 +54,7 @@ describe("astro check over output (L4)", { timeout: 60_000 }, () => {
 		expect([...results]).toEqual(files.map((file) => [file, []]));
 	});
 
-	it("reports each type error against its own file, in TypeScript 6's words", async () => {
+	it("reports each type error against its own file, in TypeScript's words", async () => {
 		const clean = write("Clean.astro", '<p class="greeting">Hello, world!</p>\n');
 		const script = write("Script.astro", '---\nconst n: number = "s";\n---\n\n<p>{n}</p>\n');
 		const template = write("Template.astro", "<p>{greet()}</p>\n");
@@ -57,42 +80,58 @@ describe("astro check over output (L4)", { timeout: 60_000 }, () => {
 
 	it("removes its temporary tsconfig", async () => {
 		const clean = write("Tidy.astro", "<p>tidy</p>\n");
-		await astroTypecheck([clean], context);
-		const leftovers = readdirSync(join(toolchainDir, ".uf-tmp")).filter((name) =>
-			name.includes(`.${process.pid}.`),
-		);
-		expect(leftovers).toEqual([]);
+		await withToolchain({ extends: "../../tsconfig.json" }, async (directory) => {
+			await astroTypecheck([clean], { toolchainDir: directory, root: directory });
+			expect(readdirSync(join(directory, ".uf-tmp"))).toEqual([]);
+		});
 	});
 
-	it("rejects when the toolchain has no checker", async () => {
+	it.each(MAPPER_FAULTS)(
+		"reports $code when the check cannot start: the mapper $fault",
+		async (fault) => {
+			const clean = write("Unmapped.astro", "<p>clean</p>\n");
+			const results = await withBrokenMapper(toolchainDir, ".astro", fault, (broken) =>
+				astroTypecheck([clean], { toolchainDir: broken, root: broken }),
+			);
+			expect([...results.values()].flat().map(({ code }) => code)).toContain(fault.code);
+		},
+	);
+
+	it("reports a file Astro's compiler cannot parse", async () => {
+		const unparsable = write("Unparsable.astro", "<p>\n  {1\n</p>\n");
+		const results = await astroTypecheck([unparsable], context);
+		expect(results.get(unparsable)).toContainEqual(
+			expect.objectContaining({ code: "astro1000", line: expect.any(Number) }),
+		);
+	});
+
+	it("rejects when the toolchain has no TypeScript 7", async () => {
 		const empty = mkdtempSync(join(tmpdir(), "uf-astro-toolchain-"));
 		try {
 			writeFileSync(join(empty, "tsconfig.json"), "{}\n");
 			const clean = write("NoChecker.astro", "<p>x</p>\n");
 			await expect(astroTypecheck([clean], { toolchainDir: empty, root: empty })).rejects.toThrow(
-				`@astrojs/check is not installed in ${empty}`,
+				`TypeScript 7 is not installed for the toolchain directory ${empty}, as @typescript/native.`,
 			);
 		} finally {
 			rmSync(empty, { recursive: true, force: true });
 		}
 	});
 
-	it("rejects when the checker resolves a TypeScript without a JS API (TypeScript 7)", async () => {
+	it("rejects a TypeScript 6 installed as @typescript/native", async () => {
 		const toolchain = mkdtempSync(join(tmpdir(), "uf-astro-toolchain-"));
-		const install = (name: string, manifest: object, code: string) => {
-			const directory = join(toolchain, "node_modules", name);
-			mkdirSync(directory, { recursive: true });
-			writeFileSync(join(directory, "package.json"), JSON.stringify({ name, ...manifest }));
-			writeFileSync(join(directory, "index.js"), code);
-		};
+		const directory = join(toolchain, "node_modules/@typescript/native");
 		try {
 			writeFileSync(join(toolchain, "tsconfig.json"), "{}\n");
-			install("@astrojs/check", { main: "index.js" }, "module.exports = {};\n");
-			install("typescript", { version: "7.0.2", main: "index.js" }, 'exports.version = "7.0.2";\n');
-			const clean = write("Typescript7.astro", "<p>x</p>\n");
+			mkdirSync(directory, { recursive: true });
+			writeFileSync(
+				join(directory, "package.json"),
+				'{ "name": "typescript", "version": "6.0.3" }',
+			);
+			const clean = write("Typescript6.astro", "<p>x</p>\n");
 			await expect(
 				astroTypecheck([clean], { toolchainDir: toolchain, root: toolchain }),
-			).rejects.toThrow("resolves TypeScript 7.0.2, which has no JS API");
+			).rejects.toThrow(/Expected TypeScript 7 \(tsgo\) for .*, found 6\.0\.3/);
 		} finally {
 			rmSync(toolchain, { recursive: true, force: true });
 		}
@@ -100,26 +139,24 @@ describe("astro check over output (L4)", { timeout: 60_000 }, () => {
 
 	it("rejects when the toolchain has no tsconfig.json", async () => {
 		const clean = write("NoConfig.astro", "<p>x</p>\n");
-		await expect(
-			astroTypecheck([clean], { toolchainDir: scratch.path, root: scratch.path }),
-		).rejects.toThrow("the toolchain has no tsconfig.json");
+		await withToolchain(undefined, (directory) =>
+			expect(astroTypecheck([clean], { toolchainDir: directory, root: directory })).rejects.toThrow(
+				`${join(directory, "tsconfig.json")} does not exist`,
+			),
+		);
 	});
 
-	it("reports a toolchain tsconfig that does not parse, which AstroCheck ignores", async () => {
-		// Inside the real toolchain directory, so the checker itself resolves.
-		const broken = join(toolchainDir, ".uf-tmp", `broken-toolchain-${process.pid}`);
-		mkdirSync(broken, { recursive: true });
-		try {
-			const config = { extends: "../../tsconfig.json", compilerOptions: { notAnOption: true } };
-			writeFileSync(join(broken, "tsconfig.json"), JSON.stringify(config));
-			const clean = write("BrokenConfig.astro", "<p>x</p>\n");
+	it("reports a toolchain tsconfig that does not parse", async () => {
+		const config = { extends: "../../tsconfig.json", compilerOptions: { notAnOption: true } };
+		const clean = write("BrokenConfig.astro", "<p>x</p>\n");
+		await withToolchain(config, async (directory) => {
 			const results = await astroTypecheck([clean], {
-				toolchainDir: broken,
+				toolchainDir: directory,
 				root: integrationRoot,
 			});
 			expect(Object.fromEntries(results)).toEqual({
 				[clean]: [],
-				[join(broken, "tsconfig.json")]: [
+				[join(directory, "tsconfig.json")]: [
 					{
 						message: "Unknown compiler option 'notAnOption'.",
 						line: 1,
@@ -128,33 +165,24 @@ describe("astro check over output (L4)", { timeout: 60_000 }, () => {
 					},
 				],
 			});
-		} finally {
-			rmSync(broken, { recursive: true, force: true });
-		}
+		});
 	});
 
-	it("reports a tsconfig error without a position against the tsconfig it ran with", async () => {
-		const broken = join(toolchainDir, ".uf-tmp", `missing-base-${process.pid}`);
-		mkdirSync(broken, { recursive: true });
-		try {
-			writeFileSync(join(broken, "tsconfig.json"), '{ "extends": "./missing.json" }\n');
-			const clean = write("MissingBase.astro", "<p>x</p>\n");
+	it("reports a tsconfig whose base is missing, against a file of its own", async () => {
+		const clean = write("MissingBase.astro", "<p>x</p>\n");
+		await withToolchain({ extends: "./missing.json" }, async (directory) => {
 			const results = await astroTypecheck([clean], {
-				toolchainDir: broken,
+				toolchainDir: directory,
 				root: integrationRoot,
 			});
-			const [other, ...rest] = [...results.keys()].filter((key) => key !== clean);
-			expect(rest).toEqual([]);
-			expect(other).toMatch(/\/\.uf-tmp\/tsconfig\.astro-check\.\d+\.\d+\.json$/);
-			expect(results.get(other!)).toEqual([
+			const others = [...results].filter(([path]) => path !== clean).flatMap(([, all]) => all);
+			expect(others).toContainEqual(
 				expect.objectContaining({
 					message: expect.stringContaining("missing.json"),
 					code: expect.stringMatching(/^TS\d+$/),
 				}),
-			]);
-		} finally {
-			rmSync(broken, { recursive: true, force: true });
-		}
+			);
+		});
 	});
 
 	it("rejects a missing file instead of reporting it clean", async () => {

@@ -43,7 +43,7 @@ import type { Spelling } from "./spelling.ts";
  * The HTML attributes the analyser accepts that Astro's JSX types (`astro/astro-jsx.d.ts`, 7.3)
  * declare on some elements only, with those elements: `autocorrect`, a global attribute, is
  * declared on form controls alone. `test/attributes.test.ts` pins this table against
- * `astro check` over every pair the analyser accepts, both ways.
+ * those types over every pair the analyser accepts, both ways.
  */
 const PARTLY_TYPED_ATTRIBUTES: ReadonlyMap<string, ReadonlySet<string>> = new Map([
 	["autocorrect", new Set(["form", "input", "select", "textarea"])],

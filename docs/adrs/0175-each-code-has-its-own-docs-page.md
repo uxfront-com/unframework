@@ -1,4 +1,4 @@
-# ADR-0173: Each diagnostic code has its own docs page
+# ADR-0175: Each diagnostic code has its own docs page
 
 - **Status:** Accepted
 - **Date:** 2026-12-23

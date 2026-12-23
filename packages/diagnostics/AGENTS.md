@@ -20,4 +20,4 @@ behind it (Loud, never silent).
 7. Write its page, `apps/web/content/docs/3.reference/2.diagnostics/<code>.md`, in the format
    `apps/web/AGENTS.md` gives. It opens with the entry's text, and then says how to repair the
    code. `docsUrl()` and `guideUrl()` link every printed diagnostic to it, and `tests/repo` fails a
-   code with no row or no page, and text that differs from its entry (ADR-0173).
+   code with no row or no page, and text that differs from its entry (ADR-0175).
