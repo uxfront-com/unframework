@@ -6,4 +6,4 @@ error[UF3001]: <sapn> is not an HTML element.
   |
   = help: Components are PascalCase (`<Card>`), SVG elements sit inside an <svg>, and MathML is not supported yet.
   = see: https://unframework.dev/diagnostics/UF3001
-  = guide: node_modules/@uxfront/unframework/dist/guides/UF3001.md
+  = guide: https://unframework.dev/guides/UF3001.md

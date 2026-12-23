@@ -503,7 +503,7 @@ describe("load", () => {
 					"  |",
 					'  = help: Write the component with the authoring API from "@uxfront/unframework" (ref, computed, watch and the define* macros); the compiler writes the framework code.',
 					"  = see: https://unframework.dev/diagnostics/UF1201",
-					"  = guide: node_modules/@uxfront/unframework/dist/guides/UF1201.md",
+					"  = guide: https://unframework.dev/guides/UF1201.md",
 				].join("\n"),
 			);
 		});

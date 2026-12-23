@@ -7,4 +7,4 @@ error[UF2022]: `focusField` is passed to `onMounted` by name: the targets write 
    = help: Write the callback in place: `onMounted(() => { … })`.
    = fix (safe): Wrap `focusField` in an arrow function
    = see: https://unframework.dev/diagnostics/UF2022
-   = guide: node_modules/@uxfront/unframework/dist/guides/UF2022.md
+   = guide: https://unframework.dev/guides/UF2022.md

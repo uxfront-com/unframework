@@ -6,4 +6,4 @@ error[UF3015]: A list's callback takes the item and its index as plain names: `s
    |
    = help: Name the item, and read its members as `item.name`.
    = see: https://unframework.dev/diagnostics/UF3015
-   = guide: node_modules/@uxfront/unframework/dist/guides/UF3015.md
+   = guide: https://unframework.dev/guides/UF3015.md

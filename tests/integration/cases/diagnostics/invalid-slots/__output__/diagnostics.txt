@@ -6,7 +6,7 @@ error[UF2029]: The slot `default` is required: every slot is optional, since a p
   |
   = help: Write `default?(…)`.
   = see: https://unframework.dev/diagnostics/UF2029
-  = guide: node_modules/@uxfront/unframework/dist/guides/UF2029.md
+  = guide: https://unframework.dev/guides/UF2029.md
 
 error[UF2029]: The slot `title` is named like the prop `title`: React, Solid, Qwik and Astro pass a slot as a prop, so the two would collide.
  --> diagnostics/invalid-slots/Dialog.uf.tsx:8:51
@@ -16,7 +16,7 @@ error[UF2029]: The slot `title` is named like the prop `title`: React, Solid, Qw
   |
   = help: Rename the slot.
   = see: https://unframework.dev/diagnostics/UF2029
-  = guide: node_modules/@uxfront/unframework/dist/guides/UF2029.md
+  = guide: https://unframework.dev/guides/UF2029.md
 
 error[UF2029]: The slot `children` is named like the prop React, Svelte and Solid pass the default slot as, so the two would collide.
  --> diagnostics/invalid-slots/Dialog.uf.tsx:8:70
@@ -27,4 +27,4 @@ error[UF2029]: The slot `children` is named like the prop React, Svelte and Soli
   = help: Rename the slot, such as to `content`.
   = fix (likely): Rename the slot `children` to `content`
   = see: https://unframework.dev/diagnostics/UF2029
-  = guide: node_modules/@uxfront/unframework/dist/guides/UF2029.md
+  = guide: https://unframework.dev/guides/UF2029.md

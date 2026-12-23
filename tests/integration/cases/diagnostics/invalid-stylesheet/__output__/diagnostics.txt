@@ -5,4 +5,4 @@ error[UF5002]: This stylesheet is not valid CSS: Invalid dangling combinator in 
   |          ^
   |
   = see: https://unframework.dev/diagnostics/UF5002
-  = guide: node_modules/@uxfront/unframework/dist/guides/UF5002.md
+  = guide: https://unframework.dev/guides/UF5002.md

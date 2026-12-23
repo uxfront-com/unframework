@@ -3262,9 +3262,9 @@ export function docsUrl(code: DiagnosticCode): string {
 }
 
 /**
- * The path of a code's repair guide, from the root of a project that installs the authoring
- * package (ADR-0173). It's the same on every machine, so output stays deterministic (P8).
+ * The link to a code's repair guide, a markdown file the docs site publishes for agents
+ * (ADR-0173).
  */
-export function guidePath(code: DiagnosticCode): string {
-	return `node_modules/${AUTHORING_PACKAGE}/dist/guides/${code}.md`;
+export function guideUrl(code: DiagnosticCode): string {
+	return `https://unframework.dev/guides/${code}.md`;
 }

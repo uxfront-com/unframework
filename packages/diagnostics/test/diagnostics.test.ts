@@ -134,7 +134,7 @@ describe("formatDiagnostic", () => {
         |
         = help: Write the component with the authoring API from "@uxfront/unframework".
         = see: https://unframework.dev/diagnostics/UF1201
-        = guide: node_modules/@uxfront/unframework/dist/guides/UF1201.md"
+        = guide: https://unframework.dev/guides/UF1201.md"
     `);
 	});
 
@@ -201,7 +201,7 @@ describe("toJsonDiagnostics", () => {
 			start: { line: 1, column: 26, offset: 25 },
 			end: { line: 1, column: 33, offset: 32 },
 			url: "https://unframework.dev/diagnostics/UF1201",
-			guide: "node_modules/@uxfront/unframework/dist/guides/UF1201.md",
+			guide: "https://unframework.dev/guides/UF1201.md",
 		});
 	});
 

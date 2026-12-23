@@ -70,7 +70,7 @@ It takes four steps:
 3. It replaces each copy at `<work>/<app>`. `<work>` is `$UF_E2E_WORK_DIR`, or `unframework-e2e` in the system's temporary directory. The copy's manifest gains the design system's tarball, plus `@uxfront/unframework` and `@unframework.dev/unplugin` if the app has a plugin mode. Its `pnpm-workspace.yaml` holds an override for every tarball and the `allowBuilds` list, which makes the copy its own workspace root.
 4. It runs `pnpm install --prefer-offline` in the copy, and prints the copy's path.
 
-Then it installs the design system's copy the same way, and checks with `assertInstalledFromTarball` that `@uxfront/unframework`, `@unframework.dev/testing` and `@unframework.dev/visual` come from their tarballs. It also checks that the copy holds `UF3014`'s repair guide at the path a diagnostic prints. Its `pnpm-workspace.yaml` also repeats three of the root's settings its toolchains need: Analog's `typescript` peer, the TypeScript that `@typescript/typescript6` installs, and Qwik's `vitest` peer.
+Then it installs the design system's copy the same way, and checks with `assertInstalledFromTarball` that `@uxfront/unframework`, `@unframework.dev/testing` and `@unframework.dev/visual` come from their tarballs. Its `pnpm-workspace.yaml` also repeats three of the root's settings its toolchains need: Analog's `typescript` peer, the TypeScript that `@typescript/typescript6` installs, and Qwik's `vitest` peer.
 
 Step 2 also writes `.tarballs/packed.json`, which names each package's tarball. Two flags split the steps, so the packages can be built once and installed elsewhere:
 

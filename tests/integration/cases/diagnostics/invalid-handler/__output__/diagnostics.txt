@@ -6,4 +6,4 @@ error[UF3029]: A handler is code, not a string: the compiler analyses a handler,
   |
   = help: Name a local function (`onClick={save}`), or write an arrow function (`onClick={() => save()}`).
   = see: https://unframework.dev/diagnostics/UF3029
-  = guide: node_modules/@uxfront/unframework/dist/guides/UF3029.md
+  = guide: https://unframework.dev/guides/UF3029.md

@@ -6,4 +6,4 @@ error[UF5001]: "./Toolbar.css" has no single owner: this module declares 2 compo
   |
   = help: Move each component that needs styles into a module of its own, with its own stylesheet.
   = see: https://unframework.dev/diagnostics/UF5001
-  = guide: node_modules/@uxfront/unframework/dist/guides/UF5001.md
+  = guide: https://unframework.dev/guides/UF5001.md

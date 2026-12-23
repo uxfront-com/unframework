@@ -7,7 +7,7 @@ error[UF6006]: A tag cannot take type arguments: several targets' templates cann
    = help: Remove the type arguments, and pass props whose types give them.
    = fix (likely): Remove the type arguments
    = see: https://unframework.dev/diagnostics/UF6006
-   = guide: node_modules/@uxfront/unframework/dist/guides/UF6006.md
+   = guide: https://unframework.dev/guides/UF6006.md
 
 error[UF6006]: `Tree` is generic, and cannot be a candidate of `<component is>`: no one type argument types the props of every candidate.
   --> diagnostics/generic-instantiation/Fruits.uf.tsx:22:40
@@ -17,7 +17,7 @@ error[UF6006]: `Tree` is generic, and cannot be a candidate of `<component is>`:
    |
    = help: Render `Tree` by its own tag, which infers its type arguments from its props.
    = see: https://unframework.dev/diagnostics/UF6006
-   = guide: node_modules/@uxfront/unframework/dist/guides/UF6006.md
+   = guide: https://unframework.dev/guides/UF6006.md
 
 error[UF6006]: A tag cannot take type arguments: several targets' templates cannot write them, and a generic component infers them from the props its consumer passes.
   --> diagnostics/generic-instantiation/Tree.uf.tsx:15:16
@@ -28,4 +28,4 @@ error[UF6006]: A tag cannot take type arguments: several targets' templates cann
    = help: Remove the type arguments, and pass props whose types give them.
    = fix (likely): Remove the type arguments
    = see: https://unframework.dev/diagnostics/UF6006
-   = guide: node_modules/@uxfront/unframework/dist/guides/UF6006.md
+   = guide: https://unframework.dev/guides/UF6006.md

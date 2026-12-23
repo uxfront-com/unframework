@@ -80,7 +80,6 @@
 	},
 	"devDependencies": {
 		"@types/node": "catalog:",
-		"@unframework.dev/diagnostics": "workspace:*",
 		"@unframework.dev/testing": "workspace:*",
 		"@unframework.dev/visual": "workspace:*",
 		"@uxfront/typescript-config": "catalog:",

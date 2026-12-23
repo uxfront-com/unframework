@@ -6,4 +6,4 @@ error[UF2012]: The component's body returns before its last statement: the setup
   |
   = help: Move the condition into the JSX: `{message && <p>{message}</p>}`, or `c ? <A /> : <B />`.
   = see: https://unframework.dev/diagnostics/UF2012
-  = guide: node_modules/@uxfront/unframework/dist/guides/UF2012.md
+  = guide: https://unframework.dev/guides/UF2012.md

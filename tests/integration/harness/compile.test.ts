@@ -159,7 +159,7 @@ function compiled(info: CaseInfo): Promise<Array<CompiledSource>> {
 const firsts = (compiles: ReadonlyArray<CompiledSource>): Array<SourceCompile> =>
 	compiles.map(({ source, text, first }) => ({ source, text, result: first }));
 
-/** `toJsonDiagnostics` without the documentation URL and the guide's path, which only restate the code. */
+/** `toJsonDiagnostics` without the links to the documentation and the guide, which only restate the code. */
 function jsonDiagnostics(
 	diagnostics: ReadonlyArray<Diagnostic>,
 	texts: ReadonlyMap<string, string>,

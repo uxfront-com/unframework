@@ -6,4 +6,4 @@ error[UF2031]: `defineOptions` takes one option, `inheritAttrs: false`: the othe
   |
   = help: Write `defineOptions({ inheritAttrs: false })`, or leave it out: fallthrough is on by default.
   = see: https://unframework.dev/diagnostics/UF2031
-  = guide: node_modules/@uxfront/unframework/dist/guides/UF2031.md
+  = guide: https://unframework.dev/guides/UF2031.md

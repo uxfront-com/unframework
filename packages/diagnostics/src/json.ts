@@ -1,4 +1,4 @@
-import { docsUrl, guidePath } from "./catalogue.ts";
+import { docsUrl, guideUrl } from "./catalogue.ts";
 import { strictPositions } from "./location.ts";
 import type { Position } from "./location.ts";
 import type { Diagnostic, DiagnosticCode, Severity } from "./types.ts";
@@ -12,7 +12,7 @@ export interface JsonDiagnostic {
 	start: Position;
 	end: Position;
 	url: string;
-	/** The path of the code's repair guide, from the project's root. */
+	/** The link to the code's repair guide, a markdown file. */
 	guide: string;
 	help?: string;
 	target?: string;
@@ -40,7 +40,7 @@ export function toJsonDiagnostics(
 			start: position(file, diagnostic.span.start),
 			end: position(file, diagnostic.span.end),
 			url: docsUrl(diagnostic.code),
-			guide: guidePath(diagnostic.code),
+			guide: guideUrl(diagnostic.code),
 		};
 		if (diagnostic.help) {
 			json.help = diagnostic.help;

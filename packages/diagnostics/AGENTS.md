@@ -18,6 +18,6 @@ behind it (Loud, never silent).
    the catalogue entry's text and the anchor `[UFxxxx]{#UFxxxx}`: `docsUrl()` links
    `/diagnostics/UFxxxx`, which redirects there. `tests/repo` fails a section that differs from
    its entry.
-7. Write its repair guide, `packages/unframework/guides/<code>.md`, in the format
-   `packages/unframework/AGENTS.md` gives. `guidePath()` points every printed diagnostic there, and
-   the umbrella's tests fail a code with no guide (ADR-0173).
+7. Write its repair guide, `apps/web/content/guides/<code>.md`, in the format
+   `apps/web/AGENTS.md` gives. `guideUrl()` links every printed diagnostic to it, and `tests/repo`
+   fails a code with no guide (ADR-0173).

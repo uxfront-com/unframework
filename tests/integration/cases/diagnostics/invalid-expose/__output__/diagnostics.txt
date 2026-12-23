@@ -6,4 +6,4 @@ error[UF2030]: `volume` is not a local function: a component exposes the functio
   |
   = help: Expose the component's local functions by name: `defineExpose({ focus, clear })`.
   = see: https://unframework.dev/diagnostics/UF2030
-  = guide: node_modules/@uxfront/unframework/dist/guides/UF2030.md
+  = guide: https://unframework.dev/guides/UF2030.md
