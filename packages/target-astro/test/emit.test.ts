@@ -1258,7 +1258,7 @@ describe("imported types through the type oracle (ADR-0067)", () => {
 	});
 
 	it(
-		"passes astro check and the linters, and types each consumer (L4, L5)",
+		"passes the type check and the linters, and types each consumer (L4, L5)",
 		{ timeout: 60_000 },
 		async () => {
 			const directory = join(scratch.path, "typed");
@@ -1416,7 +1416,7 @@ describe("attributes (ADR-0037 to ADR-0040)", () => {
 				'  <p style="color: red; margin-top: 4px">s</p>',
 				'  <p style={{ color: "red", marginTop: gap, "--size": size, lineHeight: n }}>b</p>',
 				// Astro's types declare `autocorrect` on form controls only: a spread keeps it past
-				// `astro check` (L4).
+				// the type check (L4).
 				'  <p {...{ autocorrect: "off" }}>t</p>',
 				'  <svg viewBox="0 0 2 2" aria-hidden="true">',
 				'    <circle cx="1" cy="1" r={n} />',
@@ -1518,7 +1518,7 @@ describe("the M1 output through the toolchain", { timeout: 60_000 }, () => {
 	};
 
 	it.each([false, true])(
-		"passes Astro's compiler, astro check and the linters with no finding (formatted: %s)",
+		"passes Astro's compiler, the type check and the linters with no finding (formatted: %s)",
 		async (format) => {
 			const directory = join(scratch.path, `toolchain-${format}`);
 			mkdirSync(directory, { recursive: true });

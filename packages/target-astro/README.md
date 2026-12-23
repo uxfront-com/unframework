@@ -86,8 +86,8 @@ per component (ADR-0034, ADR-0046):
     as a boolean
   - `autocorrect` on any element but a form control as an object spread,
     `{...{ autocorrect: "off" }}`, since Astro's JSX types declare it on form controls only. That
-    spread renders the same and passes `astro check` (`src/markup.ts`, pinned against
-    `astro check` by `test/attributes.test.ts`).
+    spread renders the same and passes the type check (`src/markup.ts`, pinned against Astro's
+    own types by `test/attributes.test.ts`).
   - text with `{`, `}`, `<` and `>` as references, and text holding a line break or a tab, or at
     the root's outer edges with whitespace or starting with `---`, as a string expression
   - a state's or a computed's `count.value` as the constant `count`. Listeners and `ref={…}`

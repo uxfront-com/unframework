@@ -1,7 +1,8 @@
 // The attributes Astro's JSX types declare (L4): every (element, attribute) pair the analyser
-// accepts, by element and by name, bound and (for booleans) bare, through `astro check`. Printed with the bare
-// Astro dialect, exactly the pairs `isUntypedAttribute` names fail, as a missing declaration;
-// printed as the target prints them, none does. So the target's list is neither short nor long.
+// accepts, by element and by name, bound and (for booleans) bare, through the target's type check.
+// Printed with the bare Astro dialect, exactly the pairs `isUntypedAttribute` names fail, as a
+// missing declaration; printed as the target prints them, none does. So the target's list is
+// neither short nor long.
 // Values are typed `never` here: whether a value's type fits an attribute is the analyser's
 // question (ADR-0037), not a declaration's.
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";

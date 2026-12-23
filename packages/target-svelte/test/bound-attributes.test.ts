@@ -1,6 +1,6 @@
 // L4 across the contract (ADR-0037): what the analyzer accepts must type-check against
-// Svelte's own element types (`svelte/elements`, through svelte-check), not only against the
-// authoring types (vendored from Vue). svelte-check checks a component's attributes once it has
+// Svelte's own element types (`svelte/elements`, through the type check), not only against the
+// authoring types (vendored from Vue). It checks a component's attributes once it has
 // a TypeScript script, written ones by name and bound ones by value too: Svelte declares some
 // attributes on a few elements only (`autocorrect`, which the target then writes as an object
 // spread) and types many enumerated attributes (`dir`, `autocomplete`, `preload`) as literal
@@ -94,7 +94,7 @@ function markup({ tag, name, svg }: Candidate): string {
 /** Lines per component in the sweep's source, so a type error's line names its component. */
 const LINES = 3;
 
-/** Type-checks emitted files with svelte-check and returns the names of the failing ones. */
+/** Type-checks emitted files and returns the names of the failing ones. */
 async function failing(files: ReadonlyMap<string, string>): Promise<Array<string>> {
 	const results = await toolchain.typecheck([...files.keys()], { toolchainDir, root: repoRoot });
 	return [...results]

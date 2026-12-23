@@ -2,7 +2,7 @@
 // in a list, `<component is>` in a list and under a condition, injection keys whose types name
 // strings and globals, an inline props type whose last member ends in a comment, and scoped slots
 // named with a reserved word and `style`, and a fill through `<component is>` whose candidates name
-// its render prop apart. Each output passes Astro's compiler, `astro check` and
+// its render prop apart. Each output passes Astro's compiler, the type check and
 // the linters, and the ones that render differently when written wrong render through Astro.
 import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -204,7 +204,7 @@ async function render(name: string, props: Record<string, unknown>): Promise<str
 }
 
 describe("composition shapes the corpus has no case for", { timeout: 60_000 }, () => {
-	it("pass Astro's compiler, astro check and the linters with no finding", async () => {
+	it("pass Astro's compiler, the type check and the linters with no finding", async () => {
 		const files: Array<{ path: string; contents: string }> = [];
 		for (const name of Object.keys(SOURCES)) {
 			const directory = join(scratch.path, "toolchain", name);
