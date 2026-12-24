@@ -118,6 +118,9 @@ of its `unframework.config.ts`, built from the pieces the corpus's harness uses.
 - **The browser projects share Vitest's page budget.** Vitest 5.1 gives every browser project of a
   group one budget of tester pages: the run's `maxWorkers`. It defaults to the CPUs less one. To
   give a run of many targets more pages, pass `-- --maxWorkers <n>` to `unframework test`.
+- **A browser closes once its target's tests are done** (ADR-0176). Vitest keeps each project's
+  browser until the run ends, so a run of seven targets would hold seven. A watch run and a headed
+  browser keep theirs.
 - **A module that fails to compile fails its own spec alone.** The browser projects keep Vite from
   sending the error to every page they serve (`noErrorBroadcast`, a copy of the harness's). The
   error's overlay would cover every later spec's page and capture.
