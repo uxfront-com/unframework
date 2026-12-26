@@ -1,9 +1,11 @@
-// Whether a local run of `scripts/run.ts` runs only the cases a change can affect (ADR-0167,
+// Whether a local run of `scripts/run.ts` runs only the cases whose files changed (ADR-0167,
 // ADR-0177). The golden guard makes every page project run a case's committed files, and `compile`,
-// which every run starts, proves they are what the compiler writes. So a change to the compiler's
-// source reaches a lane only through a case's files: a lane runs when one of its cases has a changed
+// which every run starts, proves they are what `compile()` writes. So a change to the compiler's
+// source keeps a lane only through a case's files: a lane runs when one of its cases has a changed
 // file, its page projects on those cases alone, and every other lane is reported as not run. A
-// change to anything shared runs every lane, and CI is never scoped. Scoping never fails a run:
+// page project also runs compiler code that `compile` never does, `createProject` and the source
+// map joins, and a change there that moves no case's file is left to the package unit tests and CI.
+// A change to anything shared runs every lane, and CI is never scoped. Scoping never fails a run:
 // when it can't tell, every lane runs.
 import { spawnSync } from "node:child_process";
 
@@ -64,9 +66,10 @@ export interface ScopeInput {
 }
 
 /**
- * What reaches a page test only through a case's committed files (ADR-0177): the source and the unit
- * tests of the packages the corpus calls through `compile()`, the schema generated from the IR, and
- * what only `tests/repo` and the `bench` project read.
+ * What keeps a lane only through a case's committed files (ADR-0177): the source and the unit tests
+ * of the compiler's packages, the schema generated from the IR, and what only `tests/repo` and the
+ * `bench` project read. ADR-0177 names the source among them that a page project runs outside
+ * `compile()`.
  */
 const COMPILED_PATHS: ReadonlyArray<string> = [
 	"packages/analyzer/src/**",

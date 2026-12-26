@@ -35,7 +35,10 @@ pnpm test:budgets:update -- --case state/counter   # measure only that case; rep
 A local run is scoped by what changed since the merge base of `origin/main` (or `UF_SCOPE`) and
 HEAD: a lane runs when a file of one of its cases changed, its `browser` and `hydrate` projects on
 those cases alone, and its summary lists what did not run, with the reason. A change to the
-compiler's source reaches a lane only through a case's files, so one that moves none runs no lane.
+compiler's source keeps a lane only through a case's files, so one that moves none runs no lane.
+That leaves to the package unit tests and CI the compiler code a page project runs outside
+`compile()`: `createProject` and its `Project`, and the source map helpers `composeJoinedMap`,
+`withLineStarts` and `chainMap`. After a change to one of them, run `UF_SCOPE=all`.
 A change to the harness, a toolchain or a dependency runs every lane, and CI is never scoped
 (ADR-0167, ADR-0177). A run that names a project, applies a filter or sets `UF_TARGETS` is a partial run. Its summary
 judges only what ran. `UF_TARGETS` still runs a case on the target the case names as its own
