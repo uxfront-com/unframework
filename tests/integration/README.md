@@ -421,8 +421,12 @@ process as before.
 
 A local run is scoped by what changed since the merge base of `UF_SCOPE` (`origin/main` by
 default) and HEAD (ADR-0167, ADR-0177). The golden guard makes a page test run a case's committed
-files, and `compile` proves they are what the compiler writes, so a change reaches a lane through
-a case's files. A file inside a case's folder keeps that case: on one target for a file under its
+files, and `compile` proves they are what `compile()` writes, so a change to what `compile()`
+writes reaches a lane through a case's files. A page project also runs compiler code that
+`compile` never does: `createProject` and its `Project`, the source map helpers `composeJoinedMap`,
+`withLineStarts` and `chainMap`, and the helpers of `ir` the testing API imports. A change to a file
+that holds one (`LANE_PATHS` in `scripts/scope.ts`) runs every lane on every case, as a toolchain
+does (ADR-0178). A file inside a case's folder keeps that case: on one target for a file under its
 `__output__/<target>/`, else on every target. The compiler's and the targets' `src`, outside a
 toolchain, and each package's `test/` keep nothing of their own. A doc no test reads is ignored,
 and any other file runs every lane on every case. A kept lane runs its `toolchain` and `ssr`

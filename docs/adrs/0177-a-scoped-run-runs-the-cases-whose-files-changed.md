@@ -17,19 +17,35 @@ Most of those runs repeat a result the `compile` project already gives. Of the l
 `main` that touched the compiler's or a target's source, at least 30 changed no committed golden
 output, and 54 changed 158 or fewer of the 3,302 target outputs the cases hold.
 
-Two rules the harness already has make that a proof, not a guess:
+Two rules the harness already has tie a page test to a case's committed files:
 
 - The golden guard (plan §7.3) fails any module a page or server project compiles that is not its
-  case's committed `__output__/<target>/` files, byte for byte.
-- The `compile` project, which every run starts, fails a golden file the compiler no longer writes
-  (L1, L2), and the compiler is deterministic (P8).
+  case's committed `__output__/<target>/` files, byte for byte. So a page test that passes ran the
+  committed files.
+- The `compile` project, which every run starts, fails a golden file that `compile()` no longer
+  writes (L1, L2), and the compiler is deterministic (P8).
 
-So when `compile` is green, a page test runs the committed files. A change to the compiler can
-change a page test's result only by changing a file in a case's folder.
+So a change to what `compile()` writes for a case shows up as a changed file in that case's folder,
+and `compile` fails until the file is committed.
+
+That covers `compile()`, and a page project calls more of the compiler than `compile()`. It loads
+each module through the bundler plugin (`packages/unplugin`), which builds a `Project`
+(`createProject` in `packages/compiler/src/project.ts`). The `Project` calls `compile()` for each
+module, then adds work of its own, which `compile` never runs:
+
+- the graph of a project's modules: `Project.compile`, `update` and `dependencies`;
+- the copies of shared `.ts` modules that a module's output needs, from `Project.copies`;
+- the joined and chained source maps, from `composeJoinedMap`, `withLineStarts` and `chainMap` in
+  `packages/codegen/src/sourcemap.ts`.
+
+A break there moves no case's file and leaves `compile` green. The guard still fails the page test,
+since the plugin no longer serves the committed files, but only in a lane that runs. With
+`Project.copies` broken to drop a copy, a scoped run kept no lane and ended green, and the
+`modules/*` cases failed the guard on `vue`, `svelte` and `astro` once their page projects ran.
 
 ADR-0167 turned down "a hash per (case, target) cell", since a wrong input passes a cell that should
 have run. This rule keeps no hash and no list of a cell's inputs. It reads which committed files
-changed, and the two checks above are what tie those files to what runs.
+changed, and the two checks above are what tie those files to what `compile()` writes.
 
 ## Decision
 
@@ -71,6 +87,14 @@ changed, and the two checks above are what tie those files to what runs.
 
 **Negative:**
 
+- A scoped run does not test, in a page, the compiler code a page project runs outside `compile()`:
+  `createProject` and its `Project`, and the source map helpers `composeJoinedMap`,
+  `withLineStarts` and `chainMap`. A change to one of them that moves no case's file runs no lane.
+  The package unit tests check it, for what they assert (`packages/compiler/test/project.test.ts`,
+  the `sourcemap*` tests in `packages/codegen/test` and `packages/unplugin/test`), and the gate
+  runs them. CI runs every lane on every case. `UF_SCOPE=all` runs them locally.
+- A change under one case's `__output__/vue/` runs that case on Vue's lane alone, so each
+  follower's pixel comparison with Vue (L10) is left to CI, as under ADR-0167.
 - A page test also reads a few of the compiler's exports directly: each target's capability cells,
   `cssPropertiesOverlap` and `GENERATED_ID_PREFIX` from `ir`. A capability cell is covered, since
   `tests/repo` fails a cell that the targets page doesn't show, and that page runs every lane. A

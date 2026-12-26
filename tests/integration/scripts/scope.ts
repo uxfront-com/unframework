@@ -1,12 +1,13 @@
-// Whether a local run of `scripts/run.ts` runs only the cases a change can affect (ADR-0167,
+// Whether a local run of `scripts/run.ts` runs only the cases whose files changed (ADR-0167,
 // ADR-0177). The golden guard makes every page project run a case's committed files, and `compile`,
-// which every run starts, proves they are what the compiler writes. So a change to the compiler's
-// source reaches a lane only through a case's files: a lane runs when one of its cases has a changed
+// which every run starts, proves they are what `compile()` writes. So a change to the compiler's
+// source keeps a lane only through a case's files: a lane runs when one of its cases has a changed
 // file, its page projects on those cases alone, and every other lane is reported as not run. A
-// change to anything shared runs every lane. CI is scoped only where its workflow names the ref in
-// UF_SCOPE, which `ci.yml` does on a pull request (ADR-0178): run with `--lane <target>`, this
-// script prints that lane job's scope as step outputs. Scoping never fails a run: when it can't
-// tell, every lane runs.
+// page project also runs compiler code that `compile` never does, `createProject`, the source map
+// joins and a few helpers of `ir`: a change to one of those files runs every lane, as a change to
+// anything shared does (ADR-0178). CI is scoped only where its workflow names the ref in UF_SCOPE,
+// which `ci.yml` does on a pull request: run with `--lane <target>`, this script prints that lane
+// job's scope as step outputs. Scoping never fails a run: when it can't tell, every lane runs.
 import { spawnSync } from "node:child_process";
 
 import { REPO_ROOT } from "../harness/paths.ts";
@@ -68,9 +69,9 @@ export interface ScopeInput {
 }
 
 /**
- * What reaches a page test only through a case's committed files (ADR-0177): the source and the unit
- * tests of the packages the corpus calls through `compile()`, the schema generated from the IR, and
- * what only `tests/repo` and the `bench` project read.
+ * What keeps a lane only through a case's committed files (ADR-0177): the source and the unit tests
+ * of the compiler's packages, the schema generated from the IR, and what only `tests/repo` and the
+ * `bench` project read. LANE_PATHS takes out what a lane runs itself.
  */
 const COMPILED_PATHS: ReadonlyArray<string> = [
 	"packages/analyzer/src/**",
@@ -88,15 +89,25 @@ const COMPILED_PATHS: ReadonlyArray<string> = [
 	"tests/integration/budgets.json",
 ];
 
-/** The toolchains among them, which the lanes load themselves: a change to one is shared. */
-const TOOLCHAIN_PATHS: ReadonlyArray<string> = [
+/**
+ * What a lane runs itself among them, so a change to one is shared: the toolchains, and the
+ * compiler's source a page project runs outside `compile()` (ADR-0178). That is the `Project` the
+ * bundler plugin builds, the source map joins, and the helpers of `ir` the testing API imports
+ * (`cssPropertiesOverlap`, `GENERATED_ID_PREFIX`).
+ */
+const LANE_PATHS: ReadonlyArray<string> = [
 	"packages/target-*/src/toolchain/**",
 	"packages/codegen/src/toolchain*",
 	"packages/codegen/src/toolchain*/**",
+	"packages/compiler/src/project.ts",
+	"packages/codegen/src/sourcemap.ts",
+	"packages/ir/src/css.ts",
+	"packages/ir/src/tables.ts",
+	"packages/ir/src/html.ts",
 ];
 
 const COMPILED_PATTERNS: ReadonlyArray<RegExp> = COMPILED_PATHS.map(globToRegExp);
-const TOOLCHAIN_PATTERNS: ReadonlyArray<RegExp> = TOOLCHAIN_PATHS.map(globToRegExp);
+const LANE_PATTERNS: ReadonlyArray<RegExp> = LANE_PATHS.map(globToRegExp);
 
 /**
  * A file inside a case's folder: the case's id, and the file's path inside the folder. An id is
@@ -132,7 +143,7 @@ export function unscopedReason(input: Omit<ScopeInput, "targets">): string | und
  * The cases the changed files need on each of the run's targets, or the path that needs every lane.
  * A doc no test reads is ignored. A file inside a case's folder needs the case, on the one target
  * whose golden output it is, else on every target. A path on COMPILED_PATHS needs nothing of its
- * own. Any other file needs every lane.
+ * own, but one on LANE_PATHS. Any other file needs every lane.
  */
 export function casesFor(
 	files: ReadonlyArray<string>,
@@ -153,7 +164,7 @@ export function casesFor(
 			}
 		} else if (
 			!COMPILED_PATTERNS.some((pattern) => pattern.test(file)) ||
-			TOOLCHAIN_PATTERNS.some((pattern) => pattern.test(file))
+			LANE_PATTERNS.some((pattern) => pattern.test(file))
 		) {
 			return { path: file };
 		}

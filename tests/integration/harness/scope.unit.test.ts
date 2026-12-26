@@ -135,6 +135,12 @@ describe("casesFor", () => {
 			"packages/codegen/src/toolchain.ts",
 			"packages/codegen/src/toolchain-node/index.ts",
 			"packages/codegen/src/toolchain-browser/props.ts",
+			// The compiler's source a page project runs outside `compile()` (ADR-0178).
+			"packages/compiler/src/project.ts",
+			"packages/codegen/src/sourcemap.ts",
+			"packages/ir/src/css.ts",
+			"packages/ir/src/tables.ts",
+			"packages/ir/src/html.ts",
 			"packages/testing/src/node/mode.ts",
 			"packages/unplugin/src/vite.ts",
 			"packages/unframework/src/index.ts",

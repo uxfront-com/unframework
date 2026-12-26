@@ -35,10 +35,12 @@ pnpm test:budgets:update -- --case state/counter   # measure only that case; rep
 A local run is scoped by what changed since the merge base of `origin/main` (or `UF_SCOPE`) and
 HEAD: a lane runs when a file of one of its cases changed, its `browser` and `hydrate` projects on
 those cases alone, and its summary lists what did not run, with the reason. A change to the
-compiler's source reaches a lane only through a case's files, so one that moves none runs no lane.
-A change to the harness, a toolchain or a dependency runs every lane. CI scopes a pull request's
-lane jobs by the same rule, and runs every lane on every case in the merge queue, on a push to
-`main` and by hand (ADR-0167, ADR-0177, ADR-0178). A run that names a project, applies a filter or sets `UF_TARGETS` is a partial run. Its summary
+compiler's source keeps a lane only through a case's files, so one that moves none runs no lane.
+A change to the harness, a toolchain or a dependency runs every lane. So does a change to the
+compiler code a page project runs outside `compile()`: `packages/compiler/src/project.ts`,
+`packages/codegen/src/sourcemap.ts` and the `css.ts`, `tables.ts` and `html.ts` of `ir`. CI scopes a
+pull request's lane jobs by the same rule, and runs every lane on every case in the merge queue, on
+a push to `main` and by hand (ADR-0167, ADR-0177, ADR-0178). A run that names a project, applies a filter or sets `UF_TARGETS` is a partial run. Its summary
 judges only what ran. `UF_TARGETS` still runs a case on the target the case names as its own
 reference (ADR-0057). CI's parity job requires every (case, target, layer) cell, but on a scoped pull request, where it
 requires the projects that ran and lists the rest as not run.
