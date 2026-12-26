@@ -156,15 +156,31 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          # The scope reads the pull request's files from its merge commit and that commit's base.
+          fetch-depth: 2
 
       - name: Setup
         uses: uxfront-com/.github/.github/actions/setup@35f7cdaf9b3c62c04b411c6c454c6f75ae43e54b # main
 
+      # On a pull request the lane runs the cases its files can affect (ADR-0178). The checkout
+      # belongs to the runner's user, not the container's, so git needs it named as safe. The merge
+      # queue, a push and a run by hand name no ref, so every case runs.
+      - name: Scope
+        id: scope
+        env:
+          UF_SCOPE: ${{ github.event_name == 'pull_request' && 'HEAD^1' || '' }}
+        run: |
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          node tests/integration/scripts/scope.ts --lane "${{ matrix.target }}" >> "$GITHUB_OUTPUT"
+
       - name: Lane projects
-        run: pnpm --filter @unframework.dev/integration exec vitest run --project "toolchain:${{ matrix.target }}" --project "ssr:${{ matrix.target }}" --project "browser:${{ matrix.target }}" --project "hydrate:${{ matrix.target }}"
+        if: ${{ steps.scope.outputs.run != 'false' }}
+        env:
+          UF_LANE_FILTERS: ${{ steps.scope.outputs.filters }}
+        run: pnpm --filter @unframework.dev/integration exec vitest run --project "toolchain:${{ matrix.target }}" --project "ssr:${{ matrix.target }}" --project "browser:${{ matrix.target }}" --project "hydrate:${{ matrix.target }}" $UF_LANE_FILTERS
 
       - name: Upload the parity results
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && steps.scope.outputs.run != 'false' }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: parity-lane-${{ matrix.target }}
@@ -480,6 +496,8 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          # The scope the lanes ran by, read the same way (ADR-0178).
+          fetch-depth: 2
 
       - name: Setup
         uses: uxfront-com/.github/.github/actions/setup@35f7cdaf9b3c62c04b411c6c454c6f75ae43e54b # main
@@ -492,6 +510,8 @@ jobs:
           merge-multiple: true
 
       - name: Summarise
+        env:
+          UF_SCOPE: ${{ github.event_name == 'pull_request' && 'HEAD^1' || '' }}
         run: pnpm --filter @unframework.dev/integration summary
 
       - name: Upload the parity matrix

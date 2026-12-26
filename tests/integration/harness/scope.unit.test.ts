@@ -5,7 +5,13 @@ import { execFileSync } from "node:child_process";
 import { describe, expect, it } from "vitest";
 
 import { isUntestedDoc, runsTests } from "../scripts/canary-paths.ts";
-import { casesFor, readChanges, resolveScope, unscopedReason } from "../scripts/scope.ts";
+import {
+	casesFor,
+	laneScope,
+	readChanges,
+	resolveScope,
+	unscopedReason,
+} from "../scripts/scope.ts";
 import type { Changes, ReadChanges, ScopeInput } from "../scripts/scope.ts";
 import { REPO_ROOT } from "./paths.ts";
 import { selectTargets } from "./targets.ts";
@@ -36,11 +42,15 @@ describe("unscopedReason", () => {
 		expect(unscopedReason(input({ env: { CI: "0", UF_SCOPE: "HEAD" } }))).toBeUndefined();
 	});
 
-	it("never scopes CI, an update run, a run that names projects or targets, or UF_SCOPE=all", () => {
-		expect(unscopedReason(input({ env: { CI: "1" } }))).toBe("CI is never scoped");
-		expect(unscopedReason(input({ env: { CI: "true", UF_SCOPE: "HEAD" } }))).toBe(
-			"CI is never scoped",
-		);
+	it("scopes CI only where its workflow names the ref, as ci.yml does on a pull request", () => {
+		const reason = "CI is scoped only by the ref its workflow names in UF_SCOPE";
+		expect(unscopedReason(input({ env: { CI: "1" } }))).toBe(reason);
+		expect(unscopedReason(input({ env: { CI: "true", UF_SCOPE: " " } }))).toBe(reason);
+		expect(unscopedReason(input({ env: { CI: "true", UF_SCOPE: "HEAD^1" } }))).toBeUndefined();
+		expect(unscopedReason(input({ env: { CI: "true", UF_SCOPE: "all" } }))).toBe("UF_SCOPE=all");
+	});
+
+	it("never scopes an update run, a run that names projects or targets, or UF_SCOPE=all", () => {
 		expect(unscopedReason(input({ update: true }))).toBe(
 			"an update run writes every target's files",
 		);
@@ -139,6 +149,11 @@ describe("casesFor", () => {
 			// A file in the cases' directory that is no case's.
 			`${CASES}/basics/stray.ts`,
 			`${CASES}/stray.ts`,
+			// A folder outside kebab-case is no case's: its name never becomes a path filter.
+			`${CASES}/basics/$(id)/x.test.ts`,
+			`${CASES}/basics/a b/x.test.ts`,
+			`${CASES}/Basics/hello/x.test.ts`,
+			`${CASES}/basics/hello;x/x.test.ts`,
 		]) {
 			expect(casesFor([REACT, `${HELLO}/hello.test.ts`, path], TARGETS)).toEqual({ path });
 		}
@@ -159,6 +174,36 @@ describe("casesFor", () => {
 		// A deleted package README fails tests/repo's template test.
 		expect(casesFor([REACT, "packages/no-such-package/README.md"], TARGETS, () => false)).toEqual({
 			path: "packages/no-such-package/README.md",
+		});
+	});
+});
+
+describe("laneScope", () => {
+	const scoped = {
+		kind: "scoped" as const,
+		lanes: { react: ["basics/hello", "state/counter"] },
+		reason: "no file of its cases changed since HEAD^1 (012345678)",
+		ref: "HEAD^1",
+		mergeBase: MERGE_BASE,
+		files: 2,
+	};
+
+	it("runs a lane whole when every lane runs", () => {
+		expect(laneScope("react", { kind: "every", reason: "CI" })).toEqual({ run: true, filters: [] });
+	});
+
+	it("runs a lane with cases on them alone, its node projects whole", () => {
+		expect(laneScope("react", scoped)).toEqual({
+			run: true,
+			filters: ["harness/", "cases/basics/hello/", "cases/state/counter/"],
+		});
+	});
+
+	it("runs no test in a lane without a case", () => {
+		expect(laneScope("vue", scoped)).toEqual({ run: false, filters: [] });
+		expect(laneScope("react", { ...scoped, lanes: { react: [] } })).toEqual({
+			run: false,
+			filters: [],
 		});
 	});
 });
@@ -225,7 +270,7 @@ describe("resolveScope", () => {
 		const refs: Array<string> = [];
 		expect(resolveScope(input({ env: { CI: "1" } }), changed([REACT], refs))).toEqual({
 			kind: "every",
-			reason: "CI is never scoped",
+			reason: "CI is scoped only by the ref its workflow names in UF_SCOPE",
 		});
 		expect(refs).toEqual([]);
 	});
