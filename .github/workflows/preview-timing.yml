@@ -1,0 +1,50 @@
+name: Preview timing (temporary)
+on: pull_request
+permissions:
+  contents: read
+jobs:
+  measure:
+    name: ${{ matrix.job }} ${{ matrix.target }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        job: [target]
+        target: [react, vue, svelte, solid, angular, qwik, astro]
+        include:
+          - { job: full, ref: main }
+          - { job: growth }
+          - { job: same }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: uxfront-com/.github/.github/actions/setup@35f7cdaf9b3c62c04b411c6c454c6f75ae43e54b # main
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: uxfront-com/inkline
+          # The last commit on 0.10.3, unless the job names another.
+          ref: ${{ matrix.ref || '393a05fc838469c0bc4935ef22e871117cd4e968' }}
+          path: inkline
+          persist-credentials: false
+      - run: (cd inkline && pnpm install --frozen-lockfile)
+      - name: Measure
+        env:
+          JOB: ${{ matrix.job }}
+          TARGET: ${{ matrix.target }}
+        run: |
+          ui=$PWD/inkline/ui
+          three() { for i in 1 2 3; do bash checks/time.sh "$@"; done; }
+          nproc
+          find "$ui/components/src" -name '*.example.uf.tsx' | wc -l
+          case $JOB in
+            full) bash checks/swap.sh . inkline; three "$ui/components" ;;
+            growth) bash checks/swap.sh . inkline; bash checks/half.sh inkline
+              for i in 1 2 3; do bash checks/time.sh "$ui/components-half"; bash checks/time.sh "$ui/components"; done ;;
+            same) bash checks/time.sh "$ui/components"; mv "$ui/components/preview-time" old
+              bash checks/swap.sh . inkline; bash checks/time.sh "$ui/components"
+              node checks/same.mjs old "$ui/components/preview-time" ;;
+            target) three "$ui/components" --target "$TARGET"; echo swapped
+              bash checks/swap.sh . inkline; three "$ui/components" --target "$TARGET" ;;
+          esac
