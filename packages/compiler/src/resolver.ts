@@ -84,7 +84,7 @@ export interface FileResolverOptions {
 	typeOracle?: TypeOracle;
 	/**
 	 * Whether the files stay as they are for as long as the resolver is used, as they do for a
-	 * one-off build (ADR-0178): each is then read, and each child analysed, once for good. A project
+	 * one-off build (ADR-0178): each is then read, and each child analyzed, once for good. A project
 	 * still reads them again after an `update`. Defaults to `false`: a `resolve()` reads each file
 	 * as it is when none is in flight, so it sees an edit.
 	 */

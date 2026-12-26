@@ -917,10 +917,35 @@ describe("what a project keeps between compiles (ADR-0178)", () => {
 	it("tries a read that failed again, through the cycle search and the analysis", async () => {
 		const { state, readFile } = childReads();
 		const resolve = createFileResolver({ root: "/project", readFile, immutable: true });
-		// The parent's analysis searches for cycles through the child before it analyses it.
+		// The parent's analysis searches for cycles through the child before it analyzes it.
 		const through = { specifier: "./First.uf.tsx", importer: "Page.uf.tsx" };
 		state.failing = 1;
 		await expect(resolve(through)).rejects.toThrow("EMFILE");
 		expect((await resolve(through))?.components[0]?.name).toBe("First");
+	});
+
+	it("gives a resolve after an update the child's new API while an older one is in flight", async () => {
+		const { files, readFile } = childReads();
+		files.set("/project/Held.uf.tsx", CHILD);
+		const gate = Promise.withResolvers<void>();
+		const project = createProject({
+			root: "/project",
+			readFile: async (path) => {
+				if (path.endsWith("/Held.uf.tsx")) {
+					await gate.promise;
+				}
+				return readFile(path);
+			},
+			targets: [],
+		});
+		const props = async () =>
+			(await project.resolve(request))?.components[0]?.props.map(({ name }) => name);
+		const held = project.resolve({ specifier: "./Held.uf.tsx", importer: "First.uf.tsx" });
+		expect(await props()).toEqual(["label"]);
+		files.set("/project/Child.uf.tsx", WITH_HINT);
+		await project.update(["Child.uf.tsx"]);
+		expect(await props()).toEqual(["label", "hint"]);
+		gate.resolve();
+		await held;
 	});
 });

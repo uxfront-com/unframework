@@ -9,9 +9,11 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { compile, createFileResolver, createSyntacticOracle } from "@unframework.dev/compiler";
+import type * as Compiler from "@unframework.dev/compiler";
 import type { TargetName } from "@unframework.dev/compiler";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { buildPreview } from "../src/preview/build.ts";
 import { readCatalogue } from "../src/preview/catalogue.ts";
 import type { PreviewCatalogue } from "../src/preview/catalogue.ts";
 import { exampleTransform, staticExampleTransform } from "../src/preview/instrument.ts";
@@ -33,6 +35,21 @@ vi.mock("node:fs/promises", async (importActual) => {
 				return Promise.reject(Object.assign(new Error("EMFILE"), { code: "EMFILE" }));
 			}
 			return actual.readFile(path, encoding);
+		},
+	};
+});
+
+// The file each `compile()` of the preview's own names: one each time it analyzes an example, for
+// the catalogue or for a rewrite. The plugin compiles through its project, which isn't counted.
+const analyzed = vi.hoisted(() => [] as Array<string>);
+
+vi.mock("@unframework.dev/compiler", async (importActual) => {
+	const actual = await importActual<typeof Compiler>();
+	return {
+		...actual,
+		compile: (...args: Parameters<typeof actual.compile>) => {
+			analyzed.push(args[1].filename);
+			return actual.compile(...args);
 		},
 	};
 });
@@ -242,6 +259,7 @@ describe("staticExampleTransform (ADR-0178)", () => {
 
 	beforeEach(() => {
 		disk.failing = undefined;
+		analyzed.length = 0;
 	});
 
 	async function fixture() {
@@ -252,6 +270,7 @@ describe("staticExampleTransform (ADR-0178)", () => {
 		});
 		const catalogue = await readCatalogue(root, join(root, "src"));
 		disk.reads = [];
+		analyzed.length = 0;
 		return {
 			root,
 			catalogue,
@@ -271,6 +290,11 @@ describe("staticExampleTransform (ADR-0178)", () => {
 		const first = await calls();
 		expect(first[0]).toContain(BOUND);
 		expect(await calls()).toEqual(first);
+		// Each example is rewritten once, whatever the calls.
+		expect(analyzed.toSorted()).toEqual([
+			"examples/One.example.uf.tsx",
+			"examples/Two.example.uf.tsx",
+		]);
 		// Once for the analysis, and once for the oracle that reads its types.
 		expect(disk.reads.filter((path) => path === tag)).toHaveLength(2);
 		const dev = exampleTransform(root, catalogue)!;
@@ -297,4 +321,16 @@ describe("staticExampleTransform (ADR-0178)", () => {
 		expect(await transform(one, example("One"))).toBeUndefined();
 		expect(await transform(one, example("One"))).toContain(BOUND);
 	});
+
+	it(
+		"is what a static build uses: one rewrite of each example for all its targets",
+		{ timeout: 120_000 },
+		async () => {
+			const out = mkdtempSync(join(tmpdir(), "uf-instrument-out-"));
+			await buildPreview({ root: FIXTURE, targets: ["react", "vue"], out });
+			// Once for the catalogue, and once for the rewrite.
+			const flags = analyzed.filter((file) => file === "examples/Flags.example.uf.tsx");
+			expect(flags).toHaveLength(2);
+		},
+	);
 });

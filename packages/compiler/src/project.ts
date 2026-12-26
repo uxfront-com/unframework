@@ -132,7 +132,7 @@ interface Analysed {
  */
 const CYCLE = Symbol("cycle");
 
-/** A project's session: the children analysed in it, each file's component imports and its text. */
+/** A project's session: the children analyzed in it, each file's component imports and its text. */
 interface Session {
 	analyses: Map<string, Promise<Analysed | undefined>>;
 	imports: Map<string, Promise<Array<string>>>;
@@ -176,7 +176,7 @@ export function createProject(options: ProjectOptions): Project {
 	const copies = new Map<string, string>();
 
 	/**
-	 * The children analysed in a session, by file (ADR-0118): a parent reads each child with its own
+	 * The children analyzed in a session, by file (ADR-0118): a parent reads each child with its own
 	 * children, so without it a child that many paths reach is read once per path. It reads each
 	 * file's text once too: the children, the cycle searches and the compile itself share it.
 	 *
@@ -761,9 +761,9 @@ export function createProject(options: ProjectOptions): Project {
  * of the file, its stylesheets, its shapes and its own children's APIs, so an edit that leaves
  * the API alone resolves to the same API, and the parent compiles to the same bytes. A child's
  * API is read from its declarations and its own children's APIs, which give a root component's
- * tags (ADR-0118), each child read once while a resolve is in flight, or once for good where the files are
- * `immutable` (ADR-0178): an import back to a child
- * being read on the same path reads no API, and only `cycle` reports it.
+ * tags (ADR-0118), each child read once while a resolve is in flight, or once for good where
+ * the files are `immutable` (ADR-0178): an import back to a child being read on the same path
+ * reads no API, and only `cycle` reports it.
  * Its stylesheets are read, for the scope id its API carries (ADR-0063). It reads a stylesheet for
  * `stylesheet` too, and for `module` a shared `.ts` module, a specifier without an extension
  * naming its `.ts`, and follows its relative imports through every `.ts` module they reach, each
