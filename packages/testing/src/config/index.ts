@@ -25,6 +25,7 @@ import { ufMapStack } from "../node/thrown.ts";
 import { noErrorBroadcast } from "./broadcast.ts";
 import { discoverCases, EXCLUDED } from "./cases.ts";
 import type { ProjectCase } from "./cases.ts";
+import { closeFinishedBrowser, recordPages } from "./close-browser.ts";
 import { passThroughDeclarations, projectPlugins, withProjectVite } from "./project-vite.ts";
 import type { ProjectVite } from "./project-vite.ts";
 
@@ -390,7 +391,7 @@ async function browserProject(
 		mergeConfig(
 			{
 				root: setup.root,
-				plugins: [...(await unpluginOf(target)), noErrorBroadcast()],
+				plugins: [...(await unpluginOf(target)), noErrorBroadcast(), closeFinishedBrowser()],
 				// The testing API's own browser dependencies (CommonJS axe-core, parse5), listed up front:
 				// one discovered mid-run reloads the page. The package itself is not pre-bundled: installed,
 				// it would carry a second copy of Vitest's runner, whose suite the specs' tests never reach.
@@ -406,6 +407,10 @@ async function browserProject(
 		setup.vite,
 		{ target, mode: "browser" },
 	);
+	const browser = parityBrowser({
+		name,
+		commands: { ...toolchain.browserCommands?.(context), ufMapStack },
+	});
 	return {
 		...config,
 		extends: false,
@@ -434,10 +439,8 @@ async function browserProject(
 				},
 				sequence: { groupOrder: group(setup, "browser", target) },
 				browser: {
-					...parityBrowser({
-						name,
-						commands: { ...toolchain.browserCommands?.(context), ufMapStack },
-					}),
+					...browser,
+					...(browser.provider && { provider: recordPages(browser.provider) }),
 					// Vitest's failure screenshots go next to the test by default, among the expectations.
 					screenshotDirectory: join(setup.root, ".reports", "failures"),
 				},
