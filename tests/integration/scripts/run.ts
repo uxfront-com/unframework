@@ -7,10 +7,10 @@
 // ends, after a line that says what it ran and how. A run of one target's projects is one
 // process, its output as it comes.
 //
-// A local run scopes its lanes by what changed since the merge base of UF_SCOPE (`origin/main` by
-// default) and HEAD: a change inside one target's `src` runs that target's lane, and the summary
-// lists every other lane as not run (ADR-0167, `scripts/scope.ts`). CI is never scoped, and
-// UF_SCOPE=all runs every lane.
+// A local run is scoped by what changed since the merge base of UF_SCOPE (`origin/main` by default)
+// and HEAD: a lane runs when a file of one of its cases changed, its page projects on those cases
+// alone, and the summary lists what did not run (ADR-0167, ADR-0177, `scripts/scope.ts`). CI is
+// never scoped, and UF_SCOPE=all runs every lane.
 //
 // `--update` sets UF_UPDATE=1 (ADR-0029): the compile project writes the goldens and the
 // reference target the shared expectations. It is refused in CI, which never writes.
@@ -51,7 +51,7 @@ const scheduled = scheduleRun({
 });
 const schedule = scheduled.kind === "lanes" ? scoped(scheduled) : scheduled;
 
-/** The lanes schedule without the lanes the change can't affect, its scope printed (ADR-0167). */
+/** The lanes schedule without what the change can't affect, its scope printed (ADR-0167, ADR-0177). */
 function scoped(lanes: Extract<Schedule, { kind: "lanes" }>): Extract<Schedule, { kind: "lanes" }> {
 	const scope = resolveScope({
 		args,
@@ -63,9 +63,10 @@ function scoped(lanes: Extract<Schedule, { kind: "lanes" }>): Extract<Schedule, 
 		console.log(`[uf:scope] every lane runs: ${scope.reason}`);
 		return lanes;
 	}
-	const result = scopeSchedule(lanes, scope.targets, scope.reason);
+	const result = scopeSchedule(lanes, scope.lanes, scope.reason);
+	const running = result.lanes.map((lane) => `${lane.name} (${scope.lanes[lane.name]!.length})`);
 	console.log(
-		`[uf:scope] ${scope.files} changed file(s) since ${scope.ref} (${scope.mergeBase.slice(0, 9)}): running ${scope.targets.join(", ")}' lane(s); ${result.notRun.length} lane(s) not run. ${SCOPE_ENV}=${SCOPE_ALL} runs every lane.`,
+		`[uf:scope] ${scope.files} changed file(s) since ${scope.ref} (${scope.mergeBase.slice(0, 9)}): ${running.length ? `running the lane(s), each on its changed case(s), of ${running.join(", ")}` : "no case's files changed, so no lane runs"}; ${lanes.lanes.length - result.lanes.length} lane(s) not run. ${SCOPE_ENV}=${SCOPE_ALL} runs every lane on every case.`,
 	);
 	return result;
 }

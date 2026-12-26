@@ -55,8 +55,9 @@ export interface SummaryRun {
 	 */
 	browserOnly?: boolean | undefined;
 	/**
-	 * The lanes a scoped local run left out (ADR-0167): each is printed and written into the
-	 * Markdown as not run, never as passed, and the run is partial.
+	 * What a scoped local run left out (ADR-0167, ADR-0177): each lane, and each one that ran on
+	 * some cases only, is printed and written into the Markdown as not run, never as passed, and
+	 * the run is partial.
 	 */
 	notRun?: ReadonlyArray<NotRun> | undefined;
 }
@@ -119,16 +120,19 @@ export function runSummary(env: NodeJS.ProcessEnv, run: SummaryRun): number {
 	}
 	const notRun = run.notRun ?? [];
 	if (notRun.length) {
-		const lines = notRun.map(
-			({ lane, projects, reason }) => `not run: ${lane} (${projects.join(", ")}), ${reason}`,
+		const lines = notRun.map(({ lane, projects, reason, cases }) =>
+			cases
+				? `run on ${cases.length} case(s) only (${cases.join(", ")}): ${lane} (${projects.join(", ")}), every other: ${reason}`
+				: `not run: ${lane} (${projects.join(", ")}), ${reason}`,
 		);
 		appendFileSync(where, `\n### Not run\n\n${lines.map((line) => `- ${line}`).join("\n")}\n`);
 		process.stdout.write(lines.map((line) => `[uf:summary] ${line}\n`).join(""));
 	}
 	if (!result.problems.length) {
-		const partial = notRun.length
-			? ` (partial run, ${notRun.length} lane(s) not run)`
-			: result.complete
+		const left = notRun.filter((each) => !each.cases).length;
+		const partial = left
+			? ` (partial run, ${left} lane(s) not run)`
+			: result.complete && !notRun.length
 				? ""
 				: " (partial run)";
 		process.stdout.write(`[uf:summary] The parity matrix is green${partial}: ${where}\n`);

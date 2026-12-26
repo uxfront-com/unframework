@@ -1,11 +1,11 @@
-// Whether a local run scopes its lanes by what changed (ADR-0167): the conditions that turn it off,
-// the path rules, and what git can't answer.
+// Whether a local run is scoped by what changed (ADR-0167, ADR-0177): the conditions that turn it
+// off, the path rules, and what git can't answer.
 import { execFileSync } from "node:child_process";
 
 import { describe, expect, it } from "vitest";
 
 import { isUntestedDoc, runsTests } from "../scripts/canary-paths.ts";
-import { lanesFor, readChanges, resolveScope, unscopedReason } from "../scripts/scope.ts";
+import { casesFor, readChanges, resolveScope, unscopedReason } from "../scripts/scope.ts";
 import type { Changes, ReadChanges, ScopeInput } from "../scripts/scope.ts";
 import { REPO_ROOT } from "./paths.ts";
 import { selectTargets } from "./targets.ts";
@@ -13,6 +13,8 @@ import { selectTargets } from "./targets.ts";
 const TARGETS = selectTargets(undefined);
 const MERGE_BASE = "0123456789abcdef";
 const REACT = "packages/target-react/src/index.ts";
+const CASES = "tests/integration/cases";
+const HELLO = `${CASES}/basics/hello`;
 
 function input(overrides: Partial<ScopeInput> = {}): ScopeInput {
 	return { args: [], env: {}, update: false, targets: TARGETS, ...overrides };
@@ -52,37 +54,94 @@ describe("unscopedReason", () => {
 	});
 });
 
-describe("lanesFor", () => {
-	it("keeps the lane of each target whose src changed, in the run's order", () => {
-		expect(lanesFor([REACT], TARGETS)).toEqual({ targets: ["react"] });
+describe("casesFor", () => {
+	const every = (...ids: Array<string>) =>
+		Object.fromEntries(TARGETS.map((target) => [target, ids]));
+
+	it("needs a case on every target for a file of its folder", () => {
+		for (const file of [
+			"Hello.uf.tsx",
+			"hello.test.ts",
+			"case.json",
+			"__expected__/dom.initial.html",
+		]) {
+			expect(casesFor([`${HELLO}/${file}`], TARGETS)).toEqual({ lanes: every("basics/hello") });
+		}
+		// The IR's golden file is no target's: every target's output comes from it.
+		expect(casesFor([`${HELLO}/__output__/ir.json`], TARGETS)).toEqual({
+			lanes: every("basics/hello"),
+		});
+	});
+
+	it("needs a case on one target alone for that target's golden output", () => {
 		expect(
-			lanesFor(
-				["packages/target-vue/src/emit.ts", REACT, "packages/target-react/src/a/b.ts"],
+			casesFor(
+				[
+					`${HELLO}/__output__/react/Hello.tsx`,
+					`${CASES}/state/counter/__output__/react/Counter.tsx`,
+					`${CASES}/state/counter/__output__/solid2/_unframework/a.ts`,
+				],
 				TARGETS,
 			),
-		).toEqual({ targets: TARGETS.filter((target) => target === "react" || target === "vue") });
-		expect(lanesFor(["packages/target-solid2/src/index.ts"], TARGETS)).toEqual({
-			targets: ["solid2"],
+		).toEqual({ lanes: { react: ["basics/hello", "state/counter"], solid2: ["state/counter"] } });
+		// A golden output of a target the run doesn't hold is some file of the case.
+		expect(casesFor([`${HELLO}/__output__/react/Hello.tsx`], ["vue", "angular"])).toEqual({
+			lanes: { vue: ["basics/hello"], angular: ["basics/hello"] },
+		});
+	});
+
+	it("needs no lane for the compiler's source, which reaches a lane through a case's files", () => {
+		const compiled = [
+			REACT,
+			"packages/target-preact/src/index.ts",
+			"packages/analyzer/src/expressions.ts",
+			"packages/codegen/src/js/print.ts",
+			"packages/compiler/src/index.ts",
+			"packages/diagnostics/src/catalogue.ts",
+			"packages/ir/src/types.ts",
+			"packages/ir/schema/ir.schema.json",
+			"packages/parser/src/parse.ts",
+			"packages/type-oracle/src/index.ts",
+			"packages/target-react/test/emit.test.ts",
+			"packages/testing/test/config.test.ts",
+			"apps/web/content/docs/3.reference/2.diagnostics.md",
+			"apps/web/content/docs/3.reference/2.diagnostics/uf1002.md",
+			"tests/integration/budgets.json",
+		];
+		for (const path of compiled) {
+			expect(casesFor([path], TARGETS)).toEqual({ lanes: {} });
+		}
+		expect(casesFor([...compiled, `${HELLO}/__output__/vue/Hello.vue`], TARGETS)).toEqual({
+			lanes: { vue: ["basics/hello"] },
 		});
 	});
 
 	it("needs every lane for anything shared, and names the first such path", () => {
 		for (const path of [
 			"tests/integration/harness/targets.ts",
+			"tests/integration/vitest.config.ts",
+			// A toolchain: the lanes load it themselves.
 			"packages/target-react/src/toolchain/act.ts",
+			"packages/codegen/src/toolchain.ts",
+			"packages/codegen/src/toolchain-node/index.ts",
+			"packages/codegen/src/toolchain-browser/props.ts",
 			"packages/testing/src/node/mode.ts",
-			"packages/compiler/src/index.ts",
-			"tests/integration/cases/basics/hello/Hello.uf.tsx",
+			"packages/unplugin/src/vite.ts",
+			"packages/unframework/src/index.ts",
+			"packages/type-oracle-tsgo/src/index.ts",
+			"tests/toolchains/react/tsconfig.json",
 			"pnpm-lock.yaml",
-			// A target's files outside its src: its package.json, its tests.
+			// A package's files outside its src and its tests.
 			"packages/target-react/package.json",
-			"packages/target-react/test/emit.test.ts",
-			// A target this run doesn't hold, or one that doesn't exist.
-			"packages/target-preact/src/index.ts",
+			"packages/ir/scripts/generate-schema.ts",
+			// The page that holds every target's capability cells, which a page test reads.
+			"apps/web/content/docs/3.reference/1.targets.md",
+			// A file in the cases' directory that is no case's.
+			`${CASES}/basics/stray.ts`,
+			`${CASES}/stray.ts`,
 		]) {
-			expect(lanesFor([REACT, path], TARGETS)).toEqual({ path });
+			expect(casesFor([REACT, `${HELLO}/hello.test.ts`, path], TARGETS)).toEqual({ path });
 		}
-		expect(lanesFor([REACT], ["vue", "angular"])).toEqual({ path: REACT });
 	});
 
 	it("ignores the docs no test reads, and keeps the ones a test reads", () => {
@@ -91,14 +150,14 @@ describe("lanesFor", () => {
 			"docs/adrs/0001-x.md",
 			"packages/no-such-package/README.md",
 		];
-		expect(lanesFor([REACT, ...docs], TARGETS, () => true)).toEqual({ targets: ["react"] });
-		expect(lanesFor(docs, TARGETS, () => true)).toEqual({ none: true });
-		expect(lanesFor([], TARGETS)).toEqual({ none: true });
-		expect(lanesFor([REACT, ".github/CONTRIBUTING.md"], TARGETS)).toEqual({
+		expect(casesFor([REACT, ...docs], TARGETS, () => true)).toEqual({ lanes: {} });
+		expect(casesFor(docs, TARGETS, () => true)).toEqual({ none: true });
+		expect(casesFor([], TARGETS)).toEqual({ none: true });
+		expect(casesFor([REACT, ".github/CONTRIBUTING.md"], TARGETS)).toEqual({
 			path: ".github/CONTRIBUTING.md",
 		});
 		// A deleted package README fails tests/repo's template test.
-		expect(lanesFor([REACT, "packages/no-such-package/README.md"], TARGETS, () => false)).toEqual({
+		expect(casesFor([REACT, "packages/no-such-package/README.md"], TARGETS, () => false)).toEqual({
 			path: "packages/no-such-package/README.md",
 		});
 	});
@@ -122,17 +181,22 @@ describe("isUntestedDoc", () => {
 });
 
 describe("resolveScope", () => {
-	it("scopes a one-target change to that target's lane, against origin/main by default", () => {
+	it("scopes a change to the cases whose files changed, against origin/main by default", () => {
 		const refs: Array<string> = [];
-		expect(resolveScope(input(), changed([REACT], refs))).toEqual({
+		const output = `${HELLO}/__output__/react/Hello.tsx`;
+		expect(resolveScope(input(), changed([REACT, output], refs))).toEqual({
 			kind: "scoped",
-			targets: ["react"],
-			reason: "only react changed since origin/main (012345678)",
+			lanes: { react: ["basics/hello"] },
+			reason: "no file of its cases changed since origin/main (012345678)",
 			ref: "origin/main",
 			mergeBase: MERGE_BASE,
-			files: 1,
+			files: 2,
 		});
 		expect(refs).toEqual(["origin/main"]);
+	});
+
+	it("scopes a change to the compiler that moves no case's file to no lane at all", () => {
+		expect(resolveScope(input(), changed([REACT]))).toMatchObject({ kind: "scoped", lanes: {} });
 	});
 
 	it("compares with the ref UF_SCOPE names", () => {

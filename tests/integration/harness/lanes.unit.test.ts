@@ -202,56 +202,99 @@ describe("scheduleRun", () => {
 });
 
 describe("scopeSchedule", () => {
-	const REASON = "only react changed since HEAD (012345678)";
+	const REASON = "no file of its cases changed since HEAD (012345678)";
+	const HELLO = "basics/hello";
+	const LISTBOX = "semantics/listbox";
+	const PAGES = /^(?:browser|hydrate):/;
 
-	it("keeps the node job, the reference job and the kept lanes, and reports each other lane", () => {
+	it("runs a kept lane's page projects on its cases alone, and reports every other lane", () => {
 		const full = schedule();
-		const result = scopeSchedule(full, ["react"], REASON);
+		const result = scopeSchedule(full, { react: [HELLO] }, REASON);
 		expect(result.node).toEqual(full.node);
-		expect(result.reference).toEqual(full.reference);
 		expect(result.pool).toBe(full.pool);
-		expect(result.lanes).toEqual([lane(full, "react")]);
-		expect(result.notRun).toEqual(
-			LANE_ORDER.filter((name) => name !== "react").map((name) => ({
+		// `harness/` keeps the lane's toolchain and ssr projects, whose files a path filter drops.
+		expect(result.lanes).toEqual([
+			{
+				...lane(full, "react"),
+				args: [...lane(full, "react").args, "harness/", "cases/basics/hello/"],
+			},
+		]);
+		// The reference job runs the same cases, so the lane's L10 finds its capture.
+		expect(result.reference).toEqual({
+			...full.reference!,
+			args: [...full.reference!.args, "cases/basics/hello/"],
+		});
+		const partly = (job: Job) => ({
+			lane: job.name,
+			projects: job.projects.filter((project) => PAGES.test(project)),
+			reason: REASON,
+			cases: [HELLO],
+		});
+		expect(result.notRun).toEqual([
+			...LANE_ORDER.filter((name) => name !== "react").map((name) => ({
 				lane: name,
 				projects: lane(full, name).projects,
 				reason: REASON,
 			})),
-		);
+			partly(full.reference!),
+			partly(lane(full, "react")),
+		]);
 		// The summary requires exactly what the started jobs run.
 		const started = [full.reference!, full.node!, ...result.lanes].flatMap((job) => job.projects);
 		expect(result.projects.toSorted()).toEqual([...new Set(started)].toSorted());
-		// Every project of the full run either runs or is in a lane reported as not run.
-		expect(
-			[...result.projects, ...result.notRun.flatMap((each) => each.projects)].toSorted(),
-		).toEqual([...new Set([...full.projects, "browser:react"])].toSorted());
 	});
 
-	it("still requires a case reference's browser project the reference job runs, its lane dropped", () => {
-		const result = scopeSchedule(schedule(), ["svelte"], REASON);
-		expect(result.notRun.map((each) => each.lane)).toContain("react");
+	it("gives the reference job the cases of every kept lane, each once", () => {
+		const full = schedule();
+		const result = scopeSchedule(full, { vue: [LISTBOX, HELLO], svelte: [HELLO] }, REASON);
+		expect(result.lanes.map((each) => each.name)).toEqual(["svelte", "vue"]);
+		expect(result.reference!.args.slice(full.reference!.args.length)).toEqual([
+			"cases/basics/hello/",
+			"cases/semantics/listbox/",
+		]);
+		expect(lane(result, "vue").args.slice(lane(full, "vue").args.length)).toEqual([
+			"harness/",
+			"cases/semantics/listbox/",
+			"cases/basics/hello/",
+		]);
+		// A case reference's browser project stays required: the reference job still runs it.
 		expect(result.projects).toContain("browser:react");
 		expect(result.projects).not.toContain("toolchain:react");
 	});
 
-	it("keeps two lanes for two targets, and every lane when it keeps them all", () => {
-		const full = schedule();
-		expect(scopeSchedule(full, ["vue", "react"], REASON).lanes.map((each) => each.name)).toEqual([
-			"react",
-			"vue",
-		]);
-		const all = scopeSchedule(full, LANE_ORDER, REASON);
-		expect(all).toEqual(full);
-		expect(all.notRun).toEqual([]);
+	it("keeps a caller's own arguments before the filters it adds", () => {
+		const result = scopeSchedule(schedule(["-t", "hello"]), { react: [HELLO] }, REASON);
+		expect(lane(result, "react").args).toEqual(
+			expect.arrayContaining(["-t", "hello", "harness/", "cases/basics/hello/"]),
+		);
 	});
 
-	it("leaves a schedule with no lanes to start as the node and reference jobs alone", () => {
-		const result = scopeSchedule(schedule(), [], REASON);
-		expect(result.lanes).toEqual([]);
-		expect(result.notRun).toHaveLength(LANE_ORDER.length);
-		expect(result.projects.toSorted()).toEqual(
-			["browser:react", "browser:vue", "compile", "harness"].toSorted(),
-		);
+	it("starts neither a lane nor the reference job when no lane has a case", () => {
+		const full = schedule();
+		const without: Array<Record<string, Array<string>>> = [{}, { react: [] }, { preact: [HELLO] }];
+		for (const keep of without) {
+			const result = scopeSchedule(full, keep, REASON);
+			expect(result.lanes).toEqual([]);
+			expect(result.reference).toBeUndefined();
+			expect(result.node).toEqual(full.node);
+			expect(result.projects.toSorted()).toEqual(["compile", "harness"]);
+			expect(result.notRun).toEqual(
+				[...full.lanes, full.reference!].map((job) => ({
+					lane: job.name,
+					projects: job.projects,
+					reason: REASON,
+				})),
+			);
+		}
+	});
+
+	it("starts the kept lanes alone with baseline pixels, which have no reference job", () => {
+		const result = scopeSchedule(schedule([], { mode: baseline }), { vue: [HELLO] }, REASON);
+		expect(result.reference).toBeUndefined();
+		expect(result.lanes.map((each) => each.name)).toEqual(["vue"]);
+		expect(result.notRun.filter((each) => each.cases)).toEqual([
+			{ lane: "vue", projects: ["browser:vue", "hydrate:vue"], reason: REASON, cases: [HELLO] },
+		]);
 	});
 });
 

@@ -90,15 +90,19 @@ export type Schedule =
 			pool: number;
 			/** Every project the run starts, each in one job: the summary requires them. */
 			projects: Array<string>;
-			/** The lanes a scoped local run left out (ADR-0167), each with its projects and why. */
+			/** What a scoped local run left out (ADR-0167, ADR-0177), each with its projects and why. */
 			notRun: Array<NotRun>;
 	  };
 
-/** A lane a scoped run left out. */
+/** What a scoped run left out: a job, or every case but some of a job's page projects. */
 export interface NotRun {
+	/** The job's name: a lane's target, or `reference`. */
 	lane: string;
+	/** The projects left out, or with `cases` the page projects that ran on those cases alone. */
 	projects: Array<string>;
 	reason: string;
+	/** The only cases the projects ran (ADR-0177). Without it, they did not run at all. */
+	cases?: Array<string>;
 }
 
 /** What {@link scheduleRun} reads. */
@@ -280,29 +284,57 @@ export function scheduleRun(input: RunInput): Schedule {
 	};
 }
 
+/** A project whose spec files sit in the cases' folders, so a path filter can name its cases. */
+const PAGE_PROJECT = /^(?:browser|hydrate):/;
+/** The path filter that keeps a lane's `toolchain` and `ssr` projects, whose files sit there. */
+const HARNESS_FILTER = "harness/";
+
+/** The path filter of one case's spec files. */
+function caseFilter(id: string): string {
+	return `cases/${id}/`;
+}
+
 /**
- * The schedule without the lanes of every target but `keep` (ADR-0167): each one left out is in
- * `notRun`, with `reason`, and its projects leave `projects`. The node job and the reference job
- * stay, so a follower's L10 still finds the reference's captures on disk.
+ * The schedule scoped to the cases in `keep`, by lane (ADR-0167, ADR-0177). A lane with cases keeps
+ * its `toolchain` and `ssr` projects whole and runs its page projects on those cases alone. A lane
+ * without any is left out. The reference job runs the cases of every kept lane, so a follower's L10
+ * still finds the reference's captures on disk, and is left out when no lane is kept. The node job
+ * stays whole. `notRun` lists each job left out and each one that ran on some cases only, with
+ * `reason`, and the projects left out leave `projects`.
  */
 export function scopeSchedule(
 	schedule: Extract<Schedule, { kind: "lanes" }>,
-	keep: ReadonlyArray<string>,
+	keep: Readonly<Record<string, ReadonlyArray<string>>>,
 	reason: string,
 ): Extract<Schedule, { kind: "lanes" }> {
-	const dropped = schedule.lanes.filter((lane) => !keep.includes(lane.name));
-	const gone = new Set(dropped.flatMap((lane) => lane.projects));
-	// A project the reference job runs too, like a case reference's browser project, still runs.
-	for (const project of schedule.reference?.projects ?? []) {
-		gone.delete(project);
-	}
+	const kept = schedule.lanes.filter((lane) => keep[lane.name]?.length);
+	const dropped = schedule.lanes.filter((lane) => !kept.includes(lane));
+	const reference = kept.length ? schedule.reference : undefined;
+	const union = [...new Set(kept.flatMap((lane) => keep[lane.name]!))].toSorted();
+	const onCases = (job: Job, cases: ReadonlyArray<string>, filters: Array<string>): Job => ({
+		...job,
+		args: [...job.args, ...filters, ...cases.map(caseFilter)],
+	});
+	const partly = (job: Job, cases: ReadonlyArray<string>): NotRun => ({
+		lane: job.name,
+		projects: job.projects.filter((project) => PAGE_PROJECT.test(project)),
+		reason,
+		cases: [...cases],
+	});
+	const left = [...dropped, ...(schedule.reference && !reference ? [schedule.reference] : [])];
+	const running = new Set(
+		[reference, schedule.node, ...kept].flatMap((job) => job?.projects ?? []),
+	);
 	return {
 		...schedule,
-		lanes: schedule.lanes.filter((lane) => keep.includes(lane.name)),
-		projects: schedule.projects.filter((project) => !gone.has(project)),
+		reference: reference && onCases(reference, union, []),
+		lanes: kept.map((lane) => onCases(lane, keep[lane.name]!, [HARNESS_FILTER])),
+		projects: schedule.projects.filter((project) => running.has(project)),
 		notRun: [
 			...schedule.notRun,
-			...dropped.map((lane) => ({ lane: lane.name, projects: lane.projects, reason })),
+			...left.map((job) => ({ lane: job.name, projects: job.projects, reason })),
+			...(reference ? [partly(reference, union)] : []),
+			...kept.map((lane) => partly(lane, keep[lane.name]!)),
 		],
 	};
 }
