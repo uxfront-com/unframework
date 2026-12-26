@@ -182,6 +182,24 @@ describe("CI's parity job", () => {
 		expect(lane).not.toMatch(/^ {8}run:.*steps\.scope/m);
 	});
 
+	it("runs a lane's tests and uploads their results only where its scope has a case (ADR-0178)", () => {
+		const lane = jobBlocks().find((each) => each.startsWith("integration-lane:\n"))!;
+		const step = (name: string) =>
+			lane.split(/^ {6}- (?=name: )/m).find((each) => each.startsWith(`name: ${name}\n`))!;
+		// The step's outputs are the lines `scripts/scope.ts --lane` prints.
+		expect(step("Scope")).toContain("        id: scope\n");
+		expect(step("Scope")).toContain(
+			'node tests/integration/scripts/scope.ts --lane "${{ matrix.target }}" >> "$GITHUB_OUTPUT"\n',
+		);
+		expect(step("Lane projects")).toContain(
+			"        if: ${{ steps.scope.outputs.run != 'false' }}\n",
+		);
+		// A lane that ran no test wrote no report, and the upload fails on none.
+		expect(step("Upload the parity results")).toContain(
+			"        if: ${{ !cancelled() && steps.scope.outputs.run != 'false' }}\n",
+		);
+	});
+
 	it("requires only what a scoped pull request ran, and lists the rest as not run", () => {
 		const scoped = { CI: "true", UF_SCOPE: "HEAD^1" };
 		const read = () => ({

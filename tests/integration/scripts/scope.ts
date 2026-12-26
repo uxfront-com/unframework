@@ -257,19 +257,47 @@ function git(args: Array<string>): { status: number | null; stdout: string; stde
 	return { status: result.status, stdout: result.stdout, stderr: result.stderr.trim() };
 }
 
-// `node scripts/scope.ts --lane <target>`: one lane job's scope, as the step outputs `run` and
-// `filters`, with the reason on stderr.
-if (import.meta.main) {
-	const target = process.argv[process.argv.indexOf("--lane") + 1];
+/** What `node scripts/scope.ts --lane <target>` exits with and prints. */
+export interface LaneCommand {
+	status: number;
+	/** The lane job's step outputs, `run` and `filters`, one to a line: empty on a usage error. */
+	stdout: string;
+	/** The reason, for the job's log. */
+	stderr: string;
+}
+
+/**
+ * One lane job's scope as its step outputs (ADR-0178): `ci.yml` appends the lines to GITHUB_OUTPUT,
+ * skips the lane's tests and their upload on `run=false`, and passes `filters` to Vitest.
+ */
+export function laneCommand(
+	argv: ReadonlyArray<string>,
+	env: Readonly<Record<string, string | undefined>>,
+	read: ReadChanges = readChanges,
+): LaneCommand {
+	const target = argv[argv.indexOf("--lane") + 1];
 	const targets: ReadonlyArray<string> = selectTargets(undefined);
-	if (!process.argv.includes("--lane") || target === undefined || !targets.includes(target)) {
-		console.error(`[uf:scope] Usage: scope.ts --lane <${targets.join("|")}>.`);
-		process.exit(1);
+	if (!argv.includes("--lane") || target === undefined || !targets.includes(target)) {
+		return {
+			status: 1,
+			stdout: "",
+			stderr: `[uf:scope] Usage: scope.ts --lane <${targets.join("|")}>.`,
+		};
 	}
-	const scope = resolveScope({ args: [], env: process.env, update: false, targets });
+	const scope = resolveScope({ args: [], env, update: false, targets }, read);
 	const lane = laneScope(target, scope);
-	console.error(
-		`[uf:scope] ${target}: ${lane.run ? (lane.filters.length ? `running ${lane.filters.join(" ")}` : `every case runs: ${scope.reason}`) : `not run, ${scope.reason}`}`,
-	);
-	console.log(`run=${lane.run}\nfilters=${lane.filters.join(" ")}`);
+	return {
+		status: 0,
+		stdout: `run=${lane.run}\nfilters=${lane.filters.join(" ")}`,
+		stderr: `[uf:scope] ${target}: ${lane.run ? (lane.filters.length ? `running ${lane.filters.join(" ")}` : `every case runs: ${scope.reason}`) : `not run, ${scope.reason}`}`,
+	};
+}
+
+if (import.meta.main) {
+	const { status, stdout, stderr } = laneCommand(process.argv, process.env);
+	console.error(stderr);
+	if (status !== 0) {
+		process.exit(status);
+	}
+	console.log(stdout);
 }

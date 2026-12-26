@@ -1,12 +1,14 @@
 // Whether a local run is scoped by what changed (ADR-0167, ADR-0177): the conditions that turn it
 // off, the path rules, and what git can't answer.
-import { execFileSync } from "node:child_process";
+import { execFileSync, spawnSync } from "node:child_process";
+import { join } from "node:path";
 
 import { describe, expect, it } from "vitest";
 
 import { isUntestedDoc, runsTests } from "../scripts/canary-paths.ts";
 import {
 	casesFor,
+	laneCommand,
 	laneScope,
 	readChanges,
 	resolveScope,
@@ -211,6 +213,62 @@ describe("laneScope", () => {
 			run: false,
 			filters: [],
 		});
+	});
+});
+
+describe("laneCommand", () => {
+	const ci = { CI: "true", UF_SCOPE: "HEAD^1" };
+	const argv = (...args: Array<string>) => ["node", "scope.ts", ...args];
+
+	it("prints a narrowed lane's filters, and run=false for a lane with no case", () => {
+		const read = changed([REACT, `${HELLO}/__output__/react/Hello.tsx`]);
+		expect(laneCommand(argv("--lane", "react"), ci, read)).toEqual({
+			status: 0,
+			stdout: "run=true\nfilters=harness/ cases/basics/hello/",
+			stderr: "[uf:scope] react: running harness/ cases/basics/hello/",
+		});
+		expect(laneCommand(argv("--lane", "vue"), ci, read)).toEqual({
+			status: 0,
+			stdout: "run=false\nfilters=",
+			stderr: "[uf:scope] vue: not run, no file of its cases changed since HEAD^1 (012345678)",
+		});
+	});
+
+	it("prints run=true and no filter where every lane runs", () => {
+		expect(laneCommand(argv("--lane", "react"), { CI: "true" }, changed([REACT]))).toEqual({
+			status: 0,
+			stdout: "run=true\nfilters=",
+			stderr:
+				"[uf:scope] react: every case runs: CI is scoped only by the ref its workflow names in UF_SCOPE",
+		});
+		expect(laneCommand(argv("--lane", "react"), ci, changed(["turbo.json"])).stdout).toBe(
+			"run=true\nfilters=",
+		);
+	});
+
+	it("prints no output for a lane the corpus does not hold", () => {
+		for (const args of [[], ["--lane"], ["--lane", "preact"], ["react"]]) {
+			expect(laneCommand(argv(...args), ci, changed([REACT]))).toMatchObject({
+				status: 1,
+				stdout: "",
+			});
+		}
+	});
+
+	it("is what the script prints, the outputs alone on stdout", () => {
+		const script = join(REPO_ROOT, "tests", "integration", "scripts", "scope.ts");
+		const run = (...args: Array<string>) =>
+			spawnSync(process.execPath, [script, ...args], {
+				encoding: "utf8",
+				env: { ...process.env, CI: "true", UF_SCOPE: "" },
+			});
+		const lane = run("--lane", "react");
+		expect(lane.stdout).toBe("run=true\nfilters=\n");
+		expect(lane.stderr).toContain("[uf:scope] react: every case runs: CI is scoped only");
+		expect(lane.status).toBe(0);
+		const unknown = run("--lane", "preact");
+		expect(unknown.stdout).toBe("");
+		expect(unknown.status).toBe(1);
 	});
 });
 
