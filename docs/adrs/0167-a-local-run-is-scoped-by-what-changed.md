@@ -1,6 +1,6 @@
 # ADR-0167: A local run is scoped by what changed
 
-- **Status:** Accepted, amended by ADR-0177
+- **Status:** Accepted, amended by ADR-0177 and ADR-0178
 - **Date:** 2026-12-19
 - **Plan:** §7.3, §7.6; ADR-0084, ADR-0160; amends ADR-0160, whose local run always starts every
   lane

@@ -21,12 +21,15 @@ import {
 } from "@unframework.dev/testing/node";
 import type { LayerName } from "@unframework.dev/testing/node";
 
-import { listCases } from "../harness/cases.ts";
+import { caseConfigs, listCases } from "../harness/cases.ts";
 import { reportsDirOf } from "../harness/paths.ts";
 import { BENCH_PROJECT, parityProjects, projectNames } from "../harness/projects.ts";
 import { LIVE_LAYERS } from "../harness/quarantine.ts";
 import { selectTargets } from "../harness/targets.ts";
+import { scheduleRun, scopeSchedule } from "./lanes.ts";
 import type { NotRun } from "./lanes.ts";
+import { resolveScope } from "./scope.ts";
+import type { ReadChanges } from "./scope.ts";
 import { isCI } from "./vitest.ts";
 
 /** What to summarise, and how strictly. */
@@ -146,14 +149,47 @@ export function runSummary(env: NodeJS.ProcessEnv, run: SummaryRun): number {
 
 /**
  * How the script itself summarises: it is CI's parity job, which merges the partial matrices
- * of every job, so in CI every project must have reported.
+ * of every job, so in CI every project must have reported. On a pull request CI scopes its lane
+ * jobs (ADR-0178), and the job then requires the projects the scope left to run, and lists the
+ * rest as not run.
  */
-export function parityJob(env: NodeJS.ProcessEnv, args: ReadonlyArray<string> = []): SummaryRun {
+export function parityJob(
+	env: NodeJS.ProcessEnv,
+	args: ReadonlyArray<string> = [],
+	read?: ReadChanges,
+): SummaryRun {
 	const unknown = args.filter((arg) => arg !== "--" && arg !== "--browser-only");
 	if (unknown.length) {
 		throw new Error(`[uf:summary] Unknown argument: ${unknown.join(" ")}.`);
 	}
-	return { requireComplete: isCI(env), browserOnly: args.includes("--browser-only") };
+	const whole = { requireComplete: isCI(env), browserOnly: args.includes("--browser-only") };
+	if (!whole.requireComplete) {
+		return whole;
+	}
+	// A lane job holds every project of its target, as a lane does with baseline pixels.
+	const scheduled = scheduleRun({
+		args: [],
+		env: {},
+		mode: { update: false, pixels: "baseline", browser: "chromium" },
+		cases: caseConfigs(listCases()),
+		runId: "",
+	});
+	if (scheduled.kind !== "lanes") {
+		return whole;
+	}
+	const targets = scheduled.lanes.map((lane) => lane.name);
+	const scope = resolveScope({ args: [], env, update: false, targets }, read);
+	if (scope.kind === "every") {
+		return whole;
+	}
+	const scoped = scopeSchedule(scheduled, scope.lanes, scope.reason);
+	return {
+		...whole,
+		requireComplete: false,
+		// The `Bench` job is no lane's: it always runs.
+		requiredProjects: [...scoped.projects, BENCH_PROJECT],
+		notRun: scoped.notRun,
+	};
 }
 
 if (import.meta.main) {

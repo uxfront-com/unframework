@@ -513,8 +513,15 @@ describe("canaries", () => {
 	});
 
 	it("run the parity matrix in the merge queue, where Merge gate waits for it (ADR-0123)", () => {
+		// No condition of the job or of a step reads the event. Its scope does, for the ref a pull
+		// request's lanes ran by (ADR-0178), and the merge queue names none.
 		const parity = workflowJob("ci.yml", "parity");
-		expect(parity).not.toContain("event_name");
+		const conditions = parity.split("\n").filter((line) => /^\s+if:/.test(line));
+		expect(conditions.length).toBeGreaterThan(0);
+		expect(conditions.join("\n")).not.toContain("event_name");
+		expect(parity.split("\n").filter((line) => line.includes("event_name"))).toEqual([
+			"          UF_SCOPE: ${{ github.event_name == 'pull_request' && 'HEAD^1' || '' }}",
+		]);
 		expect(workflowJob("ci.yml", "canaries")).not.toContain("event_name");
 	});
 

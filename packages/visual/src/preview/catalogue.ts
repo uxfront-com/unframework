@@ -103,7 +103,7 @@ export async function readCatalogue(root: string, srcDir: string): Promise<Previ
 	const metadata = await readExampleMetadata(root, discoverExamples({ root }));
 	// The syntactic oracle reads the types a prop imports, so an alias resolves to its literals.
 	const typeOracle = createSyntacticOracle({ root, readFile: readIfExists });
-	// The catalogue is read once, so the examples share one reading of the components (ADR-0178).
+	// The catalogue is read once, so the examples share one reading of the components (ADR-0179).
 	const resolver = createFileResolver({
 		root,
 		readFile: readIfExists,

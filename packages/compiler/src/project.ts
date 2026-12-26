@@ -180,7 +180,7 @@ export function createProject(options: ProjectOptions): Project {
 	 * children, so without it a child that many paths reach is read once per path. It reads each
 	 * file's text once too: the children, the cycle searches and the compile itself share it.
 	 *
-	 * The compiles share one session until the next update (ADR-0178), which starts a fresh one. A
+	 * The compiles share one session until the next update (ADR-0179), which starts a fresh one. A
 	 * `resolve()` on its own has no update to rely on, so its session lasts while one is in flight,
 	 * and the next sees each file as it is then, unless the caller's files are `immutable`.
 	 */
@@ -762,7 +762,7 @@ export function createProject(options: ProjectOptions): Project {
  * the API alone resolves to the same API, and the parent compiles to the same bytes. A child's
  * API is read from its declarations and its own children's APIs, which give a root component's
  * tags (ADR-0118), each child read once while a resolve is in flight, or once for good where
- * the files are `immutable` (ADR-0178): an import back to a child being read on the same path
+ * the files are `immutable` (ADR-0179): an import back to a child being read on the same path
  * reads no API, and only `cycle` reports it.
  * Its stylesheets are read, for the scope id its API carries (ADR-0063). It reads a stylesheet for
  * `stylesheet` too, and for `module` a shared `.ts` module, a specifier without an extension

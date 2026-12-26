@@ -249,7 +249,7 @@ describe("exampleTransform", () => {
 	});
 });
 
-describe("staticExampleTransform (ADR-0178)", () => {
+describe("staticExampleTransform (ADR-0179)", () => {
 	const TAG =
 		"export default function Tag({ tone }: { tone?: string }) {\n  return <p>{tone}</p>;\n}\n";
 	const RESIZED = TAG.replaceAll("tone", "size");

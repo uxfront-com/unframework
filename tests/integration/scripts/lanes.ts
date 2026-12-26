@@ -289,6 +289,14 @@ const PAGE_PROJECT = /^(?:browser|hydrate):/;
 /** The path filter that keeps a lane's `toolchain` and `ssr` projects, whose files sit there. */
 const HARNESS_FILTER = "harness/";
 
+/**
+ * The path filters that run a lane's page projects on these cases alone, and its `toolchain` and
+ * `ssr` projects whole (ADR-0177).
+ */
+export function laneFilters(cases: ReadonlyArray<string>): Array<string> {
+	return [HARNESS_FILTER, ...cases.map(caseFilter)];
+}
+
 /** The path filter of one case's spec files. */
 function caseFilter(id: string): string {
 	return `cases/${id}/`;
@@ -311,9 +319,9 @@ export function scopeSchedule(
 	const dropped = schedule.lanes.filter((lane) => !kept.includes(lane));
 	const reference = kept.length ? schedule.reference : undefined;
 	const union = [...new Set(kept.flatMap((lane) => keep[lane.name]!))].toSorted();
-	const onCases = (job: Job, cases: ReadonlyArray<string>, filters: Array<string>): Job => ({
+	const onCases = (job: Job, filters: Array<string>): Job => ({
 		...job,
-		args: [...job.args, ...filters, ...cases.map(caseFilter)],
+		args: [...job.args, ...filters],
 	});
 	const partly = (job: Job, cases: ReadonlyArray<string>): NotRun => ({
 		lane: job.name,
@@ -327,8 +335,8 @@ export function scopeSchedule(
 	);
 	return {
 		...schedule,
-		reference: reference && onCases(reference, union, []),
-		lanes: kept.map((lane) => onCases(lane, keep[lane.name]!, [HARNESS_FILTER])),
+		reference: reference && onCases(reference, union.map(caseFilter)),
+		lanes: kept.map((lane) => onCases(lane, laneFilters(keep[lane.name]!))),
 		projects: schedule.projects.filter((project) => running.has(project)),
 		notRun: [
 			...schedule.notRun,

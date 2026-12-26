@@ -398,7 +398,7 @@ export function exampleTransform(
 }
 
 /**
- * {@link exampleTransform} for a static build, whose files don't change while it runs (ADR-0178):
+ * {@link exampleTransform} for a static build, whose files don't change while it runs (ADR-0179):
  * every example and every target share one reading of the components, and each example is
  * rewritten once. The oracle holds nothing but memory, which goes with the transform.
  */

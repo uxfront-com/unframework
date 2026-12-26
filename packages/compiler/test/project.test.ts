@@ -842,7 +842,7 @@ describe("a child's own children (ADR-0118)", () => {
 	});
 });
 
-describe("what a project keeps between compiles (ADR-0178)", () => {
+describe("what a project keeps between compiles (ADR-0179)", () => {
 	const CHILD =
 		"export default function Child({ label }: { label: string }) {\n  return <i>{label}</i>;\n}\n";
 	const parent = (name: string) =>

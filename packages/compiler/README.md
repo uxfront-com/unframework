@@ -155,7 +155,7 @@ copies that were added, changed or went.
 the last result.
 
 A project's compiles call `readFile` once for each file and analyze each child once, until the next
-`update` (ADR-0178). So after an edit, call `update` before you compile another module that reads
+`update` (ADR-0179). So after an edit, call `update` before you compile another module that reads
 the file. A read that throws is tried again.
 
 A `resolve()` or a `resolve.cycle()` has no `update` to rely on. It calls `readFile` once for each

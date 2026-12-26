@@ -1,4 +1,4 @@
-# ADR-0178: A project keeps its analyses until an update
+# ADR-0179: A project keeps its analyses until an update
 
 - **Status:** Accepted
 - **Date:** 2026-12-26

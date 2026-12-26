@@ -3,15 +3,18 @@
 // which every run starts, proves they are what `compile()` writes. So a change to the compiler's
 // source keeps a lane only through a case's files: a lane runs when one of its cases has a changed
 // file, its page projects on those cases alone, and every other lane is reported as not run. A
-// page project also runs compiler code that `compile` never does, `createProject` and the source
-// map joins, and a change there that moves no case's file is left to the package unit tests and CI.
-// A change to anything shared runs every lane, and CI is never scoped. Scoping never fails a run:
-// when it can't tell, every lane runs.
+// page project also runs compiler code that `compile` never does, `createProject`, the source map
+// joins and a few helpers of `ir`: a change to one of those files runs every lane, as a change to
+// anything shared does (ADR-0178). CI is scoped only where its workflow names the ref in UF_SCOPE,
+// which `ci.yml` does on a pull request: run with `--lane <target>`, this script prints that lane
+// job's scope as step outputs. Scoping never fails a run: when it can't tell, every lane runs.
 import { spawnSync } from "node:child_process";
 
 import { REPO_ROOT } from "../harness/paths.ts";
 import { projectPatterns } from "../harness/projects.ts";
+import { selectTargets } from "../harness/targets.ts";
 import { globToRegExp, isUntestedDoc } from "./canary-paths.ts";
+import { laneFilters } from "./lanes.ts";
 import { isCI } from "./vitest.ts";
 
 /** The base ref a local run compares with, or `all` to run every lane. */
@@ -68,8 +71,7 @@ export interface ScopeInput {
 /**
  * What keeps a lane only through a case's committed files (ADR-0177): the source and the unit tests
  * of the compiler's packages, the schema generated from the IR, and what only `tests/repo` and the
- * `bench` project read. ADR-0177 names the source among them that a page project runs outside
- * `compile()`.
+ * `bench` project read. LANE_PATHS takes out what a lane runs itself.
  */
 const COMPILED_PATHS: ReadonlyArray<string> = [
 	"packages/analyzer/src/**",
@@ -87,26 +89,40 @@ const COMPILED_PATHS: ReadonlyArray<string> = [
 	"tests/integration/budgets.json",
 ];
 
-/** The toolchains among them, which the lanes load themselves: a change to one is shared. */
-const TOOLCHAIN_PATHS: ReadonlyArray<string> = [
+/**
+ * What a lane runs itself among them, so a change to one is shared: the toolchains, and the
+ * compiler's source a page project runs outside `compile()` (ADR-0178). That is the `Project` the
+ * bundler plugin builds, the source map joins, and the helpers of `ir` the testing API imports
+ * (`cssPropertiesOverlap`, `GENERATED_ID_PREFIX`).
+ */
+const LANE_PATHS: ReadonlyArray<string> = [
 	"packages/target-*/src/toolchain/**",
 	"packages/codegen/src/toolchain*",
 	"packages/codegen/src/toolchain*/**",
+	"packages/compiler/src/project.ts",
+	"packages/codegen/src/sourcemap.ts",
+	"packages/ir/src/css.ts",
+	"packages/ir/src/tables.ts",
+	"packages/ir/src/html.ts",
 ];
 
 const COMPILED_PATTERNS: ReadonlyArray<RegExp> = COMPILED_PATHS.map(globToRegExp);
-const TOOLCHAIN_PATTERNS: ReadonlyArray<RegExp> = TOOLCHAIN_PATHS.map(globToRegExp);
+const LANE_PATTERNS: ReadonlyArray<RegExp> = LANE_PATHS.map(globToRegExp);
 
-/** A file inside a case's folder: the case's id, and the file's path inside the folder. */
-const CASE_FILE = /^tests\/integration\/cases\/([^/]+\/[^/]+)\/(.+)$/;
+/**
+ * A file inside a case's folder: the case's id, and the file's path inside the folder. An id is
+ * kebab-case, as the corpus writes one, so a folder named otherwise is no case's and its name never
+ * becomes a path filter of a command (ADR-0178).
+ */
+const CASE_FILE = /^tests\/integration\/cases\/([a-z0-9-]+\/[a-z0-9-]+)\/(.+)$/;
 /** A case's golden output for one target: the target's name. */
 const TARGET_OUTPUT = /^__output__\/([^/]+)\//;
 
 /** Why a run runs every lane whatever changed, or undefined when it may be scoped. */
 export function unscopedReason(input: Omit<ScopeInput, "targets">): string | undefined {
 	const { args, env, update } = input;
-	if (isCI(env)) {
-		return "CI is never scoped";
+	if (isCI(env) && !env[SCOPE_ENV]?.trim()) {
+		return `CI is scoped only by the ref its workflow names in ${SCOPE_ENV}`;
 	}
 	if (update) {
 		return "an update run writes every target's files";
@@ -127,7 +143,7 @@ export function unscopedReason(input: Omit<ScopeInput, "targets">): string | und
  * The cases the changed files need on each of the run's targets, or the path that needs every lane.
  * A doc no test reads is ignored. A file inside a case's folder needs the case, on the one target
  * whose golden output it is, else on every target. A path on COMPILED_PATHS needs nothing of its
- * own. Any other file needs every lane.
+ * own, but one on LANE_PATHS. Any other file needs every lane.
  */
 export function casesFor(
 	files: ReadonlyArray<string>,
@@ -148,7 +164,7 @@ export function casesFor(
 			}
 		} else if (
 			!COMPILED_PATTERNS.some((pattern) => pattern.test(file)) ||
-			TOOLCHAIN_PATTERNS.some((pattern) => pattern.test(file))
+			LANE_PATTERNS.some((pattern) => pattern.test(file))
 		) {
 			return { path: file };
 		}
@@ -196,6 +212,15 @@ export function resolveScope(input: ScopeInput, read: ReadChanges = readChanges)
 	};
 }
 
+/** Whether a lane's job runs any test, and the path filters its Vitest run takes (ADR-0178). */
+export function laneScope(target: string, scope: Scope): { run: boolean; filters: Array<string> } {
+	if (scope.kind === "every") {
+		return { run: true, filters: [] };
+	}
+	const cases = scope.lanes[target] ?? [];
+	return cases.length ? { run: true, filters: laneFilters(cases) } : { run: false, filters: [] };
+}
+
 /**
  * The changes since the merge base of <ref> and HEAD, as `pnpm test:quick` reads them
  * (`scripts/test-loop.ts`): tracked changes against it and untracked files, deletions included.
@@ -230,4 +255,49 @@ function git(args: Array<string>): { status: number | null; stdout: string; stde
 		return { status: null, stdout: "", stderr: result.error.message };
 	}
 	return { status: result.status, stdout: result.stdout, stderr: result.stderr.trim() };
+}
+
+/** What `node scripts/scope.ts --lane <target>` exits with and prints. */
+export interface LaneCommand {
+	status: number;
+	/** The lane job's step outputs, `run` and `filters`, one to a line: empty on a usage error. */
+	stdout: string;
+	/** The reason, for the job's log. */
+	stderr: string;
+}
+
+/**
+ * One lane job's scope as its step outputs (ADR-0178): `ci.yml` appends the lines to GITHUB_OUTPUT,
+ * skips the lane's tests and their upload on `run=false`, and passes `filters` to Vitest.
+ */
+export function laneCommand(
+	argv: ReadonlyArray<string>,
+	env: Readonly<Record<string, string | undefined>>,
+	read: ReadChanges = readChanges,
+): LaneCommand {
+	const target = argv[argv.indexOf("--lane") + 1];
+	const targets: ReadonlyArray<string> = selectTargets(undefined);
+	if (!argv.includes("--lane") || target === undefined || !targets.includes(target)) {
+		return {
+			status: 1,
+			stdout: "",
+			stderr: `[uf:scope] Usage: scope.ts --lane <${targets.join("|")}>.`,
+		};
+	}
+	const scope = resolveScope({ args: [], env, update: false, targets }, read);
+	const lane = laneScope(target, scope);
+	return {
+		status: 0,
+		stdout: `run=${lane.run}\nfilters=${lane.filters.join(" ")}`,
+		stderr: `[uf:scope] ${target}: ${lane.run ? (lane.filters.length ? `running ${lane.filters.join(" ")}` : `every case runs: ${scope.reason}`) : `not run, ${scope.reason}`}`,
+	};
+}
+
+if (import.meta.main) {
+	const { status, stdout, stderr } = laneCommand(process.argv, process.env);
+	console.error(stderr);
+	if (status !== 0) {
+		process.exit(status);
+	}
+	console.log(stdout);
 }
