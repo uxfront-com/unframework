@@ -350,6 +350,30 @@ describe("a run of scripts/run.ts", () => {
 		expect(printed).not.toMatch(/green(?! \(partial run, )/);
 	});
 
+	it("lists a lane that ran on some cases only, and never calls that run whole (ADR-0177)", () => {
+		const started = new Date();
+		writeFileSync(
+			join(reportsDir, "parity-matrix.all.json"),
+			partial(ALL, new Date(started.getTime() + 1).toISOString()),
+		);
+		const notRun = [
+			{
+				lane: "react",
+				projects: ["browser:react", "hydrate:react"],
+				reason: "no file of its cases changed since HEAD (012345678)",
+				cases: ["basics/hello", "state/counter"],
+			},
+		];
+		const out = vi.mocked(process.stdout.write);
+		expect(runSummary({}, { ...run(started), notRun })).toBe(0);
+		const printed = out.mock.calls.map(([chunk]) => String(chunk)).join("");
+		const line =
+			"run on 2 case(s) only (basics/hello, state/counter): react (browser:react, hydrate:react), every other: no file of its cases changed since HEAD (012345678)";
+		expect(printed).toContain(`[uf:summary] ${line}\n`);
+		expect(readFileSync(join(reportsDir, "parity-matrix.md"), "utf8")).toContain(`- ${line}\n`);
+		expect(printed).toContain("[uf:summary] The parity matrix is green (partial run): ");
+	});
+
 	it("says nothing of lanes not run when a run left none out", () => {
 		const started = new Date();
 		writeFileSync(
