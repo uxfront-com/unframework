@@ -1,5 +1,12 @@
 # @unframework.dev/target-qwik
 
+## 0.8.2
+
+### Patch Changes
+
+- Updated dependencies [3a33bab]
+  - @unframework.dev/codegen@0.10.0
+
 ## 0.8.1
 
 ### Patch Changes

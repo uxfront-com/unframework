@@ -1,5 +1,23 @@
 # @unframework.dev/testing
 
+## 0.4.3
+
+### Patch Changes
+
+- 88e9fd6: Close each target's browser as soon as its tests are done, so `unframework test` and `unframework visual` hold less memory. Before, Vitest kept a Chromium open for every target until the whole run ended. A run of four Inkline component families on seven targets now peaks at 4.2 GiB instead of 7.1 GiB, in about the same time. You change nothing in your project. A watch run and a headed browser stay open as before.
+- Updated dependencies [3a33bab]
+  - @unframework.dev/codegen@0.10.0
+  - @unframework.dev/target-svelte@0.8.0
+  - @unframework.dev/target-astro@0.8.0
+  - @unframework.dev/compiler@0.5.6
+  - @unframework.dev/unplugin@0.4.12
+  - @unframework.dev/target-angular@0.8.3
+  - @unframework.dev/target-qwik@0.8.2
+  - @unframework.dev/target-react@0.8.4
+  - @unframework.dev/target-solid@0.7.4
+  - @unframework.dev/target-solid2@0.6.5
+  - @unframework.dev/target-vue@0.6.1
+
 ## 0.4.2
 
 ### Patch Changes

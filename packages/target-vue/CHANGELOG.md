@@ -1,5 +1,12 @@
 # @unframework.dev/target-vue
 
+## 0.6.1
+
+### Patch Changes
+
+- Updated dependencies [3a33bab]
+  - @unframework.dev/codegen@0.10.0
+
 ## 0.6.0
 
 ### Minor Changes
