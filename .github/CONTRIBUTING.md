@@ -83,7 +83,8 @@ code (plan P1). Before you open a pull request:
    with nothing else busy on the machine. The corpus step is scoped by what changed since
    `origin/main`: a lane runs when a file of one of its cases changed, its browser tests on those
    cases alone, and the summary lists what did not run. `UF_SCOPE=all pnpm test:full` runs every
-   lane on every case, and CI always does (ADR-0167, ADR-0177).
+   lane on every case. CI scopes a pull request's lane jobs the same way, and the merge queue runs
+   every lane on every case (ADR-0167, ADR-0177, ADR-0178).
    The jobs it leaves out:
    - `check`: format, lint and types, which step 1 runs.
    - `changes`: CI's gate. `test:full` runs every step.

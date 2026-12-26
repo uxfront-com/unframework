@@ -165,6 +165,110 @@ describe("CI's parity job", () => {
 		);
 	});
 
+	it("names the scope's ref on a pull request alone, in each job that reads it (ADR-0178)", () => {
+		for (const id of ["integration-lane", "parity"]) {
+			const block = jobBlocks().find((each) => each.startsWith(`${id}:\n`))!;
+			// The merge commit's first parent is the base: the checkout needs both.
+			expect(block, id).toContain("          fetch-depth: 2\n");
+			expect(block, id).toContain(
+				"UF_SCOPE: ${{ github.event_name == 'pull_request' && 'HEAD^1' || '' }}\n",
+			);
+		}
+		// A case's name comes from a pull request's files: it reaches the shell as a variable's
+		// value, never as text of the script.
+		const lane = jobBlocks().find((each) => each.startsWith("integration-lane:\n"))!;
+		expect(lane).toContain("          UF_LANE_FILTERS: ${{ steps.scope.outputs.filters }}\n");
+		expect(lane).toMatch(/vitest run(?: --project "[^"]*")+ \$UF_LANE_FILTERS\n/);
+		expect(lane).not.toMatch(/^ {8}run:.*steps\.scope/m);
+	});
+
+	it("runs a lane's tests and uploads their results only where its scope has a case (ADR-0178)", () => {
+		const lane = jobBlocks().find((each) => each.startsWith("integration-lane:\n"))!;
+		const step = (name: string) =>
+			lane.split(/^ {6}- (?=name: )/m).find((each) => each.startsWith(`name: ${name}\n`))!;
+		// The step's outputs are the lines `scripts/scope.ts --lane` prints.
+		expect(step("Scope")).toContain("        id: scope\n");
+		expect(step("Scope")).toContain(
+			'node tests/integration/scripts/scope.ts --lane "${{ matrix.target }}" >> "$GITHUB_OUTPUT"\n',
+		);
+		expect(step("Lane projects")).toContain(
+			"        if: ${{ steps.scope.outputs.run != 'false' }}\n",
+		);
+		// A lane that ran no test wrote no report, and the upload fails on none.
+		expect(step("Upload the parity results")).toContain(
+			"        if: ${{ !cancelled() && steps.scope.outputs.run != 'false' }}\n",
+		);
+	});
+
+	it("requires only what a scoped pull request ran, and lists the rest as not run", () => {
+		const scoped = { CI: "true", UF_SCOPE: "HEAD^1" };
+		const read = () => ({
+			mergeBase: "0123456789abcdef",
+			files: [
+				"packages/analyzer/src/expressions.ts",
+				"tests/integration/cases/basics/hello/__output__/react/Hello.tsx",
+			],
+		});
+		const job = parityJob(scoped, [], read);
+		const react = ALL.filter((project) => project.endsWith(":react"));
+		expect(job.requireComplete).toBe(false);
+		expect(job.requiredProjects!.toSorted()).toEqual(
+			["bench", "compile", "harness", ...react].toSorted(),
+		);
+		expect(
+			job
+				.notRun!.filter((each) => !each.cases)
+				.map((each) => each.lane)
+				.toSorted(),
+		).toEqual(TARGETS.filter((target) => target !== "react").toSorted());
+		expect(job.notRun!.filter((each) => each.cases)).toEqual([
+			{
+				lane: "react",
+				projects: ["browser:react", "hydrate:react"],
+				reason: "no file of its cases changed since HEAD^1 (012345678)",
+				cases: ["basics/hello"],
+			},
+		]);
+		const at = new Date().toISOString();
+		const whole = ["compile", "harness"];
+		writeFileSync(
+			join(reportsDir, `parity-matrix.${runName(whole, ALL)}.json`),
+			partial(whole, at),
+		);
+		writeFileSync(join(reportsDir, "parity-matrix.bench.json"), partial(["bench"], at));
+		const out = vi.mocked(process.stdout.write);
+		// The lane that ran never reported: the job fails by its projects' names.
+		expect(runSummary(scoped, { ...job, reportsDir })).toBe(1);
+		expect(problems).toContain("browser:react: did not run");
+		writeFileSync(
+			join(reportsDir, `parity-matrix.${runName(react, ALL)}.json`),
+			partial(react, at),
+		);
+		problems = "";
+		expect(runSummary(scoped, { ...job, reportsDir })).toBe(0);
+		expect(problems).toBe("");
+		const printed = out.mock.calls.map(([chunk]) => String(chunk)).join("");
+		expect(printed).toContain("[uf:summary] not run: vue (");
+		expect(printed).toContain("green (partial run, 7 lane(s) not run)");
+	});
+
+	it("requires every cell where CI names no ref, or a shared file changed", () => {
+		const shared = () => ({ mergeBase: "0123456789abcdef", files: ["pnpm-lock.yaml"] });
+		expect(parityJob({ CI: "true" }, [], shared)).toEqual({
+			requireComplete: true,
+			browserOnly: false,
+		});
+		expect(parityJob({ CI: "true", UF_SCOPE: "HEAD^1" }, [], shared)).toEqual({
+			requireComplete: true,
+			browserOnly: false,
+		});
+		// Outside CI the script judges what it finds, as before, whatever changed.
+		expect(parityJob({ UF_SCOPE: "HEAD" }, [], shared)).toEqual({
+			requireComplete: false,
+			browserOnly: false,
+		});
+	});
+
 	it("leaves out the Baselines job: an update run, which no summary judges (ADR-0062)", () => {
 		const baselines = jobBlocks().find((block) => block.startsWith("baselines:\n"));
 		if (!baselines) {

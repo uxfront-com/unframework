@@ -73,9 +73,12 @@ pnpm format:check && pnpm lint && pnpm check-types && pnpm build && pnpm --filte
 CI runs on every pull request, whatever its base, and the gate runs all of it that your machine can.
 Locally, the gate's corpus step is scoped by what changed since `origin/main`: a lane runs when a
 file of one of its cases changed, its browser tests on those cases alone, and the summary lists what
-did not run. A change to the compiler's source that moves no case's file runs no lane.
+did not run. A change to the compiler's source that moves no case's file runs no lane, but for the few files a
+page project runs outside `compile()`, which run every lane.
 `UF_SCOPE=all` runs every lane on every case, and `UF_SCOPE=<ref>` compares with another ref. CI
-runs every lane (ADR-0167, ADR-0177).
+scopes a pull request's lane jobs the same way, and its `Parity matrix` then judges what ran. The
+merge queue runs every lane on every case, so `main` is proven on every cell (ADR-0167, ADR-0177,
+ADR-0178).
 These stay with CI: `Baselines` (Docker: `pnpm test:baselines:check` runs it, and on macOS the browser
 projects compare the targets live), `Parity matrix` (it merges CI's artifacts, and the corpus step's
 own summary judges a local run), `Changes` and `Merge gate` (they read other jobs), Lighthouse
