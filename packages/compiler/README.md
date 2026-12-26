@@ -154,9 +154,14 @@ copies that were added, changed or went.
 `dependencies(file)` lists what a module read. A caller that changes a file without `update` gets
 the last result.
 
-A project calls `readFile` once for each file while a compile, an update, a `resolve()` or a
-`resolve.cycle()` is in flight. It calls it again in the next one, so each sees one version of each
-file. `createFileResolver` is a project's `resolve`.
+A project's compiles call `readFile` once for each file and analyze each child once, until the next
+`update` (ADR-0178). So after an edit, call `update` before you compile another module that reads
+the file. A read that throws is tried again.
+
+A `resolve()` or a `resolve.cycle()` has no `update` to rely on. It calls `readFile` once for each
+file while one is in flight, and again in the next one. `createFileResolver` is a project's
+`resolve`. Pass it `immutable: true` where the files don't change while you use it, as in a one-off
+build, and it reads each file once for good.
 
 **Cycles.** The resolver's `cycle` gives the files of the cycle of component edges an import
 closes, from the importer back to it. A component edge is a value import of a component from

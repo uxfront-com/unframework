@@ -82,6 +82,13 @@ export interface FileResolverOptions {
 	 * imports is unresolved. The caller owns it, and disposes of it.
 	 */
 	typeOracle?: TypeOracle;
+	/**
+	 * Whether the files stay as they are for as long as the resolver is used, as they do for a
+	 * one-off build (ADR-0178): each is then read, and each child analysed, once for good. A project
+	 * still reads them again after an `update`. Defaults to `false`: a `resolve()` reads each file
+	 * as it is when none is in flight, so it sees an edit.
+	 */
+	immutable?: boolean;
 }
 
 /** A shared module's file: the specifier as written, or with `.ts` where it has no extension. */

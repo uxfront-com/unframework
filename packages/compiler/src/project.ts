@@ -132,17 +132,15 @@ interface Analysed {
  */
 const CYCLE = Symbol("cycle");
 
-/** A child's analysis in a project's session, shared by every path that reads it meanwhile. */
-interface Analysis {
-	pending: Promise<Analysed | undefined>;
-}
-
 /** A project's session: the children analysed in it, each file's component imports and its text. */
 interface Session {
-	analyses: Map<string, Analysis>;
+	analyses: Map<string, Promise<Analysed | undefined>>;
 	imports: Map<string, Promise<Array<string>>>;
 	texts: Map<string, Promise<string | undefined>>;
 }
+
+/** The session a read goes through now, or `undefined` for one that reads the file again. */
+type SessionOf = () => Session | undefined;
 
 /**
  * The project graph (ADR-0071) over the files `readFile` gives. A module's cache key is a hash of
@@ -157,7 +155,7 @@ export function createProject(options: ProjectOptions): Project {
 	// What each compile takes besides the project's own options.
 	const { helperRoot: _helperRoot, ...rest } = options;
 	const compileOptions: Omit<CompileOptions, "filename" | "resolve" | "typeOracle"> = { ...rest };
-	for (const key of ["root", "readFile", "typeOracle"]) {
+	for (const key of ["root", "readFile", "typeOracle", "immutable"]) {
 		Reflect.deleteProperty(compileOptions, key);
 	}
 	const helperRootOf = (file: string) =>
@@ -178,69 +176,71 @@ export function createProject(options: ProjectOptions): Project {
 	const copies = new Map<string, string>();
 
 	/**
-	 * The children analysed in the current session, by file (ADR-0118): a parent reads each child
-	 * with its own children, so without it a child that many paths reach is read once per path.
-	 * A session lasts while a compile, an update or a resolve is in flight, so it sees each file
-	 * as it is then, and an update starts a fresh one. It reads each file's text once too: the
-	 * children, the cycle searches and the compile itself share it, so a compile waits on one read
-	 * per file, not one per path that reaches it.
+	 * The children analysed in a session, by file (ADR-0118): a parent reads each child with its own
+	 * children, so without it a child that many paths reach is read once per path. It reads each
+	 * file's text once too: the children, the cycle searches and the compile itself share it.
+	 *
+	 * The compiles share one session until the next update (ADR-0178), which starts a fresh one. A
+	 * `resolve()` on its own has no update to rely on, so its session lasts while one is in flight,
+	 * and the next sees each file as it is then, unless the caller's files are `immutable`.
 	 */
-	let session: Session | undefined;
-	let active = 0;
 	const newSession = (): Session => ({ analyses: new Map(), imports: new Map(), texts: new Map() });
-	const inSession = async <T>(run: () => Promise<T>, fresh = false): Promise<T> => {
-		if (fresh || !session) {
-			session = newSession();
-		}
+	let kept = newSession();
+	let flight: Session | undefined;
+	let active = 0;
+	const inFlight = async <T>(run: () => Promise<T>): Promise<T> => {
+		flight ??= newSession();
 		active++;
 		try {
 			return await run();
 		} finally {
 			if (--active === 0) {
-				session = undefined;
+				flight = undefined;
 			}
 		}
 	};
-	const memoOf = () => session ?? newSession();
+	// Asked at each read, so a compile that an update overtakes goes on in the update's session.
+	const compiling: SessionOf = () => kept;
+	const resolving: SessionOf = () => (options.immutable ? kept : flight);
 
-	/**
-	 * A file's text, read once in the session `memo` (the current one by default), or read again
-	 * outside a session. A read that fails is forgotten, so the next one tries again.
-	 */
-	const readText = (path: string | undefined, memo = session): Promise<string | undefined> => {
-		if (path === undefined || !memo) {
-			return readPath(path);
+	/** A path's entry in a session's map, made once. One that fails is forgotten: the next tries again. */
+	const once = <T>(
+		entries: Map<string, Promise<T>>,
+		path: string,
+		make: () => Promise<T>,
+	): Promise<T> => {
+		const found = entries.get(path);
+		if (found) {
+			return found;
 		}
-		let text = memo.texts.get(path);
-		if (!text) {
-			const read = readPath(path);
-			memo.texts.set(path, read);
-			read.catch(() => {
-				if (memo.texts.get(path) === read) {
-					memo.texts.delete(path);
-				}
-			});
-			text = read;
-		}
-		return text;
+		const made = make();
+		entries.set(path, made);
+		made.catch(() => {
+			if (entries.get(path) === made) {
+				entries.delete(path);
+			}
+		});
+		return made;
 	};
+
+	/** A file's text, read once in the session `memo`, or read again without one. */
+	const readText = (
+		path: string | undefined,
+		memo: Session | undefined,
+	): Promise<string | undefined> =>
+		path === undefined || !memo ? readPath(path) : once(memo.texts, path, () => readPath(path));
 
 	/** The files a child imports components from, read once in the session. */
-	const importsOf = (path: string, memo: Session): Promise<Array<string>> => {
-		let found = memo.imports.get(path);
-		if (!found) {
-			found = readText(path, memo).then((source) =>
-				source === undefined
-					? []
-					: componentImportNames(parseModule(path, source)).flatMap(({ specifier }) => {
-							const file = joinPath(directoryOf(path), specifier);
-							return file === undefined ? [] : [file];
-						}),
-			);
-			memo.imports.set(path, found);
-		}
-		return found;
-	};
+	const importsOf = (path: string, memo: Session): Promise<Array<string>> =>
+		once(memo.imports, path, async () => {
+			const source = await readText(path, memo);
+			return source === undefined
+				? []
+				: componentImportNames(parseModule(path, source)).flatMap(({ specifier }) => {
+						const file = joinPath(directoryOf(path), specifier);
+						return file === undefined ? [] : [file];
+					});
+		});
 
 	/** Whether `from` imports `to`, through its children's imports (or is it). */
 	const reaches = async (from: string, to: string, memo: Session): Promise<boolean> => {
@@ -263,9 +263,13 @@ export function createProject(options: ProjectOptions): Project {
 	};
 
 	/** A child's API, with its own children's (ADR-0118), as the session reads it. */
-	const resolveChild = async (request: ResolveRequest): Promise<Child | undefined> => {
+	const resolveChild = async (
+		request: ResolveRequest,
+		sessionOf: SessionOf,
+	): Promise<Child | undefined> => {
 		const path = joinPath(directoryOf(request.importer), request.specifier);
-		const analysed = path === undefined ? undefined : await analysisOf(path, memoOf());
+		const analysed =
+			path === undefined ? undefined : await analysisOf(path, sessionOf() ?? newSession());
 		if (!analysed) {
 			return undefined;
 		}
@@ -281,24 +285,11 @@ export function createProject(options: ProjectOptions): Project {
 	 * new one. Awaiting another path's never deadlocks: a child waits only on children outside its
 	 * own cycles, which `analyseChild` cuts.
 	 */
-	const analysisOf = (path: string, memo: Session): Promise<Analysed | undefined> => {
-		let entry = memo.analyses.get(path);
-		if (!entry) {
-			entry = {
-				pending: readText(path, memo).then((source) =>
-					source === undefined ? undefined : analyseChild(path, source, memo),
-				),
-			};
-			memo.analyses.set(path, entry);
-			const created = entry;
-			created.pending.catch(() => {
-				if (memo.analyses.get(path) === created) {
-					memo.analyses.delete(path);
-				}
-			});
-		}
-		return entry.pending;
-	};
+	const analysisOf = (path: string, memo: Session): Promise<Analysed | undefined> =>
+		once(memo.analyses, path, async () => {
+			const source = await readText(path, memo);
+			return source === undefined ? undefined : analyseChild(path, source, memo);
+		});
 
 	const analyseChild = async (path: string, source: string, memo: Session): Promise<Analysed> => {
 		const parsed = parseModule(path, source);
@@ -360,14 +351,15 @@ export function createProject(options: ProjectOptions): Project {
 
 	const readStylesheet = async (
 		request: ResolveRequest,
+		sessionOf: SessionOf,
 	): Promise<ResolvedStylesheet | undefined> => {
 		const path = joinPath(directoryOf(request.importer), request.specifier);
-		const source = await readText(path);
+		const source = await readText(path, sessionOf());
 		return source === undefined ? undefined : { file: path!, source };
 	};
 
-	const readModule = async (path: string | undefined) => {
-		const source = await readText(path);
+	const readModule = async (path: string | undefined, sessionOf: SessionOf) => {
+		const source = await readText(path, sessionOf());
 		return source === undefined ? undefined : { file: path!, source };
 	};
 
@@ -376,8 +368,8 @@ export function createProject(options: ProjectOptions): Project {
 	 * walk looked for and could not read: an edge too, so creating one recompiles the modules that
 	 * reach it.
 	 */
-	const followModules = async (request: ResolveRequest) => {
-		const first = await readModule(modulePath(request));
+	const followModules = async (request: ResolveRequest, sessionOf: SessionOf) => {
+		const first = await readModule(modulePath(request), sessionOf);
 		if (!first) {
 			return undefined;
 		}
@@ -405,7 +397,7 @@ export function createProject(options: ProjectOptions): Project {
 				if (path !== undefined && seen.has(path)) {
 					continue;
 				}
-				const next = await readModule(path);
+				const next = await readModule(path, sessionOf);
 				if (!next) {
 					resolved.unresolved ??= { specifier, file };
 					if (path !== undefined) {
@@ -420,15 +412,16 @@ export function createProject(options: ProjectOptions): Project {
 		return { resolved, missing };
 	};
 
-	const readModules = async (request: ResolveRequest): Promise<ResolvedModule | undefined> =>
-		(await followModules(request))?.resolved;
-
 	/**
 	 * The components a module imports to render, by file: its component edges (ADR-0071), each
 	 * read by the API of the module it imports, which the project's analysis caches by content.
 	 */
-	const componentEdgesOf = async (file: string, read: Set<string>): Promise<Array<string>> => {
-		const source = await readText(file);
+	const componentEdgesOf = async (
+		file: string,
+		read: Set<string>,
+		sessionOf: SessionOf,
+	): Promise<Array<string>> => {
+		const source = await readText(file, sessionOf());
 		if (source === undefined) {
 			return [];
 		}
@@ -446,7 +439,7 @@ export function createProject(options: ProjectOptions): Project {
 			}
 			// Every module whose API was read: a change to one may make its import a component edge.
 			read.add(path);
-			if (takesComponent((await resolveChild(request))?.api, names)) {
+			if (takesComponent((await resolveChild(request, sessionOf))?.api, names)) {
 				files.push(path);
 			}
 		}
@@ -458,7 +451,7 @@ export function createProject(options: ProjectOptions): Project {
 	 * and every file the search read. A component that renders itself is UF1203's, not a cycle
 	 * (ADR-0053), and a cycle that a key, a type or a shared module closes is none (ADR-0071).
 	 */
-	const findCycle = async (request: ResolveRequest) => {
+	const findCycle = async (request: ResolveRequest, sessionOf: SessionOf) => {
 		const start = joinPath(directoryOf(request.importer), request.specifier);
 		if (start === undefined || start === request.importer) {
 			return { read: [] };
@@ -468,7 +461,7 @@ export function createProject(options: ProjectOptions): Project {
 		const queue = [start];
 		for (let index = 0; index < queue.length; index++) {
 			const file = queue[index]!;
-			for (const next of await componentEdgesOf(file, read)) {
+			for (const next of await componentEdgesOf(file, read, sessionOf)) {
 				if (next === request.importer) {
 					const chain = [file];
 					while (chain[0] !== start) {
@@ -487,11 +480,14 @@ export function createProject(options: ProjectOptions): Project {
 	};
 
 	const resolve: Resolver = Object.assign(
-		(request: ResolveRequest) => inSession(async () => (await resolveChild(request))?.api),
+		(request: ResolveRequest) =>
+			inFlight(async () => (await resolveChild(request, resolving))?.api),
 		{
-			stylesheet: readStylesheet,
-			module: readModules,
-			cycle: (request: ResolveRequest) => inSession(async () => (await findCycle(request)).cycle),
+			stylesheet: (request: ResolveRequest) => readStylesheet(request, resolving),
+			module: async (request: ResolveRequest) =>
+				(await followModules(request, resolving))?.resolved,
+			cycle: (request: ResolveRequest) =>
+				inFlight(async () => (await findCycle(request, resolving)).cycle),
 		},
 	);
 
@@ -513,15 +509,15 @@ export function createProject(options: ProjectOptions): Project {
 		const { request } = call;
 		const path = joinPath(directoryOf(request.importer), request.specifier);
 		if (call.kind === "api") {
-			const child = await resolveChild(request);
+			const child = await resolveChild(request, compiling);
 			return { value: child?.api, held: child ?? null, edges: path === undefined ? [] : [path] };
 		}
 		if (call.kind === "stylesheet") {
-			const sheet = await readStylesheet(request);
+			const sheet = await readStylesheet(request, compiling);
 			return { value: sheet, held: sheet ?? null, edges: path === undefined ? [] : [path] };
 		}
 		if (call.kind === "module") {
-			const followed = await followModules(request);
+			const followed = await followModules(request, compiling);
 			const resolved = followed?.resolved;
 			const files = resolved?.files.map(({ file }) => file) ?? [];
 			const first = modulePath(request);
@@ -532,7 +528,7 @@ export function createProject(options: ProjectOptions): Project {
 				edges: [...(first === undefined ? [] : [first]), ...files, ...(followed?.missing ?? [])],
 			};
 		}
-		const { cycle, read } = await findCycle(request);
+		const { cycle, read } = await findCycle(request, compiling);
 		return { value: cycle, held: cycle ?? null, edges: read };
 	};
 
@@ -667,13 +663,11 @@ export function createProject(options: ProjectOptions): Project {
 			if (cached) {
 				return cached.result;
 			}
-			return inSession(async () => {
-				const source = await readText(file);
-				if (source === undefined) {
-					throw new Error(`The project has no file "${file}".`);
-				}
-				return build(file, source);
-			});
+			const source = await readText(file, kept);
+			if (source === undefined) {
+				throw new Error(`The project has no file "${file}".`);
+			}
+			return build(file, source);
 		},
 		copy: (file) => copies.get(file),
 		copies: (file) =>
@@ -685,7 +679,7 @@ export function createProject(options: ProjectOptions): Project {
 				return [{ path: relativePath(directoryOf(file), module), contents }];
 			}),
 		dependencies: (file) => [...edgesOf(file)].toSorted(),
-		update: (files) => inSession(() => updateFiles(files), true),
+		update: updateFiles,
 	};
 
 	/**
@@ -693,13 +687,16 @@ export function createProject(options: ProjectOptions): Project {
 	 * reads of a child is the child as it is now.
 	 */
 	async function updateFiles(files: ReadonlyArray<string>): Promise<ProjectUpdate> {
+		kept = newSession();
+		// A resolve in flight goes on in a fresh one too.
+		flight &&= newSession();
 		await typeOracle?.update({ files: [...files] });
 		const before = new Map(copies);
 		for (const file of files) {
 			if (!copies.has(file)) {
 				continue;
 			}
-			const source = await readText(file);
+			const source = await readText(file, kept);
 			if (source === undefined) {
 				copies.delete(file);
 			} else {
@@ -728,7 +725,7 @@ export function createProject(options: ProjectOptions): Project {
 			if (!node) {
 				continue;
 			}
-			const source = await readText(file);
+			const source = await readText(file, kept);
 			if (source === undefined) {
 				compiled.delete(file);
 				continue;
@@ -764,7 +761,8 @@ export function createProject(options: ProjectOptions): Project {
  * of the file, its stylesheets, its shapes and its own children's APIs, so an edit that leaves
  * the API alone resolves to the same API, and the parent compiles to the same bytes. A child's
  * API is read from its declarations and its own children's APIs, which give a root component's
- * tags (ADR-0118), each child read once while a resolve is in flight: an import back to a child
+ * tags (ADR-0118), each child read once while a resolve is in flight, or once for good where the files are
+ * `immutable` (ADR-0178): an import back to a child
  * being read on the same path reads no API, and only `cycle` reports it.
  * Its stylesheets are read, for the scope id its API carries (ADR-0063). It reads a stylesheet for
  * `stylesheet` too, and for `module` a shared `.ts` module, a specifier without an extension

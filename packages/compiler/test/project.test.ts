@@ -3,7 +3,7 @@
 // an import cycle is UF1205.
 import { describe, expect, it } from "vitest";
 
-import { compile, createProject, createSyntacticOracle } from "../src/index.ts";
+import { compile, createFileResolver, createProject, createSyntacticOracle } from "../src/index.ts";
 import type { Project, TypeOracle } from "../src/index.ts";
 
 const PROPS = ["export interface CardProps {", "  label: string;", "}", ""].join("\n");
@@ -839,5 +839,88 @@ describe("a child's own children (ADR-0118)", () => {
 			),
 		);
 		expect(apis.map((api) => api?.components[0]?.name)).toEqual(["Ping", "Pong"]);
+	});
+});
+
+describe("what a project keeps between compiles (ADR-0178)", () => {
+	const CHILD =
+		"export default function Child({ label }: { label: string }) {\n  return <i>{label}</i>;\n}\n";
+	const parent = (name: string) =>
+		`import Child from "./Child.uf.tsx";\nexport default function ${name}() {\n  return <div><Child label="x" hint="y" /></div>;\n}\n`;
+	const FILES = {
+		"Child.uf.tsx": CHILD,
+		"First.uf.tsx": parent("First"),
+		"Second.uf.tsx": parent("Second"),
+	};
+	const WITH_HINT = CHILD.replace("{ label }", "{ label, hint }")
+		.replace("label: string }", "label: string; hint?: string }")
+		.replace("{label}</i>", "{label}{hint}</i>");
+	const request = { specifier: "./Child.uf.tsx", importer: "First.uf.tsx" };
+
+	/** A project or a resolver's files, which record each read of the child, or fail it. */
+	function childReads() {
+		const files = new Map(Object.entries(FILES).map(([path, text]) => [`/project/${path}`, text]));
+		const state = { reads: 0, failing: 0 };
+		const readFile = async (path: string) => {
+			if (path.endsWith("/Child.uf.tsx")) {
+				state.reads++;
+				if (state.failing > 0) {
+					state.failing--;
+					throw new Error("EMFILE");
+				}
+			}
+			return files.get(path);
+		};
+		return { files, state, readFile };
+	}
+	const codesOf = async (project: Project, file: string) =>
+		(await project.compile(file)).diagnostics.map(({ code }) => code);
+
+	it("reads a child once for parents compiled one after the other, and again after an update", async () => {
+		const { files, state, readFile } = childReads();
+		const project = createProject({ root: "/project", readFile, targets: ["vue"] });
+		expect(await codesOf(project, "First.uf.tsx")).toEqual(["UF3035"]);
+		expect(await codesOf(project, "Second.uf.tsx")).toEqual(["UF3035"]);
+		expect(state.reads).toBe(1);
+		files.set("/project/Child.uf.tsx", WITH_HINT);
+		expect((await project.update(["Child.uf.tsx"])).compiled).toEqual([
+			"First.uf.tsx",
+			"Second.uf.tsx",
+		]);
+		expect(await codesOf(project, "First.uf.tsx")).toEqual([]);
+		expect(await codesOf(project, "Second.uf.tsx")).toEqual([]);
+		expect(state.reads).toBe(2);
+	});
+
+	it("gives a parent first compiled after an update the child's new API", async () => {
+		const { files, readFile } = childReads();
+		const project = createProject({ root: "/project", readFile, targets: ["vue"] });
+		expect(await codesOf(project, "First.uf.tsx")).toEqual(["UF3035"]);
+		files.set("/project/Child.uf.tsx", WITH_HINT);
+		await project.update(["Child.uf.tsx"]);
+		expect(await codesOf(project, "Second.uf.tsx")).toEqual([]);
+	});
+
+	it("reads a child again on each resolve, as it is then, unless its files are immutable", async () => {
+		for (const immutable of [false, true]) {
+			const { files, state, readFile } = childReads();
+			const resolve = createFileResolver({ root: "/project", readFile, immutable });
+			const props = async () =>
+				(await resolve(request))?.components[0]?.props.map(({ name }) => name);
+			expect(await props()).toEqual(["label"]);
+			files.set("/project/Child.uf.tsx", WITH_HINT);
+			expect(await props()).toEqual(immutable ? ["label"] : ["label", "hint"]);
+			expect(state.reads).toBe(immutable ? 1 : 2);
+		}
+	});
+
+	it("tries a read that failed again, through the cycle search and the analysis", async () => {
+		const { state, readFile } = childReads();
+		const resolve = createFileResolver({ root: "/project", readFile, immutable: true });
+		// The parent's analysis searches for cycles through the child before it analyses it.
+		const through = { specifier: "./First.uf.tsx", importer: "Page.uf.tsx" };
+		state.failing = 1;
+		await expect(resolve(through)).rejects.toThrow("EMFILE");
+		expect((await resolve(through))?.components[0]?.name).toBe("First");
 	});
 });

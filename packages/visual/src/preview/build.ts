@@ -25,7 +25,7 @@ import type { PropControl } from "./controls.ts";
 import { embedData, embedPage } from "./embed.ts";
 import { previewTargets, projectConfig, targetServerOptions } from "./index.ts";
 import type { PreviewOptions } from "./index.ts";
-import { exampleTransform } from "./instrument.ts";
+import { staticExampleTransform } from "./instrument.ts";
 import { EMBED_FILE, STATIC_FRAME_FILE, STATIC_RENDERS_DIR } from "./protocol.ts";
 import type { StaticRender } from "./protocol.ts";
 import { buildTarget, renderTargetEntries } from "./servers.ts";
@@ -119,7 +119,7 @@ async function buildTargets(
 	const props = initialProps(catalogue);
 	const layouts = entryLayouts(catalogue);
 	const controls = entryControls(catalogue);
-	const transformSource = exampleTransform(root, catalogue);
+	const transformSource = staticExampleTransform(root, catalogue);
 	for (const target of targets) {
 		const server = targetServerOptions(
 			root,

@@ -818,6 +818,26 @@ describe("createSyntacticOracle", () => {
 		expect(root(own).declaration).toEqual({ file: "B.uf.tsx", name: "Own", exported: false });
 	});
 
+	it("reads a file again after a read that failed", async () => {
+		const source = "function B(props: { label: string }) {}";
+		let failing = true;
+		const oracle = createSyntacticOracle({
+			root: "/project",
+			readFile: async () => {
+				if (failing) {
+					failing = false;
+					throw new Error("EMFILE");
+				}
+				return source;
+			},
+		});
+		const query = at("Button.uf.tsx", source, "props: ", "{ label: string }");
+		await expect(oracle.resolveShape(query)).rejects.toThrow("EMFILE");
+		expect(root(await oracle.resolveShape(query)).members.map(({ name }) => name)).toEqual([
+			"label",
+		]);
+	});
+
 	it("keeps each shape until update names a file it was read from", async () => {
 		const files: Record<string, string> = {
 			"C.uf.tsx": 'import type { P } from "./types";\nfunction C(props: P) {}',

@@ -323,18 +323,44 @@ function typeOf(control: PropControl): string {
 /** What the preview's servers rewrite a source file with: the unplugin's `transformSource`. */
 export type SourceTransform = (file: string, source: string) => Promise<string | undefined>;
 
+/** What a read of a file that is not there fails with. */
+const NO_FILE: ReadonlySet<unknown> = new Set(["ENOENT", "ENOTDIR", "EISDIR"]);
+
 /**
- * The preview's `transformSource` for a catalogue, or `undefined` when no example has a live
- * control: it binds the controls of each example the catalogue read, and gives every other file
- * back as written. Each call reads the children's APIs afresh, as the plugin's compile does, so an
- * edit to a child is seen.
+ * Reads a file, or gives `undefined` for one that does not exist, as the resolver asks. Any other
+ * failure is thrown, so a resolver that keeps what it read never keeps one as a missing file.
  */
-export function exampleTransform(
-	root: string,
-	catalogue: {
-		examples: ReadonlyArray<{ file: string; controls: ReadonlyArray<ExampleControlGroup> }>;
-		components: ReadonlyArray<CatalogueComponent>;
-	},
+export async function readIfExists(path: string): Promise<string | undefined> {
+	try {
+		return await readFile(path, "utf8");
+	} catch (error) {
+		if (error instanceof Error && "code" in error && NO_FILE.has(error.code)) {
+			return undefined;
+		}
+		throw error;
+	}
+}
+
+/** What an example's rewrite reads of a catalogue. */
+interface InstrumentedCatalogue {
+	examples: ReadonlyArray<{ file: string; controls: ReadonlyArray<ExampleControlGroup> }>;
+	components: ReadonlyArray<CatalogueComponent>;
+}
+
+/** Rewrites one example, given its control groups. */
+type Rewrite = (
+	file: string,
+	source: string,
+	groups: ReadonlyArray<ExampleControlGroup>,
+) => Promise<string | undefined>;
+
+/**
+ * A `transformSource` that gives each example with a live control to `rewrite`, and every other
+ * file back as written, or `undefined` when no example has one.
+ */
+function transformExamples(
+	catalogue: InstrumentedCatalogue,
+	rewrite: Rewrite,
 ): SourceTransform | undefined {
 	const examples = new Map(
 		catalogue.examples
@@ -346,17 +372,59 @@ export function exampleTransform(
 	}
 	return async (file, source) => {
 		const groups = examples.get(toPosix(file));
-		if (!groups) {
-			return undefined;
-		}
-		const read = (path: string): Promise<string | undefined> =>
-			readFile(path, "utf8").catch(() => undefined);
-		const typeOracle = createSyntacticOracle({ root, readFile: read });
+		return groups && rewrite(file, source, groups);
+	};
+}
+
+/**
+ * The preview's `transformSource` for a catalogue, or `undefined` when no example has a live
+ * control: it binds the controls of each example the catalogue read, and gives every other file
+ * back as written. Each call reads the children's APIs afresh, as the plugin's compile does, so an
+ * edit to a child is seen. A static build uses {@link staticExampleTransform}.
+ */
+export function exampleTransform(
+	root: string,
+	catalogue: InstrumentedCatalogue,
+): SourceTransform | undefined {
+	return transformExamples(catalogue, async (file, source, groups) => {
+		const typeOracle = createSyntacticOracle({ root, readFile: readIfExists });
 		try {
-			const resolver = createFileResolver({ root, readFile: read, typeOracle });
+			const resolver = createFileResolver({ root, readFile: readIfExists, typeOracle });
 			return await instrumentExample(source, file, root, resolver, catalogue.components, groups);
 		} finally {
 			await typeOracle.dispose();
 		}
-	};
+	});
+}
+
+/**
+ * {@link exampleTransform} for a static build, whose files don't change while it runs (ADR-0178):
+ * every example and every target share one reading of the components, and each example is
+ * rewritten once. The oracle holds nothing but memory, which goes with the transform.
+ */
+export function staticExampleTransform(
+	root: string,
+	catalogue: InstrumentedCatalogue,
+): SourceTransform | undefined {
+	const typeOracle = createSyntacticOracle({ root, readFile: readIfExists });
+	const resolver = createFileResolver({
+		root,
+		readFile: readIfExists,
+		typeOracle,
+		immutable: true,
+	});
+	const rewritten = new Map<string, Promise<string | undefined>>();
+	return transformExamples(catalogue, async (file, source, groups) => {
+		let rewrite = rewritten.get(file);
+		if (!rewrite) {
+			rewrite = instrumentExample(source, file, root, resolver, catalogue.components, groups);
+			rewritten.set(file, rewrite);
+		}
+		const result = await rewrite;
+		// The catalogue found controls here, so no rewrite means a read failed: the next call tries again.
+		if (result === undefined && rewritten.get(file) === rewrite) {
+			rewritten.delete(file);
+		}
+		return result;
+	});
 }

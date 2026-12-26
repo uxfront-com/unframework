@@ -24,6 +24,18 @@ exports[`check > prints --format json 1`] = `
 ]
 `;
 
+exports[`check > prints --format pretty as the default does 1`] = `
+"error[UF7007]: No .uf.tsx or .uf.ts file was found under src.
+ --> src:1:1
+  |
+1 |
+  | ^
+  |
+  = see: https://unframework.dev/diagnostics/UF7007
+  = agent guide: https://unframework.dev/diagnostics/UF7007.md
+"
+`;
+
 exports[`check > prints --format sarif 1`] = `
 {
   "$schema": "https://json.schemastore.org/sarif-2.1.0.json",

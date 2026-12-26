@@ -8,6 +8,7 @@ import { setTimeout as sleep } from "node:timers/promises";
 import type * as Compiler from "@unframework.dev/compiler";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import type { UnframeworkOptions } from "../src/index.ts";
 import unframework from "../src/vite.ts";
 import { codeOf, createProject, startServer } from "./fixtures.ts";
 import type { Project, TestServer } from "./fixtures.ts";
@@ -115,7 +116,7 @@ describe("a request whose compile is current", () => {
 	});
 
 	/** A Qwik server over the files, with `Other.uf.tsx`'s compile in flight and held. */
-	async function start(load: Array<string>) {
+	async function start(load: Array<string>, options: UnframeworkOptions = {}) {
 		project = createProject({
 			"useLabel.uf.ts": USE_LABEL,
 			"Picker.uf.tsx": PICKER,
@@ -126,7 +127,7 @@ describe("a request whose compile is current", () => {
 			"Other.uf.tsx": OTHER,
 		});
 		const at = (name: string) => join(project!.root, name);
-		server = await startServer(project.root, unframework({ target: "qwik" }));
+		server = await startServer(project.root, unframework({ target: "qwik", ...options }));
 		const { client } = server;
 		// The spec file imports only the main component, so only its module loads before the test.
 		for (const name of load) {
@@ -182,5 +183,14 @@ describe("a request whose compile is current", () => {
 		const code = codeOf(await request);
 		expect(code).toContain('aria-label="Choose"');
 		expect(code).not.toContain('aria-label="Pick"');
+	});
+
+	it("compares what transformSource gives, so a rewritten module that is unchanged doesn't wait", async () => {
+		const { client, at } = await start(["Menu.uf.tsx"], {
+			transformSource: (file, source) =>
+				file.endsWith("/Picker.uf.tsx") ? source.replace('"Pick"', '"Rewritten"') : undefined,
+		});
+		const loaded = await settle(client.pluginContainer.load(at("Picker.uf.tsx")));
+		expect(loadedCode(loaded)).toContain('aria-label="Rewritten"');
 	});
 });
