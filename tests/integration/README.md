@@ -430,8 +430,11 @@ projects whole and its `browser` and `hydrate` projects on its cases alone, the 
 the cases of every kept lane, and the node job always runs. The run prints its scope in a
 `[uf:scope]` line, and the summary lists each job it left out as `not run: <lane> (<projects>),
 <reason>` and each one it narrowed as `run on <n> case(s) only (<cases>): <lane> (<projects>),
-every other: <reason>`, in its output and in `parity-matrix.md`. CI, an update run, a run that names its projects
-or sets `UF_TARGETS`, and `UF_SCOPE=all` run every lane.
+every other: <reason>`, in its output and in `parity-matrix.md`. An update run, a run that names its projects
+or sets `UF_TARGETS`, and `UF_SCOPE=all` run every lane. CI names the ref itself, on a pull request
+alone: each `Integration: lane` job runs `scripts/scope.ts --lane <target>` and takes its path
+filters, or runs no test, and the merge queue, a push to `main` and a run by hand run every lane on
+every case (ADR-0178).
 
 No project caches transformed modules across runs (`fsModuleCache: false`, ADR-0129): the cache's
 key leaves out the compiler's sources and `UF_CANARY`, so a run would test modules an earlier run
@@ -490,7 +493,8 @@ output. A project that collects no tests fails, and when every
 project ran, a missing cell fails. A project ran when an unfiltered run, or every shard of one
 (`--shard 1/n` to `n/n`, of the same projects and nothing else filtered), ran it; a file or
 test-name filter, or a missing shard, makes a partial run. In CI the summary is the parity job,
-which requires every job's matrix; `pnpm test` summarises the projects it ran, so a run of some
+which requires every job's matrix, but on a scoped pull request, where it requires the projects that
+ran and lists the rest as not run (ADR-0178); `pnpm test` summarises the projects it ran, so a run of some
 of them (`--project`, `pnpm test:baselines:check`) is a partial run.
 
 ## The rules that keep it honest

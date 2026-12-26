@@ -9,8 +9,8 @@
 //
 // A local run is scoped by what changed since the merge base of UF_SCOPE (`origin/main` by default)
 // and HEAD: a lane runs when a file of one of its cases changed, its page projects on those cases
-// alone, and the summary lists what did not run (ADR-0167, ADR-0177, `scripts/scope.ts`). CI is
-// never scoped, and UF_SCOPE=all runs every lane.
+// alone, and the summary lists what did not run (ADR-0167, ADR-0177, `scripts/scope.ts`). CI
+// names its own ref for a pull request's lane jobs (ADR-0178), and UF_SCOPE=all runs every lane.
 //
 // `--update` sets UF_UPDATE=1 (ADR-0029): the compile project writes the goldens and the
 // reference target the shared expectations. It is refused in CI, which never writes.

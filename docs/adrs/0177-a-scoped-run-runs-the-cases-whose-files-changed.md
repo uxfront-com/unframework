@@ -1,6 +1,6 @@
 # ADR-0177: A scoped run runs the cases whose files changed
 
-- **Status:** Accepted
+- **Status:** Accepted, amended by ADR-0178
 - **Date:** 2026-12-26
 - **Plan:** §7.3, §7.6, P8; ADR-0050, ADR-0084, ADR-0160; amends ADR-0167 (a change inside one
   target's `src` keeps that target's whole lane, any other file keeps every lane, and the reference
