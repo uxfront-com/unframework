@@ -81,9 +81,9 @@ code (plan P1). Before you open a pull request:
    can't stand in for, and `pnpm test:full --list` names each with its reason. The `bench` step
    measures each case's compile time against `basics/hello` in the same run, so run `test:full`
    with nothing else busy on the machine. The corpus step is scoped by what changed since
-   `origin/main`: a change inside one target's `src` runs only that target's lane, and the summary
-   lists every other lane as not run. `UF_SCOPE=all pnpm test:full` runs every lane, and CI always
-   does (ADR-0167).
+   `origin/main`: a lane runs when a file of one of its cases changed, its browser tests on those
+   cases alone, and the summary lists what did not run. `UF_SCOPE=all pnpm test:full` runs every
+   lane on every case, and CI always does (ADR-0167, ADR-0177).
    The jobs it leaves out:
    - `check`: format, lint and types, which step 1 runs.
    - `changes`: CI's gate. `test:full` runs every step.

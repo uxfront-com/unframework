@@ -420,11 +420,17 @@ so a lane that died fails the run by name. A run of one target's projects, like 
 process as before.
 
 A local run is scoped by what changed since the merge base of `UF_SCOPE` (`origin/main` by
-default) and HEAD (ADR-0167). A change inside `packages/target-<name>/src/`, outside its
-`toolchain/`, keeps that target's lane; the node job and the reference job always run. A doc no
-test reads is ignored, and any other file runs every lane. The run prints its scope in a
-`[uf:scope]` line, and the summary lists each lane it left out as `not run: <lane> (<projects>),
-<reason>`, in its output and in `parity-matrix.md`. CI, an update run, a run that names its projects
+default) and HEAD (ADR-0167, ADR-0177). The golden guard makes a page test run a case's committed
+files, and `compile` proves they are what the compiler writes, so a change reaches a lane through
+a case's files. A file inside a case's folder keeps that case: on one target for a file under its
+`__output__/<target>/`, else on every target. The compiler's and the targets' `src`, outside a
+toolchain, and each package's `test/` keep nothing of their own. A doc no test reads is ignored,
+and any other file runs every lane on every case. A kept lane runs its `toolchain` and `ssr`
+projects whole and its `browser` and `hydrate` projects on its cases alone, the reference job runs
+the cases of every kept lane, and the node job always runs. The run prints its scope in a
+`[uf:scope]` line, and the summary lists each job it left out as `not run: <lane> (<projects>),
+<reason>` and each one it narrowed as `run on <n> case(s) only (<cases>): <lane> (<projects>),
+every other: <reason>`, in its output and in `parity-matrix.md`. CI, an update run, a run that names its projects
 or sets `UF_TARGETS`, and `UF_SCOPE=all` run every lane.
 
 No project caches transformed modules across runs (`fsModuleCache: false`, ADR-0129): the cache's
