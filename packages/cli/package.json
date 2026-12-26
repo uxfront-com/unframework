@@ -1,6 +1,6 @@
 {
 	"name": "@unframework.dev/cli",
-	"version": "0.4.6",
+	"version": "0.5.0",
 	"description": "The `unframework` command line: `build`, `check`, `explain` and `init`.",
 	"keywords": [
 		"unframework"
