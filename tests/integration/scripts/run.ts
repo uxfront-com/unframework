@@ -66,7 +66,7 @@ function scoped(lanes: Extract<Schedule, { kind: "lanes" }>): Extract<Schedule, 
 	const result = scopeSchedule(lanes, scope.lanes, scope.reason);
 	const running = result.lanes.map((lane) => `${lane.name} (${scope.lanes[lane.name]!.length})`);
 	console.log(
-		`[uf:scope] ${scope.files} changed file(s) since ${scope.ref} (${scope.mergeBase.slice(0, 9)}): ${running.length ? `running the lane(s), each on its changed case(s), of ${running.join(", ")}` : "no case's files changed, so no lane runs"}; ${lanes.lanes.length - result.lanes.length} lane(s) not run. ${SCOPE_ENV}=${SCOPE_ALL} runs every lane on every case.`,
+		`[uf:scope] ${scope.files} changed file(s) since ${scope.ref} (${scope.mergeBase.slice(0, 9)}): ${running.length ? `running the lane(s), each on its changed case(s), of ${running.join(", ")}` : "no case's files changed, so no lane runs"}; ${result.notRun.filter((each) => !each.cases).length} lane(s) not run. ${SCOPE_ENV}=${SCOPE_ALL} runs every lane on every case.`,
 	);
 	return result;
 }
