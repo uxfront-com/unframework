@@ -379,6 +379,8 @@ describe("the ufAstroRender command", { timeout: 60_000 }, () => {
 	// ADR-0064: a styling engine's sheet comes from a plugin of the render server's own.
 	describe("a component that imports a styling engine's sheet", () => {
 		const engineId = "\0virtual:engine.css";
+		/** A module that invalidates the sheet as it loads, as an engine that finds a new class does. */
+		const lateId = "\0virtual:late";
 
 		/** A project whose engine's sheet says how many times it was loaded. */
 		function project(name: string, immutable?: boolean) {
@@ -386,13 +388,27 @@ describe("the ufAstroRender command", { timeout: 60_000 }, () => {
 			mkdirSync(directory, { recursive: true });
 			let loads = 0;
 			let server: ViteDevServer | undefined;
+			const invalidate = () => {
+				const graph = server!.environments.ssr.moduleGraph;
+				graph.invalidateModule(graph.getModuleById(engineId)!);
+			};
 			const engine: Plugin = {
 				name: "engine",
 				enforce: "pre",
 				configureServer: (created) => void (server = created),
-				resolveId: (id) => (id === "virtual:engine.css" ? engineId : null),
-				load: (id) => (id === engineId ? `.e { order: ${++loads} }` : null),
-				transform: (code, id) => (id === engineId ? `${code} .late {}` : null),
+				resolveId: (id) => (/^virtual:(?:engine\.css|late)$/.test(id) ? `\0${id}` : null),
+				load(id) {
+					if (id === lateId) {
+						invalidate();
+						return "export {};";
+					}
+					return id === engineId ? `.e { order: ${++loads} }` : null;
+				},
+				// Even a transform that runs first stays out of the render: it holds what `load` gave.
+				transform: {
+					order: "pre",
+					handler: (code, id) => (id === engineId ? `${code} .transformed {}` : null),
+				},
 			};
 			const command = toolchain.browserCommands!({
 				toolchainDir: directory,
@@ -405,17 +421,14 @@ describe("the ufAstroRender command", { timeout: 60_000 }, () => {
 			) => Promise<{ html: string }>;
 			return {
 				loads: () => loads,
-				render: async (component: string) => {
+				render: async (component: string, imports = ["virtual:engine.css"]) => {
 					compileInBrowserProject(
 						`${name}/${component}`,
-						`---\nimport "virtual:engine.css";\n---\n\n<p>${component}</p>\n`,
+						`---\n${imports.map((id) => `import "${id}";`).join("\n")}\n---\n\n<p>${component}</p>\n`,
 					);
 					return (await command({}, { id: idOf(`${name}/${component}`), props: {} })).html;
 				},
-				invalidate: () => {
-					const graph = server!.environments.ssr.moduleGraph;
-					graph.invalidateModule(graph.getModuleById(engineId)!);
-				},
+				invalidate,
 			};
 		}
 
@@ -426,6 +439,13 @@ describe("the ufAstroRender command", { timeout: 60_000 }, () => {
 			expect(loads()).toBe(1);
 			invalidate();
 			expect(await render("Three")).toBe("<style>.e { order: 2 }</style><p>Three</p>");
+		});
+
+		it("loads it again when a module the same render imports after it invalidates it", async () => {
+			const { render } = project("late", true);
+			expect(await render("One", ["virtual:engine.css", "virtual:late"])).toBe(
+				"<style>.e { order: 2 }</style><p>One</p>",
+			);
 		});
 
 		it("loads it again on each render otherwise", async () => {

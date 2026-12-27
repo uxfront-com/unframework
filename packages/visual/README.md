@@ -405,5 +405,6 @@ nothing scrolling.
 
 It also checks that the site holds no path of the machine, and the command's exit 2 on a bad
 argument and on each `--out` it refuses. On `test/fixtures/astro-throws`, it checks a render that
-fails at build time. On `test/fixtures/metadata`, it checks that the command prints UF7012 and
-still exits 0.
+fails at build time. On `test/fixtures/engine-sheet`, it checks that Astro's renders share one load
+of a styling engine's stylesheet. On `test/fixtures/metadata`, it checks that the command prints
+UF7012 and still exits 0.
