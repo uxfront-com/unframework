@@ -21,7 +21,7 @@ const wait = (ms: number) =>
 		setTimeout(done, ms);
 	});
 const FOREVER = 600_000;
-const FAILS = ["throw", "kill", "exit", "helper"];
+const FAILS = new Set(["throw", "kill", "exit", "helper"]);
 
 export default {
 	targets: ["react", "vue", "svelte"],
@@ -46,7 +46,7 @@ export default {
 						process.send?.({ hello: target });
 					} else if (mode === "wait") {
 						await wait(FOREVER);
-					} else if (FAILS.includes(mode!) && target === "react") {
+					} else if (FAILS.has(mode!) && target === "react") {
 						if (mode === "helper") {
 							const helper = spawn(process.execPath, ["-e", `setTimeout(() => {}, ${FOREVER})`], {
 								stdio: "inherit",
@@ -54,7 +54,7 @@ export default {
 							record("helper", target, helper.pid);
 						}
 						await wait(FOREVER);
-					} else if (FAILS.includes(mode!) && target === "vue") {
+					} else if (FAILS.has(mode!) && target === "vue") {
 						while (!recorded().includes(mode === "helper" ? "helper react" : "start react")) {
 							await wait(20);
 						}
