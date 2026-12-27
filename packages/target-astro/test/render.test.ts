@@ -376,6 +376,87 @@ describe("the ufAstroRender command", { timeout: 60_000 }, () => {
 		).rejects.toThrow("is not an Astro output id");
 	});
 
+	// ADR-0064: a styling engine's sheet comes from a plugin of the render server's own.
+	describe("a component that imports a styling engine's sheet", () => {
+		const engineId = "\0virtual:engine.css";
+		/** A module that invalidates the sheet as it loads, as an engine that finds a new class does. */
+		const lateId = "\0virtual:late";
+
+		/** A project whose engine's sheet says how many times it was loaded. */
+		function project(name: string, immutable?: boolean) {
+			const directory = join(root, name);
+			mkdirSync(directory, { recursive: true });
+			let loads = 0;
+			let server: ViteDevServer | undefined;
+			const invalidate = () => {
+				const graph = server!.environments.ssr.moduleGraph;
+				graph.invalidateModule(graph.getModuleById(engineId)!);
+			};
+			const engine: Plugin = {
+				name: "engine",
+				enforce: "pre",
+				configureServer: (created) => void (server = created),
+				resolveId: (id) => (/^virtual:(?:engine\.css|late)$/.test(id) ? `\0${id}` : null),
+				load(id) {
+					if (id === lateId) {
+						invalidate();
+						return "export {};";
+					}
+					return id === engineId ? `.e { order: ${++loads} }` : null;
+				},
+				// Even a transform that runs first stays out of the render: it holds what `load` gave.
+				transform: {
+					order: "pre",
+					handler: (code, id) => (id === engineId ? `${code} .transformed {}` : null),
+				},
+			};
+			const command = toolchain.browserCommands!({
+				toolchainDir: directory,
+				root: directory,
+				plugins: () => Promise.resolve([engine]),
+				...(immutable === undefined ? {} : { immutable }),
+			}).ufAstroRender as (
+				context: unknown,
+				request: { id: string; props: Record<string, unknown> },
+			) => Promise<{ html: string }>;
+			return {
+				loads: () => loads,
+				render: async (component: string, imports = ["virtual:engine.css"]) => {
+					compileInBrowserProject(
+						`${name}/${component}`,
+						`---\n${imports.map((id) => `import "${id}";`).join("\n")}\n---\n\n<p>${component}</p>\n`,
+					);
+					return (await command({}, { id: idOf(`${name}/${component}`), props: {} })).html;
+				},
+				invalidate,
+			};
+		}
+
+		it("loads it once for every render of an immutable project, until it's invalidated", async () => {
+			const { render, loads, invalidate } = project("immutable", true);
+			expect(await render("One")).toBe("<style>.e { order: 1 }</style><p>One</p>");
+			expect(await render("Two")).toBe("<style>.e { order: 1 }</style><p>Two</p>");
+			expect(loads()).toBe(1);
+			invalidate();
+			expect(await render("Three")).toBe("<style>.e { order: 2 }</style><p>Three</p>");
+		});
+
+		it("loads it again when a module the same render imports after it invalidates it", async () => {
+			const { render } = project("late", true);
+			expect(await render("One", ["virtual:engine.css", "virtual:late"])).toBe(
+				"<style>.e { order: 2 }</style><p>One</p>",
+			);
+		});
+
+		it("loads it again on each render otherwise", async () => {
+			const { render, loads } = project("live");
+			await render("One");
+			const before = loads();
+			await render("Two");
+			expect(loads()).toBeGreaterThan(before);
+		});
+	});
+
 	it("is the toolchain's browser command, rendering in the project root", async () => {
 		compileInBrowserProject("Command", "<p>from the command</p>\n");
 		const commands = toolchain.browserCommands!({ toolchainDir: root, root });
