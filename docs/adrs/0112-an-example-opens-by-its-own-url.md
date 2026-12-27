@@ -1,6 +1,6 @@
 # ADR-0112: An example opens by its own URL
 
-- **Status:** Accepted
+- **Status:** Accepted, amended by ADR-0180
 - **Date:** 2026-11-19
 - **Plan:** §8.6, §9 M7; ADR-0088, ADR-0110, ADR-0111; amends ADR-0088 and ADR-0111
 

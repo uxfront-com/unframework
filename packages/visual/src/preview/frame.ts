@@ -3,7 +3,8 @@
 // when only the props change, and answers each render. It takes messages only from its parent
 // window, at the origin the shell gave in its URL: in development every frame has an origin of its
 // own, and in a static preview every frame shares the shell's (ADR-0111), so a static frame
-// answers only a shell at its own origin: no other page can drive it on the site's origin.
+// answers only a shell at its own origin, or at one its `preview.shells` lists (ADR-0180): no other
+// page can drive it on the site's origin.
 //
 // With no shell and an example in its URL, the frame is standalone (ADR-0112): it renders that
 // example once, with no props, adds no message listener and posts no message, so any page may
@@ -36,6 +37,7 @@ import type {
 	RenderMessage,
 	StaticRender,
 } from "./protocol.ts";
+import { allowsShell } from "./shells.ts";
 
 type Mounted = Awaited<ReturnType<FrameOptions["mount"]>>;
 
@@ -57,7 +59,11 @@ export function startFrame(options: FrameOptions): void {
 		return;
 	}
 	const shell = params.get("shell");
-	if (!shell || !root || (options.staticPreview && shell !== location.origin)) {
+	const refused =
+		options.staticPreview &&
+		shell !== location.origin &&
+		!allowsShell(options.shells ?? [], shell ?? "");
+	if (!shell || !root || refused) {
 		document.body.textContent = FRAME_NOTICE;
 		return;
 	}

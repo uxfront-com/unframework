@@ -73,6 +73,14 @@ export function compareExamples(
 	return byCodeUnit(a.title, b.title) || byCodeUnit(a.id, b.id);
 }
 
+/**
+ * The components' order: their files' paths, which end in their suffix, so `a-b.uf.tsx` comes
+ * before `a.uf.tsx`.
+ */
+export function compareComponents(a: { id: string }, b: { id: string }): number {
+	return byCodeUnit(`${a.id}${COMPONENT_SUFFIX}`, `${b.id}${COMPONENT_SUFFIX}`);
+}
+
 /** The id of a file: its path from the root, with forward slashes, without its suffix. */
 function idOf(root: string, file: string, suffix: string): string {
 	return relative(root, file).split(sep).join("/").slice(0, -suffix.length);

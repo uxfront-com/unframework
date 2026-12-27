@@ -279,15 +279,16 @@ UF7012 for each malformed tag in an example's doc comment, and the command print
 
 ## The static build
 
-`unframework preview build [--target <t>]... [--out <dir>]` runs `buildPreview` and prints its
-`diagnostics` (UF7012) to stderr, as the dev path does. Then it prints the site's path and its
-targets, and exits 0. It exits 2 on a usage error, an `--out` it refuses, nothing to show, a
-configuration that won't load or a build that fails. The docs page's "Build a static preview" and
-"Deploy" sections cover it.
+`unframework preview build [--target <t>]... [--reference <name>=<url or path>]...
+[--references-only] [--out <dir>]` runs `buildPreview` and prints its `diagnostics` (UF7012) and its
+`unavailable` references to stderr. Then it prints the site's path, its targets and its references,
+and exits 0. It exits 2 on a usage error, an `--out` or a reference by path it refuses, nothing to
+show, a configuration that won't load or a build that fails. The docs page's "Build a static
+preview", "Compose built previews" and "Deploy" sections cover it.
 
-`buildPreview({ root, targets?, out?, toolchainDirs? })` resolves to
-`{ out, targets, diagnostics }` once every target is built and every render server closed
-(ADR-0111):
+`buildPreview({ root, targets?, out?, toolchainDirs?, references?, referencesOnly? })` resolves to
+`{ out, targets, references, unavailable, diagnostics }` once every target is built and every render
+server closed (ADR-0111):
 
 - **One Vite build per target** (`buildTarget` in `src/preview/servers.ts`), on the config
   `targetServerConfig` gives the dev server, into `<out>/<target>/`: the frame page as the input,
@@ -303,7 +304,20 @@ configuration that won't load or a build that fails. The docs page's "Build a st
   from it.
 
   In the static site every frame shares the shell's origin. A frame refuses a shell at any other
-  origin (`FrameOptions.staticPreview`): it sends and takes no message.
+  origin (`FrameOptions.staticPreview`) that the config's `preview.shells` doesn't list
+  (`FrameOptions.shells`, `allowsShell` in `src/preview/shells.ts`): it sends and takes no message.
+
+- **The index** (ADR-0180) is `<out>/preview.json`, a `PreviewIndex` (`src/preview/preview-index.ts`):
+  the site's own targets, examples, components and `shells`. `PREVIEW_INDEX_VERSION` covers its shape
+  and the protocol's messages, so a change that breaks either raises it.
+- **References** (ADR-0180, `src/preview/references.ts`) are other built previews, read through their
+  index and never built again. One by path is copied to `<out>/references/<name>/<target>/`. One by
+  URL stays on its host, and the shell frames it there.
+
+  `readPreviewIndex` checks every field, since the index may come from another host. `composeShell`
+  joins the entries by key and sorts them as `readCatalogue` does. A URL that can't be used is
+  `unavailable`, and the shell names it. The shell also names a reference whose frame hasn't said
+  `ready` in 30 seconds, and one whose `shells` leaves the page out.
 
 - **The embed page** is `embedPage` written as `<out>/embed.html`, beside `index.html`, with the
   same relative frame URLs (ADR-0112). An embed with `controls=true` on Astro shows
@@ -383,6 +397,10 @@ temporary directory. It serves the site under `/sub/` with a server that only ma
 Then it checks, in Chromium, seven frames from the shell's origin, every example rendered on every
 target, Astro's frame equal to the dev preview's, and a changed prop failing Astro's frame with
 the static message.
+
+`preview-references.test.ts` builds `test/fixtures/references` one target at a time and composes the
+results, by path and by URL from other origins. It covers which references each combination of options
+applies, a host that goes down, and each index, path and URL the build refuses.
 
 For embeds, it opens `embed.html` on each target alone and compares the example with the shell's
 frame. It frames all seven from a second origin that posts each a render and hears nothing back.

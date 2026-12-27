@@ -1,7 +1,7 @@
 // `unframework preview [--target <t>]… [--port <n>]` (ADR-0088): starts the preview, prints its
 // URL and runs until it is interrupted, then closes every server and exits 0.
-// `unframework preview build [--target <t>]… [--out <dir>]` (ADR-0111) writes it as a static site
-// instead, prints where and exits 0. The umbrella registers it, as it does `visual`, so
+// `unframework preview build [--target <t>]… [--reference <name>=<url or path>]… [--references-only]
+// [--out <dir>]` (ADR-0111, ADR-0180) writes it as a static site instead, prints where and exits 0. The umbrella registers it, as it does `visual`, so
 // `@unframework.dev/cli` never imports it.
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
@@ -11,7 +11,7 @@ import type { Diagnostic, TargetName } from "@unframework.dev/compiler";
 
 import { VisualUsageError } from "../run.ts";
 import { buildPreview } from "./build.ts";
-import { startPreview } from "./index.ts";
+import { projectConfig, startPreview } from "./index.ts";
 
 /** Where the command runs and writes: the shape of `@unframework.dev/cli`'s `Io`. */
 export interface PreviewIo {
@@ -29,6 +29,10 @@ export interface PreviewArguments {
 	port?: number;
 	/** The site's directory, when building, relative to the project's root. */
 	out?: string;
+	/** The built previews to show, when building: each one's URL or path, by name. */
+	references?: Record<string, string>;
+	/** Set to build none of the project's own targets. */
+	referencesOnly?: true;
 }
 
 /** An example value of each option, for a usage error. */
@@ -36,7 +40,12 @@ const EXAMPLE_VALUES: Readonly<Record<string, string>> = {
 	"--target": "react",
 	"--port": "5173",
 	"--out": "dist/preview",
+	"--reference": "vue=../vue-preview",
 };
+
+/** Why the served preview takes no reference (ADR-0180). */
+const BUILT_ONLY =
+	"--reference and --references-only are preview build's: preview serves this project's own targets.";
 
 /** Reads the arguments, throwing on a usage error: the CLI exits 2 with the message. */
 export function parsePreviewArguments(args: ReadonlyArray<string>): PreviewArguments {
@@ -44,11 +53,18 @@ export function parsePreviewArguments(args: ReadonlyArray<string>): PreviewArgum
 	const parsed: PreviewArguments = { ...(build ? { build } : {}), targets: [] };
 	for (let index = build ? 1 : 0; index < args.length; index += 1) {
 		const arg = args[index]!;
-		const option = /^(--target|--port|--out)(?:=(.*))?$/s.exec(arg);
+		if (arg === "--references-only") {
+			if (!build) {
+				throw new VisualUsageError(BUILT_ONLY);
+			}
+			parsed.referencesOnly = true;
+			continue;
+		}
+		const option = /^(--target|--port|--out|--reference)(?:=(.*))?$/s.exec(arg);
 		if (!option) {
 			throw new VisualUsageError(
 				arg === "build"
-					? "build comes first: preview build [--target <t>]... [--out <dir>]."
+					? "build comes first: preview build [--target <t>]... [--reference <name>=<url or path>]... [--references-only] [--out <dir>]."
 					: `unknown argument "${arg}".`,
 			);
 		}
@@ -59,11 +75,27 @@ export function parsePreviewArguments(args: ReadonlyArray<string>): PreviewArgum
 		if (name === "--out" && !build) {
 			throw new VisualUsageError("--out is preview build's: preview serves, and writes nothing.");
 		}
+		if (name === "--reference" && !build) {
+			throw new VisualUsageError(BUILT_ONLY);
+		}
 		const value = option[2] ?? args[(index += 1)];
 		if (value === undefined || value === "" || value.startsWith("-")) {
 			throw new VisualUsageError(`${name} needs a value, such as ${name} ${EXAMPLE_VALUES[name]}.`);
 		}
-		if (name === "--out") {
+		if (name === "--reference") {
+			const [, reference, where] = /^([^=]+)=(.+)$/s.exec(value) ?? [];
+			if (reference === undefined || where === undefined) {
+				throw new VisualUsageError(
+					`--reference takes <name>=<url or path>, such as ${EXAMPLE_VALUES[name]}, not ${value}.`,
+				);
+			}
+			// No prototype, so a name like `__proto__` is a key, which the build then refuses.
+			parsed.references ??= Object.create(null) as Record<string, string>;
+			if (Object.hasOwn(parsed.references, reference)) {
+				throw new VisualUsageError(`--reference ${reference} is given twice.`);
+			}
+			parsed.references[reference] = where;
+		} else if (name === "--out") {
 			if (parsed.out !== undefined) {
 				throw new VisualUsageError("--out is given twice.");
 			}
@@ -149,11 +181,20 @@ export async function preview(
 			root: io.cwd,
 			...(parsed.targets.length ? { targets: parsed.targets } : {}),
 			...(parsed.out === undefined ? {} : { out: parsed.out }),
+			...(parsed.references ? { references: parsed.references } : {}),
+			...(parsed.referencesOnly ? { referencesOnly: true } : {}),
 		});
 		for (const diagnostic of built.diagnostics) {
 			io.stderr(diagnosticLine(diagnostic, io.cwd));
 		}
-		io.stdout(`unframework preview build: ${built.out} (${built.targets.join(", ")})\n`);
+		for (const { message } of built.unavailable) {
+			io.stderr(`unframework preview build: warning: ${message}\n`);
+		}
+		const shown = [
+			...(built.targets.length ? [built.targets.join(", ")] : []),
+			...(built.references.length ? [`references: ${built.references.join(", ")}`] : []),
+		];
+		io.stdout(`unframework preview build: ${built.out} (${shown.join("; ")})\n`);
 		return 0;
 	}
 	const signals = stop ? undefined : untilInterrupted();
@@ -165,6 +206,11 @@ export async function preview(
 		});
 		for (const diagnostic of running.diagnostics) {
 			io.stderr(diagnosticLine(diagnostic, io.cwd));
+		}
+		if ((await projectConfig(io.cwd)).preview?.references.length) {
+			io.stderr(
+				"unframework preview: only preview build shows the references in preview.references.\n",
+			);
 		}
 		io.stdout(
 			[

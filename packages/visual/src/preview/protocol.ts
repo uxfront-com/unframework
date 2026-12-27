@@ -192,9 +192,12 @@ export interface FrameOptions {
 	staticRenders?: Record<string, string>;
 	/**
 	 * Whether the frame is part of a static preview, where every frame shares the shell's origin
-	 * (ADR-0111). Such a frame takes messages from, and sends them to, a shell at its own origin only.
+	 * (ADR-0111). Such a frame takes messages from, and sends them to, a shell at its own origin, or
+	 * at one of {@link FrameOptions.shells}, only.
 	 */
 	staticPreview?: boolean;
+	/** The other origins whose shells may drive a static frame: `preview.shells` (ADR-0180). */
+	shells?: ReadonlyArray<string>;
 	/**
 	 * The layout of each entry that sets one, by key (ADR-0114). The frame puts it, or
 	 * {@link DEFAULT_LAYOUT}, on the fresh container of each mount.

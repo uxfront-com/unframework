@@ -2,40 +2,65 @@
 // on one target by its own URL, which any page may put in an iframe. The page is static, like the
 // shell: its data is written into it as JSON and its script is the function below. It checks the
 // example and the target against its own lists, then replaces itself with that target's frame page
-// in standalone mode, so it only ever sends the browser to one of the preview's own frames. A
+// in standalone mode, or with the embed page of a preview it references by URL (ADR-0180), so it
+// only ever sends the browser to a preview the build knew. A
 // missing or unknown value shows a message instead, since a static host's own 404 page for a frame
 // that isn't there can be blank. It forwards the embed's options, `controls`, `theme`, `resize`
 // and `collapsed`, once they hold values it takes, and only those (ADR-0116, ADR-0141).
-import type { PreviewCatalogue } from "./catalogue.ts";
 import { embedOptions } from "./embed-options.ts";
 import type { EmbedParamNames } from "./embed-options.ts";
 import {
 	COLLAPSED_PARAM,
 	CONTROLS_PARAM,
 	EMBED_FILE,
+	EXAMPLE_KEY_PREFIX,
 	EXAMPLE_PARAM,
 	RESIZE_PARAM,
 	TARGET_PARAM,
 	THEME_PARAM,
 } from "./protocol.ts";
 import { scriptJson } from "./shell.ts";
+import type { ShellData } from "./shell.ts";
 
 /**
  * What the embed page is given: each frame page's URL, as the shell gets it (absolute in
  * development, relative in a static preview), and the examples' ids, in the catalogue's order.
  */
 export interface EmbedData {
-	frames: Array<{ target: string; src: string }>;
+	frames: Array<{
+		target: string;
+		src: string;
+		/**
+		 * Set when `src` is another preview's embed page, for a reference by URL (ADR-0180): its frame's
+		 * URL is not public, and its embed page's is. That page takes the target too.
+		 */
+		embed?: true;
+		/** The examples' ids of a frame whose preview lacks some of `examples` (ADR-0180). */
+		examples?: Array<string>;
+	}>;
 	examples: Array<string>;
 }
 
-/** The embed page's data, from the catalogue and the frame pages' URLs. */
+/** The embed page's data, from the examples and the shell's frames. */
 export function embedData(
-	catalogue: Pick<PreviewCatalogue, "examples">,
-	frames: ReadonlyArray<{ target: string; src: string }>,
+	catalogue: { examples: ReadonlyArray<{ id: string }> },
+	frames: ShellData["frames"],
 ): EmbedData {
 	return {
-		frames: frames.map(({ target, src }) => ({ target, src })),
+		frames: frames.map(({ target, src, reference, entries }) => ({
+			target,
+			// A frame is `<directory>/frame.html`, one directory below its preview's embed page.
+			...(reference === undefined
+				? { src }
+				: { src: new URL(`../${EMBED_FILE}`, src).href, embed: true }),
+			...(entries
+				? {
+						examples: entries
+							.filter((key) => key.startsWith(EXAMPLE_KEY_PREFIX))
+							.map((key) => key.slice(EXAMPLE_KEY_PREFIX.length)),
+					}
+				: {}),
+		})),
 		examples: catalogue.examples.map((example) => example.id),
 	};
 }
@@ -98,12 +123,14 @@ function embedScript(
 		);
 		return;
 	}
-	const frame = data.frames.find((each) => each.target === target);
-	if (!frame) {
+	const frames = data.frames.filter((each) => each.target === target);
+	if (!frames.length) {
 		say(`This preview has no target ${JSON.stringify(target)}. Its targets are ${targets}.`);
 		return;
 	}
-	if (!data.examples.includes(example)) {
+	// Two previews may share a target: the first that has the example opens it.
+	const frame = frames.find((each) => (each.examples ?? data.examples).includes(example));
+	if (!frame) {
 		say(`This preview has no example ${JSON.stringify(example)}.`);
 		return;
 	}
@@ -114,6 +141,9 @@ function embedScript(
 	}
 	const url = new URL(frame.src, location.href);
 	url.searchParams.set(constants.example, example);
+	if (frame.embed) {
+		url.searchParams.set(constants.target, target);
+	}
 	// As given: the frame reads `true` as the right, as this page did.
 	if (options.controls) {
 		url.searchParams.set(constants.options.controls, params.get(constants.options.controls)!);

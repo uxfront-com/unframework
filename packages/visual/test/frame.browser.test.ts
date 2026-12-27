@@ -457,3 +457,43 @@ describe("an embed's controls on a side (ADR-0141)", () => {
 		expect(calls.rerenders).toEqual([{ ufControl0: "secondary" }]);
 	});
 });
+
+describe("startFrame, for a shell in a static preview (ADR-0180)", () => {
+	const LISTED = ["https://preview.example.com", "https://*.example.org"];
+
+	/** Whether a static frame with these shells says it is ready to the shell its URL names. */
+	function answers(shell: string, shells?: Array<string>): Array<unknown> {
+		const sent: Array<unknown> = [];
+		const spy = vi.spyOn(window.parent, "postMessage").mockImplementation(((
+			message: unknown,
+			origin: unknown,
+		) => {
+			sent.push([(message as { kind?: unknown }).kind, origin]);
+		}) as typeof window.parent.postMessage);
+		try {
+			framePage(new URLSearchParams({ shell }).toString());
+			startFrame({
+				...frameOptions({ mounts: [], rerenders: [] }),
+				staticPreview: true,
+				...(shells ? { shells } : {}),
+			});
+			return sent;
+		} finally {
+			spy.mockRestore();
+		}
+	}
+
+	it("answers its own origin and those listed, each at that origin alone", () => {
+		for (const shell of [location.origin, LISTED[0]!, "https://a.example.org"]) {
+			expect(answers(shell, LISTED), shell).toEqual([["ready", shell]]);
+		}
+	});
+
+	it("answers no other origin, and none but its own without a list", () => {
+		for (const shell of ["https://example.org", "https://evil.com/.example.org", "*", "/", ""]) {
+			expect(answers(shell, LISTED), shell).toEqual([]);
+			expect(document.body.textContent).toContain("This page is a frame of unframework preview");
+		}
+		expect(answers(LISTED[0]!)).toEqual([]);
+	});
+});

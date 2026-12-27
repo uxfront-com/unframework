@@ -346,6 +346,35 @@ describe("resolveConfig", () => {
 		});
 	});
 
+	it("reads the preview's references, by URL with a final slash or by path, and its shells", async () => {
+		const { config, diagnostics } = await resolveConfig(
+			{
+				preview: {
+					references: {
+						react: "https://react.example.com",
+						vue: "../vue-preview",
+						"solid-2": "http://localhost:8080/previews/solid/",
+						angular: "/abs/angular",
+					},
+					shells: ["https://preview.example.com", "https://*.example.com", "http://127.0.0.1:4180"],
+				},
+			},
+			{ directory: "/project" },
+		);
+		expect(diagnostics).toEqual([]);
+		expect(config?.preview).toEqual({
+			references: [
+				{ name: "react", url: "https://react.example.com/" },
+				{ name: "vue", directory: resolve("/vue-preview") },
+				{ name: "solid-2", url: "http://localhost:8080/previews/solid/" },
+				{ name: "angular", directory: resolve("/abs/angular") },
+			],
+			shells: ["https://preview.example.com", "https://*.example.com", "http://127.0.0.1:4180"],
+		});
+		const empty = await resolveConfig({ preview: {} });
+		expect(empty.config?.preview).toEqual({ references: [], shells: [] });
+	});
+
 	it("names the origin's file in its diagnostics", async () => {
 		const { diagnostics } = await resolveConfig({ strict: 1 }, { file: "config/custom.ts" });
 		expect(diagnostics[0]?.file).toBe("config/custom.ts");
@@ -380,6 +409,32 @@ describe("resolveConfig", () => {
 			[{ package: { resolveFrom: [] } }, "/package/resolveFrom"],
 			[{ package: { resolveFrom: { vue: 1 } } }, "/package/resolveFrom/vue"],
 			[{ package: { extra: 1 } }, "/package/extra"],
+			[{ preview: [] }, "/preview"],
+			[{ preview: { reference: {} } }, "/preview/reference"],
+			[{ preview: { references: ["../vue"] } }, "/preview/references"],
+			[{ preview: { references: { "a/b": "../vue" } } }, "/preview/references/a~1b"],
+			[{ preview: { references: { "..": "../vue" } } }, "/preview/references/.."],
+			[{ preview: { references: { "-vue": "../vue" } } }, "/preview/references/-vue"],
+			[{ preview: { references: { vue: "a", Vue: "b" } } }, "/preview/references/Vue"],
+			[{ preview: { references: { vue: "" } } }, "/preview/references/vue"],
+			[{ preview: { references: { vue: 1 } } }, "/preview/references/vue"],
+			[{ preview: { references: { vue: "ftp://example.com/" } } }, "/preview/references/vue"],
+			[{ preview: { references: { vue: "file:///vue" } } }, "/preview/references/vue"],
+			[{ preview: { references: { vue: "https://" } } }, "/preview/references/vue"],
+			[{ preview: { references: { vue: "https://a:b@example.com" } } }, "/preview/references/vue"],
+			[{ preview: { references: { vue: "https://example.com/?a" } } }, "/preview/references/vue"],
+			[{ preview: { references: { vue: "https://example.com/#a" } } }, "/preview/references/vue"],
+			[{ preview: { shells: "https://example.com" } }, "/preview/shells"],
+			[{ preview: { shells: ["*"] } }, "/preview/shells/0"],
+			[{ preview: { shells: [1] } }, "/preview/shells/0"],
+			[{ preview: { shells: ["https://*"] } }, "/preview/shells/0"],
+			[{ preview: { shells: ["https://*.*.example.com"] } }, "/preview/shells/0"],
+			[{ preview: { shells: ["https://a*.example.com"] } }, "/preview/shells/0"],
+			[{ preview: { shells: ["https://example.com/"] } }, "/preview/shells/0"],
+			[{ preview: { shells: ["https://Example.com"] } }, "/preview/shells/0"],
+			[{ preview: { shells: ["https://example.com:443"] } }, "/preview/shells/0"],
+			[{ preview: { shells: ["null"] } }, "/preview/shells/0"],
+			[{ preview: { shells: ["https://a.example.com", "example.com"] } }, "/preview/shells/1"],
 			[{ vite: {} }, "/vite"],
 			[{ vite: [{ name: "engine" }] }, "/vite"],
 			[{ vite: null }, "/vite"],
