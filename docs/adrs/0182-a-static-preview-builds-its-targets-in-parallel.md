@@ -37,8 +37,9 @@ project, which ADR-0179 and ADR-0181 have since fixed. They need more memory. Th
 
 **Positive:**
 
-- Inkline's full preview took 57 seconds in place of 89 on that Mac, with 4 at once, and the peak
-  memory went from about 4.4 GB to 4.9. The site is the same.
+- On a 4-CPU GitHub runner, Inkline's full preview took 192 seconds in place of 245, by the median of
+  3 builds each. The peak memory went from 3.3 GB to 4.7. A build limited to 8 GB took 194. On that
+  Mac, with 4 at once, it took 57 seconds in place of 89. The site is the same.
 - The caller's `NODE_ENV` doesn't change while a parallel build runs.
 
 **Negative:**
