@@ -1,0 +1,36 @@
+[
+  {
+    "code": "UF4001",
+    "severity": "info",
+    "message": "The astro target does not support interactivity: Astro components render on the server only, and each render is a new instance: event handlers, template refs, watchers and lifecycle hooks never run, and state keeps its initial value.",
+    "file": "models/container-defaults/TripFilter.uf.tsx",
+    "start": {
+      "line": 16,
+      "column": 29,
+      "offset": 657
+    },
+    "end": {
+      "line": 16,
+      "column": 45,
+      "offset": 673
+    },
+    "target": "astro"
+  },
+  {
+    "code": "UF4001",
+    "severity": "info",
+    "message": "The astro target does not support interactivity: Astro components render on the server only, and each render is a new instance: event handlers, template refs, watchers and lifecycle hooks never run, and state keeps its initial value.",
+    "file": "models/container-defaults/Trips.uf.tsx",
+    "start": {
+      "line": 13,
+      "column": 33,
+      "offset": 460
+    },
+    "end": {
+      "line": 13,
+      "column": 60,
+      "offset": 487
+    },
+    "target": "astro"
+  }
+]

@@ -1,0 +1,4 @@
+{
+	"description": "A child declares a model with an array default and one with an object default: each unbound child starts from its own copy and keeps what it wrote when its parent renders again, and a bound one follows its parent.",
+	"main": "Trips.uf.tsx"
+}

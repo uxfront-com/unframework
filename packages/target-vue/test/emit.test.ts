@@ -1483,6 +1483,25 @@ export default function Toggle() {
 			);
 		});
 
+		it("writes an array or object default as a function that returns it, and no other", async () => {
+			const output = await emitSource(`import { defineModel } from "@uxfront/unframework";
+export default function Plan() {
+  const stops = defineModel<string[]>("stops", { default: [] });
+  const dates = defineModel<{ from: number }>("dates", { default: { from: 1 } });
+  const label = defineModel<string>("label", { default: "[]" });
+  const note = defineModel<string | null>("note", { default: null });
+  const offset = defineModel<number>("offset", { default: -1 });
+  return <p>{label.value}{note.value}{offset.value}{stops.value.length}{dates.value.from}</p>;
+}`);
+			expect(output).toContain('defineModel<string[]>("stops", { default: () => [] });');
+			expect(output).toContain(
+				'defineModel<{ from: number }>("dates", { default: () => ({ from: 1 }) });',
+			);
+			expect(output).toContain('defineModel<string>("label", { default: "[]" });');
+			expect(output).toContain('defineModel<string | null>("note", { default: null });');
+			expect(output).toContain('defineModel<number>("offset", { default: -1 });');
+		});
+
 		it("writes a control's v-model with its modifiers, and casts a range input", async () => {
 			const output = await emitSource(`import { ref } from "@uxfront/unframework";
 export default function Form() {
