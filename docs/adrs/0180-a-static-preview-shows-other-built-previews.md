@@ -38,10 +38,10 @@ The shell already takes each frame as a target and a URL, on any origin, as the 
   `preview.shells` lists, and never the ones its source does.
 - **By URL, the frames stay on their host.** The build fetches the index, and the referenced preview
   decides who may drive it: `preview.shells` in its config lists origins, each exact or with a
-  leading `*.`. The list is written into each
-  frame's page as data, so a site that copies a frame writes its own in place of the source's. A static frame answers a shell at its own origin
-  or on that list, and still checks the window and the origin of every message. A bare `*` is
-  refused. The default is none.
+  leading `*.`. The list is written into each frame's page as data, so a site that copies a frame
+  writes its own in place of the source's. A static frame answers a shell at its own origin or on
+  that list, and still checks the window and the origin of every message. A bare `*` is refused. The
+  default is none.
 - **A failure is named, and the others show.** A path that can't be used stops the build, since the
   fix is on the same machine. A URL that can't be used is a warning and a message in the page. So is
   a frame that isn't ready within 30 seconds, and a `shells` list that leaves the page out.

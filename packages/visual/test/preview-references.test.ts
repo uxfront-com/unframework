@@ -14,7 +14,7 @@ import {
 	writeFileSync,
 } from "node:fs";
 import { createServer } from "node:http";
-import type { RequestListener, Server } from "node:http";
+import type { RequestListener } from "node:http";
 import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
 import { dirname, extname, join, normalize } from "node:path";
@@ -40,31 +40,49 @@ const TYPES: Record<string, string> = {
 	".json": "application/json",
 };
 
-const servers = new Set<Server>();
+/** A server on a free port, which it holds until `stop`. */
+interface Host {
+	origin: string;
+	/** Answers with another handler from now on. */
+	serve(handler: RequestListener): void;
+	stop(): Promise<void>;
+}
 
-/** A server on a port, any free one by default, closed after the test unless `stop` closed it. */
-async function listen(
-	handler: RequestListener,
-	port = 0,
-): Promise<{ origin: string; stop(): Promise<void> }> {
-	const server = createServer(handler);
-	servers.add(server);
-	await new Promise<void>((done) => {
-		server.listen(port, "127.0.0.1", done);
+/** Opens a server on a free port, or fails with why it can't. */
+async function openHost(handler: RequestListener): Promise<Host> {
+	let current = handler;
+	const server = createServer((request, response) => current(request, response));
+	await new Promise<void>((done, fail) => {
+		server.once("error", fail);
+		server.listen(0, "127.0.0.1", done);
 	});
 	return {
 		origin: `http://127.0.0.1:${(server.address() as AddressInfo).port}`,
-		stop: () => stop(server),
+		serve: (next) => {
+			current = next;
+		},
+		stop: () =>
+			new Promise((done) => {
+				server.close(() => done());
+				server.closeAllConnections();
+			}),
 	};
 }
 
-function stop(server: Server): Promise<void> {
-	servers.delete(server);
-	return new Promise((done) => {
-		server.close(() => done());
-		server.closeAllConnections();
-	});
+const hosts = new Set<Host>();
+
+/** Opens a server for one test, closed after it. */
+async function listen(handler: RequestListener): Promise<Host> {
+	const host = await openHost(handler);
+	hosts.add(host);
+	return host;
 }
+
+/**
+ * A host that is down: it drops each connection with no answer. It holds its port, since another
+ * process could take a freed one and answer there.
+ */
+const down: RequestListener = (request) => void request.socket.destroy();
 
 /** A static host: each file of a directory at its path, and 404 for anything else. */
 const files =
@@ -129,19 +147,17 @@ const status = (page: Page, target: string) =>
 const problems = (page: Page) => page.locator("[data-uf-references]");
 
 let browser: Browser;
-let shellPort: number;
+/** The page the sources let drive them. It holds its port for the whole file. */
+let shell: Host;
 
 /** Builds the fixture into `<SITES>/<name>`. */
 const build = (name: string, options: Partial<BuildPreviewOptions> = {}) =>
 	buildPreview({ root: ROOT, out: join(SITES, name), ...options });
 
 beforeAll(async () => {
-	// A port nothing listens on, for the page the sources let drive them.
-	const probe = await listen(() => undefined);
-	shellPort = Number(new URL(probe.origin).port);
-	await probe.stop();
+	shell = await openHost(down);
 	process.env.UF_REFERENCES_SITES = SITES;
-	process.env.UF_REFERENCES_SHELL = probe.origin;
+	process.env.UF_REFERENCES_SHELL = shell.origin;
 	browser = await chromium.launch();
 });
 
@@ -149,10 +165,13 @@ afterAll(async () => {
 	delete process.env.UF_REFERENCES_SITES;
 	delete process.env.UF_REFERENCES_SHELL;
 	await browser?.close();
+	await shell?.stop();
 });
 
 afterEach(async () => {
-	await Promise.all([...servers].map(stop));
+	await Promise.all([...hosts].map((host) => host.stop()));
+	hosts.clear();
+	shell.serve(down);
 });
 
 describe("which references a build applies", { timeout: 180_000 }, () => {
@@ -178,7 +197,7 @@ describe("which references a build applies", { timeout: 180_000 }, () => {
 		const index = readPreviewIndex(text) as PreviewIndex;
 		expect(index).toEqual({
 			version: 1,
-			shells: [`http://127.0.0.1:${shellPort}`],
+			shells: [shell.origin],
 			targets: [{ target: "vue", frame: "vue/frame.html" }],
 			examples: [
 				expect.objectContaining({ id: "examples/Tags", description: "A tag at its defaults." }),
@@ -283,22 +302,22 @@ describe("a composed page", { timeout: 180_000 }, () => {
 		});
 		expect(built).toMatchObject({ references: ["react", "vue"], unavailable: [] });
 		expect(existsSync(join(SITES, "by-url/references"))).toBe(false);
-		const site = await listen(files(join(SITES, "by-url")), shellPort);
+		shell.serve(files(join(SITES, "by-url")));
 		const page = await browser.newPage();
-		await page.goto(`${site.origin}/`);
+		await page.goto(`${shell.origin}/`);
 		for (const target of ["react", "vue"]) {
 			await expect.poll(() => status(page, target).textContent()).toBe("rendered");
 		}
 		await expect(problems(page).isHidden()).resolves.toBe(true);
 
 		// The embed goes on to the reference's own, which is public, with every parameter.
-		await page.goto(`${site.origin}/embed.html?example=examples/Tags&target=vue&controls=bottom`);
+		await page.goto(`${shell.origin}/embed.html?example=examples/Tags&target=vue&controls=bottom`);
 		await page.getByText("Tag", { exact: true }).first().waitFor();
 		expect(page.url()).toBe(`${vue.origin}/vue/frame.html?example=examples%2FTags&controls=bottom`);
 
-		await vue.stop();
+		vue.serve(down);
 		await page.clock.install();
-		await page.goto(`${site.origin}/`);
+		await page.goto(`${shell.origin}/`);
 		await expect.poll(() => status(page, "react").textContent()).toBe("rendered");
 		await expect(problems(page).isHidden()).resolves.toBe(true);
 		await page.clock.fastForward(30_000);
@@ -327,10 +346,9 @@ describe("a composed page", { timeout: 180_000 }, () => {
 
 	it("answers the origins its own project lists on a copied frame, never those the source does", async () => {
 		// Each host's page frames the copied Vue frame, names itself its shell and asks for a render.
-		const frameFrom = async (site: string, port?: number): Promise<Array<unknown>> => {
-			const host = await listen((_request, response) => {
-				response.writeHead(200, { "content-type": "text/html" });
-				response.end(`<!doctype html><script>
+		const framing: RequestListener = (_request, response) => {
+			response.writeHead(200, { "content-type": "text/html" });
+			response.end(`<!doctype html><script>
 					window.received = [];
 					addEventListener("message", (event) => {
 						received.push(event.data.kind);
@@ -340,10 +358,11 @@ describe("a composed page", { timeout: 180_000 }, () => {
 						}
 					});
 				</script><iframe></iframe>`);
-			}, port);
+		};
+		const receives = async (host: Host, site: Host): Promise<Array<unknown>> => {
 			const page = await browser.newPage();
 			await page.goto(host.origin);
-			const src = `${site}/references/vue/vue/frame.html?shell=${host.origin}`;
+			const src = `${site.origin}/references/vue/vue/frame.html?shell=${host.origin}`;
 			await page.locator("iframe").evaluate((frame, url) => {
 				(frame as HTMLIFrameElement).src = url;
 			}, src);
@@ -357,42 +376,35 @@ describe("a composed page", { timeout: 180_000 }, () => {
 				() => (window as unknown as { received: Array<unknown> }).received,
 			);
 			await page.close();
-			await host.stop();
 			return received;
 		};
 		const references = { vue: join(SITES, "vue") };
-		const source = `http://127.0.0.1:${shellPort}`;
-		expect(readFileSync(join(SITES, "vue/vue/frame.html"), "utf8")).toContain(source);
+		shell.serve(framing);
+		expect(readFileSync(join(SITES, "vue/vue/frame.html"), "utf8")).toContain(shell.origin);
 
 		const none = shellProject();
 		await buildPreview({ root: none, out: "site", references });
 		for (const file of readdirSync(join(none, "site"), { recursive: true, withFileTypes: true })) {
 			if (file.isFile()) {
 				const text = readFileSync(join(file.parentPath, file.name), "utf8");
-				expect(text.includes(source), file.name).toBe(false);
+				expect(text.includes(shell.origin), file.name).toBe(false);
 			}
 		}
 		const closed = await listen(files(join(none, "site")));
-		await expect(frameFrom(closed.origin, shellPort)).resolves.toEqual([]);
+		await expect(receives(shell, closed)).resolves.toEqual([]);
 
-		const probe = await listen(() => undefined);
-		const listed = probe.origin;
-		await probe.stop();
+		const listed = await listen(framing);
 		const some = directory({
-			"unframework.config.ts": `export default { preview: { shells: ["${listed}"] } };\n`,
+			"unframework.config.ts": `export default { preview: { shells: ["${listed.origin}"] } };\n`,
 		});
 		await buildPreview({ root: some, out: "site", references });
 		const open = await listen(files(join(some, "site")));
-		await expect(frameFrom(open.origin, Number(new URL(listed).port))).resolves.toEqual([
-			"ready",
-			"rendered",
-		]);
-		await expect(frameFrom(open.origin, shellPort)).resolves.toEqual([]);
+		await expect(receives(listed, open)).resolves.toEqual(["ready", "rendered"]);
+		await expect(receives(shell, open)).resolves.toEqual([]);
 	});
 
 	it("shows the others when a reference is down as it builds, and says so on stderr", async () => {
-		const down = await listen(() => undefined);
-		await down.stop();
+		const vue = await listen(down);
 		const stdout: Array<string> = [];
 		const stderr: Array<string> = [];
 		const out = join(SITES, "down");
@@ -400,7 +412,7 @@ describe("a composed page", { timeout: 180_000 }, () => {
 			[
 				"build",
 				"--references-only",
-				`--reference=vue=${down.origin}`,
+				`--reference=vue=${vue.origin}`,
 				"--reference",
 				`react=${join(SITES, "react")}`,
 				"--out",
@@ -408,7 +420,7 @@ describe("a composed page", { timeout: 180_000 }, () => {
 			],
 			{ cwd: ROOT, stdout: (text) => stdout.push(text), stderr: (text) => stderr.push(text) },
 		);
-		const message = `The reference "vue" at ${down.origin}/ couldn't be reached (ECONNREFUSED) when this page was built: build this page again once it answers.`;
+		const message = `The reference "vue" at ${vue.origin}/ couldn't be reached (UND_ERR_SOCKET) when this page was built: build this page again once it answers.`;
 		expect(code).toBe(0);
 		expect(stderr).toEqual([`unframework preview build: warning: ${message}\n`]);
 		expect(stdout).toEqual([`unframework preview build: ${out} (references: react)\n`]);
