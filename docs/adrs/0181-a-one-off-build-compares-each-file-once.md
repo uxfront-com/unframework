@@ -25,8 +25,9 @@ needed an option for Astro, whose static renders come from a dev server.
   command with no `build.watch`. A path counts as compared once its text matched what the project
   holds, or once the project took the change. A read or an update that fails leaves it uncompared, so
   the next request tries again.
-- **Each build starts over.** `buildStart` empties the record, so a second build with one plugin
-  object sees an edit made between the two.
+- **The record lasts one build.** `buildStart` starts it and `buildEnd` drops it, so a second build
+  with one plugin object sees an edit made between the two, and so does a dev server that shares the
+  object once the build has ended.
 - **Everything else compares on each request, as before:** dev servers, Vitest, watch builds and
   the other bundlers. Astro's static renders in `unframework preview build` come from a dev server,
   so they do too.

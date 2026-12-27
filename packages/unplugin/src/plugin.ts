@@ -366,8 +366,8 @@ const factory: UnpluginFactory<UnframeworkOptions | undefined, true> = (options 
 	// an edit from the others, whose results the project still holds.
 	const seen = new Map<string, string | undefined>();
 	// The paths compared with the disk since a one-off build started, which it compares no more
-	// (ADR-0181): `undefined` elsewhere, where every request compares. Set by Vite's `configResolved`,
-	// emptied by its `buildStart`, so a second build with this plugin still sees an edit.
+	// (ADR-0181): `undefined` elsewhere, where every request compares. Vite's `buildStart` starts it and
+	// `buildEnd` drops it, so a later build or a dev server with this plugin still sees an edit.
 	let compared: Set<string> | undefined;
 	// The paths in `seen`, by the name of the package each belongs to, and those `packageFiles` has
 	// not put there yet.
@@ -1600,7 +1600,6 @@ const factory: UnpluginFactory<UnframeworkOptions | undefined, true> = (options 
 			configResolved(config) {
 				root = config.root;
 				checkAccess = config.command === "serve" ? accessCheck(config) : undefined;
-				compared = config.command === "build" && !config.build.watch ? new Set() : undefined;
 				resolveBare = import("vite").then(({ createIdResolver }) => createIdResolver(config));
 				const file = config.configFile
 					? filenameOf(config.configFile)
@@ -1627,7 +1626,11 @@ const factory: UnpluginFactory<UnframeworkOptions | undefined, true> = (options 
 				});
 			},
 			buildStart() {
-				compared?.clear();
+				const { mode, config } = this.environment;
+				compared = mode === "build" && !config.build.watch ? new Set() : undefined;
+			},
+			buildEnd() {
+				compared = undefined;
 			},
 			// Replaces the generic hook, for what only Vite has: its dependency scan, whose `scan` is
 			// missing from the public type.

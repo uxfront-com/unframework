@@ -50,10 +50,10 @@ to the project's `update` as soon as the bundler reports it. unplugin maps no su
 esbuild or Bun, so there the next load's comparison finds the edit. Only what Vite alone has sits
 under `vite:`:
 
-- **Its config**, for the root, target detection, UF7010 and whether the build is one-off
-  (`configResolved`, with `buildStart`).
+- **Its config**, for the root, target detection and UF7010 (`configResolved`).
 - **Its dependency scan**, which sets `scan`. That's why `vite:` has a `resolveId` that replaces
   the generic one and calls the same function.
+- **Its kind of build**, for whether to compare each file once (`buildStart` and `buildEnd`).
 - **Its environments**, which keep the guard's verdicts apart. That's why `vite:` has its own
   `load` and `transform`, in the same way. Any other bundler has one set of verdicts.
 - **The `api`**, which reads the compiled sources.

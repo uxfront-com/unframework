@@ -9,7 +9,7 @@ import { afterEach, describe, expect, it } from "vitest";
 
 import type { UnframeworkOptions } from "../src/index.ts";
 import unframework from "../src/vite.ts";
-import { createProject, fakeVue } from "./fixtures.ts";
+import { codeOf, createProject, fakeVue, startServer } from "./fixtures.ts";
 import type { Project } from "./fixtures.ts";
 
 const CHILD = "export default function Child() {\n  return <i>First</i>;\n}\n";
@@ -80,6 +80,16 @@ function countingChild() {
 	return { reads, options };
 }
 
+/** Asks for the parent's child again and again, as a component's segments do on Qwik. */
+const askingFor = (root: string, requests: number): Plugin => ({
+	name: "asking-for",
+	async buildStart() {
+		for (let index = 0; index < requests; index++) {
+			await this.resolve("./Child.vue", join(root, "Parent0.uf.tsx.vue"));
+		}
+	},
+});
+
 describe("a one-off build", () => {
 	it("reads a child as often for ten parents as for two", async () => {
 		const readsWith = async (count: number) => {
@@ -94,6 +104,21 @@ describe("a one-off build", () => {
 		expect(await readsWith(10)).toBe(two);
 	});
 
+	it("reads a child as often for twenty requests as for two", async () => {
+		const readsWith = async (requests: number) => {
+			const { root, remove } = createParents(1);
+			const { reads, options } = countingChild();
+			expect(
+				await codeOfBuild(configOf(root, [unframework(options), askingFor(root, requests)])),
+			).toContain("First");
+			remove();
+			return reads.count;
+		};
+		const two = await readsWith(2);
+		expect(two).toBeGreaterThan(0);
+		expect(await readsWith(20)).toBe(two);
+	});
+
 	it("sees an edit made since the last build with the same plugin", async () => {
 		const { root, write } = createParents(2);
 		// One builder resolves its configuration once, for both builds.
@@ -104,6 +129,20 @@ describe("a one-off build", () => {
 		const code = await built();
 		expect(code).toContain("Second");
 		expect(code).not.toContain("First");
+	});
+
+	it("leaves a dev server with the same plugin comparing on each request", async () => {
+		const { root, write } = createParents(1);
+		const plugins = unframework({ target: "vue" });
+		const server = await startServer(root, plugins);
+		try {
+			expect(await codeOfBuild(configOf(root, plugins))).toContain("First");
+			write("Child.uf.tsx", EDITED);
+			const loaded = await server.client.pluginContainer.load(join(root, "Child.uf.tsx.vue"));
+			expect(codeOf(loaded)).toContain("Second");
+		} finally {
+			await server.close();
+		}
 	});
 
 	it("compares a file again after a read of it that failed", async () => {
@@ -141,7 +180,7 @@ describe("a one-off build", () => {
 });
 
 describe("a watch build", () => {
-	it("sees an edit", async () => {
+	it("compares on each request, and sees an edit", async () => {
 		const { root, write } = createParents(2);
 		const first = Promise.withResolvers<void>();
 		const second = Promise.withResolvers<void>();
@@ -152,13 +191,16 @@ describe("a watch build", () => {
 				(code.includes("Second") ? second : first).resolve();
 			},
 		};
-		const config = configOf(root, [unframework({ target: "vue" }), report]);
+		const requests = 20;
+		const { reads, options } = countingChild();
+		const config = configOf(root, [unframework(options), askingFor(root, requests), report]);
 		const watcher = (await build({
 			...config,
 			build: { ...config.build, watch: {} },
 		})) as Rolldown.RolldownWatcher;
 		try {
 			await first.promise;
+			expect(reads.count).toBeGreaterThanOrEqual(requests);
 			write("Child.uf.tsx", EDITED);
 			await second.promise;
 		} finally {
