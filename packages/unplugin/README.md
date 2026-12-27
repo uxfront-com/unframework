@@ -53,6 +53,7 @@ under `vite:`:
 - **Its config**, for the root, target detection and UF7010 (`configResolved`).
 - **Its dependency scan**, which sets `scan`. That's why `vite:` has a `resolveId` that replaces
   the generic one and calls the same function.
+- **Its kind of build**, for whether to compare each file once (`buildStart` and `buildEnd`).
 - **Its environments**, which keep the guard's verdicts apart. That's why `vite:` has its own
   `load` and `transform`, in the same way. Any other bundler has one set of verdicts.
 - **The `api`**, which reads the compiled sources.
@@ -251,6 +252,11 @@ A module id is the absolute path of the `.uf.tsx` file plus the target's suffix 
   while its file and every file it reached hold what they held, with or without the bundler's
   watcher.
 
+  A one-off Vite build, `vite build` with no `build.watch`, compares each file once (ADR-0181). So
+  it may miss an edit made while it runs, by you or by a plugin that rewrites a source file. The
+  next build sees it. A dev server, Vitest, a watch build and every other bundler compare on each
+  request.
+
   Where the bundler has `watchChange`, it hands a changed file over before the next load. The
   outputs a load sees hold the copies of the shared `.ts` modules the file reaches (ADR-0070), as
   `compile()`'s do, so the golden guard judges them.
@@ -341,7 +347,7 @@ How `resolveId` answers:
 
   A package's files in `node_modules` get none, since Vite's watcher ignores them. Neither does a
   file that doesn't exist yet, since Vite's import analysis fails an import it can't resolve. The
-  next load still compares both.
+  next load still compares both, but for a file a one-off build has already compared.
 
 - **Hot updates** (ADR-0075). On Vite, `hotUpdate` routes a changed, created or deleted file through
   the project, in each environment. It answers with every module of each file the project compiled
@@ -425,7 +431,7 @@ one in these ways:
   nearest named `package.json`. A compile error names the file relative to the package, and then
   says where the package is.
 - **Watching stops at `node_modules`,** as for a package's types. The next load still compares the
-  files. A linked package's files get the usual watch edges.
+  files, once each in a one-off build. A linked package's files get the usual watch edges.
 
 Keep in mind that the host file does the importing. A `.uf.tsx` file imports another component by a
 relative path, so importing a package's component from one reports UF1202.

@@ -1,10 +1,25 @@
 // The project graph (ADR-0071): a change recompiles exactly the modules that depend on it, and
 // stops where what a dependent read is unchanged. Each shared module's copy is its own node, and
 // an import cycle is UF1205.
-import { describe, expect, it } from "vitest";
+import type * as Parser from "@unframework.dev/parser";
+import { describe, expect, it, vi } from "vitest";
 
 import { compile, createFileResolver, createProject, createSyntacticOracle } from "../src/index.ts";
 import type { Project, TypeOracle } from "../src/index.ts";
+
+// The files the parser parsed, in order.
+const parses = vi.hoisted((): Array<string> => []);
+
+vi.mock("@unframework.dev/parser", async (importActual) => {
+	const actual = await importActual<typeof Parser>();
+	return {
+		...actual,
+		parseModule: (...args: Parameters<typeof actual.parseModule>) => {
+			parses.push(args[0]);
+			return actual.parseModule(...args);
+		},
+	};
+});
 
 const PROPS = ["export interface CardProps {", "  label: string;", "}", ""].join("\n");
 
@@ -947,5 +962,38 @@ describe("what a project keeps between compiles (ADR-0179)", () => {
 		expect(await props()).toEqual(["label", "hint"]);
 		gate.resolve();
 		await held;
+	});
+});
+
+describe("a shared module's imports (ADR-0181)", () => {
+	const card = (name: string) =>
+		`import { tone } from "./tone.ts";\nexport default function ${name}() {\n  return <i>{tone}</i>;\n}\n`;
+	const FILES = {
+		"First.uf.tsx": card("First"),
+		"Second.uf.tsx": card("Second"),
+		"tone.ts": 'export const tone = "info";\n',
+	};
+
+	it("are parsed once for every component that reaches it", async () => {
+		const { project } = memoryProject(FILES);
+		parses.length = 0;
+		await project.compile("First.uf.tsx");
+		const once = parses.filter((file) => file === "tone.ts").length;
+		expect(once).toBeGreaterThan(0);
+		await project.compile("Second.uf.tsx");
+		expect(parses.filter((file) => file === "tone.ts")).toHaveLength(once);
+	});
+
+	it("are followed again once an update changes them", async () => {
+		const { project, write } = memoryProject(FILES);
+		await project.compile("First.uf.tsx");
+		await project.compile("Second.uf.tsx");
+		write("tone.ts", 'import { base } from "./base.ts";\nexport const tone = base;\n');
+		write("base.ts", 'export const base = "warn";\n');
+		expect(await project.update(["tone.ts"])).toEqual({
+			compiled: ["First.uf.tsx", "Second.uf.tsx"],
+			copied: ["base.ts", "tone.ts"],
+		});
+		expect(project.dependencies("Second.uf.tsx")).toEqual(["base.ts", "tone.ts"]);
 	});
 });
