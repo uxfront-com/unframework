@@ -17,16 +17,19 @@ export type {
 	CompilerPlugin,
 	OutputHookContext,
 } from "./compile.ts";
-export { loadConfig, resolveConfig } from "./config.ts";
+export { loadConfig, previewReferences, resolveConfig } from "./config.ts";
 export type {
 	ConfigOrigin,
 	LoadedConfig,
+	PreviewReference,
 	ResolveConfigResult,
 	ResolvedConfig,
 	ResolvedPackageConfig,
+	ResolvedPreviewConfig,
 } from "./config.ts";
 export type {
 	PackageConfig,
+	PreviewConfig,
 	ProjectViteConfig,
 	UnframeworkConfig,
 	ViteContext,

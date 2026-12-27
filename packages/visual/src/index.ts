@@ -46,3 +46,5 @@ export { startPreview } from "./preview/index.ts";
 export type { Preview, PreviewOptions } from "./preview/index.ts";
 export { buildPreview, DEFAULT_PREVIEW_OUT, PREVIEW_MARKER } from "./preview/build.ts";
 export type { BuildPreviewOptions, BuiltPreview } from "./preview/build.ts";
+export type { PreviewIndex } from "./preview/preview-index.ts";
+export type { UnavailableReference } from "./preview/references.ts";

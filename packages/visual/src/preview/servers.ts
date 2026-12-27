@@ -170,7 +170,8 @@ function previewPlugin(
 	staticRenders: StaticRenders | undefined,
 ): Plugin {
 	const page = framePageId(options.root);
-	// A build writes a static preview's frame, which takes messages only from its own origin.
+	// A build writes a static preview's frame, which takes messages only from its own origin and from
+	// those its page lists (ADR-0180).
 	let building = false;
 	return {
 		name: "unframework:preview",

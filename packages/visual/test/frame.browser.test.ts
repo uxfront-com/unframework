@@ -7,7 +7,11 @@ import { page, userEvent } from "vitest/browser";
 
 import { startFrame } from "../src/preview/frame.ts";
 import type { ExampleControlGroup } from "../src/preview/instrument.ts";
-import { EMBED_MESSAGE, STATIC_RENDER_MESSAGE } from "../src/preview/protocol.ts";
+import {
+	EMBED_MESSAGE,
+	SHELLS_ELEMENT_ID,
+	STATIC_RENDER_MESSAGE,
+} from "../src/preview/protocol.ts";
 import type { FrameOptions } from "../src/preview/protocol.ts";
 
 const PAGE = location.pathname + location.search;
@@ -455,5 +459,48 @@ describe("an embed's controls on a side (ADR-0141)", () => {
 		radio.click();
 		await vi.waitFor(() => expect(area().textContent).toBe('{"ufControl0":"secondary"}'));
 		expect(calls.rerenders).toEqual([{ ufControl0: "secondary" }]);
+	});
+});
+
+describe("startFrame, for a shell in a static preview (ADR-0180)", () => {
+	const LISTED = ["https://preview.example.com", "https://*.example.org"];
+
+	/** Whether a static frame whose page lists these shells says it is ready to the shell its URL names. */
+	function answers(shell: string, shells?: Array<string>): Array<unknown> {
+		const sent: Array<unknown> = [];
+		const spy = vi.spyOn(window.parent, "postMessage").mockImplementation(((
+			message: unknown,
+			origin: unknown,
+		) => {
+			sent.push([(message as { kind?: unknown }).kind, origin]);
+		}) as typeof window.parent.postMessage);
+		try {
+			framePage(new URLSearchParams({ shell }).toString());
+			if (shells) {
+				const list = document.createElement("script");
+				list.type = "application/json";
+				list.id = SHELLS_ELEMENT_ID;
+				list.textContent = JSON.stringify(shells);
+				document.body.append(list);
+			}
+			startFrame({ ...frameOptions({ mounts: [], rerenders: [] }), staticPreview: true });
+			return sent;
+		} finally {
+			spy.mockRestore();
+		}
+	}
+
+	it("answers its own origin and those listed, each at that origin alone", () => {
+		for (const shell of [location.origin, LISTED[0]!, "https://a.example.org"]) {
+			expect(answers(shell, LISTED), shell).toEqual([["ready", shell]]);
+		}
+	});
+
+	it("answers no other origin, and none but its own without a list", () => {
+		for (const shell of ["https://example.org", "https://evil.com/.example.org", "*", "/", ""]) {
+			expect(answers(shell, LISTED), shell).toEqual([]);
+			expect(document.body.textContent).toContain("This page is a frame of unframework preview");
+		}
+		expect(answers(LISTED[0]!)).toEqual([]);
 	});
 });

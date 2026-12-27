@@ -2,10 +2,10 @@
 // three landmarks, the keyboard, the theme, and axe-core on the whole page in light and in dark.
 // The page is the one `shellPage` writes for a fixture's catalogue, put into this document with
 // its scripts run, and its frames are a stub that answers every render.
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { commands, page, userEvent } from "vitest/browser";
 
-import type { ShellFixture } from "./shell-commands.ts";
+import type { ShellFixture, ShellPatch } from "./shell-commands.ts";
 
 const THEME_KEY = "unframework-preview-theme";
 const CONTROLS_KEY = "unframework-preview-controls";
@@ -13,8 +13,13 @@ const DARK_BACKGROUND = "rgb(22, 23, 27)";
 const LIGHT_BACKGROUND = "rgb(255, 255, 255)";
 
 /** Opens a fixture's shell in this document, as a fresh load of the page, at `hash`, would. */
-async function open(name: ShellFixture, targets?: Array<string>, hash = ""): Promise<void> {
-	const { html } = await commands.ufShellFixture(name, targets);
+async function open(
+	name: ShellFixture,
+	targets?: Array<string>,
+	hash = "",
+	patch?: ShellPatch,
+): Promise<void> {
+	const { html } = await commands.ufShellFixture(name, targets, patch);
 	const shell = new DOMParser().parseFromString(html, "text/html");
 	history.replaceState(null, "", location.pathname + location.search + hash);
 	delete document.documentElement.dataset.theme;
@@ -1045,4 +1050,113 @@ describe("the controls pane (ADR-0141)", () => {
 			await expect.element(document.body).toHaveNoAxeViolations();
 		});
 	}
+});
+
+describe("a page with references (ADR-0180)", () => {
+	const captions = () =>
+		[...document.querySelectorAll("figcaption > span")].map((each) => each.textContent);
+	const states = () =>
+		[...document.querySelectorAll<HTMLElement>("figcaption output")].map(
+			(each) => each.dataset.state,
+		);
+	const box = () => document.querySelector<HTMLElement>("[data-uf-references]")!;
+	const links = () =>
+		[...document.querySelectorAll<HTMLAnchorElement>("figcaption a")].map((each) =>
+			each.hidden ? null : each.getAttribute("href"),
+		);
+	const buttons = "example:examples/Buttons";
+	const card = "example:examples/Card";
+
+	it("shows no message, and no region for one, without a problem", async () => {
+		await open("design-system");
+		expect(box().hidden).toBe(true);
+		expect(box().textContent).toBe("");
+	});
+
+	it("tells two frames of a target apart, and which of them lacks the entry", async () => {
+		await open("design-system", undefined, `#${card}`, {
+			frames: [
+				{ target: "react" },
+				{ target: "react", label: "react · one", entries: [buttons] },
+				{ target: "vue", label: "vue · one", entries: [buttons] },
+				{ target: "vue", label: "vue · two" },
+			],
+		});
+		expect(captions()).toEqual(["react", "react · one", "vue · one", "vue · two"]);
+		await expect.poll(states).toEqual(["rendered", "absent", "absent", "rendered"]);
+		expect(renders.filter(({ entry }) => entry === card)).toHaveLength(2);
+		// The absent frame may hold another entry's render, so it isn't shown.
+		const frames = [...document.querySelectorAll("iframe")];
+		expect(frames.map((each) => getComputedStyle(each).visibility)).toEqual([
+			"visible",
+			"hidden",
+			"hidden",
+			"visible",
+		]);
+		// The embed page opens the first frame of a target that has the example.
+		const embed = (id: string, target: string) =>
+			`embed.html?${new URLSearchParams({ example: id, target })}`;
+		expect(links()).toEqual([
+			embed("examples/Card", "react"),
+			null,
+			null,
+			embed("examples/Card", "vue"),
+		]);
+
+		(item("Buttons").element() as HTMLElement).click();
+		await expect.poll(states).toEqual(["rendered", "rendered", "rendered", "rendered"]);
+		const own = `${location.origin}/.output/shell/frame.html`;
+		expect(links()).toEqual([
+			embed("examples/Buttons", "react"),
+			`${own}?target=react&example=examples%2FButtons`,
+			embed("examples/Buttons", "vue"),
+			`${own}?target=vue&example=examples%2FButtons`,
+		]);
+
+		// One at a time, by caption.
+		(page.getByRole("radio", { name: "vue · two" }).element() as HTMLElement).click();
+		const shown = [...document.querySelectorAll<HTMLElement>("figure")].map((each) => !each.hidden);
+		expect(shown).toEqual([false, false, false, true]);
+	});
+
+	it("names each reference the build could not read, as text, and passes axe", async () => {
+		await open("design-system", ["react"], "", {
+			references: [
+				{ name: "vue", url: "https://vue.example/", message: "The <b>vue</b> is down." },
+				{ name: "qwik", url: "https://qwik.example/", message: "The qwik is down." },
+			],
+		});
+		await expect.element(page.getByText("The qwik is down.")).toBeVisible();
+		expect([...box().children].map((each) => each.textContent)).toEqual([
+			"The <b>vue</b> is down.",
+			"The qwik is down.",
+		]);
+		await expect.element(document.body).toHaveNoAxeViolations();
+	});
+
+	it("names a reference whose frame stays silent, until it says it is ready", async () => {
+		vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+		try {
+			// The stub frame reads its shell from its URL, and a frame that never loads says nothing.
+			await open("design-system", undefined, "", {
+				frames: [{ target: "react" }, { target: "vue", reference: "vue" }],
+				references: [{ name: "vue", url: `${location.origin}/vue/`, shells: [] }],
+			});
+			const vue = document.querySelector<HTMLIFrameElement>("figure[data-target='vue'] iframe")!;
+			const { src } = vue;
+			vue.src = "about:blank";
+			vi.advanceTimersByTime(29_999);
+			expect(box().hidden).toBe(true);
+			vi.advanceTimersByTime(1);
+			expect(box().textContent).toBe(
+				`The reference "vue" at ${location.origin}/vue/ isn't answering, so nothing shows for vue.`,
+			);
+			expect(states()[1]).toBe("failed");
+			vue.src = src;
+			await vi.waitFor(() => expect(box().hidden).toBe(true));
+			await vi.waitFor(() => expect(states()).toEqual(["rendered", "rendered"]));
+		} finally {
+			vi.useRealTimers();
+		}
+	});
 });

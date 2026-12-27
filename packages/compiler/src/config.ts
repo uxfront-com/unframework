@@ -27,6 +27,8 @@ export interface ResolvedConfig {
 	typeOracle: "syntactic" | "tsgo";
 	strict: boolean;
 	package?: ResolvedPackageConfig;
+	/** The previews a static preview shows, and the origins that may drive its frames (ADR-0180). */
+	preview?: ResolvedPreviewConfig;
 	/** The packages child components are imported from, by glob, in the config's order (ADR-0145). */
 	imports?: Readonly<Record<string, string>>;
 	/** The project's Vite config, as a function each server calls (ADR-0104). */
@@ -39,6 +41,15 @@ export interface ResolvedConfig {
 export interface ResolvedPackageConfig extends Omit<PackageConfig, "targets"> {
 	targets?: ReadonlyArray<TargetName>;
 }
+
+/** The preview config with its references read, in the config's order (ADR-0180). */
+export interface ResolvedPreviewConfig {
+	references: ReadonlyArray<PreviewReference>;
+	shells: ReadonlyArray<string>;
+}
+
+/** A built preview another one shows: its name, and its URL, which ends in `/`, or its directory. */
+export type PreviewReference = { name: string } & ({ url: string } | { directory: string });
 
 /** Where a configuration came from: what {@link loadConfig} gives {@link resolveConfig}. */
 export interface ConfigOrigin {
@@ -82,11 +93,13 @@ const FIELDS = [
 	"typeOracle",
 	"strict",
 	"package",
+	"preview",
 	"imports",
 	"vite",
 	"liveFonts",
 ];
 const PACKAGE_FIELDS = ["targets", "resolveFrom"];
+const PREVIEW_FIELDS = ["references", "shells"];
 const TYPE_ORACLES = new Set(["syntactic", "tsgo"]);
 
 /** A configuration has no source span to point at: the message names the file, or the field. */
@@ -196,6 +209,8 @@ async function checkConfig(
 	}
 	const packaging =
 		raw.package === undefined ? undefined : resolvePackage(raw.package, targets, directory, report);
+	const preview =
+		raw.preview === undefined ? undefined : resolvePreview(raw.preview, directory, report);
 	const imports = raw.imports === undefined ? undefined : importMap(raw.imports, report);
 	// A config object would be one set of plugins that every server shares (ADR-0104).
 	if (raw.vite !== undefined && typeof raw.vite !== "function") {
@@ -215,6 +230,7 @@ async function checkConfig(
 		typeOracle: (raw.typeOracle as ResolvedConfig["typeOracle"] | undefined) ?? "syntactic",
 		strict: (raw.strict as boolean | undefined) ?? false,
 		...(packaging ? { package: packaging } : {}),
+		...(preview ? { preview } : {}),
 		...(imports ? { imports } : {}),
 		...(raw.vite === undefined ? {} : { vite: raw.vite as NonNullable<ResolvedConfig["vite"]> }),
 		liveFonts,
@@ -536,4 +552,126 @@ function resolvePackage(
 		);
 	}
 	return resolved;
+}
+
+function resolvePreview(
+	value: unknown,
+	directory: string,
+	report: Report,
+): ResolvedPreviewConfig | undefined {
+	if (!isRecord(value)) {
+		report("UF7002", "/preview", "must be an object.");
+		return undefined;
+	}
+	checkFields(value, "/preview", PREVIEW_FIELDS, report);
+	let references: ReadonlyArray<PreviewReference> = [];
+	if (isRecord(value.references)) {
+		const read = previewReferences(value.references, directory);
+		references = read.references;
+		for (const { name, problem } of read.problems) {
+			report("UF7002", `/preview/references${segment(name)}`, problem);
+		}
+	} else if (value.references !== undefined) {
+		report(
+			"UF7002",
+			"/preview/references",
+			'must be an object of URLs or paths by name, like `{ react: "https://react.example.com/" }`.',
+		);
+	}
+	return { references, shells: shellList(value.shells, report) };
+}
+
+/** A reference's name, which is also a directory of the site. */
+const REFERENCE_NAME = /^[a-z\d][\w-]*$/i;
+
+/** What reads as a URL: `https:` and `http:`, and any other scheme with `//`, to refuse it. */
+const URL_LIKE = /^(?:https?:|[a-z][a-z\d+.-]*:\/\/)/i;
+
+/**
+ * Reads the previews a static preview shows, by name: each one's URL, or its path, resolved against
+ * `directory`. The configuration and `unframework preview build --reference` share these rules
+ * (ADR-0180). Each problem finishes a sentence that names the reference.
+ */
+export function previewReferences(
+	values: Readonly<Record<string, unknown>>,
+	directory: string,
+): {
+	references: Array<PreviewReference>;
+	problems: Array<{ name: string; problem: string }>;
+} {
+	const references: Array<PreviewReference> = [];
+	const problems: Array<{ name: string; problem: string }> = [];
+	const seen = new Set<string>();
+	for (const [name, value] of Object.entries(values)) {
+		// Two names that differ by case are one directory on macOS and Windows.
+		const known = seen.has(name.toLowerCase());
+		seen.add(name.toLowerCase());
+		if (!REFERENCE_NAME.test(name)) {
+			problems.push({
+				name,
+				problem:
+					"is not a reference's name: use letters, digits, `-` and `_`, starting with a letter or a digit.",
+			});
+		} else if (known) {
+			problems.push({ name, problem: "repeats another reference's name, but for its case." });
+		} else if (typeof value !== "string" || !value) {
+			problems.push({ name, problem: "must be the URL or the path of a built preview." });
+		} else if (!URL_LIKE.test(value)) {
+			references.push({ name, directory: resolve(directory, value) });
+		} else {
+			const url = referenceUrl(value);
+			if (url === undefined) {
+				problems.push({
+					name,
+					problem:
+						"must be an `http:` or `https:` URL with no credentials, query or hash, like `https://react.example.com/`.",
+				});
+			} else {
+				references.push({ name, url });
+			}
+		}
+	}
+	return { references, problems };
+}
+
+/** A reference's URL with its final slash, or `undefined` when it is not one a reference takes. */
+function referenceUrl(value: string): string | undefined {
+	if (!URL.canParse(value) || /[?#]/.test(value)) {
+		return undefined;
+	}
+	const url = new URL(value);
+	if (!/^https?:$/.test(url.protocol) || url.username || url.password) {
+		return undefined;
+	}
+	return url.href.endsWith("/") ? url.href : `${url.href}/`;
+}
+
+/** The origins that may drive a preview's frames, each exact or with a leading `*.` (ADR-0180). */
+function shellList(value: unknown, report: Report): Array<string> {
+	if (value === undefined) {
+		return [];
+	}
+	if (!Array.isArray(value)) {
+		report(
+			"UF7002",
+			"/preview/shells",
+			'must be a list of origins, like `["https://preview.example.com"]`.',
+		);
+		return [];
+	}
+	return (value as Array<unknown>).filter((item, index): item is string => {
+		// A browser compares origins as text, so an entry must read as the browser writes it.
+		const origin = typeof item === "string" ? item.replace("://*.", "://") : "";
+		const valid =
+			/^https?:/.test(origin) && URL.canParse(origin) && new URL(origin).origin === origin;
+		if (!valid || origin.includes("*")) {
+			report(
+				"UF7002",
+				`/preview/shells/${index}`,
+				"must be an origin in lower case with no path, like `https://preview.example.com`, or `https://*.example.com` for its subdomains.",
+			);
+			return false;
+		}
+		return true;
+	});
 }
