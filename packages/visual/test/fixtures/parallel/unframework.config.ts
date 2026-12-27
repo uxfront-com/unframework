@@ -3,7 +3,7 @@
 // - `throw`, `kill`, `exit` and `helper`: once React's has started, Vue's fails, is killed, ends with
 //   no answer, or fails while a process that React's plugin started holds React's output. React's
 //   never ends.
-// - `wait`: none ends.
+// - `wait`: none ends, and each process records its own exit.
 // - `exit-code` and `crash`: Vue's is built, then its plugin sets an exit code, or throws once the
 //   process has answered.
 import { spawn } from "node:child_process";
@@ -45,6 +45,7 @@ export default {
 						// A plugin's own message is not the worker's answer.
 						process.send?.({ hello: target });
 					} else if (mode === "wait") {
+						process.once("exit", () => record("exit", target));
 						await wait(FOREVER);
 					} else if (FAILS.has(mode!) && target === "react") {
 						if (mode === "helper") {

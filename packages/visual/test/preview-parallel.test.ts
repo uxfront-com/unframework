@@ -199,7 +199,13 @@ describe("a static preview's targets, several at once", () => {
 			expect(workers.filter(isAlive)).toEqual(workers);
 			caller.kill("SIGKILL");
 			await ended;
-			await vi.waitFor(() => expect(workers.filter(isAlive)).toEqual([]), { timeout: 10_000 });
+			// Their own record, since a container's first process may never reap one that has ended, and
+			// its pid then still looks alive.
+			const exited = () => events().filter(({ event }) => event === "exit");
+			await vi.waitFor(
+				() => expect(new Set(exited().map(({ pid }) => pid))).toEqual(new Set(workers)),
+				{ timeout: 10_000 },
+			);
 		} finally {
 			caller.kill("SIGKILL");
 		}
