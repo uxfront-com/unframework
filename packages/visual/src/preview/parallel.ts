@@ -55,6 +55,9 @@ export async function buildInProcesses(
 			if (child !== failed) {
 				// Not SIGTERM, which a plugin may handle and stay.
 				child.kill("SIGKILL");
+				// A process its plugin started may hold its output open, and outlive it.
+				child.stdout!.destroy();
+				child.stderr!.destroy();
 			}
 		}
 	};

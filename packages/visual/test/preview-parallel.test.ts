@@ -1,6 +1,9 @@
 // A static preview whose targets build at once, each in a process of its own (ADR-0182): the same
 // site as one after another, a name on every line, and what a target that fails, or whose process is
-// killed, does to the others. The fixture's plugin records each target's build and its process.
+// killed, does to the others, and what outlives a build or its caller. The fixture's plugin records
+// each target's build and its process.
+import { spawn } from "node:child_process";
+import { once } from "node:events";
 import {
 	mkdtempSync,
 	readdirSync,
@@ -38,6 +41,12 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+	// What a failed test, or the fixture's helper, leaves running.
+	for (const { pid } of events()) {
+		if (pid !== process.pid && isAlive(pid)) {
+			process.kill(pid, "SIGKILL");
+		}
+	}
 	vi.unstubAllEnvs();
 	vi.restoreAllMocks();
 	vi.mocked(os.availableParallelism).mockReturnValue(2);
@@ -160,6 +169,54 @@ describe("a static preview's targets, several at once", () => {
 		// React's build would run for ten minutes more, and Svelte's never started.
 		expect(new Set(started().map(({ target }) => target))).toEqual(new Set(["react", "vue"]));
 		expect(started().filter(({ pid }) => isAlive(pid))).toEqual([]);
+	});
+
+	it("stop when one fails, though a stopped one's helper lives on", TIMEOUT, async () => {
+		vi.stubEnv("UF_PARALLEL_MODE", "helper");
+		await expect(build({ concurrency: 2 })).rejects.toThrow(/^vue failed to build:/);
+		const helper = events().find(({ event }) => event === "helper");
+		expect(isAlive(helper!.pid)).toBe(true);
+		expect(started().filter(({ pid }) => isAlive(pid))).toEqual([]);
+	});
+
+	it("end when the process that started them is gone", TIMEOUT, async () => {
+		vi.stubEnv("UF_PARALLEL_MODE", "wait");
+		const module = new URL("../src/preview/build.ts", import.meta.url).href;
+		const options = { root: ROOT, out: join(directory, "site"), concurrency: 2 };
+		const caller = spawn(
+			process.execPath,
+			[
+				"-e",
+				`import(${JSON.stringify(module)}).then((m) => m.buildPreview(${JSON.stringify(options)}));`,
+			],
+			{ stdio: "ignore" },
+		);
+		const ended = once(caller, "exit");
+		try {
+			await vi.waitFor(() => expect(started()).toHaveLength(2), { timeout: 60_000 });
+			const workers = started().map(({ pid }) => pid);
+			expect(workers).not.toContain(caller.pid);
+			expect(workers.filter(isAlive)).toEqual(workers);
+			caller.kill("SIGKILL");
+			await ended;
+			await vi.waitFor(() => expect(workers.filter(isAlive)).toEqual([]), { timeout: 10_000 });
+		} finally {
+			caller.kill("SIGKILL");
+		}
+	});
+
+	it("are built, whatever exit code a plugin sets", TIMEOUT, async () => {
+		vi.stubEnv("UF_PARALLEL_MODE", "exit-code");
+		const { targets } = await build({ concurrency: 2 });
+		expect(targets).toEqual(["react", "vue", "svelte"]);
+	});
+
+	it("fail when a process crashes after its answer", TIMEOUT, async () => {
+		vi.stubEnv("UF_PARALLEL_MODE", "crash");
+		await expect(build({ concurrency: 2 })).rejects.toThrow(
+			"vue failed to build:\n[vue] Its process ended early, with exit code 1.",
+		);
+		expect(events().map(({ event, target }) => `${event} ${target}`)).toContain("end vue");
 	});
 
 	it("take the option over the configuration, and that over the cores", TIMEOUT, async () => {
