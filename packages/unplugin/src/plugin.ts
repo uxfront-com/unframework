@@ -365,6 +365,10 @@ const factory: UnpluginFactory<UnframeworkOptions | undefined, true> = (options 
 	// `update` that named the file. Only `update` moves it on, so a read for one module never hides
 	// an edit from the others, whose results the project still holds.
 	const seen = new Map<string, string | undefined>();
+	// The paths compared with the disk since a one-off build started, which it compares no more
+	// (ADR-0181): `undefined` elsewhere, where every request compares. Set by Vite's `configResolved`,
+	// emptied by its `buildStart`, so a second build with this plugin still sees an edit.
+	let compared: Set<string> | undefined;
 	// The paths in `seen`, by the name of the package each belongs to, and those `packageFiles` has
 	// not put there yet.
 	const seenIn = new Map<string, Array<string>>();
@@ -701,18 +705,21 @@ const factory: UnpluginFactory<UnframeworkOptions | undefined, true> = (options 
 	const recompiled = new Map<string, Set<string>>();
 
 	/**
-	 * Hands each graph every change it has not seen among the files at these paths, under every
-	 * name each file has there, so `update` compiles again the modules whose inputs changed, those
-	 * compiled for other modules included. Gives whether anything changed.
+	 * Hands each graph every change it has not seen among the files at these paths, but those a
+	 * one-off build has compared, under every name each file has there, so `update` compiles again
+	 * the modules whose inputs changed, those compiled for other modules included. Gives whether
+	 * anything changed.
 	 */
 	const handOver = async (paths: Iterable<string>): Promise<boolean> => {
 		const changed = new Map<string, string | undefined>();
 		for (const path of paths) {
-			if (!seen.has(path)) {
+			if (!seen.has(path) || compared?.has(path)) {
 				continue;
 			}
 			const text = await readSource(path);
-			if (text !== seen.get(path)) {
+			if (text === seen.get(path)) {
+				compared?.add(path);
+			} else {
 				changed.set(path, text);
 			}
 		}
@@ -748,10 +755,15 @@ const factory: UnpluginFactory<UnframeworkOptions | undefined, true> = (options 
 			// The project never took the change: the next load hands it over again.
 			for (const [path, text] of before) {
 				seen.set(path, text);
+				// A request may have compared it with the text just taken back.
+				compared?.delete(path);
 			}
 			throw error;
 		} finally {
 			generation += 1;
+		}
+		for (const path of changed.keys()) {
+			compared?.add(path);
 		}
 		return true;
 	};
@@ -816,10 +828,10 @@ const factory: UnpluginFactory<UnframeworkOptions | undefined, true> = (options 
 	/**
 	 * The file's last compile, without waiting for `exclusive`, if it is still what `compileNow`
 	 * would give: no change has been handed over since, and none waits on disk among the files it
-	 * reached, which `refresh` would hand over. Anything else waits its turn. Qwik loads a
-	 * component's segments inside a test (ADR-0050), and each resolves its imports through
-	 * `childId`, so a request that queued behind every other file's compile on a busy server
-	 * outran the test's timeout.
+	 * reached, which `refresh` would hand over. A one-off build reads each of those files for this
+	 * once (`compared`). Anything else waits its turn. Qwik loads a component's segments inside a
+	 * test (ADR-0050), and each resolves its imports through `childId`, so a request that queued
+	 * behind every other file's compile on a busy server outran the test's timeout.
 	 */
 	const currentCompile = async (file: string): Promise<Compiled | undefined> => {
 		const kept = compiles.get(file);
@@ -827,11 +839,16 @@ const factory: UnpluginFactory<UnframeworkOptions | undefined, true> = (options 
 			return undefined;
 		}
 		const { graph, filename } = locate(file);
-		const paths = [...reachedPaths(graph, filename)].filter((path) => seen.has(path));
+		const paths = [...reachedPaths(graph, filename)].filter(
+			(path) => seen.has(path) && !compared?.has(path),
+		);
 		// Through `transformSource`, as `handOver` compares them: `seen` holds what was compiled.
 		const texts = await Promise.all(paths.map(readSource));
 		if (paths.some((path, index) => texts[index] !== seen.get(path))) {
 			return undefined;
+		}
+		for (const path of paths) {
+			compared?.add(path);
 		}
 		// A change handed over while the files were read.
 		return compiles.get(file) === kept && kept.generation === generation
@@ -1583,6 +1600,7 @@ const factory: UnpluginFactory<UnframeworkOptions | undefined, true> = (options 
 			configResolved(config) {
 				root = config.root;
 				checkAccess = config.command === "serve" ? accessCheck(config) : undefined;
+				compared = config.command === "build" && !config.build.watch ? new Set() : undefined;
 				resolveBare = import("vite").then(({ createIdResolver }) => createIdResolver(config));
 				const file = config.configFile
 					? filenameOf(config.configFile)
@@ -1607,6 +1625,9 @@ const factory: UnpluginFactory<UnframeworkOptions | undefined, true> = (options 
 					const parent = SEGMENT.exec(id)?.[1];
 					return parent === undefined ? undefined : loadMaps.get(parent);
 				});
+			},
+			buildStart() {
+				compared?.clear();
 			},
 			// Replaces the generic hook, for what only Vite has: its dependency scan, whose `scan` is
 			// missing from the public type.
