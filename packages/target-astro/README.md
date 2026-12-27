@@ -255,7 +255,8 @@ Its toolchain, for tests and tooling (the target's main entry never loads it):
   and the engine's stylesheet goes before the markup too (ADR-0064). The server loads that sheet
   again on each render, so it sees an edit. When the host says the project's files don't change
   (`ToolchainContext.immutable`, as a static preview does), it loads the sheet once, and again only
-  after a plugin invalidates it.
+  after a plugin invalidates it. A sheet that a plugin resolves to a file, with no `load` of its own,
+  goes before the markup there too, where otherwise it fails the render.
 
   A module of composables a component imports (`/abs/useToggle.uf.ts`, ADR-0069) is served as
   the browser project compiles it, read again on each render. In a Vitest browser project, the
