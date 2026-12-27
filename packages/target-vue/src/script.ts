@@ -19,6 +19,7 @@ import {
 	isPrimitiveState,
 	js,
 	ownDirectives,
+	parseExpression,
 	printProgram,
 	referencedBindings,
 	rewriteCode,
@@ -31,6 +32,7 @@ import type {
 	BindingId,
 	Code,
 	ComponentNode,
+	Expression,
 	FunctionCode,
 	Prop,
 	PropsParameter,
@@ -913,7 +915,11 @@ export function itemCode(
 			const type = item.type ? `<${unset ? orUndefined(item.type.code) : item.type.code}>` : "";
 			const options = [
 				...(item.required ? ["required: true"] : []),
-				...(item.default ? [`default: ${item.default.code}`] : unset ? ["default: undefined"] : []),
+				...(item.default
+					? [`default: ${modelDefault(item.default)}`]
+					: unset
+						? ["default: undefined"]
+						: []),
 			];
 			return `const ${local(item.binding)} = defineModel${type}(${[JSON.stringify(item.name), ...(options.length ? [`{ ${options.join(", ")} }`] : [])].join(", ")});`;
 		}
@@ -954,6 +960,21 @@ export function itemCode(
 			return code(item.code, "pure");
 		default:
 			return unreachable(item);
+	}
+}
+
+/**
+ * A model's default. Vue's types take an array or an object only from a function that returns it,
+ * which Vue calls for each instance.
+ */
+function modelDefault({ code }: Expression): string {
+	switch (parseExpression(code).type) {
+		case "ArrayExpression":
+			return `() => ${code}`;
+		case "ObjectExpression":
+			return `() => (${code})`;
+		default:
+			return code;
 	}
 }
 

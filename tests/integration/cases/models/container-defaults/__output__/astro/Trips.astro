@@ -1,0 +1,28 @@
+---
+import TripFilter from "./TripFilter.astro";
+import type { HTMLAttributes } from "astro/types";
+
+interface Props extends HTMLAttributes<"section"> {
+  class?: string;
+  style?: Record<string, string | number | undefined>;
+}
+
+const { class: className, style, "aria-label": ariaLabel, ...attrs } = Astro.props;
+
+const heading = "Trips" as string;
+const stops = ["Porto"] as string[];
+const dates = { from: 3, to: 5 } as { from: number; to: number };
+---
+
+<section
+  aria-label={"aria-label" in Astro.props ? ariaLabel : heading}
+  class:list={[className]}
+  style={style}
+  {...attrs}
+>
+  <TripFilter label={`${heading} out`} />
+  <TripFilter label={`${heading} back`} />
+  <TripFilter label="Bound" stops={stops} dates={dates} />
+  <output>Bound to day {dates.to}, {stops.join(", ")}</output>
+  <button type="button">Rename</button>
+</section>

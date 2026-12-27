@@ -1,0 +1,525 @@
+{
+  "irVersion": 1,
+  "file": "models/container-defaults/Trips.uf.tsx",
+  "components": [
+    {
+      "name": "Trips",
+      "span": {
+        "start": 92,
+        "end": 740
+      },
+      "props": [],
+      "types": [],
+      "bindings": [
+        {
+          "id": "heading@134",
+          "name": "heading",
+          "kind": "state",
+          "span": {
+            "start": 134,
+            "end": 141
+          }
+        },
+        {
+          "id": "stops@166",
+          "name": "stops",
+          "kind": "state",
+          "span": {
+            "start": 166,
+            "end": 171
+          }
+        },
+        {
+          "id": "dates@208",
+          "name": "dates",
+          "kind": "state",
+          "span": {
+            "start": 208,
+            "end": 213
+          }
+        }
+      ],
+      "setup": [
+        {
+          "kind": "State",
+          "binding": "heading@134",
+          "initial": {
+            "code": "\"Trips\"",
+            "span": {
+              "start": 148,
+              "end": 155
+            },
+            "refs": []
+          },
+          "span": {
+            "start": 128,
+            "end": 157
+          }
+        },
+        {
+          "kind": "State",
+          "binding": "stops@166",
+          "type": {
+            "code": "string[]",
+            "span": {
+              "start": 178,
+              "end": 186
+            }
+          },
+          "initial": {
+            "code": "[\"Porto\"]",
+            "span": {
+              "start": 188,
+              "end": 197
+            },
+            "refs": []
+          },
+          "span": {
+            "start": 160,
+            "end": 199
+          }
+        },
+        {
+          "kind": "State",
+          "binding": "dates@208",
+          "type": {
+            "code": "{ from: number; to: number }",
+            "span": {
+              "start": 220,
+              "end": 248
+            }
+          },
+          "initial": {
+            "code": "{ from: 3, to: 5 }",
+            "span": {
+              "start": 250,
+              "end": 268
+            },
+            "refs": []
+          },
+          "span": {
+            "start": 202,
+            "end": 270
+          }
+        }
+      ],
+      "render": {
+        "kind": "Element",
+        "tag": "section",
+        "attributes": [
+          {
+            "kind": "Bound",
+            "name": "aria-label",
+            "value": {
+              "code": "heading.value",
+              "span": {
+                "start": 307,
+                "end": 320
+              },
+              "refs": [
+                {
+                  "kind": "Binding",
+                  "binding": "heading@134",
+                  "span": {
+                    "start": 307,
+                    "end": 320
+                  }
+                }
+              ]
+            },
+            "span": {
+              "start": 295,
+              "end": 321
+            }
+          }
+        ],
+        "children": [
+          {
+            "kind": "Component",
+            "component": "TripFilter",
+            "attributes": [
+              {
+                "kind": "Prop",
+                "name": "label",
+                "value": {
+                  "code": "`${heading.value} out`",
+                  "span": {
+                    "start": 348,
+                    "end": 370
+                  },
+                  "refs": [
+                    {
+                      "kind": "Binding",
+                      "binding": "heading@134",
+                      "span": {
+                        "start": 351,
+                        "end": 364
+                      }
+                    }
+                  ]
+                },
+                "span": {
+                  "start": 341,
+                  "end": 371
+                }
+              }
+            ],
+            "fills": [],
+            "span": {
+              "start": 329,
+              "end": 374
+            }
+          },
+          {
+            "kind": "Component",
+            "component": "TripFilter",
+            "attributes": [
+              {
+                "kind": "Prop",
+                "name": "label",
+                "value": {
+                  "code": "`${heading.value} back`",
+                  "span": {
+                    "start": 400,
+                    "end": 423
+                  },
+                  "refs": [
+                    {
+                      "kind": "Binding",
+                      "binding": "heading@134",
+                      "span": {
+                        "start": 403,
+                        "end": 416
+                      }
+                    }
+                  ]
+                },
+                "span": {
+                  "start": 393,
+                  "end": 424
+                }
+              }
+            ],
+            "fills": [],
+            "span": {
+              "start": 381,
+              "end": 427
+            }
+          },
+          {
+            "kind": "Component",
+            "component": "TripFilter",
+            "attributes": [
+              {
+                "kind": "Prop",
+                "name": "label",
+                "value": {
+                  "code": "\"Bound\"",
+                  "span": {
+                    "start": 452,
+                    "end": 459
+                  },
+                  "refs": []
+                },
+                "span": {
+                  "start": 446,
+                  "end": 459
+                }
+              },
+              {
+                "kind": "ModelBinding",
+                "model": "stops",
+                "value": {
+                  "code": "stops.value",
+                  "span": {
+                    "start": 475,
+                    "end": 486
+                  },
+                  "refs": [
+                    {
+                      "kind": "Binding",
+                      "binding": "stops@166",
+                      "span": {
+                        "start": 475,
+                        "end": 486
+                      }
+                    }
+                  ]
+                },
+                "span": {
+                  "start": 460,
+                  "end": 487
+                }
+              },
+              {
+                "kind": "ModelBinding",
+                "model": "dates",
+                "value": {
+                  "code": "dates.value",
+                  "span": {
+                    "start": 503,
+                    "end": 514
+                  },
+                  "refs": [
+                    {
+                      "kind": "Binding",
+                      "binding": "dates@208",
+                      "span": {
+                        "start": 503,
+                        "end": 514
+                      }
+                    }
+                  ]
+                },
+                "span": {
+                  "start": 488,
+                  "end": 515
+                }
+              }
+            ],
+            "fills": [],
+            "span": {
+              "start": 434,
+              "end": 518
+            }
+          },
+          {
+            "kind": "Element",
+            "tag": "output",
+            "attributes": [],
+            "children": [
+              {
+                "kind": "Text",
+                "value": "Bound to day ",
+                "span": {
+                  "start": 533,
+                  "end": 555
+                }
+              },
+              {
+                "kind": "Interpolation",
+                "value": {
+                  "code": "dates.value.to",
+                  "span": {
+                    "start": 556,
+                    "end": 570
+                  },
+                  "refs": [
+                    {
+                      "kind": "Binding",
+                      "binding": "dates@208",
+                      "span": {
+                        "start": 556,
+                        "end": 567
+                      }
+                    }
+                  ]
+                },
+                "span": {
+                  "start": 555,
+                  "end": 571
+                }
+              },
+              {
+                "kind": "Text",
+                "value": ", ",
+                "span": {
+                  "start": 571,
+                  "end": 573
+                }
+              },
+              {
+                "kind": "Interpolation",
+                "value": {
+                  "code": "stops.value.join(\", \")",
+                  "span": {
+                    "start": 574,
+                    "end": 596
+                  },
+                  "refs": [
+                    {
+                      "kind": "Binding",
+                      "binding": "stops@166",
+                      "span": {
+                        "start": 574,
+                        "end": 585
+                      }
+                    }
+                  ]
+                },
+                "span": {
+                  "start": 573,
+                  "end": 597
+                }
+              }
+            ],
+            "span": {
+              "start": 525,
+              "end": 613
+            }
+          },
+          {
+            "kind": "Element",
+            "tag": "button",
+            "attributes": [
+              {
+                "kind": "Static",
+                "name": "type",
+                "value": "button",
+                "span": {
+                  "start": 628,
+                  "end": 641
+                }
+              },
+              {
+                "kind": "Event",
+                "event": "click",
+                "handler": {
+                  "kind": "Inline",
+                  "function": {
+                    "parameters": [],
+                    "body": {
+                      "code": "(heading.value = \"Journeys\")",
+                      "span": {
+                        "start": 657,
+                        "end": 685
+                      },
+                      "refs": [
+                        {
+                          "kind": "Write",
+                          "binding": "heading@134",
+                          "operator": "=",
+                          "span": {
+                            "start": 657,
+                            "end": 685
+                          },
+                          "target": {
+                            "start": 658,
+                            "end": 671
+                          },
+                          "value": {
+                            "start": 674,
+                            "end": 684
+                          },
+                          "arrowBody": true
+                        }
+                      ]
+                    },
+                    "expression": true,
+                    "span": {
+                      "start": 651,
+                      "end": 685
+                    }
+                  },
+                  "span": {
+                    "start": 651,
+                    "end": 685
+                  }
+                },
+                "span": {
+                  "start": 642,
+                  "end": 686
+                }
+              }
+            ],
+            "children": [
+              {
+                "kind": "Text",
+                "value": "Rename",
+                "span": {
+                  "start": 687,
+                  "end": 709
+                }
+              }
+            ],
+            "span": {
+              "start": 620,
+              "end": 718
+            }
+          }
+        ],
+        "span": {
+          "start": 286,
+          "end": 733
+        }
+      }
+    }
+  ],
+  "exports": [
+    {
+      "kind": "default",
+      "name": "default",
+      "local": "Trips",
+      "span": {
+        "start": 92,
+        "end": 740
+      }
+    }
+  ],
+  "types": [],
+  "imports": [
+    {
+      "specifier": "./TripFilter.uf.tsx",
+      "file": "TripFilter.uf.tsx",
+      "api": {
+        "file": "TripFilter.uf.tsx",
+        "components": [
+          {
+            "name": "TripFilter",
+            "export": "default",
+            "props": [
+              {
+                "name": "label",
+                "optional": false,
+                "type": "string"
+              }
+            ],
+            "events": [],
+            "models": [
+              {
+                "name": "stops",
+                "optional": true,
+                "type": "string[]",
+                "default": "[]"
+              },
+              {
+                "name": "dates",
+                "optional": true,
+                "type": "{ from: number; to: number }",
+                "default": "{ from: 1, to: 7 }"
+              }
+            ],
+            "slots": [],
+            "exposes": [],
+            "inheritAttrs": true,
+            "root": "element",
+            "rootTag": "fieldset",
+            "fallthroughTag": "fieldset",
+            "fallthroughOwn": {
+              "attributes": [],
+              "listeners": []
+            },
+            "refTag": "fieldset",
+            "refFallthrough": true
+          }
+        ],
+        "keys": []
+      },
+      "names": [
+        {
+          "kind": "Component",
+          "imported": "default",
+          "local": "TripFilter",
+          "span": {
+            "start": 52,
+            "end": 62
+          }
+        }
+      ],
+      "span": {
+        "start": 45,
+        "end": 90
+      }
+    }
+  ]
+}

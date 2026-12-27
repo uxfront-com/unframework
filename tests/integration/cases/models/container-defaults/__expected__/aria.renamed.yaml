@@ -1,0 +1,15 @@
+- region "Journeys":
+  - group "Journeys out":
+    - text: Journeys out
+    - paragraph: "Journeys out: days 1 to 8, Stop 1"
+    - button "Extend Journeys out"
+  - group "Journeys back":
+    - text: Journeys back
+    - paragraph: "Journeys back: days 1 to 7, direct"
+    - button "Extend Journeys back"
+  - group "Bound":
+    - text: Bound
+    - paragraph: "Bound: days 3 to 5, Porto"
+    - button "Extend Bound"
+  - status: Bound to day 5, Porto
+  - button "Rename"

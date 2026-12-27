@@ -12,7 +12,8 @@ own (ADR-0057). The setup is copied as written, with `watchEffect` as `watchPost
 refs keyed by their binding's name. State not known to be a primitive is a `shallowRef`, watched
 through a getter. It renders single-selection list boxes differently, so `listbox` is unsupported.
 Every optional prop without a default gets `= undefined`, or Vue casts an absent boolean to `false`
-(ADR-0034).
+(ADR-0034). A model's array or object default is a function that returns it, the only form Vue's
+types take.
 
 Composition: a recursive component names itself with `defineOptions({ name })` and writes its own
 tag, and a child named like a Vue built-in (`BaseTransition`, `Component`, `KeepAlive`, `Suspense`,
