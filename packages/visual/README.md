@@ -312,7 +312,9 @@ configuration that won't load or a build that fails. The docs page's "Build a st
 - **Astro** (a target with a `renderCommandName`) is rendered at build time by
   `renderTargetEntries`, through a server in middleware mode. Each entry renders with its initial
   props (`initialProps`: none for an example, a component's required props at their controls'
-  initial values).
+  initial values). It passes `ToolchainContext.immutable`, since the files don't change while it
+  runs, so a styling engine's stylesheet is loaded once for all the renders, and again only if its
+  plugin invalidates it.
 
   Each render is `<out>/astro/renders/<n>.json`, a `StaticRender` (`{ props, html }`, or
   `{ props, error }` for a render that failed). The frame module mounts each entry's recorded
@@ -403,5 +405,6 @@ nothing scrolling.
 
 It also checks that the site holds no path of the machine, and the command's exit 2 on a bad
 argument and on each `--out` it refuses. On `test/fixtures/astro-throws`, it checks a render that
-fails at build time. On `test/fixtures/metadata`, it checks that the command prints UF7012 and
-still exits 0.
+fails at build time. On `test/fixtures/engine-sheet`, it checks that Astro's renders share one load
+of a styling engine's stylesheet. On `test/fixtures/metadata`, it checks that the command prints
+UF7012 and still exits 0.

@@ -41,6 +41,8 @@ interface RenderServer {
 	container: AstroContainer;
 	/** The source each virtual id was last loaded with, to notice a recompile. */
 	served: Map<string, string>;
+	/** The text each stylesheet was last loaded with, by id, before any plugin transformed it. */
+	sheets: Map<string, string>;
 }
 
 const servers = new Map<string, Promise<RenderServer>>();
@@ -96,7 +98,13 @@ const STYLESHEET_ID = /\.css(?:\?.*)?$/;
 /** The `ufAstroRender` browser command for a project. */
 export function createAstroRenderCommand(context: ToolchainContext): ToolchainCommand {
 	return (browser: unknown, request: AstroRenderRequest) =>
-		renderAstroComponent(context.root, request, browserChildModules(browser), context.plugins);
+		renderAstroComponent(
+			context.root,
+			request,
+			browserChildModules(browser),
+			context.plugins,
+			context.immutable,
+		);
 }
 
 /**
@@ -168,18 +176,19 @@ let queue: Promise<unknown> = Promise.resolve();
  * first (the `?container` import), and returns what it logged. Rejects when the id was never
  * compiled by a browser project, or when the server, the import or the render fails. `plugins`
  * are the project's own (`ToolchainContext.plugins`), which the render server adds when it
- * starts.
+ * starts. `immutable` says the project's files don't change (`ToolchainContext.immutable`).
  */
 export function renderAstroComponent(
 	root: string,
 	request: AstroRenderRequest,
 	childModules?: ChildModules,
 	plugins?: () => Promise<Array<Plugin>>,
+	immutable = false,
 ): Promise<AstroRenderResult> {
 	const run = async () => {
 		children = childModules;
 		try {
-			return await render(root, request, plugins);
+			return await render(root, request, plugins, immutable);
 		} finally {
 			children = undefined;
 		}
@@ -196,6 +205,7 @@ async function render(
 	root: string,
 	{ id, props }: AstroRenderRequest,
 	plugins: (() => Promise<Array<Plugin>>) | undefined,
+	immutable: boolean,
 ): Promise<AstroRenderResult> {
 	if (!ASTRO_VIRTUAL_ID.test(id) || id.includes("?")) {
 		throw new TypeError(`ufAstroRender: ${JSON.stringify(id)} is not an Astro output id.`);
@@ -231,13 +241,14 @@ async function render(
 	);
 	// The sheets the component and its children import in their frontmatter (ADR-0063), which
 	// `?container` leaves out (ADR-0020): each as a `<style>` before the markup, a child's
-	// before its parent's, as an Astro page links them. Read again each render, so a recompile
-	// or a canary is seen. An emitted sheet comes from the browser project; another, such as
-	// a styling engine's (ADR-0064), from the plugin of the render server's own that serves it.
+	// before its parent's, as an Astro page links them. An emitted sheet comes from the browser
+	// project, read again each render, so a recompile or a canary is seen. Another, such as a
+	// styling engine's (ADR-0064), comes from the plugin of the render server's own that serves it:
+	// read again each render too, unless the project's files don't change.
 	const styles: Array<string> = [];
 	for (const sheet of importedSheets(server.ssr, `${id}?container`)) {
 		styles.push(
-			`<style>${await (SHEET_ID.test(sheet) ? children!.sheet(sheet) : stylesheet(server.ssr, sheet))}</style>`,
+			`<style>${await (SHEET_ID.test(sheet) ? children!.sheet(sheet) : stylesheet(server, sheet, immutable))}</style>`,
 		);
 	}
 	return { html: `${styles.join("")}${html}`, console: messages };
@@ -270,8 +281,20 @@ function importedSheets(ssr: RunnableDevEnvironment, id: string): Array<string> 
 	return [...sheets];
 }
 
-/** A sheet a plugin of the render server serves, as that plugin loads it. */
-async function stylesheet(ssr: RunnableDevEnvironment, id: string): Promise<string> {
+/**
+ * A sheet a plugin of the render server serves, as that plugin loads it. In an immutable project
+ * it's the text Vite loaded, for as long as Vite keeps the module: an engine that finds a new class
+ * invalidates its sheet, which is then loaded again.
+ */
+async function stylesheet(
+	{ ssr, sheets }: RenderServer,
+	id: string,
+	immutable: boolean,
+): Promise<string> {
+	const recorded = sheets.get(id);
+	if (immutable && recorded !== undefined && ssr.moduleGraph.getModuleById(id)?.transformResult) {
+		return recorded;
+	}
 	const loaded = await ssr.pluginContainer.load(id);
 	const code = typeof loaded === "object" ? loaded?.code : loaded;
 	if (typeof code !== "string") {
@@ -321,8 +344,9 @@ async function startRenderServer(
 ): Promise<RenderServer> {
 	const { createServer, isRunnableDevEnvironment } = await import("vite");
 	const served = new Map<string, string>();
+	const sheets = new Map<string, string>();
 	const config = await astroViteConfig(root, {
-		plugins: [compiledSourceLoader(served), ...((await plugins?.()) ?? [])],
+		plugins: [compiledSourceLoader(served, sheets), ...((await plugins?.()) ?? [])],
 	});
 	const server = await createServer({
 		...config,
@@ -343,7 +367,7 @@ async function startRenderServer(
 		}
 		const astro: typeof AstroContainerModule = await ssr.runner.import("astro/container");
 		const container = await astro.experimental_AstroContainer.create();
-		return { server, ssr, container, served };
+		return { server, ssr, container, served, sheets };
 	} catch (error) {
 		// A server that cannot render is never handed out, so it is closed here.
 		await server.close();
@@ -356,9 +380,10 @@ async function startRenderServer(
  * plugin: the render server must not compile again, or it could render different code. A
  * relative import of a served module names a child: the browser project resolves it, and
  * compiles it unless it has already. A shared helper module imports its sibling as served too:
- * `ContextScope.astro` imports `./context` (ADR-0143).
+ * `ContextScope.astro` imports `./context` (ADR-0143). It also records each stylesheet's text as
+ * loaded, before another plugin transforms it.
  */
-function compiledSourceLoader(served: Map<string, string>): Plugin {
+function compiledSourceLoader(served: Map<string, string>, sheets: Map<string, string>): Plugin {
 	return {
 		name: "unframework:astro-render-source",
 		enforce: "pre",
@@ -434,6 +459,14 @@ function compiledSourceLoader(served: Map<string, string>): Plugin {
 				}
 				served.set(path, source);
 				return source;
+			},
+		},
+		transform: {
+			order: "pre",
+			filter: { id: STYLESHEET_ID },
+			handler(code, id) {
+				sheets.set(id, code);
+				return null;
 			},
 		},
 	};
