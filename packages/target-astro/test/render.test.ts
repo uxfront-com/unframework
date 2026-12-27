@@ -376,6 +376,67 @@ describe("the ufAstroRender command", { timeout: 60_000 }, () => {
 		).rejects.toThrow("is not an Astro output id");
 	});
 
+	// ADR-0064: a styling engine's sheet comes from a plugin of the render server's own.
+	describe("a component that imports a styling engine's sheet", () => {
+		const engineId = "\0virtual:engine.css";
+
+		/** A project whose engine's sheet says how many times it was loaded. */
+		function project(name: string, immutable?: boolean) {
+			const directory = join(root, name);
+			mkdirSync(directory, { recursive: true });
+			let loads = 0;
+			let server: ViteDevServer | undefined;
+			const engine: Plugin = {
+				name: "engine",
+				enforce: "pre",
+				configureServer: (created) => void (server = created),
+				resolveId: (id) => (id === "virtual:engine.css" ? engineId : null),
+				load: (id) => (id === engineId ? `.e { order: ${++loads} }` : null),
+				transform: (code, id) => (id === engineId ? `${code} .late {}` : null),
+			};
+			const command = toolchain.browserCommands!({
+				toolchainDir: directory,
+				root: directory,
+				plugins: () => Promise.resolve([engine]),
+				...(immutable === undefined ? {} : { immutable }),
+			}).ufAstroRender as (
+				context: unknown,
+				request: { id: string; props: Record<string, unknown> },
+			) => Promise<{ html: string }>;
+			return {
+				loads: () => loads,
+				render: async (component: string) => {
+					compileInBrowserProject(
+						`${name}/${component}`,
+						`---\nimport "virtual:engine.css";\n---\n\n<p>${component}</p>\n`,
+					);
+					return (await command({}, { id: idOf(`${name}/${component}`), props: {} })).html;
+				},
+				invalidate: () => {
+					const graph = server!.environments.ssr.moduleGraph;
+					graph.invalidateModule(graph.getModuleById(engineId)!);
+				},
+			};
+		}
+
+		it("loads it once for every render of an immutable project, until it's invalidated", async () => {
+			const { render, loads, invalidate } = project("immutable", true);
+			expect(await render("One")).toBe("<style>.e { order: 1 }</style><p>One</p>");
+			expect(await render("Two")).toBe("<style>.e { order: 1 }</style><p>Two</p>");
+			expect(loads()).toBe(1);
+			invalidate();
+			expect(await render("Three")).toBe("<style>.e { order: 2 }</style><p>Three</p>");
+		});
+
+		it("loads it again on each render otherwise", async () => {
+			const { render, loads } = project("live");
+			await render("One");
+			const before = loads();
+			await render("Two");
+			expect(loads()).toBeGreaterThan(before);
+		});
+	});
+
 	it("is the toolchain's browser command, rendering in the project root", async () => {
 		compileInBrowserProject("Command", "<p>from the command</p>\n");
 		const commands = toolchain.browserCommands!({ toolchainDir: root, root });

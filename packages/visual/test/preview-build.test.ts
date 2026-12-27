@@ -1091,6 +1091,27 @@ describe("buildPreview", () => {
 			}
 		},
 	);
+	it(
+		"loads a styling engine's sheet once for every render of a target it renders at build time",
+		{ timeout: 180_000 },
+		async () => {
+			const root = fileURLToPath(new URL("fixtures/engine-sheet", import.meta.url));
+			const out = join(realpathSync(mkdtempSync(join(tmpdir(), "uf-preview-site-"))), "site");
+			await buildPreview({ root, out });
+			const html = [0, 1].map(
+				(index) =>
+					(
+						JSON.parse(readFileSync(join(out, `astro/renders/${index}.json`), "utf8")) as {
+							html?: string;
+						}
+					).html,
+			);
+			expect(html).toEqual([
+				'<style>.engine { order: 1 }</style><p class="engine">One</p>',
+				'<style>.engine { order: 1 }</style><p class="engine">Two</p>',
+			]);
+		},
+	);
 });
 
 const control = (name: string, optional: boolean) => ({
