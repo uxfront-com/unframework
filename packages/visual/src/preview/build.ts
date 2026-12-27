@@ -181,7 +181,7 @@ const SHELLS_ELEMENT = new RegExp(
 
 /** A frame page with these shells in place of any it lists, and no element for none (ADR-0180). */
 export function withShells(page: string, shells: ReadonlyArray<string>): string {
-	const bare = page.replace(SHELLS_ELEMENT, "");
+	const bare = page.replaceAll(SHELLS_ELEMENT, "");
 	return shells.length
 		? bare.replace(
 				"</head>",
