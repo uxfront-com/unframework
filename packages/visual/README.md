@@ -268,6 +268,10 @@ UF7012 for each malformed tag in an example's doc comment, and the command print
   The rewrite adds no line break, and `unframework visual` never sees it. An example that declares
   props or doesn't compile is served as written.
 
+  A dev server's `exampleTransform` reads the example's components again on each call, so it sees an
+  edit to one. A static build's `staticExampleTransform` reads each component once and rewrites each
+  example once, for every target (ADR-0179).
+
 - **`close()`** stops the shell and every target's server, then what a toolchain's commands
   started (`toolchain.close`, Astro's render servers). A start that fails closes what it started.
   Its error names each reason with the targets it stopped (`startFailure`), once for the targets

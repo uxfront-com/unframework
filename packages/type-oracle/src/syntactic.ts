@@ -127,6 +127,13 @@ export function createSyntacticOracle(options: SyntacticOracleOptions): TypeOrac
 				}
 			});
 			reading.set(file, read);
+			// A read that fails is forgotten, so the next query tries again.
+			const failing = read;
+			failing.catch(() => {
+				if (reading.get(file) === failing) {
+					reading.delete(file);
+				}
+			});
 		}
 		return read;
 	};

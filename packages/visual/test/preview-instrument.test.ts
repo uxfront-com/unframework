@@ -2,18 +2,57 @@
 // places each binding after the instance's tag name whatever text comes before it, compiles on
 // every target, and leaves alone what it must not touch.
 import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import type * as FsPromises from "node:fs/promises";
 import { readFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { compile, createFileResolver, createSyntacticOracle } from "@unframework.dev/compiler";
+import type * as Compiler from "@unframework.dev/compiler";
 import type { TargetName } from "@unframework.dev/compiler";
-import { describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { buildPreview } from "../src/preview/build.ts";
 import { readCatalogue } from "../src/preview/catalogue.ts";
 import type { PreviewCatalogue } from "../src/preview/catalogue.ts";
-import { exampleTransform } from "../src/preview/instrument.ts";
+import { exampleTransform, staticExampleTransform } from "../src/preview/instrument.ts";
+
+// Each path read through `node:fs/promises`, and a path whose next read fails, once.
+const disk = vi.hoisted(() => ({
+	reads: [] as Array<string>,
+	failing: undefined as string | undefined,
+}));
+
+vi.mock("node:fs/promises", async (importActual) => {
+	const actual = await importActual<typeof FsPromises>();
+	return {
+		...actual,
+		readFile: (path: string, encoding: BufferEncoding) => {
+			disk.reads.push(path);
+			if (path === disk.failing) {
+				disk.failing = undefined;
+				return Promise.reject(Object.assign(new Error("EMFILE"), { code: "EMFILE" }));
+			}
+			return actual.readFile(path, encoding);
+		},
+	};
+});
+
+// The file each `compile()` of the preview's own names: one each time it analyzes an example, for
+// the catalogue or for a rewrite. The plugin compiles through its project, which isn't counted.
+const analyzed = vi.hoisted(() => [] as Array<string>);
+
+vi.mock("@unframework.dev/compiler", async (importActual) => {
+	const actual = await importActual<typeof Compiler>();
+	return {
+		...actual,
+		compile: (...args: Parameters<typeof actual.compile>) => {
+			analyzed.push(args[1].filename);
+			return actual.compile(...args);
+		},
+	};
+});
 
 const FIXTURE = fileURLToPath(new URL("fixtures/example-controls", import.meta.url));
 const DESIGN_SYSTEM = fileURLToPath(new URL("../../../tests/e2e/design-system", import.meta.url));
@@ -208,4 +247,90 @@ describe("exampleTransform", () => {
 		);
 		expect(await transform(file, readFileSync(file, "utf8"))).toBeUndefined();
 	});
+});
+
+describe("staticExampleTransform (ADR-0179)", () => {
+	const TAG =
+		"export default function Tag({ tone }: { tone?: string }) {\n  return <p>{tone}</p>;\n}\n";
+	const RESIZED = TAG.replaceAll("tone", "size");
+	const example = (name: string) =>
+		`import Tag from "../src/Tag.uf.tsx";\n\nexport default function ${name}() {\n  return <Tag />;\n}\n`;
+	const BOUND = "<Tag tone={ufPreview.ufControl0} />";
+
+	beforeEach(() => {
+		disk.failing = undefined;
+		analyzed.length = 0;
+	});
+
+	async function fixture() {
+		const root = project({
+			"src/Tag.uf.tsx": TAG,
+			"examples/One.example.uf.tsx": example("One"),
+			"examples/Two.example.uf.tsx": example("Two"),
+		});
+		const catalogue = await readCatalogue(root, join(root, "src"));
+		disk.reads = [];
+		analyzed.length = 0;
+		return {
+			root,
+			catalogue,
+			tag: join(root, "src/Tag.uf.tsx"),
+			one: join(root, "examples/One.example.uf.tsx"),
+			two: join(root, "examples/Two.example.uf.tsx"),
+		};
+	}
+
+	it("reads a child once for two examples and two calls, and gives the dev transform's text", async () => {
+		const { root, catalogue, tag, one, two } = await fixture();
+		const transform = staticExampleTransform(root, catalogue)!;
+		const calls = async () => [
+			await transform(one, example("One")),
+			await transform(two, example("Two")),
+		];
+		const first = await calls();
+		expect(first[0]).toContain(BOUND);
+		expect(await calls()).toEqual(first);
+		// Each example is rewritten once, whatever the calls.
+		expect(analyzed.toSorted()).toEqual([
+			"examples/One.example.uf.tsx",
+			"examples/Two.example.uf.tsx",
+		]);
+		// Once for the analysis, and once for the oracle that reads its types.
+		expect(disk.reads.filter((path) => path === tag)).toHaveLength(2);
+		const dev = exampleTransform(root, catalogue)!;
+		expect([await dev(one, example("One")), await dev(two, example("Two"))]).toEqual(first);
+	});
+
+	it("leaves an edit to a child to the dev transform, which sees it on the next call", async () => {
+		const { root, catalogue, tag, one } = await fixture();
+		const [fixed, dev] = [
+			staticExampleTransform(root, catalogue)!,
+			exampleTransform(root, catalogue)!,
+		];
+		expect(await fixed(one, example("One"))).toContain(BOUND);
+		expect(await dev(one, example("One"))).toContain(BOUND);
+		writeFileSync(tag, RESIZED);
+		expect(await fixed(one, example("One"))).toContain(BOUND);
+		expect(await dev(one, example("One"))).toBeUndefined();
+	});
+
+	it("keeps no answer that a failed read gave", async () => {
+		const { root, catalogue, tag, one } = await fixture();
+		const transform = staticExampleTransform(root, catalogue)!;
+		disk.failing = tag;
+		expect(await transform(one, example("One"))).toBeUndefined();
+		expect(await transform(one, example("One"))).toContain(BOUND);
+	});
+
+	it(
+		"is what a static build uses: one rewrite of each example for all its targets",
+		{ timeout: 120_000 },
+		async () => {
+			const out = mkdtempSync(join(tmpdir(), "uf-instrument-out-"));
+			await buildPreview({ root: FIXTURE, targets: ["react", "vue"], out });
+			// Once for the catalogue, and once for the rewrite.
+			const flags = analyzed.filter((file) => file === "examples/Flags.example.uf.tsx");
+			expect(flags).toHaveLength(2);
+		},
+	);
 });

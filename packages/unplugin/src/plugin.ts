@@ -365,6 +365,10 @@ const factory: UnpluginFactory<UnframeworkOptions | undefined, true> = (options 
 	// `update` that named the file. Only `update` moves it on, so a read for one module never hides
 	// an edit from the others, whose results the project still holds.
 	const seen = new Map<string, string | undefined>();
+	// The paths in `seen`, by the name of the package each belongs to, and those `packageFiles` has
+	// not put there yet.
+	const seenIn = new Map<string, Array<string>>();
+	const unsorted: Array<string> = [];
 	// A file's text as the project compiles it: through `transformSource` for a source file, so
 	// `seen` holds what was compiled and a hot update compares like with like.
 	const readSource = async (path: string): Promise<string | undefined> => {
@@ -384,6 +388,7 @@ const factory: UnpluginFactory<UnframeworkOptions | undefined, true> = (options 
 		const text = await readSource(path);
 		if (!seen.has(path)) {
 			seen.set(path, text);
+			unsorted.push(path);
 		}
 		return text;
 	};
@@ -664,10 +669,16 @@ const factory: UnpluginFactory<UnframeworkOptions | undefined, true> = (options 
 		if (!packages.size) {
 			return [];
 		}
-		return [...seen.keys()].filter((path) => {
+		// Only now, since `packageOf` keeps its answer: a manifest may come after the file's first read.
+		for (const path of unsorted.splice(0)) {
 			const name = packageOf(posix.dirname(path));
-			return name !== undefined && packages.has(name);
-		});
+			if (name !== undefined) {
+				const paths = seenIn.get(name) ?? [];
+				paths.push(path);
+				seenIn.set(name, paths);
+			}
+		}
+		return [...packages].flatMap((name) => seenIn.get(name) ?? []);
 	};
 
 	/**
@@ -817,9 +828,8 @@ const factory: UnpluginFactory<UnframeworkOptions | undefined, true> = (options 
 		}
 		const { graph, filename } = locate(file);
 		const paths = [...reachedPaths(graph, filename)].filter((path) => seen.has(path));
-		const texts = await Promise.all(
-			paths.map((path) => readFile(path, "utf8").catch(() => undefined)),
-		);
+		// Through `transformSource`, as `handOver` compares them: `seen` holds what was compiled.
+		const texts = await Promise.all(paths.map(readSource));
 		if (paths.some((path, index) => texts[index] !== seen.get(path))) {
 			return undefined;
 		}

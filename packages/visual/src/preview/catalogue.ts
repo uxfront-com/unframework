@@ -3,7 +3,6 @@
 // controls their props get, and each example's controls: one group for each component it renders
 // (ADR-0113). Read once, when the preview starts.
 import { globSync } from "node:fs";
-import { readFile } from "node:fs/promises";
 import { relative, resolve, sep } from "node:path";
 
 import { createFileResolver, createSyntacticOracle } from "@unframework.dev/compiler";
@@ -18,7 +17,7 @@ import {
 import type { Example } from "../examples.ts";
 import { propControls } from "./controls.ts";
 import type { PropControls } from "./controls.ts";
-import { exampleControls } from "./instrument.ts";
+import { exampleControls, readIfExists } from "./instrument.ts";
 import type { ExampleControlGroup } from "./instrument.ts";
 import type { PreviewLayout } from "./protocol.ts";
 
@@ -74,10 +73,6 @@ export function compareExamples(
 	return byCodeUnit(a.title, b.title) || byCodeUnit(a.id, b.id);
 }
 
-/** Reads a file, or gives `undefined` for one that does not exist, as the resolver asks. */
-const read = (path: string): Promise<string | undefined> =>
-	readFile(path, "utf8").catch(() => undefined);
-
 /** The id of a file: its path from the root, with forward slashes, without its suffix. */
 function idOf(root: string, file: string, suffix: string): string {
 	return relative(root, file).split(sep).join("/").slice(0, -suffix.length);
@@ -107,8 +102,14 @@ export function discoverComponentFiles(srcDir: string): Array<string> {
 export async function readCatalogue(root: string, srcDir: string): Promise<PreviewCatalogue> {
 	const metadata = await readExampleMetadata(root, discoverExamples({ root }));
 	// The syntactic oracle reads the types a prop imports, so an alias resolves to its literals.
-	const typeOracle = createSyntacticOracle({ root, readFile: read });
-	const resolver = createFileResolver({ root, readFile: read, typeOracle });
+	const typeOracle = createSyntacticOracle({ root, readFile: readIfExists });
+	// The catalogue is read once, so the examples share one reading of the components (ADR-0179).
+	const resolver = createFileResolver({
+		root,
+		readFile: readIfExists,
+		typeOracle,
+		immutable: true,
+	});
 	const components: PreviewCatalogue["components"] = [];
 	try {
 		for (const file of discoverComponentFiles(srcDir)) {
@@ -140,7 +141,7 @@ export async function readCatalogue(root: string, srcDir: string): Promise<Previ
 			order,
 			layout,
 		} of metadata.examples.toSorted(compareExamples)) {
-			const source = await read(file);
+			const source = await readIfExists(file);
 			examples.push({
 				kind: "example",
 				key: entryKey("example", id),
