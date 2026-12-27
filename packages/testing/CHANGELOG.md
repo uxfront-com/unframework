@@ -1,5 +1,14 @@
 # @unframework.dev/testing
 
+## 0.4.4
+
+### Patch Changes
+
+- Updated dependencies [dbd6d3e]
+  - @unframework.dev/compiler@0.6.0
+  - @unframework.dev/unplugin@0.4.13
+  - @unframework.dev/codegen@0.10.0
+
 ## 0.4.3
 
 ### Patch Changes

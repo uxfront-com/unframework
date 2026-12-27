@@ -1,5 +1,13 @@
 # @unframework.dev/cli
 
+## 0.5.1
+
+### Patch Changes
+
+- Updated dependencies [dbd6d3e]
+  - @unframework.dev/compiler@0.6.0
+  - @unframework.dev/type-oracle-tsgo@0.3.2
+
 ## 0.5.0
 
 ### Minor Changes
