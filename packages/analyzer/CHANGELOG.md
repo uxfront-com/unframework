@@ -1,5 +1,12 @@
 # @unframework.dev/analyzer
 
+## 0.10.2
+
+### Patch Changes
+
+- Updated dependencies [dbd6d3e]
+  - @unframework.dev/type-oracle@0.3.1
+
 ## 0.10.1
 
 ### Patch Changes

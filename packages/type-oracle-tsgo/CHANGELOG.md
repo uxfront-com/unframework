@@ -1,5 +1,12 @@
 # @unframework.dev/type-oracle-tsgo
 
+## 0.3.2
+
+### Patch Changes
+
+- Updated dependencies [dbd6d3e]
+  - @unframework.dev/type-oracle@0.3.1
+
 ## 0.3.1
 
 ### Patch Changes
