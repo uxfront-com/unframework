@@ -26,6 +26,11 @@ export const oneShell = defineConfig({
 	preview: { shells: "https://preview.example.com" },
 });
 
+export const concurrencyText = defineConfig({
+	// @ts-expect-error TS2322 the concurrency is a number
+	preview: { concurrency: "2" },
+});
+
 export const unknownFonts = defineConfig({
 	// @ts-expect-error TS2322 the fonts are a list of family names
 	liveFonts: "any",

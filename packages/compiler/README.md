@@ -253,6 +253,7 @@ and `unframework.config.ts`.
 | `package.resolveFrom` | left out    | a path, or a path per built-in name, each made absolute                                      |
 | `preview.references`  | left out    | an object by name, each value a URL or a path, made absolute (`previewReferences`, ADR-0180) |
 | `preview.shells`      | left out    | a list of origins, each exact or with a leading `*.` (ADR-0180)                              |
+| `preview.concurrency` | left out    | a whole number from 1 (ADR-0182)                                                             |
 | `vite`                | left out    | a function, kept as it is (ADR-0104)                                                         |
 | `liveFonts`           | `[]`        | a list of font family names that aren't empty (ADR-0105)                                     |
 

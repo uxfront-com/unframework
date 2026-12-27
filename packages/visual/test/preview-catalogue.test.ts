@@ -514,8 +514,22 @@ describe("parsePreviewArguments", () => {
 		expect(Object.keys(references!)).toEqual(["__proto__"]);
 	});
 
+	it("reads build's --concurrency (ADR-0182)", () => {
+		expect(parsePreviewArguments(["build", "--concurrency", "3"]).concurrency).toBe(3);
+		expect(parsePreviewArguments(["build", "--concurrency=1"]).concurrency).toBe(1);
+		expect(parsePreviewArguments(["build"])).not.toHaveProperty("concurrency");
+	});
+
 	it.each([
 		[["--target", "preact"], "unknown target preact"],
+		[["--concurrency", "2"], "--concurrency is preview build's"],
+		[["build", "--concurrency"], "--concurrency needs a value"],
+		[["build", "--concurrency="], "--concurrency needs a value"],
+		[["build", "--concurrency", "-1"], "--concurrency needs a value"],
+		[["build", "--concurrency", "0"], "--concurrency takes a whole number from 1, not 0"],
+		[["build", "--concurrency", "1.5"], "--concurrency takes a whole number from 1, not 1.5"],
+		[["build", "--concurrency", "all"], "--concurrency takes a whole number from 1, not all"],
+		[["build", "--concurrency", "2", "--concurrency=2"], "--concurrency is given twice"],
 		[["--target"], "--target needs a value"],
 		[["--port", "--target"], "--port needs a value"],
 		[["--port="], "--port needs a value"],

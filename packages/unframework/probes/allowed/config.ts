@@ -20,10 +20,12 @@ export default defineConfig({
 		optimizeDeps: { include: ["@styleframe/runtime"] },
 	}),
 	liveFonts: ["Inkline Sans"],
-	// ADR-0180: the built previews a static preview shows, and who may show this one.
+	// The built previews a static preview shows, who may show this one (ADR-0180), and how many
+	// targets it builds at once (ADR-0182).
 	preview: {
 		references: { react: "https://react.example.com/", vue: "../vue-preview" },
 		shells: ["https://preview.example.com", "https://*.example.com"],
+		concurrency: 2,
 	},
 });
 

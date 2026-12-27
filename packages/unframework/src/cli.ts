@@ -93,7 +93,8 @@ export const PREVIEW_PACKAGES: ReadonlyArray<string> = [...VISUAL_PACKAGES, "vit
  */
 export function previewCommand(load: TestLoader = loadPreview): Command {
 	return {
-		usage: "preview [build] [--target <t>]... [--port <n> | --out <dir>]",
+		usage:
+			"preview [--target <t>]... [--port <n>] | preview build [--target <t>]... [--reference <name>=<url or path>]... [--references-only] [--concurrency <n>] [--out <dir>]",
 		summary:
 			"Show every example and component side by side on every target, until interrupted, or build it as a static site.",
 		load: () => loadOrExplain("preview", PREVIEW_PACKAGES, load),

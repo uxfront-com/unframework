@@ -1,7 +1,8 @@
 // `unframework preview [--target <t>]… [--port <n>]` (ADR-0088): starts the preview, prints its
 // URL and runs until it is interrupted, then closes every server and exits 0.
 // `unframework preview build [--target <t>]… [--reference <name>=<url or path>]… [--references-only]
-// [--out <dir>]` (ADR-0111, ADR-0180) writes it as a static site instead, prints where and exits 0. The umbrella registers it, as it does `visual`, so
+// [--concurrency <n>] [--out <dir>]` (ADR-0111, ADR-0180, ADR-0182) writes it as a static site
+// instead, prints where and exits 0. The umbrella registers it, as it does `visual`, so
 // `@unframework.dev/cli` never imports it.
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
@@ -33,6 +34,8 @@ export interface PreviewArguments {
 	references?: Record<string, string>;
 	/** Set to build none of the project's own targets. */
 	referencesOnly?: true;
+	/** How many targets build at once, when building. */
+	concurrency?: number;
 }
 
 /** An example value of each option, for a usage error. */
@@ -41,6 +44,7 @@ const EXAMPLE_VALUES: Readonly<Record<string, string>> = {
 	"--port": "5173",
 	"--out": "dist/preview",
 	"--reference": "vue=../vue-preview",
+	"--concurrency": "2",
 };
 
 /** Why the served preview takes no reference (ADR-0180). */
@@ -60,11 +64,11 @@ export function parsePreviewArguments(args: ReadonlyArray<string>): PreviewArgum
 			parsed.referencesOnly = true;
 			continue;
 		}
-		const option = /^(--target|--port|--out|--reference)(?:=(.*))?$/s.exec(arg);
+		const option = /^(--target|--port|--out|--reference|--concurrency)(?:=(.*))?$/s.exec(arg);
 		if (!option) {
 			throw new VisualUsageError(
 				arg === "build"
-					? "build comes first: preview build [--target <t>]... [--reference <name>=<url or path>]... [--references-only] [--out <dir>]."
+					? "build comes first: preview build [--target <t>]... [--reference <name>=<url or path>]... [--references-only] [--concurrency <n>] [--out <dir>]."
 					: `unknown argument "${arg}".`,
 			);
 		}
@@ -74,6 +78,11 @@ export function parsePreviewArguments(args: ReadonlyArray<string>): PreviewArgum
 		}
 		if (name === "--out" && !build) {
 			throw new VisualUsageError("--out is preview build's: preview serves, and writes nothing.");
+		}
+		if (name === "--concurrency" && !build) {
+			throw new VisualUsageError(
+				"--concurrency is preview build's: preview serves every target at once.",
+			);
 		}
 		if (name === "--reference" && !build) {
 			throw new VisualUsageError(BUILT_ONLY);
@@ -108,6 +117,14 @@ export function parsePreviewArguments(args: ReadonlyArray<string>): PreviewArgum
 				throw new VisualUsageError(`--port takes a whole number from 0 to 65535, not ${value}.`);
 			}
 			parsed.port = Number(value);
+		} else if (name === "--concurrency") {
+			if (parsed.concurrency !== undefined) {
+				throw new VisualUsageError("--concurrency is given twice.");
+			}
+			if (!/^\d+$/.test(value) || Number(value) < 1) {
+				throw new VisualUsageError(`--concurrency takes a whole number from 1, not ${value}.`);
+			}
+			parsed.concurrency = Number(value);
 		} else if (!isTargetSelector(value)) {
 			throw new VisualUsageError(
 				`unknown target ${value}. The targets are ${TARGET_SELECTORS.join(", ")}.`,
@@ -183,6 +200,7 @@ export async function preview(
 			...(parsed.out === undefined ? {} : { out: parsed.out }),
 			...(parsed.references ? { references: parsed.references } : {}),
 			...(parsed.referencesOnly ? { referencesOnly: true } : {}),
+			...(parsed.concurrency === undefined ? {} : { concurrency: parsed.concurrency }),
 		});
 		for (const diagnostic of built.diagnostics) {
 			io.stderr(diagnosticLine(diagnostic, io.cwd));

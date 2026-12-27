@@ -59,7 +59,10 @@ export interface ViteContext {
  */
 export type ProjectViteConfig = { plugins?: ReadonlyArray<VitePluginOption> } & object;
 
-/** The built previews `unframework preview build` shows, and who may show this one (ADR-0180). */
+/**
+ * What `unframework preview build` reads: the built previews it shows, who may show this one
+ * (ADR-0180), and how many targets it builds at once (ADR-0182).
+ */
 export interface PreviewConfig {
 	/**
 	 * Built previews the static preview shows beside the project's own, by name: each one's URL, or
@@ -73,6 +76,11 @@ export interface PreviewConfig {
 	 * subdomain. None by default. A page listed here can send any props to the components.
 	 */
 	shells?: ReadonlyArray<string>;
+	/**
+	 * How many targets build at once, each in a process of its own, as a whole number from 1.
+	 * Defaults to the machine's available cores. With 1, they build one after another.
+	 */
+	concurrency?: number;
 }
 
 /** The configuration as a project writes it, with `defineConfig` from `@uxfront/unframework/config`. */
@@ -93,7 +101,7 @@ export interface UnframeworkConfig {
 	/** Plan §8.1: `true` makes portability warnings errors, in the CLI. Defaults to `false`. */
 	strict?: boolean;
 	package?: PackageConfig;
-	/** What `unframework preview build` composes, and who may compose its result (ADR-0180). */
+	/** How `unframework preview build` builds, what it composes, and who may compose its result. */
 	preview?: PreviewConfig;
 	/**
 	 * Child components each output imports from a package in place of their own outputs

@@ -280,13 +280,13 @@ UF7012 for each malformed tag in an example's doc comment, and the command print
 ## The static build
 
 `unframework preview build [--target <t>]... [--reference <name>=<url or path>]...
-[--references-only] [--out <dir>]` runs `buildPreview` and prints its `diagnostics` (UF7012) and its
+[--references-only] [--concurrency <n>] [--out <dir>]` runs `buildPreview` and prints its `diagnostics` (UF7012) and its
 `unavailable` references to stderr. Then it prints the site's path, its targets and its references,
 and exits 0. It exits 2 on a usage error, an `--out` or a reference by path it refuses, nothing to
 show, a configuration that won't load or a build that fails. The docs page's "Build a static
 preview", "Compose built previews" and "Deploy" sections cover it.
 
-`buildPreview({ root, targets?, out?, toolchainDirs?, references?, referencesOnly? })` resolves to
+`buildPreview({ root, targets?, out?, toolchainDirs?, references?, referencesOnly?, concurrency? })` resolves to
 `{ out, targets, references, unavailable, diagnostics }` once every target is built and every render
 server closed (ADR-0111):
 
@@ -296,8 +296,18 @@ server closed (ADR-0111):
   refuses a relative one. `experimental.renderBuiltUrl` makes every URL among the files relative.
 
   The preview's plugin makes the frame page's tags relative too. The builds are development builds
-  (`mode: "development"`, with `NODE_ENV` set while they run), since React's adapter needs `act`.
-  The plugin makes every path under the root, or its repository, relative.
+  (`mode: "development"`, with `NODE_ENV` set by `buildTargets` while they run), since React's
+  adapter needs `act`. The plugin makes every path under the root, or its repository, relative.
+
+- **Several targets at once** (ADR-0182, `src/preview/parallel.ts`): `concurrency`, else the
+  config's `preview.concurrency`, else the machine's available cores. `buildInProcesses` starts
+  `src/preview/target-worker.ts` for each target when a slot is free, and that process calls
+  `buildTargets` (`src/preview/target-build.ts`) for its one target. The caller's `NODE_ENV` never
+  changes.
+
+  Each line a process writes goes to the same stream here, with `[<target>] ` in front. The first
+  target that fails stops the others, and the error starts with `<target> failed to build:`. With a
+  concurrency of 1, or one target, `buildTargets` runs in this process, with no names.
 
 - **The shell** is `shellPage` written as `<out>/index.html`, framing `./<target>/frame.html`.
   `ShellData.frames` is `{ target, src }`: each frame page's URL. The shell takes the frame's origin
@@ -429,3 +439,7 @@ UF7012 and still exits 0.
 results, by path and by URL from other origins. It covers which references each combination of
 options applies, which origins a copied frame answers, a host that goes down, and each index, path
 and URL the build refuses.
+
+`preview-parallel.test.ts` builds `test/fixtures/parallel`, whose plugin records each target's
+process. It checks that a parallel build writes the files that one after another does, the name on
+every line, what a target that fails or is killed does to the others, and which setting wins.
