@@ -26,6 +26,7 @@ import {
 	PREVIEW_MESSAGE,
 	RENDER_PATH,
 	RESIZE_PARAM,
+	SHELLS_ELEMENT_ID,
 	STATIC_RENDER_MESSAGE,
 	THEME_PARAM,
 } from "./protocol.ts";
@@ -60,9 +61,7 @@ export function startFrame(options: FrameOptions): void {
 	}
 	const shell = params.get("shell");
 	const refused =
-		options.staticPreview &&
-		shell !== location.origin &&
-		!allowsShell(options.shells ?? [], shell ?? "");
+		options.staticPreview && shell !== location.origin && !allowsShell(pageShells(), shell ?? "");
 	if (!shell || !root || refused) {
 		document.body.textContent = FRAME_NOTICE;
 		return;
@@ -102,6 +101,12 @@ export function startFrame(options: FrameOptions): void {
 		queue = queue.then(() => answer({ ...(message as RenderMessage), props }));
 	});
 	send({ type: PREVIEW_MESSAGE, kind: "ready", target: options.target });
+}
+
+/** The origins this static frame's page lists, whose shells may drive it (ADR-0180). */
+function pageShells(): Array<string> {
+	const list = document.getElementById(SHELLS_ELEMENT_ID)?.textContent;
+	return list ? (JSON.parse(list) as Array<string>) : [];
 }
 
 /**

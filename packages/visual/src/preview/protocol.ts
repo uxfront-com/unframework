@@ -19,6 +19,13 @@ export const RENDER_PATH = "/__uf/render";
 export const STATIC_FRAME_FILE = "frame.html";
 
 /**
+ * The element of a static frame page that holds its site's `preview.shells`, as a JSON list
+ * (ADR-0180). It is in the page and not in the frame's script, so a site that copies the frame
+ * writes its own list over the one the frame was built with. A page without it lists none.
+ */
+export const SHELLS_ELEMENT_ID = "uf-shells";
+
+/**
  * Where a static preview keeps the renders made at build time for a target with no client
  * runtime, relative to its frame page: `<out>/astro/renders/<n>.json`, each a
  * {@link StaticRender}.
@@ -193,11 +200,9 @@ export interface FrameOptions {
 	/**
 	 * Whether the frame is part of a static preview, where every frame shares the shell's origin
 	 * (ADR-0111). Such a frame takes messages from, and sends them to, a shell at its own origin, or
-	 * at one of {@link FrameOptions.shells}, only.
+	 * at one its page lists ({@link SHELLS_ELEMENT_ID}), only.
 	 */
 	staticPreview?: boolean;
-	/** The other origins whose shells may drive a static frame: `preview.shells` (ADR-0180). */
-	shells?: ReadonlyArray<string>;
 	/**
 	 * The layout of each entry that sets one, by key (ADR-0114). The frame puts it, or
 	 * {@link DEFAULT_LAYOUT}, on the fresh container of each mount.

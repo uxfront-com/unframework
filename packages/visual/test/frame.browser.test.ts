@@ -7,7 +7,11 @@ import { page, userEvent } from "vitest/browser";
 
 import { startFrame } from "../src/preview/frame.ts";
 import type { ExampleControlGroup } from "../src/preview/instrument.ts";
-import { EMBED_MESSAGE, STATIC_RENDER_MESSAGE } from "../src/preview/protocol.ts";
+import {
+	EMBED_MESSAGE,
+	SHELLS_ELEMENT_ID,
+	STATIC_RENDER_MESSAGE,
+} from "../src/preview/protocol.ts";
 import type { FrameOptions } from "../src/preview/protocol.ts";
 
 const PAGE = location.pathname + location.search;
@@ -461,7 +465,7 @@ describe("an embed's controls on a side (ADR-0141)", () => {
 describe("startFrame, for a shell in a static preview (ADR-0180)", () => {
 	const LISTED = ["https://preview.example.com", "https://*.example.org"];
 
-	/** Whether a static frame with these shells says it is ready to the shell its URL names. */
+	/** Whether a static frame whose page lists these shells says it is ready to the shell its URL names. */
 	function answers(shell: string, shells?: Array<string>): Array<unknown> {
 		const sent: Array<unknown> = [];
 		const spy = vi.spyOn(window.parent, "postMessage").mockImplementation(((
@@ -472,11 +476,14 @@ describe("startFrame, for a shell in a static preview (ADR-0180)", () => {
 		}) as typeof window.parent.postMessage);
 		try {
 			framePage(new URLSearchParams({ shell }).toString());
-			startFrame({
-				...frameOptions({ mounts: [], rerenders: [] }),
-				staticPreview: true,
-				...(shells ? { shells } : {}),
-			});
+			if (shells) {
+				const list = document.createElement("script");
+				list.type = "application/json";
+				list.id = SHELLS_ELEMENT_ID;
+				list.textContent = JSON.stringify(shells);
+				document.body.append(list);
+			}
+			startFrame({ ...frameOptions({ mounts: [], rerenders: [] }), staticPreview: true });
 			return sent;
 		} finally {
 			spy.mockRestore();

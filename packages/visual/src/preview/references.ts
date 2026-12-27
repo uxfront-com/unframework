@@ -1,7 +1,8 @@
 // The built previews a static preview shows beside its own (ADR-0180). A reference by path is copied
 // into the site, so its frames share the page's origin. One by URL stays on its host, and the page
 // frames it there. Both are read through their `preview.json` when the page is built.
-import { cpSync, existsSync, readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
+import { cp } from "node:fs/promises";
 import { dirname, join } from "node:path";
 
 import type { PreviewReference } from "@unframework.dev/compiler";
@@ -123,21 +124,35 @@ function fetchProblem(error: unknown): string {
 	return `couldn't be reached${typeof code === "string" ? ` (${code})` : ""}`;
 }
 
-/** Copies each target of the references by path into the site. */
-export function copyReferences(loaded: ReadonlyArray<LoadedReference>, out: string): void {
+/**
+ * Copies each target of the references by path into the site, and gives each copied frame page's
+ * path in it.
+ */
+export async function copyReferences(
+	loaded: ReadonlyArray<LoadedReference>,
+	out: string,
+): Promise<Array<string>> {
+	const pages: Array<string> = [];
 	for (const reference of loaded) {
 		if (!("directory" in reference)) {
 			continue;
 		}
 		for (const { frame } of reference.index.targets) {
 			const target = dirname(frame);
-			// The site is moved as a whole, so it holds files, never links to this machine's.
-			cpSync(join(reference.directory, target), join(out, REFERENCES_DIR, reference.name, target), {
-				recursive: true,
-				dereference: true,
-			});
+			// The site is moved as a whole, so it holds files, never links to this machine's. `cpSync`
+			// follows the target's own link alone, and leaves those inside it.
+			await cp(
+				join(reference.directory, target),
+				join(out, REFERENCES_DIR, reference.name, target),
+				{
+					recursive: true,
+					dereference: true,
+				},
+			);
+			pages.push(join(REFERENCES_DIR, reference.name, frame));
 		}
 	}
+	return pages;
 }
 
 /**

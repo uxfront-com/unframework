@@ -4,6 +4,7 @@
 // The rules on indexes run on hand-written ones, served or on disk, so they build nothing.
 import {
 	existsSync,
+	lstatSync,
 	mkdirSync,
 	mkdtempSync,
 	readdirSync,
@@ -324,6 +325,71 @@ describe("a composed page", { timeout: 180_000 }, () => {
 		await page.close();
 	});
 
+	it("answers the origins its own project lists on a copied frame, never those the source does", async () => {
+		// Each host's page frames the copied Vue frame, names itself its shell and asks for a render.
+		const frameFrom = async (site: string, port?: number): Promise<Array<unknown>> => {
+			const host = await listen((_request, response) => {
+				response.writeHead(200, { "content-type": "text/html" });
+				response.end(`<!doctype html><script>
+					window.received = [];
+					addEventListener("message", (event) => {
+						received.push(event.data.kind);
+						if (event.data.kind === "ready") {
+							const render = { ...event.data, kind: "render", seq: 1, entry: "component:src/Tag", props: {} };
+							event.source.postMessage(render, "*");
+						}
+					});
+				</script><iframe></iframe>`);
+			}, port);
+			const page = await browser.newPage();
+			await page.goto(host.origin);
+			const src = `${site}/references/vue/vue/frame.html?shell=${host.origin}`;
+			await page.locator("iframe").evaluate((frame, url) => {
+				(frame as HTMLIFrameElement).src = url;
+			}, src);
+			await page
+				.frameLocator("iframe")
+				.getByText(/^Tag$|This page is a frame/)
+				.waitFor();
+			// A refused frame listens to nothing, so a render would have answered by now.
+			await page.waitForTimeout(500);
+			const received = await page.evaluate(
+				() => (window as unknown as { received: Array<unknown> }).received,
+			);
+			await page.close();
+			await host.stop();
+			return received;
+		};
+		const references = { vue: join(SITES, "vue") };
+		const source = `http://127.0.0.1:${shellPort}`;
+		expect(readFileSync(join(SITES, "vue/vue/frame.html"), "utf8")).toContain(source);
+
+		const none = shellProject();
+		await buildPreview({ root: none, out: "site", references });
+		for (const file of readdirSync(join(none, "site"), { recursive: true, withFileTypes: true })) {
+			if (file.isFile()) {
+				const text = readFileSync(join(file.parentPath, file.name), "utf8");
+				expect(text.includes(source), file.name).toBe(false);
+			}
+		}
+		const closed = await listen(files(join(none, "site")));
+		await expect(frameFrom(closed.origin, shellPort)).resolves.toEqual([]);
+
+		const probe = await listen(() => undefined);
+		const listed = probe.origin;
+		await probe.stop();
+		const some = directory({
+			"unframework.config.ts": `export default { preview: { shells: ["${listed}"] } };\n`,
+		});
+		await buildPreview({ root: some, out: "site", references });
+		const open = await listen(files(join(some, "site")));
+		await expect(frameFrom(open.origin, Number(new URL(listed).port))).resolves.toEqual([
+			"ready",
+			"rendered",
+		]);
+		await expect(frameFrom(open.origin, shellPort)).resolves.toEqual([]);
+	});
+
 	it("shows the others when a reference is down as it builds, and says so on stderr", async () => {
 		const down = await listen(() => undefined);
 		await down.stop();
@@ -363,6 +429,28 @@ describe("the served preview", { timeout: 120_000 }, () => {
 		expect(stderr).toEqual([
 			"unframework preview: only preview build shows the references in preview.references.\n",
 		]);
+	});
+});
+
+describe("copying a preview", () => {
+	it("writes files where the source has links, which the site's host wouldn't have", async () => {
+		const real = directory({ "frame.html": "<p>react</p>", "deep/asset.js": "1" });
+		const source = directory({ "preview.json": JSON.stringify(EMPTY) });
+		symlinkSync(join(real, "deep/asset.js"), join(real, "linked.js"));
+		symlinkSync(real, join(source, "react"));
+		const root = shellProject();
+		await buildPreview({ root, out: "site", references: { linked: source } });
+		const copied = join(root, "site/references/linked/react");
+		for (const [path, isDirectory] of [
+			["", true],
+			["frame.html", false],
+			["deep/asset.js", false],
+			["linked.js", false],
+		] as const) {
+			const stats = lstatSync(join(copied, path));
+			expect(stats.isSymbolicLink(), path).toBe(false);
+			expect(stats.isDirectory(), path).toBe(isDirectory);
+		}
 	});
 });
 

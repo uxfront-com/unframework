@@ -305,7 +305,9 @@ server closed (ADR-0111):
 
   In the static site every frame shares the shell's origin. A frame refuses a shell at any other
   origin (`FrameOptions.staticPreview`) that the config's `preview.shells` doesn't list
-  (`FrameOptions.shells`, `allowsShell` in `src/preview/shells.ts`): it sends and takes no message.
+  (`allowsShell` in `src/preview/shells.ts`): it sends and takes no message. `withShells` in
+  `src/preview/build.ts` writes the list into each frame page of the site, the copied ones included,
+  in place of any list they came with.
 
 - **The index** (ADR-0180) is `<out>/preview.json`, a `PreviewIndex` (`src/preview/preview-index.ts`):
   the site's own targets, examples, components and `shells`. `PREVIEW_INDEX_VERSION` covers its shape
@@ -398,10 +400,6 @@ Then it checks, in Chromium, seven frames from the shell's origin, every example
 target, Astro's frame equal to the dev preview's, and a changed prop failing Astro's frame with
 the static message.
 
-`preview-references.test.ts` builds `test/fixtures/references` one target at a time and composes the
-results, by path and by URL from other origins. It covers which references each combination of options
-applies, a host that goes down, and each index, path and URL the build refuses.
-
 For embeds, it opens `embed.html` on each target alone and compares the example with the shell's
 frame. It frames all seven from a second origin that posts each a render and hears nothing back.
 It checks the message for each missing or unknown value, and for each option's bad value on the
@@ -423,3 +421,8 @@ It also checks that the site holds no path of the machine, and the command's exi
 argument and on each `--out` it refuses. On `test/fixtures/astro-throws`, it checks a render that
 fails at build time. On `test/fixtures/metadata`, it checks that the command prints UF7012 and
 still exits 0.
+
+`preview-references.test.ts` builds `test/fixtures/references` one target at a time and composes the
+results, by path and by URL from other origins. It covers which references each combination of options
+applies, which origins a copied frame answers, a host
+that goes down, and each index, path and URL the build refuses.

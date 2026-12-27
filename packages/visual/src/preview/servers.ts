@@ -69,8 +69,6 @@ export interface TargetServerOptions {
 	layouts?: Readonly<Record<string, PreviewLayout>>;
 	/** The control groups of each example that has any, by key, for an embed's controls (ADR-0116). */
 	controls?: Readonly<Record<string, Array<ExampleControlGroup>>>;
-	/** The other origins whose shells may drive a static preview's frame (ADR-0180). */
-	shells?: ReadonlyArray<string>;
 }
 
 /** The frame runtime's file, wherever the package is installed. */
@@ -100,7 +98,6 @@ export function frameModule(
 	staticPreview = false,
 	layouts: Readonly<Record<string, PreviewLayout>> = {},
 	controls: Readonly<Record<string, Array<ExampleControlGroup>>> = {},
-	shells: ReadonlyArray<string> = [],
 ): string {
 	const loaders = Object.entries(entries)
 		.map(([id, file]) => {
@@ -125,7 +122,6 @@ export function frameModule(
 		"  mount,",
 		`  serverRender: ${serverRender},`,
 		...(staticPreview ? ["  staticPreview: true,"] : []),
-		...(staticPreview && shells.length ? [`  shells: ${JSON.stringify(shells)},`] : []),
 		...(renders ? ["  staticRenders: {", ...renders, "  },"] : []),
 		...(Object.keys(layouts).length ? [`  layouts: ${JSON.stringify(layouts)},`] : []),
 		...(Object.keys(controls).length ? [`  controls: ${JSON.stringify(controls)},`] : []),
@@ -172,8 +168,8 @@ function previewPlugin(
 	staticRenders: StaticRenders | undefined,
 ): Plugin {
 	const page = framePageId(options.root);
-	// A build writes a static preview's frame, which takes messages only from its own origin and
-	// from those `shells` lists.
+	// A build writes a static preview's frame, which takes messages only from its own origin and from
+	// those its page lists (ADR-0180).
 	let building = false;
 	return {
 		name: "unframework:preview",
@@ -210,7 +206,6 @@ function previewPlugin(
 					building,
 					options.layouts,
 					options.controls,
-					options.shells,
 				);
 			}
 			if (id === NO_VITEST_ID) {

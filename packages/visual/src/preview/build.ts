@@ -10,6 +10,7 @@ import {
 	existsSync,
 	mkdirSync,
 	readdirSync,
+	readFileSync,
 	realpathSync,
 	rmSync,
 	statSync,
@@ -35,13 +36,18 @@ import { previewTargets, projectConfig, targetServerOptions } from "./index.ts";
 import type { PreviewOptions } from "./index.ts";
 import { staticExampleTransform } from "./instrument.ts";
 import { PREVIEW_INDEX_FILE, previewIndex } from "./preview-index.ts";
-import { EMBED_FILE, STATIC_FRAME_FILE, STATIC_RENDERS_DIR } from "./protocol.ts";
+import {
+	EMBED_FILE,
+	SHELLS_ELEMENT_ID,
+	STATIC_FRAME_FILE,
+	STATIC_RENDERS_DIR,
+} from "./protocol.ts";
 import type { StaticRender } from "./protocol.ts";
 import { composeShell, copyReferences, readReferences } from "./references.ts";
 import type { UnavailableReference } from "./references.ts";
 import { buildTarget, renderTargetEntries } from "./servers.ts";
 import type { StaticRenders } from "./servers.ts";
-import { shellData, shellPage } from "./shell.ts";
+import { scriptJson, shellData, shellPage } from "./shell.ts";
 
 /** Where a static preview goes, relative to the root: a dot directory, which discovery skips. */
 export const DEFAULT_PREVIEW_OUT = ".unframework/preview";
@@ -140,13 +146,21 @@ export async function buildPreview(options: BuildPreviewOptions): Promise<BuiltP
 			}
 		}
 	}
-	copyReferences(loaded, out);
+	const shells = config.preview?.shells ?? [];
+	// The copied pages too: this site's list decides who drives its frames, never a source's.
+	for (const page of [
+		...targets.map((target) => join(target, STATIC_FRAME_FILE)),
+		...(await copyReferences(loaded, out)),
+	]) {
+		const file = join(out, page);
+		writeFileSync(file, withShells(readFileSync(file, "utf8"), shells));
+	}
 	const own = shellData(
 		catalogue,
 		targets.map((target) => ({ target, src: `./${target}/${STATIC_FRAME_FILE}` })),
 	);
 	const shell = composeShell(own, loaded, unavailable);
-	const index = previewIndex(own, targets, config.preview?.shells ?? []);
+	const index = previewIndex(own, targets, shells);
 	writeFileSync(join(out, "index.html"), shellPage(shell));
 	writeFileSync(join(out, EMBED_FILE), embedPage(embedData(shell, shell.frames)));
 	writeFileSync(join(out, PREVIEW_INDEX_FILE), JSON.stringify(index));
@@ -157,6 +171,24 @@ export async function buildPreview(options: BuildPreviewOptions): Promise<BuiltP
 		unavailable,
 		diagnostics: catalogue.diagnostics,
 	};
+}
+
+/** The shells element of a frame page, as {@link withShells} writes it. */
+const SHELLS_ELEMENT = new RegExp(
+	`<script type="application/json" id="${SHELLS_ELEMENT_ID}">.*?</script>`,
+	"gs",
+);
+
+/** A frame page with these shells in place of any it lists, and no element for none (ADR-0180). */
+export function withShells(page: string, shells: ReadonlyArray<string>): string {
+	const bare = page.replace(SHELLS_ELEMENT, "");
+	return shells.length
+		? bare.replace(
+				"</head>",
+				() =>
+					`<script type="application/json" id="${SHELLS_ELEMENT_ID}">${scriptJson(shells)}</script></head>`,
+			)
+		: bare;
 }
 
 /**

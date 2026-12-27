@@ -149,8 +149,8 @@ export async function startPreview(options: PreviewOptions): Promise<Preview> {
 /**
  * What a target's server serves, from the project's configuration: the entries and their layouts
  * (ADR-0114), where the target's compiler stack resolves from, the project's Vite config
- * (ADR-0104), the rewrite that binds the examples' controls (ADR-0113), those controls, for an
- * embed's panel (ADR-0116), and the origins that may drive a static frame (ADR-0180).
+ * (ADR-0104), the rewrite that binds the examples' controls (ADR-0113), and those controls, for
+ * an embed's panel (ADR-0116).
  */
 export function targetServerOptions(
 	root: string,
@@ -171,7 +171,6 @@ export function targetServerOptions(
 		...(layouts && Object.keys(layouts).length ? { layouts } : {}),
 		...(transformSource ? { transformSource } : {}),
 		...(controls && Object.keys(controls).length ? { controls } : {}),
-		...(config.preview?.shells.length ? { shells: config.preview.shells } : {}),
 	};
 }
 
