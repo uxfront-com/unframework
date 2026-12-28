@@ -16,6 +16,21 @@ export const pluginEntry = defineConfig({
 	vite: () => ({ plugins: [42] }),
 });
 
+export const referenceList = defineConfig({
+	// @ts-expect-error TS2322 each reference has a name
+	preview: { references: ["../vue-preview"] },
+});
+
+export const oneShell = defineConfig({
+	// @ts-expect-error TS2322 the shells are a list of origins
+	preview: { shells: "https://preview.example.com" },
+});
+
+export const concurrencyText = defineConfig({
+	// @ts-expect-error TS2322 the concurrency is a number
+	preview: { concurrency: "2" },
+});
+
 export const unknownFonts = defineConfig({
 	// @ts-expect-error TS2322 the fonts are a list of family names
 	liveFonts: "any",

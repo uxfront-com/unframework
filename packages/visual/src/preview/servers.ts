@@ -69,6 +69,8 @@ export interface TargetServerOptions {
 	layouts?: Readonly<Record<string, PreviewLayout>>;
 	/** The control groups of each example that has any, by key, for an embed's controls (ADR-0116). */
 	controls?: Readonly<Record<string, Array<ExampleControlGroup>>>;
+	/** Whether the project's files stay as they are while the server runs (`ToolchainContext.immutable`). */
+	immutable?: boolean;
 }
 
 /** The frame runtime's file, wherever the package is installed. */
@@ -168,7 +170,8 @@ function previewPlugin(
 	staticRenders: StaticRenders | undefined,
 ): Plugin {
 	const page = framePageId(options.root);
-	// A build writes a static preview's frame, which takes messages only from its own origin.
+	// A build writes a static preview's frame, which takes messages only from its own origin and from
+	// those its page lists (ADR-0180).
 	let building = false;
 	return {
 		name: "unframework:preview",
@@ -309,6 +312,7 @@ export async function targetServerConfig(
 		root,
 		declarations: passThroughDeclarations(root),
 		plugins: projectPlugins(options.vite, project),
+		...(options.immutable ? { immutable: true } : {}),
 	};
 	const fragment = await toolchain.vite("browser", context);
 	const commands = toolchain.browserCommands?.(context) ?? {};
@@ -458,7 +462,8 @@ export async function renderTargetEntries(
 ): Promise<
 	Record<string, { component: unknown; html: string } | { component: unknown; error: string }>
 > {
-	const { config, toolchain, render } = await targetServerConfig(options);
+	// A static build's files don't change while it runs (ADR-0179).
+	const { config, toolchain, render } = await targetServerConfig({ ...options, immutable: true });
 	if (!render) {
 		await toolchain.close?.();
 		throw new Error(`[uf:preview] The ${options.target} toolchain has no render command.`);

@@ -6,7 +6,12 @@ import { ufReportFixture } from "./test/report-fixture.ts";
 import { ufShellColorScheme, ufShellFixture } from "./test/shell-fixture.ts";
 
 /** The files that start a preview's servers, up to eight Vite servers and a browser at a time. */
-const PREVIEW_FILES = ["test/preview.test.ts", "test/preview-build.test.ts"];
+const PREVIEW_FILES = [
+	"test/preview.test.ts",
+	"test/preview-build.test.ts",
+	"test/preview-references.test.ts",
+	"test/preview-parallel.test.ts",
+];
 
 /**
  * Three projects: `unit` runs `test/**\/*.test.ts` in Node, and `browser` runs

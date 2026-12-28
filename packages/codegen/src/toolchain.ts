@@ -60,6 +60,13 @@ export interface ToolchainContext {
 	 * its own (Astro's render server) adds a fresh set there too.
 	 */
 	plugins?: () => Promise<Array<Plugin>>;
+	/**
+	 * Whether the project's files stay as they are for as long as the toolchain runs, as they do for
+	 * a static build (ADR-0179): Astro's render server then loads a styling engine's stylesheet again
+	 * only once a plugin has invalidated it. Defaults to `false`: it loads the sheet on each render,
+	 * so it sees an edit.
+	 */
+	immutable?: boolean;
 }
 
 /** The kinds of project a toolchain configures Vite for (see {@link Toolchain.vite}). */

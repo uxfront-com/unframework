@@ -494,8 +494,42 @@ describe("parsePreviewArguments", () => {
 		expect(parsePreviewArguments([]).build).toBeUndefined();
 	});
 
+	it("reads build's references, by name, and --references-only (ADR-0180)", () => {
+		expect(
+			parsePreviewArguments([
+				"build",
+				"--reference",
+				"react=https://react.example.com/?a=b",
+				"--reference=vue=../vue",
+				"--references-only",
+			]),
+		).toEqual({
+			build: true,
+			targets: [],
+			references: { react: "https://react.example.com/?a=b", vue: "../vue" },
+			referencesOnly: true,
+		});
+		// A name the build then refuses, never one it loses.
+		const { references } = parsePreviewArguments(["build", "--reference", "__proto__=x"]);
+		expect(Object.keys(references!)).toEqual(["__proto__"]);
+	});
+
+	it("reads build's --concurrency (ADR-0182)", () => {
+		expect(parsePreviewArguments(["build", "--concurrency", "3"]).concurrency).toBe(3);
+		expect(parsePreviewArguments(["build", "--concurrency=1"]).concurrency).toBe(1);
+		expect(parsePreviewArguments(["build"])).not.toHaveProperty("concurrency");
+	});
+
 	it.each([
 		[["--target", "preact"], "unknown target preact"],
+		[["--concurrency", "2"], "--concurrency is preview build's"],
+		[["build", "--concurrency"], "--concurrency needs a value"],
+		[["build", "--concurrency="], "--concurrency needs a value"],
+		[["build", "--concurrency", "-1"], "--concurrency needs a value"],
+		[["build", "--concurrency", "0"], "--concurrency takes a whole number from 1, not 0"],
+		[["build", "--concurrency", "1.5"], "--concurrency takes a whole number from 1, not 1.5"],
+		[["build", "--concurrency", "all"], "--concurrency takes a whole number from 1, not all"],
+		[["build", "--concurrency", "2", "--concurrency=2"], "--concurrency is given twice"],
 		[["--target"], "--target needs a value"],
 		[["--port", "--target"], "--port needs a value"],
 		[["--port="], "--port needs a value"],
@@ -506,6 +540,14 @@ describe("parsePreviewArguments", () => {
 		[["--out", "site"], "--out is preview build's"],
 		[["--target", "vue", "build"], "build comes first"],
 		[["build", "build"], "build comes first"],
+		[["--reference", "vue=../vue"], "are preview build's"],
+		[["--references-only"], "are preview build's"],
+		[["build", "--references-only=yes"], 'unknown argument "--references-only=yes"'],
+		[["build", "--reference"], "--reference needs a value"],
+		[["build", "--reference", "../vue"], "--reference takes <name>=<url or path>"],
+		[["build", "--reference", "vue="], "--reference takes <name>=<url or path>"],
+		[["build", "--reference", "=../vue"], "--reference takes <name>=<url or path>"],
+		[["build", "--reference", "vue=a", "--reference=vue=b"], "--reference vue is given twice"],
 		[["build", "--port", "5173"], "--port is the served preview's"],
 		[["build", "--out"], "--out needs a value"],
 		[["build", "--out="], "--out needs a value"],

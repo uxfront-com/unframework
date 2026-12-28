@@ -20,6 +20,13 @@ export default defineConfig({
 		optimizeDeps: { include: ["@styleframe/runtime"] },
 	}),
 	liveFonts: ["Inkline Sans"],
+	// The built previews a static preview shows, who may show this one (ADR-0180), and how many
+	// targets it builds at once (ADR-0182).
+	preview: {
+		references: { react: "https://react.example.com/", vue: "../vue-preview" },
+		shells: ["https://preview.example.com", "https://*.example.com"],
+		concurrency: 2,
+	},
 });
 
 // A config typed by an interface, as Vite's own `UserConfig` is: an interface has no implicit index

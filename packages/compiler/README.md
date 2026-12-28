@@ -241,18 +241,21 @@ Standard Schema may be. `origin` is what `loadConfig` returned: relative paths r
 `directory`, and diagnostics name its `file`. Each one has a default: the working directory,
 and `unframework.config.ts`.
 
-| Field                 | Default     | Checked                                                                         |
-| --------------------- | ----------- | ------------------------------------------------------------------------------- |
-| `targets`             | all seven   | a list of at least one built-in selector, none repeated (`solid@2` is `solid2`) |
-| `srcDir`              | `src`       | a path that isn't empty, made absolute                                          |
-| `outDir`              | `dist`      | a path that isn't empty, made absolute                                          |
-| `targetOptions`       | `{}`        | each key a built-in name, each value through its target's schema                |
-| `typeOracle`          | `syntactic` | `syntactic` or `tsgo`                                                           |
-| `strict`              | `false`     | a boolean                                                                       |
-| `package.targets`     | left out    | as `targets`, and each name also in `targets`                                   |
-| `package.resolveFrom` | left out    | a path, or a path per built-in name, each made absolute                         |
-| `vite`                | left out    | a function, kept as it is (ADR-0104)                                            |
-| `liveFonts`           | `[]`        | a list of font family names that aren't empty (ADR-0105)                        |
+| Field                 | Default     | Checked                                                                                      |
+| --------------------- | ----------- | -------------------------------------------------------------------------------------------- |
+| `targets`             | all seven   | a list of at least one built-in selector, none repeated (`solid@2` is `solid2`)              |
+| `srcDir`              | `src`       | a path that isn't empty, made absolute                                                       |
+| `outDir`              | `dist`      | a path that isn't empty, made absolute                                                       |
+| `targetOptions`       | `{}`        | each key a built-in name, each value through its target's schema                             |
+| `typeOracle`          | `syntactic` | `syntactic` or `tsgo`                                                                        |
+| `strict`              | `false`     | a boolean                                                                                    |
+| `package.targets`     | left out    | as `targets`, and each name also in `targets`                                                |
+| `package.resolveFrom` | left out    | a path, or a path per built-in name, each made absolute                                      |
+| `preview.references`  | left out    | an object by name, each value a URL or a path, made absolute (`previewReferences`, ADR-0180) |
+| `preview.shells`      | left out    | a list of origins, each exact or with a leading `*.` (ADR-0180)                              |
+| `preview.concurrency` | left out    | a whole number from 1 (ADR-0182)                                                             |
+| `vite`                | left out    | a function, kept as it is (ADR-0104)                                                         |
+| `liveFonts`           | `[]`        | a list of font family names that aren't empty (ADR-0105)                                     |
 
 A field of the wrong shape, or one the config doesn't have, is UF7002. A name that isn't a built-in
 target is UF7003, with a did-you-mean where one is close. Options a target's schema rejects are
@@ -264,8 +267,13 @@ React declares that option.
 
 `vite` and `liveFonts` are for `unframework test`, `visual` and `preview`, which
 `@unframework.dev/testing` and `@unframework.dev/visual` read. `compile()`, `build` and `check`
-ignore them. `DEFAULT_PASS_THROUGH`, the analyzer's default prefixes, is exported for the harness.
-The harness declares the modules under them for Angular's compile.
+ignore them.
+
+`preview` is for `unframework preview build`, whose `--reference` takes its rules from
+`previewReferences(values, directory)` too.
+
+`DEFAULT_PASS_THROUGH`, the analyzer's default prefixes, is exported for the harness. The harness
+declares the modules under them for Angular's compile.
 
 Each message gives the field's JSON pointer, and `config` is `undefined` when there's any
 diagnostic. A known field set to `undefined` counts as left out.

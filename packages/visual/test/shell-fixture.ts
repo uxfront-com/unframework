@@ -13,7 +13,7 @@ import { projectConfig } from "../src/preview/index.ts";
 import { PREVIEW_MESSAGE } from "../src/preview/protocol.ts";
 import { shellData, shellPage } from "../src/preview/shell.ts";
 import { SHELL_FIXTURES } from "./shell-commands.ts";
-import type { ShellFixture } from "./shell-commands.ts";
+import type { ShellFixture, ShellPatch } from "./shell-commands.ts";
 
 const PACKAGE = fileURLToPath(new URL("..", import.meta.url));
 const ROOTS: Record<ShellFixture, string> = {
@@ -51,11 +51,9 @@ const STUB_FRAME = `<!doctype html>
 `;
 
 /** `ufShellFixture`: the shell page of a fixture, which only Node can read the catalogue for. */
-export const ufShellFixture: BrowserCommand<[name: ShellFixture, targets?: Array<string>]> = async (
-	_context,
-	name,
-	targets = TARGETS,
-) => {
+export const ufShellFixture: BrowserCommand<
+	[name: ShellFixture, targets?: Array<string>, patch?: ShellPatch]
+> = async (_context, name, targets = TARGETS, patch = {}) => {
 	if (!SHELL_FIXTURES.includes(name)) {
 		throw new Error(`No shell fixture named ${String(name)}.`);
 	}
@@ -68,7 +66,19 @@ export const ufShellFixture: BrowserCommand<[name: ShellFixture, targets?: Array
 		target,
 		src: `/.output/shell/frame.html?target=${target}`,
 	}));
-	const html = shellPage(shellData(catalogue, frames));
+	const data = shellData(catalogue, frames);
+	const html = shellPage({
+		...data,
+		...(patch.references ? { references: patch.references } : {}),
+		...(patch.frames
+			? {
+					frames: patch.frames.map((frame) => ({
+						...frame,
+						src: `/.output/shell/frame.html?target=${frame.target}`,
+					})),
+				}
+			: {}),
+	});
 	writeFileSync(join(out, `${name}.html`), html);
 	return { html };
 };

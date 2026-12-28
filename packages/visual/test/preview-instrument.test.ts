@@ -327,7 +327,8 @@ describe("staticExampleTransform (ADR-0179)", () => {
 		{ timeout: 120_000 },
 		async () => {
 			const out = mkdtempSync(join(tmpdir(), "uf-instrument-out-"));
-			await buildPreview({ root: FIXTURE, targets: ["react", "vue"], out });
+			// In one process: each process of a parallel build rewrites the examples again (ADR-0182).
+			await buildPreview({ root: FIXTURE, targets: ["react", "vue"], out, concurrency: 1 });
 			// Once for the catalogue, and once for the rewrite.
 			const flags = analyzed.filter((file) => file === "examples/Flags.example.uf.tsx");
 			expect(flags).toHaveLength(2);

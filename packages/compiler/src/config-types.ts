@@ -59,6 +59,30 @@ export interface ViteContext {
  */
 export type ProjectViteConfig = { plugins?: ReadonlyArray<VitePluginOption> } & object;
 
+/**
+ * What `unframework preview build` reads: the built previews it shows, who may show this one
+ * (ADR-0180), and how many targets it builds at once (ADR-0182).
+ */
+export interface PreviewConfig {
+	/**
+	 * Built previews the static preview shows beside the project's own, by name: each one's URL, or
+	 * its directory, relative to the config's, like
+	 * `{ react: "https://react.example.com/", vue: "../vue-preview" }`.
+	 */
+	references?: Readonly<Record<string, string>>;
+	/**
+	 * The origins, besides its own, whose pages may drive this preview's frames, for a preview
+	 * others reference by URL: `https://preview.example.com`, or `https://*.example.com` for every
+	 * subdomain. None by default. A page listed here can send any props to the components.
+	 */
+	shells?: ReadonlyArray<string>;
+	/**
+	 * How many targets build at once, each in a process of its own, as a whole number from 1.
+	 * Defaults to the machine's available cores. With 1, they build one after another.
+	 */
+	concurrency?: number;
+}
+
 /** The configuration as a project writes it, with `defineConfig` from `@uxfront/unframework/config`. */
 export interface UnframeworkConfig {
 	/**
@@ -77,6 +101,8 @@ export interface UnframeworkConfig {
 	/** Plan §8.1: `true` makes portability warnings errors, in the CLI. Defaults to `false`. */
 	strict?: boolean;
 	package?: PackageConfig;
+	/** How `unframework preview build` builds, what it composes, and who may compose its result. */
+	preview?: PreviewConfig;
 	/**
 	 * Child components each output imports from a package in place of their own outputs
 	 * (ADR-0145): by a glob of the `.uf.tsx` modules, relative to `srcDir`, the package's specifier,

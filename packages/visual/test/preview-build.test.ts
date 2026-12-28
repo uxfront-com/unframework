@@ -27,12 +27,7 @@ import { chromium } from "playwright";
 import type { Browser, Page } from "playwright";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
-import {
-	buildPreview,
-	checkPreviewOut,
-	initialProps,
-	PREVIEW_MARKER,
-} from "../src/preview/build.ts";
+import { buildPreview, checkPreviewOut, PREVIEW_MARKER } from "../src/preview/build.ts";
 import { readCatalogue } from "../src/preview/catalogue.ts";
 import { sameProps } from "../src/preview/frame.ts";
 import { projectConfig, startPreview } from "../src/preview/index.ts";
@@ -43,6 +38,7 @@ import {
 	PREVIEW_MESSAGE,
 	STATIC_RENDER_MESSAGE,
 } from "../src/preview/protocol.ts";
+import { initialProps } from "../src/preview/target-build.ts";
 import { VisualUsageError } from "../src/run.ts";
 import {
 	embedFrame,
@@ -1089,6 +1085,27 @@ describe("buildPreview", () => {
 					site.server.close(done);
 				});
 			}
+		},
+	);
+	it(
+		"loads a styling engine's sheet once for every render of a target it renders at build time",
+		{ timeout: 180_000 },
+		async () => {
+			const root = fileURLToPath(new URL("fixtures/engine-sheet", import.meta.url));
+			const out = join(realpathSync(mkdtempSync(join(tmpdir(), "uf-preview-site-"))), "site");
+			await buildPreview({ root, out });
+			const html = [0, 1].map(
+				(index) =>
+					(
+						JSON.parse(readFileSync(join(out, `astro/renders/${index}.json`), "utf8")) as {
+							html?: string;
+						}
+					).html,
+			);
+			expect(html).toEqual([
+				'<style>.engine { order: 1 }</style><p class="engine">One</p>',
+				'<style>.engine { order: 1 }</style><p class="engine">Two</p>',
+			]);
 		},
 	);
 });

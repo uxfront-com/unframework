@@ -279,15 +279,16 @@ UF7012 for each malformed tag in an example's doc comment, and the command print
 
 ## The static build
 
-`unframework preview build [--target <t>]... [--out <dir>]` runs `buildPreview` and prints its
-`diagnostics` (UF7012) to stderr, as the dev path does. Then it prints the site's path and its
-targets, and exits 0. It exits 2 on a usage error, an `--out` it refuses, nothing to show, a
-configuration that won't load or a build that fails. The docs page's "Build a static preview" and
-"Deploy" sections cover it.
+`unframework preview build [--target <t>]... [--reference <name>=<url or path>]...
+[--references-only] [--concurrency <n>] [--out <dir>]` runs `buildPreview` and prints its `diagnostics` (UF7012) and its
+`unavailable` references to stderr. Then it prints the site's path, its targets and its references,
+and exits 0. It exits 2 on a usage error, an `--out` or a reference by path it refuses, nothing to
+show, a configuration that won't load or a build that fails. The docs page's "Build a static
+preview", "Compose built previews" and "Deploy" sections cover it.
 
-`buildPreview({ root, targets?, out?, toolchainDirs? })` resolves to
-`{ out, targets, diagnostics }` once every target is built and every render server closed
-(ADR-0111):
+`buildPreview({ root, targets?, out?, toolchainDirs?, references?, referencesOnly?, concurrency? })` resolves to
+`{ out, targets, references, unavailable, diagnostics }` once every target is built and every render
+server closed (ADR-0111):
 
 - **One Vite build per target** (`buildTarget` in `src/preview/servers.ts`), on the config
   `targetServerConfig` gives the dev server, into `<out>/<target>/`: the frame page as the input,
@@ -295,15 +296,40 @@ configuration that won't load or a build that fails. The docs page's "Build a st
   refuses a relative one. `experimental.renderBuiltUrl` makes every URL among the files relative.
 
   The preview's plugin makes the frame page's tags relative too. The builds are development builds
-  (`mode: "development"`, with `NODE_ENV` set while they run), since React's adapter needs `act`.
-  The plugin makes every path under the root, or its repository, relative.
+  (`mode: "development"`, with `NODE_ENV` set by `buildTargets` while they run), since React's
+  adapter needs `act`. The plugin makes every path under the root, or its repository, relative.
+
+- **Several targets at once** (ADR-0182, `src/preview/parallel.ts`): `concurrency`, else the
+  config's `preview.concurrency`, else the machine's available cores. `buildInProcesses` starts
+  `src/preview/target-worker.ts` for each target when a slot is free, and that process calls
+  `buildTargets` (`src/preview/target-build.ts`) for its one target. The caller's `NODE_ENV` never
+  changes.
+
+  Each line a process writes goes to the same stream here, with `[<target>] ` in front. The first
+  target that fails stops the others, and the error starts with `<target> failed to build:`. With a
+  concurrency of 1, or one target, `buildTargets` runs in this process, with no names.
 
 - **The shell** is `shellPage` written as `<out>/index.html`, framing `./<target>/frame.html`.
   `ShellData.frames` is `{ target, src }`: each frame page's URL. The shell takes the frame's origin
   from it.
 
   In the static site every frame shares the shell's origin. A frame refuses a shell at any other
-  origin (`FrameOptions.staticPreview`): it sends and takes no message.
+  origin (`FrameOptions.staticPreview`) that the config's `preview.shells` doesn't list
+  (`allowsShell` in `src/preview/shells.ts`): it sends and takes no message. `withShells` in
+  `src/preview/build.ts` writes the list into each frame page of the site, the copied ones included,
+  in place of any list they came with.
+
+- **The index** (ADR-0180) is `<out>/preview.json`, a `PreviewIndex` (`src/preview/preview-index.ts`):
+  the site's own targets, examples, components and `shells`. `PREVIEW_INDEX_VERSION` covers its shape
+  and the protocol's messages, so a change that breaks either raises it.
+- **References** (ADR-0180, `src/preview/references.ts`) are other built previews, read through their
+  index and never built again. One by path is copied to `<out>/references/<name>/<target>/`. One by
+  URL stays on its host, and the shell frames it there.
+
+  `readPreviewIndex` checks every field, since the index may come from another host. `composeShell`
+  joins the entries by key and sorts them as `readCatalogue` does. A URL that can't be used is
+  `unavailable`, and the shell names it. The shell also names a reference whose frame hasn't said
+  `ready` in 30 seconds, and one whose `shells` leaves the page out.
 
 - **The embed page** is `embedPage` written as `<out>/embed.html`, beside `index.html`, with the
   same relative frame URLs (ADR-0112). An embed with `controls=true` on Astro shows
@@ -312,7 +338,9 @@ configuration that won't load or a build that fails. The docs page's "Build a st
 - **Astro** (a target with a `renderCommandName`) is rendered at build time by
   `renderTargetEntries`, through a server in middleware mode. Each entry renders with its initial
   props (`initialProps`: none for an example, a component's required props at their controls'
-  initial values).
+  initial values). It passes `ToolchainContext.immutable`, since the files don't change while it
+  runs, so a styling engine's stylesheet is loaded once for all the renders, and again only if its
+  plugin invalidates it.
 
   Each render is `<out>/astro/renders/<n>.json`, a `StaticRender` (`{ props, html }`, or
   `{ props, error }` for a render that failed). The frame module mounts each entry's recorded
@@ -403,5 +431,15 @@ nothing scrolling.
 
 It also checks that the site holds no path of the machine, and the command's exit 2 on a bad
 argument and on each `--out` it refuses. On `test/fixtures/astro-throws`, it checks a render that
-fails at build time. On `test/fixtures/metadata`, it checks that the command prints UF7012 and
-still exits 0.
+fails at build time. On `test/fixtures/engine-sheet`, it checks that Astro's renders share one load
+of a styling engine's stylesheet. On `test/fixtures/metadata`, it checks that the command prints
+UF7012 and still exits 0.
+
+`preview-references.test.ts` builds `test/fixtures/references` one target at a time and composes the
+results, by path and by URL from other origins. It covers which references each combination of
+options applies, which origins a copied frame answers, a host that goes down, and each index, path
+and URL the build refuses.
+
+`preview-parallel.test.ts` builds `test/fixtures/parallel`, whose plugin records each target's
+process. It checks that a parallel build writes the files that one after another does, the name on
+every line, what a target that fails or is killed does to the others, and which setting wins.

@@ -172,6 +172,11 @@ export function createProject(options: ProjectOptions): Project {
 		string,
 		{ source: string; imports: ReturnType<typeof componentImportNames> }
 	>();
+	/** What each shared module imports, by its text, which `followModules` follows. */
+	const moduleImports = new Map<
+		string,
+		{ source: string; unfollowed: string | undefined; specifiers: Array<string> }
+	>();
 	const compiled = new Map<string, Compiled>();
 	const copies = new Map<string, string>();
 
@@ -363,6 +368,18 @@ export function createProject(options: ProjectOptions): Project {
 		return source === undefined ? undefined : { file: path!, source };
 	};
 
+	/** What a shared module imports, parsed once for each text it has. */
+	const moduleImportsOf = (file: string, source: string) => {
+		let cached = moduleImports.get(file);
+		if (cached?.source !== source) {
+			const parsed = parseModule(file, source);
+			const [unfollowed] = unfollowedImports(parsed);
+			cached = { source, unfollowed, specifiers: moduleSpecifiers(parsed) };
+			moduleImports.set(file, cached);
+		}
+		return cached;
+	};
+
 	/**
 	 * A shared module and every `.ts` module it reaches (`module`), and each relative `.ts` file the
 	 * walk looked for and could not read: an edge too, so creating one recompiles the modules that
@@ -379,12 +396,11 @@ export function createProject(options: ProjectOptions): Project {
 		const resolved: ResolvedModule = { files };
 		for (let index = 0; index < files.length; index++) {
 			const { file, source } = files[index]!;
-			const parsed = parseModule(file, source);
-			const [unfollowed] = unfollowedImports(parsed);
+			const { unfollowed, specifiers } = moduleImportsOf(file, source);
 			if (unfollowed !== undefined) {
 				resolved.unresolved ??= { specifier: unfollowed, file };
 			}
-			for (const specifier of moduleSpecifiers(parsed)) {
+			for (const specifier of specifiers) {
 				if (frameworkOf(specifier) || isAuthoringModule(specifier)) {
 					resolved.framework ??= { specifier, file };
 					continue;

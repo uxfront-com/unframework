@@ -14,6 +14,7 @@ import { controlKit, controlStyles, PALETTE } from "./panel.ts";
 import type { ControlKit } from "./panel.ts";
 import { EMBED_FILE, EXAMPLE_PARAM, PREVIEW_MESSAGE, TARGET_PARAM } from "./protocol.ts";
 import { PREVIEW_HOST } from "./servers.ts";
+import { allowsShell } from "./shells.ts";
 
 /**
  * What the shell page is given: each frame page's URL and the catalogue, without file paths. A
@@ -21,7 +22,23 @@ import { PREVIEW_HOST } from "./servers.ts";
  * static preview, where every frame shares the shell's origin.
  */
 export interface ShellData {
-	frames: Array<{ target: string; src: string }>;
+	frames: Array<{
+		target: string;
+		src: string;
+		/** The caption, when it isn't the target alone: two previews may share one (ADR-0180). */
+		label?: string;
+		/** The reference by URL it comes from, by name, whose host may be down (ADR-0180). */
+		reference?: string;
+		/** The keys of the entries its preview has, when it lacks some of the page's (ADR-0180). */
+		entries?: Array<string>;
+	}>;
+	/**
+	 * The previews on other hosts that a static preview references (ADR-0180): the origins each one's
+	 * frames answer, or why the build could not use it.
+	 */
+	references?: Array<
+		{ name: string; url: string } & ({ shells: ReadonlyArray<string> } | { message: string })
+	>;
 	/** In the catalogue's order, with the metadata of ADR-0110. */
 	examples: Array<{
 		key: string;
@@ -83,6 +100,9 @@ const THEME_KEY = "unframework-preview-theme";
 
 /** Where the shell keeps its controls pane collapsed, once the reader collapsed it (ADR-0141). */
 const CONTROLS_KEY = "unframework-preview-controls";
+
+/** How long a reference's frame may take to say it is ready before the page says it's silent. */
+const READY_TIMEOUT_MS = 30_000;
 
 /** Where the shell's three columns stack, and its controls pane moves below the canvas. */
 const NARROW = "(max-width: 56rem)";
@@ -171,6 +191,9 @@ h1 { margin: 0; font-size: 18px; line-height: 1.3; font-weight: 600; overflow-wr
 .view input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
 .view label:has(input:checked) { background: var(--selected); border-color: var(--accent); color: var(--fg); }
 .view label:has(input:focus-visible) { outline: 2px solid var(--accent); outline-offset: 1px; }
+.references { flex: none; padding: 10px 20px; border-bottom: 1px solid var(--line); background: var(--panel); color: var(--failed); overflow-wrap: anywhere; }
+.references p { margin: 0; max-width: 90ch; }
+.references p + p { margin-top: 4px; }
 .frames {
   flex: 1; overflow: auto; padding: 16px 20px; display: grid; gap: 12px; align-content: start;
   grid-template-columns: repeat(auto-fill, minmax(20rem, 1fr));
@@ -187,6 +210,8 @@ figcaption output::before { content: ""; flex: none; width: 6px; height: 6px; bo
 figcaption output[data-state="rendered"]::before { background: var(--ok); }
 figcaption output[data-state="failed"] { color: var(--failed); }
 figcaption output[data-state="failed"]::before { background: var(--failed); }
+/* What the frame last showed is another entry's. */
+figure:has(output[data-state="absent"]) iframe { visibility: hidden; }
 iframe { display: block; width: 100%; height: 14rem; border: 0; resize: vertical; background: #ffffff; color-scheme: light; }
 .frames[data-view="one"] iframe { flex: 1; height: auto; resize: none; }
 
@@ -228,6 +253,7 @@ export function shellPage(data: ShellData): string {
 		themeKey: THEME_KEY,
 		controlsKey: CONTROLS_KEY,
 		embed: { file: EMBED_FILE, example: EXAMPLE_PARAM, target: TARGET_PARAM },
+		readyTimeout: READY_TIMEOUT_MS,
 	};
 	const chevron = `<svg class="chevron" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 4.5 6 7.5 9 4.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 	return `<!doctype html>
@@ -275,6 +301,7 @@ export function shellPage(data: ShellData): string {
           <legend>Targets</legend>
         </fieldset>
       </div>
+      <div class="references" data-uf-references role="status" hidden></div>
       <div class="frames" data-view="${single ? "one" : "all"}"></div>
     </main>
     <section class="controls" data-side="right" aria-labelledby="uf-controls-label">
@@ -301,7 +328,7 @@ export function shellPage(data: ShellData): string {
     </dialog>
     <template id="uf-chevron">${chevron}</template>
     <script type="application/json" id="uf-preview-data">${scriptJson(data)}</script>
-    <script>(${shellScript.toString()})(${scriptJson(constants)}, ${controlKit.toString()});</script>
+    <script>(${shellScript.toString()})(${scriptJson(constants)}, ${controlKit.toString()}, ${allowsShell.toString()});</script>
   </body>
 </html>
 `;
@@ -320,8 +347,10 @@ function shellScript(
 		themeKey: string;
 		controlsKey: string;
 		embed: { file: string; example: string; target: string };
+		readyTimeout: number;
 	},
 	makeKit: () => ControlKit,
+	allows: typeof allowsShell,
 ): void {
 	type Control = ShellData["components"][number]["controls"][number];
 	type Component = ShellData["components"][number];
@@ -335,6 +364,7 @@ function shellScript(
 	const heading = $<HTMLElement>("[data-uf-selection]");
 	const description = $<HTMLElement>("[data-uf-description]");
 	const view = $<HTMLFieldSetElement>("[data-uf-view]");
+	const referenceBox = $<HTMLElement>("[data-uf-references]");
 	const grid = $<HTMLElement>(".frames");
 	const form = $<HTMLFormElement>("[data-uf-controls]");
 	const exampleBox = $<HTMLElement>("[data-uf-example-controls]");
@@ -417,15 +447,15 @@ function shellScript(
 	applyTheme();
 
 	// Frames, and the choice of all targets or one.
-	const frames = data.frames.map(({ target, src }) => {
+	const frames = data.frames.map(({ target, src, label = target, reference, entries: keys }) => {
 		// The frame's own origin, to which the shell posts and from which it takes answers.
 		const url = new URL(src, location.href);
 		const origin = url.origin;
 		const figure = document.createElement("figure");
 		figure.dataset.target = target;
 		const caption = document.createElement("figcaption");
-		const label = document.createElement("span");
-		label.textContent = target;
+		const name = document.createElement("span");
+		name.textContent = label;
 		// The example's own URL on this target (ADR-0112), relative to the shell: \`select\` sets it.
 		const link = document.createElement("a");
 		link.textContent = "Open";
@@ -433,17 +463,33 @@ function shellScript(
 		link.rel = "noopener";
 		link.hidden = true;
 		const status = document.createElement("output");
-		caption.append(label, link, status);
+		caption.append(name, link, status);
 		const iframe = document.createElement("iframe");
-		iframe.title = `${target} preview`;
+		iframe.title = `${label} preview`;
+		const page = url.href;
 		url.searchParams.set("shell", location.origin);
 		iframe.src = url.href;
 		figure.append(caption, iframe);
 		grid.append(figure);
-		return { target, origin, iframe, link, status, figure };
+		return {
+			target,
+			label,
+			reference,
+			/** Whether its preview has an entry: a reference may lack some of the page's (ADR-0180). */
+			has: (key: string) => !keys || keys.includes(key),
+			page,
+			origin,
+			iframe,
+			link,
+			status,
+			figure,
+			ready: false,
+			/** Set once the frame is given up on, until it says it is ready. */
+			silent: false,
+		};
 	});
 	// One target has no choice to make: the page already shows it in the one-target view.
-	const choices = frames.length > 1 ? ["all", ...frames.map((each) => each.target)] : [];
+	const choices = frames.length > 1 ? ["all", ...frames.map((each) => each.label)] : [];
 	for (const value of choices) {
 		const label = document.createElement("label");
 		const radio = document.createElement("input");
@@ -458,12 +504,22 @@ function shellScript(
 		const value = (event.target as HTMLInputElement).value;
 		grid.dataset.view = value === "all" ? "all" : "one";
 		for (const frame of frames) {
-			frame.figure.hidden = value !== "all" && frame.target !== value;
+			frame.figure.hidden = value !== "all" && frame.label !== value;
 		}
 	});
 
 	const send = (frame: (typeof frames)[number]) => {
 		if (selected === undefined) {
+			return;
+		}
+		if (!frame.has(selected)) {
+			frame.status.dataset.state = "absent";
+			frame.status.textContent = "not in this preview";
+			return;
+		}
+		if (frame.silent) {
+			frame.status.dataset.state = "failed";
+			frame.status.textContent = "no answer";
 			return;
 		}
 		frame.status.dataset.state = "rendering";
@@ -480,6 +536,58 @@ function shellScript(
 		}
 	};
 
+	// The references that can't be shown, each with why, above the frames (ADR-0180): one the build
+	// could not read, one whose frames refuse this page, and one that stopped answering since.
+	const references = data.references ?? [];
+	const problems = new Map<string, string>();
+	const showProblems = () => {
+		const lines = references.flatMap(({ name }) => {
+			const problem = problems.get(name);
+			if (problem === undefined) {
+				return [];
+			}
+			const line = document.createElement("p");
+			line.textContent = problem;
+			return [line];
+		});
+		referenceBox.replaceChildren(...lines);
+		referenceBox.hidden = !lines.length;
+	};
+	const framesOf = (name: string) => frames.filter((each) => each.reference === name);
+	const giveUp = (name: string, problem: string) => {
+		problems.set(name, problem);
+		for (const frame of framesOf(name).filter((each) => !each.ready)) {
+			frame.silent = true;
+			send(frame);
+		}
+		showProblems();
+	};
+	for (const reference of references) {
+		const { name, url } = reference;
+		if ("message" in reference) {
+			problems.set(name, reference.message);
+		} else if (
+			new URL(url).origin !== location.origin &&
+			!allows(reference.shells, location.origin)
+		) {
+			giveUp(
+				name,
+				`The reference "${name}" at ${url} doesn't let this page show it: add "${location.origin}" to preview.shells in that preview's unframework.config.ts, and build it again.`,
+			);
+		} else {
+			setTimeout(() => {
+				const late = framesOf(name).filter((each) => !each.ready);
+				if (late.length) {
+					giveUp(
+						name,
+						`The reference "${name}" at ${url} isn't answering, so nothing shows for ${late.map((each) => each.label).join(", ")}.`,
+					);
+				}
+			}, constants.readyTimeout);
+		}
+	}
+	showProblems();
+
 	window.addEventListener("message", (event) => {
 		const frame = frames.find(
 			(each) => each.origin === event.origin && each.iframe.contentWindow === event.source,
@@ -494,6 +602,12 @@ function shellScript(
 			return;
 		}
 		if (message.kind === "ready") {
+			frame.ready = true;
+			frame.silent = false;
+			if (frame.reference !== undefined && framesOf(frame.reference).every((each) => each.ready)) {
+				problems.delete(frame.reference);
+				showProblems();
+			}
 			send(frame);
 		}
 		if ((message.kind === "rendered" || message.kind === "failed") && message.seq === seq) {
@@ -821,7 +935,7 @@ function shellScript(
 		showExampleControls(example);
 		// An example opens by its own URL on each target. A component takes props, which no URL holds.
 		for (const frame of frames) {
-			frame.link.hidden = !example;
+			frame.link.hidden = !example || !frame.has(key);
 			if (!example) {
 				continue;
 			}
@@ -829,11 +943,12 @@ function shellScript(
 				[constants.embed.example]: example.id,
 				[constants.embed.target]: frame.target,
 			});
-			frame.link.href = `${constants.embed.file}?${query}`;
-			frame.link.setAttribute(
-				"aria-label",
-				`Open ${example.title} on ${frame.target} in a new tab`,
-			);
+			// The embed page opens a target's first frame with the example: any other opens its own page.
+			const first = frames.find((each) => each.target === frame.target && each.has(key));
+			const page = new URL(frame.page);
+			page.searchParams.set(constants.embed.example, example.id);
+			frame.link.href = frame === first ? `${constants.embed.file}?${query}` : page.href;
+			frame.link.setAttribute("aria-label", `Open ${example.title} on ${frame.label} in a new tab`);
 		}
 		// An example starts as written: every control at its default, so it takes no props.
 		props = component ? propsOf(component.controls) : {};
