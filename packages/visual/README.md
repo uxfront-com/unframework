@@ -280,14 +280,14 @@ UF7012 for each malformed tag in an example's doc comment, and the command print
 ## The static build
 
 `unframework preview build [--target <t>]... [--reference <name>=<url or path>]...
-[--references-only] [--concurrency <n>] [--out <dir>]` runs `buildPreview` and prints its `diagnostics` (UF7012) and its
-`unavailable` references to stderr. Then it prints the site's path, its targets and its references,
+[--references-only] [--concurrency <n>] [--out <dir>]` runs `buildPreview` and prints its `diagnostics` (UF7012), its
+`unavailable` references and its `warnings` to stderr. Then it prints the site's path, its targets and its references,
 and exits 0. It exits 2 on a usage error, an `--out` or a reference by path it refuses, nothing to
 show, a configuration that won't load or a build that fails. The docs page's "Build a static
 preview", "Compose built previews" and "Deploy" sections cover it.
 
 `buildPreview({ root, targets?, out?, toolchainDirs?, references?, referencesOnly?, concurrency? })` resolves to
-`{ out, targets, references, unavailable, diagnostics }` once every target is built and every render
+`{ out, targets, references, unavailable, warnings, diagnostics }` once every target is built and every render
 server closed (ADR-0111):
 
 - **One Vite build per target** (`buildTarget` in `src/preview/servers.ts`), on the config
@@ -315,24 +315,40 @@ server closed (ADR-0111):
 
   In the static site every frame shares the shell's origin. A frame refuses a shell at any other
   origin (`FrameOptions.staticPreview`) that the config's `preview.shells` doesn't list
-  (`allowsShell` in `src/preview/shells.ts`): it sends and takes no message. `withShells` in
+  (`allowsShell` in `src/preview/shells.ts`): it sends and takes no message. With `view=examples` in
+  its URL, it answers any origin, renders examples with no props and fails a component, whatever it's
+  sent (ADR-0183). `withShells` in
   `src/preview/build.ts` writes the list into each frame page of the site, the copied ones included,
   in place of any list they came with.
 
 - **The index** (ADR-0180) is `<out>/preview.json`, a `PreviewIndex` (`src/preview/preview-index.ts`):
-  the site's own targets, examples, components and `shells`. `PREVIEW_INDEX_VERSION` covers its shape
+  the site's own targets, examples, components and `shells`, and `unlisted: "examples"`, which says
+  its frames take `view=examples`. `PREVIEW_INDEX_VERSION` covers its shape
   and the protocol's messages, so a change that breaks either raises it.
 - **References** (ADR-0180, `src/preview/references.ts`) are other built previews, read through their
-  index and never built again. One by path is copied to `<out>/references/<name>/<target>/`. One by
-  URL stays on its host, and the shell frames it there.
+  index and never built again. One by path is copied to `<out>/references/<name>/<target>/`, and its
+  entries are written into the page. One by URL stays on its host. The page gets its name and URL, and
+  reads its index each time it loads (ADR-0183).
 
-  `readPreviewIndex` checks every field, since the index may come from another host. `composeShell`
-  joins the entries by key and sorts them as `readCatalogue` does. A URL that can't be used is
-  `unavailable`, and the shell names it. The shell also names a reference whose frame hasn't said
-  `ready` in 30 seconds, and one whose `shells` leaves the page out.
+  The build reads that index too, as a check. A URL it can't use is `unavailable`. A host that sends
+  no `Access-Control-Allow-Origin` header with it gets a line in `warnings`.
+
+- **The page's own code.** `composeKit` (`compose.ts`) joins the sources by key and sorts them as
+  `readCatalogue` does. `indexReader` (`preview-index.ts`) checks every field of an index, since it may
+  come from another host. `loadIndex` (`load-index.ts`) fetches one, and says why it failed. The shell
+  and `embed.html` carry them through `toString()`, so each reads nothing from outside its body.
+
+  As an index arrives, the shell adds its entries and frames around those already there. It never
+  moves an iframe, which would reload it. Every URL it opens on a reference's host carries `load`, a
+  token for that load of the page, so the browser never reuses an old `frame.html`.
+
+  The shell names a reference that fails, one whose frame hasn't said `ready` in 30 seconds, one that
+  shows examples alone, since its `shells` leaves the page out, and one built by 0.11.0 whose Astro
+  frame it leaves out.
 
 - **The embed page** is `embedPage` written as `<out>/embed.html`, beside `index.html`, with the
-  same relative frame URLs (ADR-0112). An embed with `controls=true` on Astro shows
+  same relative frame URLs (ADR-0112). It opens an example of the site itself at once, and reads the
+  references' indexes for any other. An embed with `controls=true` on Astro shows
   `STATIC_RENDER_MESSAGE` in its example's area for a changed control, and renders again with
   every control at its default, or after **Reset all** (ADR-0116).
 - **Astro** (a target with a `renderCommandName`) is rendered at build time by
@@ -437,8 +453,8 @@ UF7012 and still exits 0.
 
 `preview-references.test.ts` builds `test/fixtures/references` one target at a time and composes the
 results, by path and by URL from other origins. It covers which references each combination of
-options applies, which origins a copied frame answers, a host that goes down, and each index, path
-and URL the build refuses.
+options applies, which origins a copied frame answers, what the page says of each way a host can
+fail, a preview built by 0.11.0, and each index, path and URL the build refuses.
 
 `preview-parallel.test.ts` builds `test/fixtures/parallel`, whose plugin records each target's
 process. It checks that a parallel build writes the files that one after another does, the name on

@@ -1,6 +1,6 @@
 # ADR-0180: A static preview shows other built previews
 
-- **Status:** Accepted
+- **Status:** Accepted, amended by ADR-0183
 - **Date:** 2026-12-27
 - **Plan:** §8.6, §9 M7; ADR-0088, ADR-0110, ADR-0111, ADR-0112; amends ADR-0111 (a static frame also
   answers the origins its project lists) and ADR-0112 (an embed may lead to another preview's)
