@@ -361,6 +361,8 @@ describe("a composed page", { timeout: 180_000 }, () => {
 		await expect(page.locator("[data-uf-no-controls]").textContent()).resolves.toBe(
 			"This example shows as written, with no controls.",
 		);
+		// Its index gives the example's `tone`, which nothing on this page could set.
+		await expect(page.getByRole("radio", { name: "warn" }).count()).resolves.toBe(0);
 		await page.close();
 	});
 
@@ -564,6 +566,33 @@ describe("a composed page", { timeout: 180_000 }, () => {
 		}
 		await expect.poll(() => status(page, "react").textContent()).toBe("rendered");
 		await page.close();
+	});
+
+	it("shows a returning reader what a reference has deployed since, whatever the browser kept", async () => {
+		// A host that lets a browser keep every file for ten minutes.
+		const deploy =
+			(...titles: Array<string>): RequestListener =>
+			(_request, response) => {
+				const examples = titles.map((title) => example(title.toLowerCase(), title));
+				response.writeHead(200, { ...CORS, "cache-control": "max-age=600" });
+				response.end(JSON.stringify({ ...EMPTY, unlisted: "examples", examples }));
+			};
+		const host = await listen(deploy("First"));
+		const root = shellProject();
+		await buildPreview({ root, references: { kept: host.origin } });
+		const site = await listen(files(join(root, ".unframework/preview")));
+		const reader = await browser.newContext();
+		const titles = async () => {
+			const page = await reader.newPage();
+			await page.goto(`${site.origin}/`);
+			const entries = page.locator('nav [data-entry^="example:"]');
+			await entries.first().waitFor();
+			return entries.allTextContents();
+		};
+		await expect(titles()).resolves.toEqual(["First"]);
+		host.serve(deploy("First", "Second"));
+		await expect(titles()).resolves.toEqual(["First", "Second"]);
+		await reader.close();
 	});
 
 	it("gives up on an index that never ends, and shows it as loading until then", async () => {

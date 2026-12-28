@@ -115,6 +115,12 @@ function frameOptions(
 	};
 }
 
+/** The transport a static frame passes its mount, whose options are untyped (ADR-0111). */
+const isRenderCommand = (
+	value: unknown,
+): value is (request: { id: string; props: unknown }) => Promise<{ html: string }> =>
+	typeof value === "function";
+
 const shadow = () => document.querySelector("uf-embed-controls")!.shadowRoot!;
 const area = () => document.querySelector<HTMLElement>("[data-uf-embed-example]")!;
 
@@ -519,12 +525,18 @@ describe("startFrame, for a shell in a static preview (ADR-0180)", () => {
 		const calls: Calls = { mounts: [], rerenders: [] };
 		const sent: Array<Record<string, unknown>> = [];
 		const spy = vi.spyOn(window.parent, "postMessage").mockImplementation(((message: unknown) => {
-			sent.push(message as Record<string, unknown>);
+			// An earlier test's embed still reports its height to this window, which no shell reads.
+			if ((message as { type?: unknown }).type === PREVIEW_MESSAGE) {
+				sent.push(message as Record<string, unknown>);
+			}
 		}) as typeof window.parent.postMessage);
 		try {
 			const shell = "https://reader.example";
 			framePage(new URLSearchParams({ shell, view: "examples" }).toString());
-			startFrame({ ...frameOptions(calls), staticPreview: true });
+			const options = frameOptions(calls);
+			// The preview has the component, as a built one does: only the view keeps it back.
+			options.entries["component:src/Button"] = () => Promise.resolve({ default: {} });
+			startFrame({ ...options, staticPreview: true });
 			const ask = (seq: number, entry: string) =>
 				window.dispatchEvent(
 					new MessageEvent("message", {
@@ -538,10 +550,52 @@ describe("startFrame, for a shell in a static preview (ADR-0180)", () => {
 			ask(3, "component:src/Button");
 			await vi.waitFor(() => expect(sent).toHaveLength(4));
 			expect(sent.map(({ kind }) => kind)).toEqual(["ready", "rendered", "rendered", "failed"]);
+			expect(sent.at(-1)!.message).toBe(
+				"This preview shows only its examples to a page it doesn't list.",
+			);
 			expect(calls.mounts.map(({ props }) => props)).toEqual([{}]);
 			expect(calls.rerenders).toEqual([{}]);
 		} finally {
 			spy.mockRestore();
+		}
+	});
+
+	it("reads a render again after a redeploy, though the browser kept the one before", async () => {
+		const entry = "example:examples/Buttons";
+		let deployed = "<button>Before</button>";
+		// The browser's cache in front of a host that lets it keep a file for ten minutes: only a
+		// request that asks the host sees what it has now.
+		const kept = new Map<string, string>();
+		vi.stubGlobal("fetch", (file: string, init: RequestInit = {}) => {
+			const { cache } = new Request(new URL(file, location.href), init);
+			if (cache === "no-cache" || !kept.has(file)) {
+				kept.set(file, deployed);
+			}
+			return Promise.resolve(Response.json({ props: {}, html: kept.get(file) }));
+		});
+		const open = async () => {
+			framePage(new URLSearchParams({ example: "examples/Buttons" }).toString());
+			startFrame({
+				...frameOptions({ mounts: [], rerenders: [] }),
+				staticPreview: true,
+				staticRenders: { [entry]: "./renders/0.json" },
+				mount: async (_component, container, { props, renderCommand }) => {
+					if (!isRenderCommand(renderCommand)) {
+						throw new Error("The frame passed no render command.");
+					}
+					container.innerHTML = (await renderCommand({ id: entry, props })).html;
+					return { rerender: () => Promise.resolve(), unmount: () => Promise.resolve() };
+				},
+			});
+			await vi.waitFor(() => expect(document.querySelector("button")).not.toBeNull());
+			return document.querySelector("button")!.textContent;
+		};
+		try {
+			await expect(open()).resolves.toBe("Before");
+			deployed = "<button>After</button>";
+			await expect(open()).resolves.toBe("After");
+		} finally {
+			vi.unstubAllGlobals();
 		}
 	});
 });
