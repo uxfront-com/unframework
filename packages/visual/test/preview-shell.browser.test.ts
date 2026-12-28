@@ -1243,6 +1243,51 @@ describe("a page with references (ADR-0180)", () => {
 		expect(filter.value).toBe("");
 	});
 
+	it("takes the title and the controls of an earlier source that arrives late, but for one in use", async () => {
+		const controls = (options: Array<string>) => [
+			{
+				component: "src/Tag",
+				name: "Tag",
+				controls: [
+					{
+						name: "tone",
+						optional: true,
+						kind: "select",
+						options,
+						initial: options[0],
+						key: "ufControl0",
+					},
+				],
+				setByExample: [],
+				uncontrolled: [],
+			},
+		];
+		const host = hosts();
+		const heading = () => document.querySelector("h1")!.textContent;
+		const options = () =>
+			[...document.querySelectorAll("[data-uf-example-controls] input")].map(
+				(each) => (each as HTMLInputElement).value,
+			);
+		const arrive = async (use: boolean) => {
+			await open("design-system", [], "#example:late", { references: [one, two] });
+			host.answer(two.url, index("vue", [entry("late", "Second", controls(["b", "bb"]))]));
+			await expect.poll(heading).toBe("Second");
+			const before = options();
+			if (use) {
+				document.querySelectorAll<HTMLInputElement>("[data-uf-example-controls] input")[1]!.click();
+			}
+			host.answer(one.url, index("react", [entry("late", "First", controls(["a", "aa"]))]));
+			await expect.poll(heading).toBe("First");
+			await expect.element(item("First")).toBeVisible();
+			return before;
+		};
+		await expect(arrive(false)).resolves.not.toEqual([]);
+		expect(options().join()).toContain("aa");
+		const kept = await arrive(true);
+		expect(options()).toEqual(kept);
+		expect(document.querySelectorAll("[data-entry='example:late']")).toHaveLength(1);
+	});
+
 	it("filters what arrives, and shows two previews of a target apart", async () => {
 		const host = hosts();
 		await open("design-system", ["react"], "", { references: [one] });
