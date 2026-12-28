@@ -654,8 +654,6 @@ importers:
         specifier: 'catalog:'
         version: 5.1.2(patch_hash=a07497d97aaee336e752523dc32ef139b72116b530968c49d89c7cb3dcf49da8)(@opentelemetry/api@1.10.0)(@types/node@24.19.2)(@vitest/browser-playwright@5.1.2)(@vitest/ui@5.1.2)(vite@8.3.8(@types/node@24.19.2)(esbuild@0.28.2)(jiti@2.7.0)(less@4.9.1(supports-color@10.2.2))(sass-embedded@1.108.2)(sass@1.108.2)(terser@5.51.2)(yaml@2.9.1))
 
-  packages/new-package: {}
-
   packages/parser:
     dependencies:
       lightningcss:
@@ -760,8 +758,6 @@ importers:
       vitest:
         specifier: 'catalog:'
         version: 5.1.2(patch_hash=a07497d97aaee336e752523dc32ef139b72116b530968c49d89c7cb3dcf49da8)(@opentelemetry/api@1.10.0)(@types/node@24.19.2)(@vitest/browser-playwright@5.1.2)(@vitest/ui@5.1.2)(vite@8.3.8(@types/node@24.19.2)(esbuild@0.28.2)(jiti@2.7.0)(less@4.9.1(supports-color@10.2.2))(sass-embedded@1.108.2)(sass@1.108.2)(terser@5.51.2)(yaml@2.9.1))
-
-  packages/target-new: {}
 
   packages/target-qwik:
     dependencies:
