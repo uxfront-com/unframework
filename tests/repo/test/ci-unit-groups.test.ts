@@ -1,5 +1,5 @@
 import { readFileSync } from "node:fs";
-import { join } from "node:path";
+import { join, matchesGlob } from "node:path";
 
 import { describe, expect, it } from "vitest";
 
@@ -27,19 +27,13 @@ function unitGroups(): Array<Group> {
 	);
 }
 
-/** Whether turbo's filter <pattern>, a name or a name with `*`, matches the package <name>. */
-function matches(pattern: string, name: string): boolean {
-	const source = pattern.split("*").map((part) => part.replaceAll(/[.\\/]/g, "\\$&"));
-	return new RegExp(`^${source.join(".*")}$`).test(name);
-}
-
 /** The names of the groups that run the package <name>. A group of exclusions runs the rest. */
 function groupsOf(name: string): Array<string> {
 	return unitGroups()
 		.filter(
 			({ selected, excluded }) =>
-				(selected.length === 0 || selected.some((pattern) => matches(pattern, name))) &&
-				!excluded.some((pattern) => matches(pattern, name)),
+				(selected.length === 0 || selected.some((pattern) => matchesGlob(name, pattern))) &&
+				!excluded.some((pattern) => matchesGlob(name, pattern)),
 		)
 		.map((group) => group.name);
 }
