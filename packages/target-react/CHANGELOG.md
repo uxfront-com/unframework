@@ -1,5 +1,12 @@
 # @unframework.dev/target-react
 
+## 0.8.5
+
+### Patch Changes
+
+- Updated dependencies [4d65fac]
+  - @unframework.dev/codegen@0.11.0
+
 ## 0.8.4
 
 ### Patch Changes

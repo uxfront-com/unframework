@@ -1,5 +1,27 @@
 # @unframework.dev/compiler
 
+## 0.7.0
+
+### Minor Changes
+
+- 4d65fac: Build several targets at once in `unframework preview build`, each in a process of its own. Before, the targets built one after another, so a preview of seven frameworks waited for each in turn. Now as many build at once as your machine has cores, and `--concurrency <n>` or `preview.concurrency` in `unframework.config.ts` sets another number. Every line a target prints starts with its name, like `[react]`, and when one fails, the build stops the others and the error names it. A build needs more memory this way, so lower the number if your machine runs out. With `1`, the targets build one after another as before, and their lines have no name in front. `buildPreview` takes `concurrency`, and `PreviewConfig` and `ResolvedPreviewConfig` have it too.
+- 4d65fac: Add references to `unframework preview build`, so one preview can show others you've already built, with none of their targets built again. Before, a preview of every target had to build each one from source, even when CI had just built them one by one. Now you name built previews by URL or path in `preview.references`, or with `--reference <name>=<url or path>`, and `--references-only` writes the page alone. Every built preview publishes a `preview.json` index for this. A preview referenced by URL lists the origins that may show it in `preview.shells`, and answers only its own origin by default. `buildPreview` takes `references` and `referencesOnly` and also returns `references` and `unavailable`, `@unframework.dev/visual` exports the `PreviewIndex` and `UnavailableReference` types, and `@unframework.dev/compiler` exports `previewReferences` and the `PreviewConfig`, `PreviewReference` and `ResolvedPreviewConfig` types.
+
+### Patch Changes
+
+- 4d65fac: Read and parse each file once in a one-off `vite build`. Before, the plugin read every file a component reaches again on each request for it, and the compiler parsed a shared `.ts` module again for every component that imports it. Qwik builds slowed down the most, since Qwik splits each component into many modules. Now a one-off build compares each file with the disk once, and `createProject` keeps what each shared module imports until its text changes. The output stays the same. A one-off build may now miss an edit made to a source file while it runs, and the next build sees it. Dev servers, Vitest and watch builds still check for edits on every request.
+- Updated dependencies [4d65fac]
+- Updated dependencies [1d8c8ef]
+  - @unframework.dev/codegen@0.11.0
+  - @unframework.dev/target-astro@0.8.1
+  - @unframework.dev/target-vue@0.6.2
+  - @unframework.dev/target-angular@0.8.4
+  - @unframework.dev/target-qwik@0.8.3
+  - @unframework.dev/target-react@0.8.5
+  - @unframework.dev/target-solid@0.7.5
+  - @unframework.dev/target-solid2@0.6.6
+  - @unframework.dev/target-svelte@0.8.1
+
 ## 0.6.0
 
 ### Minor Changes
