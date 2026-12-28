@@ -57,10 +57,12 @@ jobs:
   # every package, two at a time: on the runner's four vCPUs, more at once starve the browser
   # and compiler-heavy suites (Angular's ngtsc, unframework's build and type probes) past
   # Vitest's timeouts. --continue reports every package that fails, not only the first.
-  # One job ran past its ten minutes as the suites grew, so the packages are split into shards of
-  # about the same length (the targets' suites are the longest). The `core` shard is every package
-  # but the integration corpus and the targets, so a new package lands there; the target shards
-  # name theirs. Together they run every package once.
+  # One job ran past its ten minutes as the suites grew, so the packages are split into groups that
+  # each keep well under them. Every group but `core` names its packages. `core` is every package
+  # but the integration corpus and the ones the other groups name, so a new package lands there, a
+  # new target included. Together they run every package once, which
+  # tests/repo/test/ci-unit-groups.test.ts checks: a package named in a group is excluded from
+  # `core` too.
   unit:
     name: "Unit tests (${{ matrix.group }})"
     needs: changes
@@ -72,7 +74,21 @@ jobs:
       matrix:
         include:
           - group: core
-            filter: --filter='!@unframework.dev/integration' --filter='!@unframework.dev/target-*'
+            filter: >-
+              --filter='!@unframework.dev/integration'
+              --filter='!@unframework.dev/cli'
+              --filter='!@unframework.dev/visual'
+              --filter='!@unframework.dev/target-react'
+              --filter='!@unframework.dev/target-solid'
+              --filter='!@unframework.dev/target-angular'
+              --filter='!@unframework.dev/target-vue'
+              --filter='!@unframework.dev/target-qwik'
+              --filter='!@unframework.dev/target-svelte'
+              --filter='!@unframework.dev/target-astro'
+              --filter='!@unframework.dev/target-solid2'
+          # The two longest suites outside the targets, side by side.
+          - group: cli, visual
+            filter: --filter=@unframework.dev/cli --filter=@unframework.dev/visual
           - group: react, solid, angular
             filter: --filter=@unframework.dev/target-react --filter=@unframework.dev/target-solid --filter=@unframework.dev/target-angular
           - group: vue, qwik
