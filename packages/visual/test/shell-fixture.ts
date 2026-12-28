@@ -67,9 +67,8 @@ export const ufShellFixture: BrowserCommand<
 		src: `/.output/shell/frame.html?target=${target}`,
 	}));
 	const data = shellData(catalogue, frames);
-	const html = shellPage({
+	const own = {
 		...data,
-		...(patch.references ? { references: patch.references } : {}),
 		...(patch.frames
 			? {
 					frames: patch.frames.map((frame) => ({
@@ -78,7 +77,8 @@ export const ufShellFixture: BrowserCommand<
 					})),
 				}
 			: {}),
-	});
+	};
+	const html = shellPage(patch.references ? { sources: [own, ...patch.references] } : own);
 	writeFileSync(join(out, `${name}.html`), html);
 	return { html };
 };

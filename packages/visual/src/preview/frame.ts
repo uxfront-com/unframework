@@ -4,7 +4,8 @@
 // window, at the origin the shell gave in its URL: in development every frame has an origin of its
 // own, and in a static preview every frame shares the shell's (ADR-0111), so a static frame
 // answers only a shell at its own origin, or at one its `preview.shells` lists (ADR-0180): no other
-// page can drive it on the site's origin.
+// page can drive it on the site's origin. With `view=examples` in its URL it answers any shell, and
+// renders examples as written alone: it takes no props and shows no component (ADR-0183).
 //
 // With no shell and an example in its URL, the frame is standalone (ADR-0112): it renders that
 // example once, with no props, adds no message listener and posts no message, so any page may
@@ -29,6 +30,8 @@ import {
 	SHELLS_ELEMENT_ID,
 	STATIC_RENDER_MESSAGE,
 	THEME_PARAM,
+	UNLISTED_VIEW,
+	VIEW_PARAM,
 } from "./protocol.ts";
 import type {
 	EmbedResizeMessage,
@@ -60,8 +63,11 @@ export function startFrame(options: FrameOptions): void {
 		return;
 	}
 	const shell = params.get("shell");
+	const isLimited = Boolean(options.staticPreview) && params.get(VIEW_PARAM) === UNLISTED_VIEW;
+	// A limited frame answers any origin, and still only an origin.
+	const shells = isLimited ? [shell ?? ""] : pageShells();
 	const refused =
-		options.staticPreview && shell !== location.origin && !allowsShell(pageShells(), shell ?? "");
+		options.staticPreview && shell !== location.origin && !allowsShell(shells, shell ?? "");
 	if (!shell || !root || refused) {
 		document.body.textContent = FRAME_NOTICE;
 		return;
@@ -73,7 +79,11 @@ export function startFrame(options: FrameOptions): void {
 
 	const answer = async (message: RenderMessage) => {
 		try {
-			await render(message.entry, message.props);
+			if (isLimited && !message.entry.startsWith(EXAMPLE_KEY_PREFIX)) {
+				throw new Error("This preview shows only its examples to a page it doesn't list.");
+			}
+			// A prop can reach raw HTML on this origin, so a page that isn't listed sends none.
+			await render(message.entry, isLimited ? {} : message.props);
 			send({ type: PREVIEW_MESSAGE, kind: "rendered", target: options.target, seq: message.seq });
 		} catch (error) {
 			send({
@@ -523,7 +533,8 @@ function staticRender(
 		if (file === undefined) {
 			throw new Error(STATIC_RENDER_MESSAGE);
 		}
-		read ??= fetch(file).then(async (response) => {
+		// A build numbers these files, so after a redeploy a kept one may be another entry's.
+		read ??= fetch(file, { cache: "no-cache" }).then(async (response) => {
 			if (!response.ok) {
 				throw new Error(`${file}: ${response.status} ${response.statusText}`);
 			}

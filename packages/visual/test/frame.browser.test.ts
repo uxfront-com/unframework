@@ -9,6 +9,7 @@ import { startFrame } from "../src/preview/frame.ts";
 import type { ExampleControlGroup } from "../src/preview/instrument.ts";
 import {
 	EMBED_MESSAGE,
+	PREVIEW_MESSAGE,
 	SHELLS_ELEMENT_ID,
 	STATIC_RENDER_MESSAGE,
 } from "../src/preview/protocol.ts";
@@ -466,7 +467,7 @@ describe("startFrame, for a shell in a static preview (ADR-0180)", () => {
 	const LISTED = ["https://preview.example.com", "https://*.example.org"];
 
 	/** Whether a static frame whose page lists these shells says it is ready to the shell its URL names. */
-	function answers(shell: string, shells?: Array<string>): Array<unknown> {
+	function answers(shell: string, shells?: Array<string>, view?: string): Array<unknown> {
 		const sent: Array<unknown> = [];
 		const spy = vi.spyOn(window.parent, "postMessage").mockImplementation(((
 			message: unknown,
@@ -475,7 +476,7 @@ describe("startFrame, for a shell in a static preview (ADR-0180)", () => {
 			sent.push([(message as { kind?: unknown }).kind, origin]);
 		}) as typeof window.parent.postMessage);
 		try {
-			framePage(new URLSearchParams({ shell }).toString());
+			framePage(new URLSearchParams({ shell, ...(view ? { view } : {}) }).toString());
 			if (shells) {
 				const list = document.createElement("script");
 				list.type = "application/json";
@@ -502,5 +503,45 @@ describe("startFrame, for a shell in a static preview (ADR-0180)", () => {
 			expect(document.body.textContent).toContain("This page is a frame of unframework preview");
 		}
 		expect(answers(LISTED[0]!)).toEqual([]);
+	});
+
+	it("answers any origin with view=examples, and nothing that isn't an origin", () => {
+		expect(answers("https://other.example", LISTED, "examples")).toEqual([
+			["ready", "https://other.example"],
+		]);
+		for (const shell of ["*", "/", "", "null", "https://other.example/path"]) {
+			expect(answers(shell, LISTED, "examples"), shell).toEqual([]);
+		}
+		expect(answers("https://other.example", LISTED, "all")).toEqual([]);
+	});
+
+	it("renders an example with no props with view=examples, and fails a component", async () => {
+		const calls: Calls = { mounts: [], rerenders: [] };
+		const sent: Array<Record<string, unknown>> = [];
+		const spy = vi.spyOn(window.parent, "postMessage").mockImplementation(((message: unknown) => {
+			sent.push(message as Record<string, unknown>);
+		}) as typeof window.parent.postMessage);
+		try {
+			const shell = "https://reader.example";
+			framePage(new URLSearchParams({ shell, view: "examples" }).toString());
+			startFrame({ ...frameOptions(calls), staticPreview: true });
+			const ask = (seq: number, entry: string) =>
+				window.dispatchEvent(
+					new MessageEvent("message", {
+						source: window.parent,
+						origin: shell,
+						data: { type: PREVIEW_MESSAGE, kind: "render", seq, entry, props: { html: "<img>" } },
+					}),
+				);
+			ask(1, "example:examples/Buttons");
+			ask(2, "example:examples/Buttons");
+			ask(3, "component:src/Button");
+			await vi.waitFor(() => expect(sent).toHaveLength(4));
+			expect(sent.map(({ kind }) => kind)).toEqual(["ready", "rendered", "rendered", "failed"]);
+			expect(calls.mounts.map(({ props }) => props)).toEqual([{}]);
+			expect(calls.rerenders).toEqual([{}]);
+		} finally {
+			spy.mockRestore();
+		}
 	});
 });

@@ -125,7 +125,7 @@ export async function startPreview(options: PreviewOptions): Promise<Preview> {
 		const shell = await startShellServer(
 			{
 				shell: shellPage(shellData(catalogue, pages)),
-				embed: embedPage(embedData(catalogue, pages)),
+				embed: embedPage(embedData([shellData(catalogue, pages)])),
 			},
 			port,
 		);
