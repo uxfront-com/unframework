@@ -1,5 +1,12 @@
 # @unframework.dev/target-solid
 
+## 0.7.5
+
+### Patch Changes
+
+- Updated dependencies [4d65fac]
+  - @unframework.dev/codegen@0.11.0
+
 ## 0.7.4
 
 ### Patch Changes

@@ -1,5 +1,24 @@
 # @unframework.dev/visual
 
+## 0.8.0
+
+### Minor Changes
+
+- 4d65fac: Build several targets at once in `unframework preview build`, each in a process of its own. Before, the targets built one after another, so a preview of seven frameworks waited for each in turn. Now as many build at once as your machine has cores, and `--concurrency <n>` or `preview.concurrency` in `unframework.config.ts` sets another number. Every line a target prints starts with its name, like `[react]`, and when one fails, the build stops the others and the error names it. A build needs more memory this way, so lower the number if your machine runs out. With `1`, the targets build one after another as before, and their lines have no name in front. `buildPreview` takes `concurrency`, and `PreviewConfig` and `ResolvedPreviewConfig` have it too.
+- 4d65fac: Add references to `unframework preview build`, so one preview can show others you've already built, with none of their targets built again. Before, a preview of every target had to build each one from source, even when CI had just built them one by one. Now you name built previews by URL or path in `preview.references`, or with `--reference <name>=<url or path>`, and `--references-only` writes the page alone. Every built preview publishes a `preview.json` index for this. A preview referenced by URL lists the origins that may show it in `preview.shells`, and answers only its own origin by default. `buildPreview` takes `references` and `referencesOnly` and also returns `references` and `unavailable`, `@unframework.dev/visual` exports the `PreviewIndex` and `UnavailableReference` types, and `@unframework.dev/compiler` exports `previewReferences` and the `PreviewConfig`, `PreviewReference` and `ResolvedPreviewConfig` types.
+
+### Patch Changes
+
+- 4d65fac: Load a styling engine's stylesheet once in `unframework preview build`, for all of a project's Astro renders. Before, the build loaded the sheet again for every example and component that imports it, so an engine like Styleframe built its whole CSS hundreds of times in a large project. Now a render uses the sheet that's already loaded, and the engine builds it again only when its plugin invalidates it. The dev preview and the tests still load the sheet on each render, so they see your edits. `ToolchainContext`, which `@unframework.dev/codegen` exports, takes an optional `immutable`, `false` by default, that says a project's files don't change while its toolchain runs.
+- Updated dependencies [4d65fac]
+- Updated dependencies [4d65fac]
+- Updated dependencies [4d65fac]
+- Updated dependencies [4d65fac]
+  - @unframework.dev/codegen@0.11.0
+  - @unframework.dev/compiler@0.7.0
+  - @unframework.dev/unplugin@0.4.14
+  - @unframework.dev/testing@0.4.5
+
 ## 0.7.8
 
 ### Patch Changes

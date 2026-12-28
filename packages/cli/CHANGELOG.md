@@ -1,5 +1,14 @@
 # @unframework.dev/cli
 
+## 0.5.2
+
+### Patch Changes
+
+- Updated dependencies [4d65fac]
+- Updated dependencies [4d65fac]
+- Updated dependencies [4d65fac]
+  - @unframework.dev/compiler@0.7.0
+
 ## 0.5.1
 
 ### Patch Changes
