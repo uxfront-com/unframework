@@ -27,7 +27,7 @@ export interface ResolvedConfig {
 	typeOracle: "syntactic" | "tsgo";
 	strict: boolean;
 	package?: ResolvedPackageConfig;
-	/** The previews a static preview shows, and the origins that may drive its frames (ADR-0180). */
+	/** How a static preview builds, what it shows, and the origins that may drive its frames. */
 	preview?: ResolvedPreviewConfig;
 	/** The packages child components are imported from, by glob, in the config's order (ADR-0145). */
 	imports?: Readonly<Record<string, string>>;
@@ -46,6 +46,8 @@ export interface ResolvedPackageConfig extends Omit<PackageConfig, "targets"> {
 export interface ResolvedPreviewConfig {
 	references: ReadonlyArray<PreviewReference>;
 	shells: ReadonlyArray<string>;
+	/** How many targets a static preview builds at once (ADR-0182), or left out for its default. */
+	concurrency?: number;
 }
 
 /** A built preview another one shows: its name, and its URL, which ends in `/`, or its directory. */
@@ -99,7 +101,7 @@ const FIELDS = [
 	"liveFonts",
 ];
 const PACKAGE_FIELDS = ["targets", "resolveFrom"];
-const PREVIEW_FIELDS = ["references", "shells"];
+const PREVIEW_FIELDS = ["references", "shells", "concurrency"];
 const TYPE_ORACLES = new Set(["syntactic", "tsgo"]);
 
 /** A configuration has no source span to point at: the message names the file, or the field. */
@@ -578,7 +580,17 @@ function resolvePreview(
 			'must be an object of URLs or paths by name, like `{ react: "https://react.example.com/" }`.',
 		);
 	}
-	return { references, shells: shellList(value.shells, report) };
+	const resolved: ResolvedPreviewConfig = {
+		references,
+		shells: shellList(value.shells, report),
+	};
+	const { concurrency } = value;
+	if (typeof concurrency === "number" && Number.isInteger(concurrency) && concurrency >= 1) {
+		resolved.concurrency = concurrency;
+	} else if (concurrency !== undefined) {
+		report("UF7002", "/preview/concurrency", "must be a whole number from 1.");
+	}
+	return resolved;
 }
 
 /** A reference's name, which is also a directory of the site. */

@@ -10,6 +10,7 @@ const PREVIEW_FILES = [
 	"test/preview.test.ts",
 	"test/preview-build.test.ts",
 	"test/preview-references.test.ts",
+	"test/preview-parallel.test.ts",
 ];
 
 /**

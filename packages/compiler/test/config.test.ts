@@ -375,6 +375,12 @@ describe("resolveConfig", () => {
 		expect(empty.config?.preview).toEqual({ references: [], shells: [] });
 	});
 
+	it("reads how many targets the preview builds at once, and leaves the default out", async () => {
+		const { config, diagnostics } = await resolveConfig({ preview: { concurrency: 2 } });
+		expect(diagnostics).toEqual([]);
+		expect(config?.preview).toEqual({ references: [], shells: [], concurrency: 2 });
+	});
+
 	it("names the origin's file in its diagnostics", async () => {
 		const { diagnostics } = await resolveConfig({ strict: 1 }, { file: "config/custom.ts" });
 		expect(diagnostics[0]?.file).toBe("config/custom.ts");
@@ -424,6 +430,11 @@ describe("resolveConfig", () => {
 			[{ preview: { references: { vue: "https://a:b@example.com" } } }, "/preview/references/vue"],
 			[{ preview: { references: { vue: "https://example.com/?a" } } }, "/preview/references/vue"],
 			[{ preview: { references: { vue: "https://example.com/#a" } } }, "/preview/references/vue"],
+			[{ preview: { concurrency: 0 } }, "/preview/concurrency"],
+			[{ preview: { concurrency: 1.5 } }, "/preview/concurrency"],
+			[{ preview: { concurrency: Number.NaN } }, "/preview/concurrency"],
+			[{ preview: { concurrency: "2" } }, "/preview/concurrency"],
+			[{ preview: { concurrency: null } }, "/preview/concurrency"],
 			[{ preview: { shells: "https://example.com" } }, "/preview/shells"],
 			[{ preview: { shells: ["*"] } }, "/preview/shells/0"],
 			[{ preview: { shells: [1] } }, "/preview/shells/0"],

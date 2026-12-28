@@ -5,7 +5,8 @@
 // time with each entry's initial props, and its frame reads those renders. `<out>/embed.html`
 // opens one example on one target by its own URL (ADR-0112). `<out>/preview.json` is the site's
 // index, which another preview's build reads to show this one, and the shell shows the previews this
-// one references beside its own, with none of their targets built again (ADR-0180).
+// one references beside its own, with none of their targets built again (ADR-0180). Several targets
+// build at once, each in a process of its own (`parallel.ts`, ADR-0182).
 import {
 	existsSync,
 	mkdirSync,
@@ -16,6 +17,7 @@ import {
 	statSync,
 	writeFileSync,
 } from "node:fs";
+import { availableParallelism } from "node:os";
 import { dirname, isAbsolute, join, relative, resolve } from "node:path";
 
 import { previewReferences } from "@unframework.dev/compiler";
@@ -25,29 +27,20 @@ import type {
 	ResolvedConfig,
 	TargetName,
 } from "@unframework.dev/compiler";
-import { loadToolchain } from "@unframework.dev/testing/config";
 
 import { VisualUsageError } from "../run.ts";
-import { entryControls, entryLayouts, readCatalogue } from "./catalogue.ts";
+import { readCatalogue } from "./catalogue.ts";
 import type { PreviewCatalogue } from "./catalogue.ts";
-import type { PropControl } from "./controls.ts";
 import { embedData, embedPage } from "./embed.ts";
-import { previewTargets, projectConfig, targetServerOptions } from "./index.ts";
+import { previewTargets, projectConfig } from "./index.ts";
 import type { PreviewOptions } from "./index.ts";
-import { staticExampleTransform } from "./instrument.ts";
+import { buildInProcesses } from "./parallel.ts";
 import { PREVIEW_INDEX_FILE, previewIndex } from "./preview-index.ts";
-import {
-	EMBED_FILE,
-	SHELLS_ELEMENT_ID,
-	STATIC_FRAME_FILE,
-	STATIC_RENDERS_DIR,
-} from "./protocol.ts";
-import type { StaticRender } from "./protocol.ts";
+import { EMBED_FILE, SHELLS_ELEMENT_ID, STATIC_FRAME_FILE } from "./protocol.ts";
 import { composeShell, copyReferences, readReferences } from "./references.ts";
 import type { UnavailableReference } from "./references.ts";
-import { buildTarget, renderTargetEntries } from "./servers.ts";
-import type { StaticRenders } from "./servers.ts";
 import { scriptJson, shellData, shellPage } from "./shell.ts";
+import { buildTargets } from "./target-build.ts";
 
 /** Where a static preview goes, relative to the root: a dot directory, which discovery skips. */
 export const DEFAULT_PREVIEW_OUT = ".unframework/preview";
@@ -73,6 +66,12 @@ export interface BuildPreviewOptions {
 	references?: Readonly<Record<string, string>>;
 	/** Builds none of the project's own targets, and shows the references alone. */
 	referencesOnly?: boolean;
+	/**
+	 * How many targets build at once, each in a process of its own (ADR-0182). By default the
+	 * configuration's `preview.concurrency`, or else the machine's available cores. With 1, the
+	 * targets build one after another in this process.
+	 */
+	concurrency?: number;
 }
 
 /** A static preview, written. */
@@ -93,24 +92,23 @@ export interface BuiltPreview {
  * Writes the static preview of a project into its `out` directory, emptied first, and resolves
  * once every target is built and every render server closed. Throws a {@link VisualUsageError} on
  * an `out` that holds the root or is not empty and no earlier build wrote, a target the project
- * lacks, a reference by path that can't be used, or nothing to show, and an error on a
- * configuration, a toolchain or a build that fails.
+ * lacks, a reference by path that can't be used, a `concurrency` that isn't a whole number from 1,
+ * or nothing to show, and an error on a configuration, a toolchain or a build that fails.
  */
 export async function buildPreview(options: BuildPreviewOptions): Promise<BuiltPreview> {
 	const root = realpathSync(options.root);
 	const out = resolve(root, options.out ?? DEFAULT_PREVIEW_OUT);
 	checkPreviewOut(root, out);
+	checkConcurrency(options.concurrency);
 	const config = await projectConfig(root);
+	const concurrency = options.concurrency ?? config.preview?.concurrency ?? availableParallelism();
 	const references = requestedReferences(root, config, options);
 	checkReferencePaths(references, out);
 	const requested = options.referencesOnly ? [] : previewTargets(config.targets, options.targets);
 	const catalogue: PreviewCatalogue = options.referencesOnly
 		? { examples: [], components: [], diagnostics: [] }
 		: await readCatalogue(root, config.srcDir);
-	const entries = Object.fromEntries(
-		[...catalogue.examples, ...catalogue.components].map((entry) => [entry.key, entry.file]),
-	);
-	const isEmpty = !Object.keys(entries).length;
+	const isEmpty = !catalogue.examples.length && !catalogue.components.length;
 	// With references, a project with nothing of its own is a shell for them, unless it was asked for
 	// a target.
 	if (isEmpty && (!references.length || options.targets?.length)) {
@@ -131,20 +129,11 @@ export async function buildPreview(options: BuildPreviewOptions): Promise<BuiltP
 	rmSync(out, { recursive: true, force: true });
 	mkdirSync(out, { recursive: true });
 	writeFileSync(join(out, PREVIEW_MARKER), "");
-	// Vite builds for production unless `NODE_ENV` says otherwise, and sets it when unset; the
-	// frames are development builds, as the dev servers serve them (`buildTarget`).
-	if (targets.length) {
-		const nodeEnv = process.env.NODE_ENV;
-		process.env.NODE_ENV = "development";
-		try {
-			await buildTargets(root, out, config, targets, catalogue, entries, options.toolchainDirs);
-		} finally {
-			if (nodeEnv === undefined) {
-				delete process.env.NODE_ENV;
-			} else {
-				process.env.NODE_ENV = nodeEnv;
-			}
-		}
+	const { toolchainDirs } = options;
+	if (Math.min(concurrency, targets.length) > 1) {
+		await buildInProcesses({ root, out, catalogue, toolchainDirs }, targets, concurrency);
+	} else if (targets.length) {
+		await buildTargets(root, out, config, targets, catalogue, toolchainDirs);
 	}
 	const shells = config.preview?.shells ?? [];
 	// The copied pages too: this site's list decides who drives its frames, never a source's.
@@ -189,6 +178,15 @@ export function withShells(page: string, shells: ReadonlyArray<string>): string 
 					`<script type="application/json" id="${SHELLS_ELEMENT_ID}">${scriptJson(shells)}</script></head>`,
 			)
 		: bare;
+}
+
+/** Refuses a `concurrency` that no number of builds could be. */
+function checkConcurrency(concurrency: number | undefined): void {
+	if (concurrency !== undefined && (!Number.isInteger(concurrency) || concurrency < 1)) {
+		throw new VisualUsageError(
+			`The concurrency must be a whole number from 1, not ${concurrency}.`,
+		);
+	}
 }
 
 /**
@@ -244,53 +242,6 @@ function realPath(path: string): string {
 		: join(realPath(dirname(path)), relative(dirname(path), path));
 }
 
-/** Builds each target's frame into `<out>/<target>/`, one after another. */
-async function buildTargets(
-	root: string,
-	out: string,
-	config: ResolvedConfig,
-	targets: ReadonlyArray<TargetName>,
-	catalogue: PreviewCatalogue,
-	entries: Readonly<Record<string, string>>,
-	toolchainDirs: PreviewOptions["toolchainDirs"],
-): Promise<void> {
-	const props = initialProps(catalogue);
-	const layouts = entryLayouts(catalogue);
-	const controls = entryControls(catalogue);
-	const transformSource = staticExampleTransform(root, catalogue);
-	for (const target of targets) {
-		const server = targetServerOptions(
-			root,
-			config,
-			target,
-			entries,
-			toolchainDirs,
-			layouts,
-			transformSource,
-			controls,
-		);
-		const dir = join(out, target);
-		if ((await loadToolchain(target)).renderCommandName === undefined) {
-			await buildTarget(server, dir);
-			continue;
-		}
-		// A target with no client runtime: rendered now, since the site has no server to render it.
-		const rendered = await renderTargetEntries(server, props);
-		const renders: Record<string, StaticRenders[string]> = {};
-		const files: Array<[string, StaticRender]> = [];
-		for (const [index, [entry, { component, ...result }]] of Object.entries(rendered).entries()) {
-			const file = `${STATIC_RENDERS_DIR}/${index}.json`;
-			renders[entry] = { component, file };
-			files.push([file, { props: props[entry] ?? {}, ...result }]);
-		}
-		await buildTarget(server, dir, renders);
-		mkdirSync(join(dir, STATIC_RENDERS_DIR), { recursive: true });
-		for (const [file, render] of files) {
-			writeFileSync(join(dir, file), JSON.stringify(render));
-		}
-	}
-}
-
 /**
  * Refuses an `out` the build must not empty: the root or a directory above it, or one that is
  * not empty and that no earlier build wrote, as `unframework visual` refuses its run directory.
@@ -321,23 +272,4 @@ export function checkPreviewOut(root: string, out: string): void {
 function contains(directory: string, path: string): boolean {
 	const rel = relative(directory, path);
 	return rel === "" || (!rel.startsWith("..") && !isAbsolute(rel));
-}
-
-/**
- * The props the shell first sends each entry: none for an example, and for a component each
- * required prop at its control's initial value, since an optional one starts unset (`controls.ts`).
- */
-export function initialProps(catalogue: PreviewCatalogue): Record<string, Record<string, unknown>> {
-	const props: Record<string, Record<string, unknown>> = {};
-	for (const example of catalogue.examples) {
-		props[example.key] = {};
-	}
-	for (const component of catalogue.components) {
-		props[component.key] = Object.fromEntries(
-			component.controls
-				.filter((control: PropControl) => !control.optional)
-				.map((control) => [control.name, control.initial]),
-		);
-	}
-	return props;
 }

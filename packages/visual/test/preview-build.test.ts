@@ -27,12 +27,7 @@ import { chromium } from "playwright";
 import type { Browser, Page } from "playwright";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
-import {
-	buildPreview,
-	checkPreviewOut,
-	initialProps,
-	PREVIEW_MARKER,
-} from "../src/preview/build.ts";
+import { buildPreview, checkPreviewOut, PREVIEW_MARKER } from "../src/preview/build.ts";
 import { readCatalogue } from "../src/preview/catalogue.ts";
 import { sameProps } from "../src/preview/frame.ts";
 import { projectConfig, startPreview } from "../src/preview/index.ts";
@@ -43,6 +38,7 @@ import {
 	PREVIEW_MESSAGE,
 	STATIC_RENDER_MESSAGE,
 } from "../src/preview/protocol.ts";
+import { initialProps } from "../src/preview/target-build.ts";
 import { VisualUsageError } from "../src/run.ts";
 import {
 	embedFrame,

@@ -47,7 +47,9 @@ describe("the umbrella's command line", () => {
 		expect(stdout).toContain(
 			"  visual [--target <t>]... [--baseline | --live] [--update] [--out <dir>]",
 		);
-		expect(stdout).toContain("  preview [build] [--target <t>]... [--port <n> | --out <dir>]");
+		expect(stdout).toContain(
+			"  preview [--target <t>]... [--port <n>] | preview build [--target <t>]... [--reference <name>=<url or path>]... [--references-only] [--concurrency <n>] [--out <dir>]",
+		);
 	});
 
 	it("runs test through the testing package, with its arguments and exit code", async () => {

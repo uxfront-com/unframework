@@ -1,6 +1,6 @@
 # ADR-0179: A project keeps its analyses until an update
 
-- **Status:** Accepted, amended by ADR-0181
+- **Status:** Accepted, amended by ADR-0181 and ADR-0182
 - **Date:** 2026-12-26
 - **Plan:** §5.10, §8.6, P2, P8; ADR-0067, ADR-0071, ADR-0075, ADR-0111; amends ADR-0113 (a static
   build rewrites each example once, not on each read) and ADR-0118 (a project's compiles share one
