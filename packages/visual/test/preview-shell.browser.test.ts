@@ -1119,40 +1119,207 @@ describe("a page with references (ADR-0180)", () => {
 		expect(shown).toEqual([false, false, false, true]);
 	});
 
-	it("names each reference the build could not read, as text, and passes axe", async () => {
-		await open("design-system", ["react"], "", {
-			references: [
-				{ name: "vue", url: "https://vue.example/", message: "The <b>vue</b> is down." },
-				{ name: "qwik", url: "https://qwik.example/", message: "The qwik is down." },
-			],
+	/** Answers each reference's index when the test says so, in place of the network. */
+	function hosts() {
+		const waiting = new Map<string, (response: Response) => void>();
+		vi.stubGlobal("fetch", (input: string) => {
+			const { promise, resolve } = Promise.withResolvers<Response>();
+			waiting.set(new URL(".", input).href, resolve);
+			return promise;
 		});
-		await expect.element(page.getByText("The qwik is down.")).toBeVisible();
+		return {
+			answer(url: string, body: unknown, status = 200) {
+				const response = new Response(JSON.stringify(body), { status });
+				Object.defineProperty(response, "url", { value: `${url}preview.json` });
+				waiting.get(url)!(response);
+			},
+		};
+	}
+	afterEach(() => vi.unstubAllGlobals());
+
+	const one = { name: "one", url: `${location.origin}/.output/shell/one/` };
+	const two = { name: "two", url: `${location.origin}/.output/shell/two/` };
+	const entry = (id: string, title: string, controls: Array<unknown> = []) => ({
+		key: `example:${id}`,
+		id,
+		category: ["Examples"],
+		title,
+		controls,
+	});
+	const index = (target: string, examples: Array<unknown>) => ({
+		version: 1,
+		shells: [],
+		unlisted: "examples",
+		targets: [{ target, frame: "react/frame.html" }],
+		examples,
+		components: [],
+	});
+	const loading = () => document.querySelector<HTMLElement>("[data-uf-loading]")!;
+
+	it("names each reference that fails, as text", async () => {
+		const host = hosts();
+		const odd = { name: "<b>one</b>", url: one.url };
+		await open("design-system", ["react"], "", { references: [odd, two] });
+		host.answer(two.url, {}, 503);
+		host.answer(one.url, {}, 404);
+		await expect.poll(() => box().children.length).toBe(2);
 		expect([...box().children].map((each) => each.textContent)).toEqual([
-			"The <b>vue</b> is down.",
-			"The qwik is down.",
+			`The reference "<b>one</b>" at ${one.url} has no valid preview.json: build that preview again with a version of Unframework that publishes one.`,
+			`The reference "two" at ${two.url} answered 503: load this page again once it's up.`,
 		]);
-		await expect.element(document.body).toHaveNoAxeViolations();
+		expect(loading().hidden).toBe(true);
+	});
+
+	for (const scheme of ["light", "dark"] as const) {
+		it(`has no axe violations in ${scheme} while it loads, and with a failure`, async () => {
+			const host = hosts();
+			await commands.ufShellColorScheme(scheme);
+			await open("design-system", [], "#example:late", { references: [one, two] });
+			expect(loading().textContent).toBe("Loading one, two…");
+			expect(document.querySelector("h1")!.textContent).toBe("Loading the references…");
+			await expect.element(document.body).toHaveNoAxeViolations();
+			host.answer(one.url, {}, 503);
+			await expect.poll(() => box().hidden).toBe(false);
+			await expect.element(document.body).toHaveNoAxeViolations();
+		});
+	}
+
+	it("waits for the entry its URL names, and lets a click win meanwhile", async () => {
+		const host = hosts();
+		const selected = () =>
+			document.querySelector<HTMLElement>("[aria-selected='true']")?.dataset.entry;
+		await open("design-system", ["react"], "#example:late", { references: [one] });
+		expect(selected()).toBeUndefined();
+		host.answer(one.url, index("vue", [entry("late", "Late")]));
+		await expect.poll(selected).toBe("example:late");
+
+		await open("design-system", ["react"], "#example:late", { references: [one] });
+		(item("Card").element() as HTMLElement).click();
+		host.answer(one.url, index("vue", [entry("late", "Late")]));
+		await expect.element(item("Late")).toBeVisible();
+		expect(selected()).toBe(card);
+
+		// One that never comes gives way to the first entry.
+		await open("design-system", ["react"], "#example:never", { references: [one] });
+		host.answer(one.url, {}, 404);
+		await expect.poll(selected).toBe(buttons);
+	});
+
+	it("leaves the frames, the focus, the filter and a changed field as they were", async () => {
+		const host = hosts();
+		await open("example-controls", ["react"], "", { references: [one, two] });
+		await expect.poll(states).toEqual(["rendered"]);
+		const frame = document.querySelector("iframe")!;
+		const loads = vi.fn<() => void>();
+		frame.addEventListener("load", loads);
+		const field = document.querySelector<HTMLInputElement>("[data-uf-example-controls] input")!;
+		field.click();
+		const values = fieldValues();
+		const group_ = item("Examples").element() as HTMLElement;
+		group_.click();
+		expect(group_.getAttribute("aria-expanded")).toBe("false");
+		const heading = document.querySelector("h1")!.textContent;
+		const before = renders.length;
+
+		// The second arrives first, and the first then goes between the two.
+		host.answer(two.url, index("vue", [entry("aaa", "AAA")]));
+		await expect.poll(captions).toEqual(["react", "vue"]);
+		host.answer(one.url, index("svelte", [entry("aab", "AAB")]));
+		await expect.poll(captions).toEqual(["react", "svelte", "vue"]);
+		expect(names(group(tree("Examples").element(), "Examples")).slice(0, 2)).toEqual([
+			"AAA",
+			"AAB",
+		]);
+		expect(document.querySelector("iframe")).toBe(frame);
+		expect(loads).not.toHaveBeenCalled();
+		expect(renders).toHaveLength(before);
+		expect(focused()).toBe(group_);
+		expect(group_.getAttribute("aria-expanded")).toBe("false");
+		expect(document.querySelector("h1")!.textContent).toBe(heading);
+		expect(fieldValues()).toEqual(values);
+		expect(states()).toEqual(["rendered", "absent", "absent"]);
+
+		const filter = document.querySelector<HTMLInputElement>("#uf-filter")!;
+		expect(filter.value).toBe("");
+	});
+
+	it("takes the title and the controls of an earlier source that arrives late, but for one in use", async () => {
+		const controls = (options: Array<string>) => [
+			{
+				component: "src/Tag",
+				name: "Tag",
+				controls: [
+					{
+						name: "tone",
+						optional: true,
+						kind: "select",
+						options,
+						initial: options[0],
+						key: "ufControl0",
+					},
+				],
+				setByExample: [],
+				uncontrolled: [],
+			},
+		];
+		const host = hosts();
+		const heading = () => document.querySelector("h1")!.textContent;
+		const options = () =>
+			[...document.querySelectorAll("[data-uf-example-controls] input")].map(
+				(each) => (each as HTMLInputElement).value,
+			);
+		const arrive = async (use: boolean) => {
+			await open("design-system", [], "#example:late", { references: [one, two] });
+			host.answer(two.url, index("vue", [entry("late", "Second", controls(["b", "bb"]))]));
+			await expect.poll(heading).toBe("Second");
+			const before = options();
+			if (use) {
+				document.querySelectorAll<HTMLInputElement>("[data-uf-example-controls] input")[1]!.click();
+			}
+			host.answer(one.url, index("react", [entry("late", "First", controls(["a", "aa"]))]));
+			await expect.poll(heading).toBe("First");
+			await expect.element(item("First")).toBeVisible();
+			return before;
+		};
+		await expect(arrive(false)).resolves.not.toEqual([]);
+		expect(options().join()).toContain("aa");
+		const kept = await arrive(true);
+		expect(options()).toEqual(kept);
+		expect(document.querySelectorAll("[data-entry='example:late']")).toHaveLength(1);
+	});
+
+	it("filters what arrives, and shows two previews of a target apart", async () => {
+		const host = hosts();
+		await open("design-system", ["react"], "", { references: [one] });
+		const filter = document.querySelector<HTMLInputElement>("#uf-filter")!;
+		await userEvent.type(filter, "late");
+		host.answer(one.url, index("react", [entry("late", "Late"), entry("other", "Other")]));
+		await expect.element(item("Late")).toBeVisible();
+		expect(filter.value).toBe("late");
+		expect(focused()).toBe(filter);
+		expect(document.querySelector<HTMLElement>("[data-entry='example:other']")!.hidden).toBe(true);
+		expect(captions()).toEqual(["react", "react · one"]);
+		await expect.element(page.getByRole("radio", { name: "react · one" })).toBeInTheDocument();
 	});
 
 	it("names a reference whose frame stays silent, until it says it is ready", async () => {
+		const host = hosts();
+		await open("design-system", ["react"], "", { references: [one] });
 		vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
 		try {
-			// The stub frame reads its shell from its URL, and a frame that never loads says nothing.
-			await open("design-system", undefined, "", {
-				frames: [{ target: "react" }, { target: "vue", reference: "vue" }],
-				references: [{ name: "vue", url: `${location.origin}/vue/`, shells: [] }],
-			});
-			const vue = document.querySelector<HTMLIFrameElement>("figure[data-target='vue'] iframe")!;
-			const { src } = vue;
-			vue.src = "about:blank";
-			vi.advanceTimersByTime(29_999);
+			// Nothing serves this frame's path, so it says nothing.
+			host.answer(one.url, index("vue", [entry("examples/Buttons", "Buttons")]));
+			await vi.waitFor(() => expect(captions()).toEqual(["react", "vue"]));
+			// Waiting moved the clock a little.
+			vi.advanceTimersByTime(29_000);
 			expect(box().hidden).toBe(true);
-			vi.advanceTimersByTime(1);
+			vi.advanceTimersByTime(1000);
 			expect(box().textContent).toBe(
-				`The reference "vue" at ${location.origin}/vue/ isn't answering, so nothing shows for vue.`,
+				`The reference "one" at ${one.url} isn't answering, so nothing shows for vue.`,
 			);
 			expect(states()[1]).toBe("failed");
-			vue.src = src;
+			const vue = document.querySelector<HTMLIFrameElement>("figure[data-target='vue'] iframe")!;
+			vue.src = `/.output/shell/frame.html?shell=${encodeURIComponent(location.origin)}`;
 			await vi.waitFor(() => expect(box().hidden).toBe(true));
 			await vi.waitFor(() => expect(states()).toEqual(["rendered", "rendered"]));
 		} finally {

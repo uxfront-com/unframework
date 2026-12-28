@@ -15,6 +15,8 @@ import {
 	SKIPPED_DIRECTORIES,
 } from "../examples.ts";
 import type { Example } from "../examples.ts";
+import { composeKit } from "./compose.ts";
+import type { ComposeKit } from "./compose.ts";
 import { propControls } from "./controls.ts";
 import type { PropControls } from "./controls.ts";
 import { exampleControls, readIfExists } from "./instrument.ts";
@@ -55,31 +57,13 @@ export interface PreviewCatalogue {
 	diagnostics: Array<Diagnostic>;
 }
 
-/** Code-unit order, the same on every machine (P8), unlike a locale's. */
-const byCodeUnit = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0);
+const kit = composeKit();
 
-/**
- * The examples' order (ADR-0110): by `order`, those without one last, then by title, then by id,
- * which is unique.
- */
-export function compareExamples(
-	a: Pick<Example, "id" | "title" | "order">,
-	b: Pick<Example, "id" | "title" | "order">,
-): number {
-	const order = (a.order ?? Infinity) - (b.order ?? Infinity);
-	if (order) {
-		return order;
-	}
-	return byCodeUnit(a.title, b.title) || byCodeUnit(a.id, b.id);
-}
+/** The examples' order (ADR-0110), which a composed page sorts by too. */
+export const compareExamples: ComposeKit["compareExamples"] = kit.compareExamples;
 
-/**
- * The components' order: their files' paths, which end in their suffix, so `a-b.uf.tsx` comes
- * before `a.uf.tsx`.
- */
-export function compareComponents(a: { id: string }, b: { id: string }): number {
-	return byCodeUnit(`${a.id}${COMPONENT_SUFFIX}`, `${b.id}${COMPONENT_SUFFIX}`);
-}
+/** The components' order, by their files' paths, which a composed page sorts by too. */
+export const compareComponents: ComposeKit["compareComponents"] = kit.compareComponents;
 
 /** The id of a file: its path from the root, with forward slashes, without its suffix. */
 function idOf(root: string, file: string, suffix: string): string {

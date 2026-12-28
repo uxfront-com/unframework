@@ -4,8 +4,8 @@
 // serves at any path with no server. A target with no client runtime (Astro) is rendered at build
 // time with each entry's initial props, and its frame reads those renders. `<out>/embed.html`
 // opens one example on one target by its own URL (ADR-0112). `<out>/preview.json` is the site's
-// index, which another preview's build reads to show this one, and the shell shows the previews this
-// one references beside its own, with none of their targets built again (ADR-0180). Several targets
+// index, which another preview reads to show this one, and the shell shows the previews this one
+// references beside its own, with none of their targets built again (ADR-0180, ADR-0183). Several targets
 // build at once, each in a process of its own (`parallel.ts`, ADR-0182).
 import {
 	existsSync,
@@ -37,7 +37,7 @@ import type { PreviewOptions } from "./index.ts";
 import { buildInProcesses } from "./parallel.ts";
 import { PREVIEW_INDEX_FILE, previewIndex } from "./preview-index.ts";
 import { EMBED_FILE, SHELLS_ELEMENT_ID, STATIC_FRAME_FILE } from "./protocol.ts";
-import { composeShell, copyReferences, readReferences } from "./references.ts";
+import { copyReferences, pageSources, readReferences, shellPageData } from "./references.ts";
 import type { UnavailableReference } from "./references.ts";
 import { scriptJson, shellData, shellPage } from "./shell.ts";
 import { buildTargets } from "./target-build.ts";
@@ -80,10 +80,15 @@ export interface BuiltPreview {
 	out: string;
 	/** The targets built, in the order the shell shows them. */
 	targets: Array<TargetName>;
-	/** The names of the references the shell shows (ADR-0180). */
+	/** The names of the references the build could read (ADR-0180). */
 	references: Array<string>;
-	/** The references by URL that could not be used, which the shell names with the reason. */
+	/** The references by URL it couldn't, with why. The shell asks for each again as it loads. */
 	unavailable: Array<UnavailableReference>;
+	/**
+	 * What a referenced host still has to set up before a page can read its index: one sentence for
+	 * each that sends no `Access-Control-Allow-Origin` header (ADR-0183).
+	 */
+	warnings: Array<string>;
 	/** The catalogue's warnings: UF7012 on an example's malformed doc comment (ADR-0110). */
 	diagnostics: Array<Diagnostic>;
 }
@@ -117,8 +122,9 @@ export async function buildPreview(options: BuildPreviewOptions): Promise<BuiltP
 		);
 	}
 	const targets = isEmpty ? [] : requested;
-	const { loaded, unavailable } = await readReferences(references);
-	if (!targets.length && !loaded.length) {
+	const read = await readReferences(references);
+	const { usable, unavailable, warnings } = read;
+	if (!targets.length && !usable.length) {
 		throw new VisualUsageError(
 			`Nothing to preview: no reference can be used.\n${unavailable.map(({ message }) => `  ${message}`).join("\n")}`,
 		);
@@ -139,7 +145,7 @@ export async function buildPreview(options: BuildPreviewOptions): Promise<BuiltP
 	// The copied pages too: this site's list decides who drives its frames, never a source's.
 	for (const page of [
 		...targets.map((target) => join(target, STATIC_FRAME_FILE)),
-		...(await copyReferences(loaded, out)),
+		...(await copyReferences(read.references, out)),
 	]) {
 		const file = join(out, page);
 		writeFileSync(file, withShells(readFileSync(file, "utf8"), shells));
@@ -148,16 +154,17 @@ export async function buildPreview(options: BuildPreviewOptions): Promise<BuiltP
 		catalogue,
 		targets.map((target) => ({ target, src: `./${target}/${STATIC_FRAME_FILE}` })),
 	);
-	const shell = composeShell(own, loaded, unavailable);
+	const sources = pageSources(own, read.references);
 	const index = previewIndex(own, targets, shells);
-	writeFileSync(join(out, "index.html"), shellPage(shell));
-	writeFileSync(join(out, EMBED_FILE), embedPage(embedData(shell, shell.frames)));
+	writeFileSync(join(out, "index.html"), shellPage(shellPageData(sources)));
+	writeFileSync(join(out, EMBED_FILE), embedPage(embedData(sources)));
 	writeFileSync(join(out, PREVIEW_INDEX_FILE), JSON.stringify(index));
 	return {
 		out,
 		targets,
-		references: loaded.map((each) => each.name),
+		references: usable,
 		unavailable,
+		warnings,
 		diagnostics: catalogue.diagnostics,
 	};
 }

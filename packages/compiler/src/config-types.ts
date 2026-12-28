@@ -71,9 +71,10 @@ export interface PreviewConfig {
 	 */
 	references?: Readonly<Record<string, string>>;
 	/**
-	 * The origins, besides its own, whose pages may drive this preview's frames, for a preview
-	 * others reference by URL: `https://preview.example.com`, or `https://*.example.com` for every
-	 * subdomain. None by default. A page listed here can send any props to the components.
+	 * The origins, besides its own, whose pages may show this preview's controls and components, for
+	 * a preview others reference by URL: `https://preview.example.com`, or `https://*.example.com`
+	 * for every subdomain. None by default. A page listed here can send any props to the components.
+	 * Any other page can show the examples as written, and send none (ADR-0183).
 	 */
 	shells?: ReadonlyArray<string>;
 	/**

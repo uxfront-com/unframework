@@ -205,7 +205,7 @@ export async function preview(
 		for (const diagnostic of built.diagnostics) {
 			io.stderr(diagnosticLine(diagnostic, io.cwd));
 		}
-		for (const { message } of built.unavailable) {
+		for (const message of [...built.unavailable.map((each) => each.message), ...built.warnings]) {
 			io.stderr(`unframework preview build: warning: ${message}\n`);
 		}
 		const shown = [

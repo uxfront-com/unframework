@@ -40,6 +40,9 @@ const TYPES: Record<string, string> = {
 	".json": "application/json",
 };
 
+/** The header that lets a page on another origin read a file. */
+const CORS = { "access-control-allow-origin": "*" };
+
 /** A server on a free port, which it holds until `stop`. */
 interface Host {
 	origin: string;
@@ -94,7 +97,11 @@ const files =
 			response.writeHead(404).end();
 			return;
 		}
-		response.writeHead(200, { "content-type": TYPES[extname(file)] ?? "text/plain" });
+		response.writeHead(200, {
+			"content-type": TYPES[extname(file)] ?? "text/plain",
+			// What a host a page references by URL has to set up (ADR-0183).
+			...(pathname.endsWith("/preview.json") ? CORS : {}),
+		});
 		response.end(readFileSync(file));
 	};
 
@@ -139,7 +146,7 @@ const shellData = (site: string) =>
 		frames: Array<Record<string, unknown>>;
 		examples: Array<{ id: string; title: string }>;
 		components: Array<{ id: string }>;
-		references?: Array<{ name: string; message?: string }>;
+		sources?: Array<{ name?: string; url?: string }>;
 	};
 
 const status = (page: Page, target: string) =>
@@ -189,7 +196,7 @@ describe("which references a build applies", { timeout: 180_000 }, () => {
 		}
 		// Again, now that both exist.
 		expect((await build("react", { targets: ["react"] })).references).toEqual([]);
-		expect(shellData(join(SITES, "react"))).not.toHaveProperty("references");
+		expect(shellData(join(SITES, "react"))).not.toHaveProperty("sources");
 	});
 
 	it("publishes an index with its targets, its entries and its shells, and no path", () => {
@@ -198,6 +205,7 @@ describe("which references a build applies", { timeout: 180_000 }, () => {
 		expect(index).toEqual({
 			version: 1,
 			shells: [shell.origin],
+			unlisted: "examples",
 			targets: [{ target: "vue", frame: "vue/frame.html" }],
 			examples: [
 				expect.objectContaining({ id: "examples/Tags", description: "A tag at its defaults." }),
@@ -300,7 +308,7 @@ describe("a composed page", { timeout: 180_000 }, () => {
 			referencesOnly: true,
 			references: { react: react.origin, vue: vue.origin },
 		});
-		expect(built).toMatchObject({ references: ["react", "vue"], unavailable: [] });
+		expect(built).toMatchObject({ references: ["react", "vue"], unavailable: [], warnings: [] });
 		expect(existsSync(join(SITES, "by-url/references"))).toBe(false);
 		shell.serve(files(join(SITES, "by-url")));
 		const page = await browser.newPage();
@@ -313,9 +321,18 @@ describe("a composed page", { timeout: 180_000 }, () => {
 		// The embed goes on to the reference's own, which is public, with every parameter.
 		await page.goto(`${shell.origin}/embed.html?example=examples/Tags&target=vue&controls=bottom`);
 		await page.getByText("Tag", { exact: true }).first().waitFor();
-		expect(page.url()).toBe(`${vue.origin}/vue/frame.html?example=examples%2FTags&controls=bottom`);
+		expect(page.url()).toMatch(
+			new RegExp(
+				`^${vue.origin}/vue/frame\\.html\\?example=examples%2FTags&load=\\w+&controls=bottom$`,
+			),
+		);
 
-		vue.serve(down);
+		// Its index answers and its frame doesn't.
+		vue.serve((request, response) =>
+			request.url === "/preview.json"
+				? files(join(SITES, "vue"))(request, response)
+				: down(request, response),
+		);
 		await page.clock.install();
 		await page.goto(`${shell.origin}/`);
 		await expect.poll(() => status(page, "react").textContent()).toBe("rendered");
@@ -329,18 +346,78 @@ describe("a composed page", { timeout: 180_000 }, () => {
 		await page.close();
 	});
 
-	it("says which origin to add when a preview doesn't list the page's, and drives nothing", async () => {
+	it("shows a preview that doesn't list the page as written, and says which origin to add", async () => {
 		const vue = await listen(files(join(SITES, "vue")));
 		await build("unlisted", { referencesOnly: true, references: { vue: vue.origin } });
 		const site = await listen(files(join(SITES, "unlisted")));
 		const page = await browser.newPage();
 		await page.goto(`${site.origin}/`);
+		await expect.poll(() => status(page, "vue").textContent()).toBe("as written");
+		await page.frameLocator('figure[data-target="vue"] iframe').getByText("Tag").waitFor();
 		await expect(problems(page).textContent()).resolves.toBe(
-			`The reference "vue" at ${vue.origin}/ doesn't let this page show it: add "${site.origin}" to preview.shells in that preview's unframework.config.ts, and build it again.`,
+			`The reference "vue" at ${vue.origin}/ shows its examples as written, with no controls and no components. To get them, add "${site.origin}" to preview.shells in that preview's unframework.config.ts, and build it again.`,
 		);
-		const frame = page.frameLocator('figure[data-target="vue"] iframe');
-		await frame.getByText("This page is a frame of unframework preview").waitFor();
-		await expect(status(page, "vue").textContent()).resolves.toBe("no answer");
+		await expect(page.locator('[data-entry^="component:"]').count()).resolves.toBe(0);
+		await expect(page.locator("[data-uf-no-controls]").textContent()).resolves.toBe(
+			"This example shows as written, with no controls.",
+		);
+		// Its index gives the example's `tone`, which nothing on this page could set.
+		await expect(page.getByRole("radio", { name: "warn" }).count()).resolves.toBe(0);
+		await page.close();
+	});
+
+	it("leaves out what a preview built by 0.11.0 can't show, and shows the rest", async () => {
+		const react = await listen(files(join(SITES, "react")));
+		const vue = await listen(files(join(SITES, "vue")));
+		// 0.11.0's index: no `unlisted`, and with an Astro target beside its own.
+		const asBefore =
+			(name: string, targets: PreviewIndex["targets"]): RequestListener =>
+			(request, response) => {
+				if (request.url !== "/preview.json") {
+					files(join(SITES, name))(request, response);
+					return;
+				}
+				const index = JSON.parse(
+					readFileSync(join(SITES, name, "preview.json"), "utf8"),
+				) as PreviewIndex;
+				delete index.unlisted;
+				index.targets.push(...targets);
+				response.writeHead(200, CORS).end(JSON.stringify(index));
+			};
+		react.serve(asBefore("react", [{ target: "astro", frame: "astro/frame.html" }]));
+		vue.serve(asBefore("vue", []));
+		await build("before", {
+			referencesOnly: true,
+			references: { react: react.origin, vue: vue.origin },
+		});
+		shell.serve(files(join(SITES, "before")));
+		const page = await browser.newPage();
+		const requested: Array<string> = [];
+		page.on("request", (request) => requested.push(request.url()));
+		await page.goto(`${shell.origin}/`);
+		for (const target of ["react", "vue"]) {
+			await expect.poll(() => status(page, target).textContent()).toBe("rendered");
+		}
+		await expect(problems(page).textContent()).resolves.toBe(
+			`The reference "react" at ${react.origin}/ can show an outdated example on astro, so that frame is left out: build that preview again with a newer version of Unframework.`,
+		);
+		await expect(page.locator('figure[data-target="astro"] iframe').count()).resolves.toBe(0);
+		await expect(status(page, "astro").textContent()).resolves.toBe("left out");
+		expect(requested.filter((url) => url.includes("/astro/"))).toEqual([]);
+		await page.goto(`${shell.origin}/embed.html?example=examples/Tags&target=astro`);
+		await page.getByText("build that preview again").waitFor();
+
+		// A page neither lists gets no frame, and no 30 seconds of silence.
+		const stranger = await listen(files(join(SITES, "before")));
+		await page.goto(`${stranger.origin}/`);
+		await page.getByRole("heading", { name: "Nothing to show" }).waitFor();
+		await expect(problems(page).locator("p").allTextContents()).resolves.toEqual(
+			[react, vue].map(
+				(host, index) =>
+					`The reference "${["react", "vue"][index]}" at ${host.origin}/ doesn't let this page show it: add "${stranger.origin}" to preview.shells in that preview's unframework.config.ts, and build it again.`,
+			),
+		);
+		await expect(page.locator("iframe").count()).resolves.toBe(0);
 		await page.close();
 	});
 
@@ -420,7 +497,7 @@ describe("a composed page", { timeout: 180_000 }, () => {
 			],
 			{ cwd: ROOT, stdout: (text) => stdout.push(text), stderr: (text) => stderr.push(text) },
 		);
-		const message = `The reference "vue" at ${vue.origin}/ couldn't be reached (UND_ERR_SOCKET) when this page was built: build this page again once it answers.`;
+		const message = `The reference "vue" at ${vue.origin}/ couldn't be reached (UND_ERR_SOCKET) when this page was built: this page shows it once it answers.`;
 		expect(code).toBe(0);
 		expect(stderr).toEqual([`unframework preview build: warning: ${message}\n`]);
 		expect(stdout).toEqual([`unframework preview build: ${out} (references: react)\n`]);
@@ -428,7 +505,115 @@ describe("a composed page", { timeout: 180_000 }, () => {
 		const page = await browser.newPage();
 		await page.goto(`${site.origin}/`);
 		await expect.poll(() => status(page, "react").textContent()).toBe("rendered");
-		await expect(problems(page).textContent()).resolves.toBe(message);
+		await expect(problems(page).textContent()).resolves.toBe(
+			`The reference "vue" at ${vue.origin}/ isn't answering: check that it's up, then load this page again.`,
+		);
+		// Up again, with no build.
+		vue.serve(files(join(SITES, "vue")));
+		await page.reload();
+		await page.locator('figure[data-target="vue"]').waitFor();
+		await expect(problems(page).textContent()).resolves.toContain("shows its examples as written");
+		await page.close();
+	});
+
+	it("tells a host that's down from one with no header, an error or another version", async () => {
+		const index = readFileSync(join(SITES, "vue/preview.json"), "utf8");
+		const answers =
+			(code: number, body: string, headers = {}): RequestListener =>
+			(_request, response) =>
+				void response.writeHead(code, headers).end(body);
+		const cases: Array<[name: string, handler: RequestListener, problem: string]> = [
+			["down", down, "isn't answering"],
+			["closed", answers(200, index), 'send "Access-Control-Allow-Origin: *" with that file'],
+			["missing", answers(404, "", CORS), "has no valid preview.json"],
+			["broken", answers(503, "", CORS), "answered 503"],
+			["newer", answers(200, '{"version":2}', CORS), "it is newer, so update Unframework"],
+			["html", answers(200, "<!doctype html>", CORS), "has no valid preview.json"],
+			[
+				"outside",
+				answers(
+					200,
+					JSON.stringify({ ...EMPTY, targets: [{ target: "react", frame: "../x/frame.html" }] }),
+					CORS,
+				),
+				"has no valid preview.json",
+			],
+			[
+				"cut",
+				(_request, response) => {
+					response.writeHead(200, { ...CORS, "content-length": "999" });
+					response.write("{", () => response.destroy());
+				},
+				"isn't answering",
+			],
+		];
+		const references: Record<string, string> = {};
+		for (const [name, handler] of cases) {
+			references[name] = (await listen(handler)).origin;
+		}
+		await build("failures", {
+			referencesOnly: true,
+			references: { ...references, react: join(SITES, "react") },
+		});
+		const site = await listen(files(join(SITES, "failures")));
+		const page = await browser.newPage();
+		await page.goto(`${site.origin}/`);
+		await expect.poll(() => problems(page).locator("p").count()).toBe(cases.length);
+		const lines = await problems(page).locator("p").allTextContents();
+		for (const [index_, [name, , problem]] of cases.entries()) {
+			expect(lines[index_]).toContain(`The reference "${name}" at ${references[name]}/ `);
+			expect(lines[index_]).toContain(problem);
+		}
+		await expect.poll(() => status(page, "react").textContent()).toBe("rendered");
+		await page.close();
+	});
+
+	it("shows a returning reader what a reference has deployed since, whatever the browser kept", async () => {
+		// A host that lets a browser keep every file for ten minutes.
+		const deploy =
+			(...titles: Array<string>): RequestListener =>
+			(_request, response) => {
+				const examples = titles.map((title) => example(title.toLowerCase(), title));
+				response.writeHead(200, { ...CORS, "cache-control": "max-age=600" });
+				response.end(JSON.stringify({ ...EMPTY, unlisted: "examples", examples }));
+			};
+		const host = await listen(deploy("First"));
+		const root = shellProject();
+		await buildPreview({ root, references: { kept: host.origin } });
+		const site = await listen(files(join(root, ".unframework/preview")));
+		const reader = await browser.newContext();
+		const titles = async () => {
+			const page = await reader.newPage();
+			await page.goto(`${site.origin}/`);
+			const entries = page.locator('nav [data-entry^="example:"]');
+			await entries.first().waitFor();
+			return entries.allTextContents();
+		};
+		await expect(titles()).resolves.toEqual(["First"]);
+		host.serve(deploy("First", "Second"));
+		await expect(titles()).resolves.toEqual(["First", "Second"]);
+		await reader.close();
+	});
+
+	it("gives up on an index that never ends, and shows it as loading until then", async () => {
+		const slow = await listen(down);
+		await build("slow", {
+			referencesOnly: true,
+			references: { slow: slow.origin, react: join(SITES, "react") },
+		});
+		slow.serve((_request, response) => {
+			response.writeHead(200, CORS).write("{");
+		});
+		const site = await listen(files(join(SITES, "slow")));
+		const page = await browser.newPage();
+		await page.clock.install();
+		await page.goto(`${site.origin}/`);
+		await expect.poll(() => status(page, "react").textContent()).toBe("rendered");
+		const loading = page.locator("[data-uf-loading]");
+		await expect(loading.textContent()).resolves.toBe("Loading slow…");
+		await page.clock.fastForward(10_000);
+		await expect.poll(() => problems(page).textContent()).toContain("isn't answering");
+		await expect(loading.isHidden()).resolves.toBe(true);
 		await page.close();
 	});
 });
@@ -554,6 +739,7 @@ describe("a reference that can't be used", () => {
 		]),
 		...[
 			{ shells: "*" },
+			{ unlisted: "everything" },
 			{ examples: {} },
 			{ examples: [{ ...example("a", "A"), key: "component:a" }] },
 			{ examples: [{ ...example("a", "A"), order: "1" }] },
@@ -588,13 +774,18 @@ describe("a reference that can't be used", () => {
 		expect(existsSync(out)).toBe(false);
 
 		// By URL, the others still show.
-		const host = await listen((_request, response) => response.end(text));
+		const host = await listen((_request, response) => response.writeHead(200, CORS).end(text));
 		const good = written({ ...EMPTY, examples: [example("a", "A")] });
 		const built = await buildPreview({ root, out, references: { bad: host.origin, good } });
 		expect(built.references).toEqual(["good"]);
 		expect(built.unavailable).toMatchObject([{ name: "bad", url: `${host.origin}/` }]);
 		expect(built.unavailable[0]!.message).toContain(problem);
-		expect(shellData(out).references).toEqual(built.unavailable);
+		// The page asks for it again each time it loads, so it has the URL and no message.
+		expect(shellData(out).sources).toMatchObject([
+			{ frames: [] },
+			{ name: "bad", url: `${host.origin}/` },
+			{ name: "good" },
+		]);
 	});
 
 	it("says what a host answered, and fails when nothing is left to show", async () => {
@@ -618,16 +809,50 @@ describe("a reference that can't be used", () => {
 		).rejects.toThrow(/"slow" at \S+ didn't answer within 10 seconds/);
 	});
 
-	it("frames a redirected reference where the redirect led", async () => {
-		const index = JSON.stringify({ ...EMPTY, examples: [example("a", "A")] });
-		const real = await listen((_request, response) => response.end(index));
+	it("keeps a redirected reference's own URL, and frames it where the redirect leads", async () => {
+		const index = JSON.stringify({
+			...EMPTY,
+			unlisted: "examples",
+			examples: [example("a", "A")],
+		});
+		const real = await listen((_request, response) => response.writeHead(200, CORS).end(index));
 		const old = await listen((request, response) =>
-			response.writeHead(302, { location: `${real.origin}/new${request.url}` }).end(),
+			response.writeHead(302, { ...CORS, location: `${real.origin}/new${request.url}` }).end(),
 		);
 		const root = shellProject();
 		await buildPreview({ root, references: { moved: old.origin } });
-		expect(shellData(join(root, ".unframework/preview")).frames).toMatchObject([
-			{ src: `${real.origin}/new/react/frame.html` },
+		const out = join(root, ".unframework/preview");
+		expect(shellData(out).sources).toMatchObject([
+			{ frames: [] },
+			{ name: "moved", url: `${old.origin}/` },
+		]);
+		const site = await listen(files(out));
+		const page = await browser.newPage();
+		await page.goto(`${site.origin}/`);
+		const frame = page.locator('figure[data-target="react"] iframe');
+		await expect(frame.getAttribute("src")).resolves.toMatch(
+			new RegExp(`^${real.origin}/new/react/frame\\.html\\?load=`),
+		);
+		await page.close();
+	});
+
+	it("warns about a host that sends no CORS header, and not about one that answers an origin", async () => {
+		const index = JSON.stringify({ ...EMPTY, examples: [example("a", "A")] });
+		const closed = await listen((_request, response) => response.end(index));
+		const open = await listen(({ headers: { origin } }, response) =>
+			response
+				.writeHead(200, origin ? { "access-control-allow-origin": origin, vary: "Origin" } : {})
+				.end(index),
+		);
+		const root = shellProject();
+		const stderr: Array<string> = [];
+		const code = await preview(
+			["build", `--reference=closed=${closed.origin}`, `--reference=open=${open.origin}`],
+			{ cwd: root, stdout: () => undefined, stderr: (text) => stderr.push(text) },
+		);
+		expect(code).toBe(0);
+		expect(stderr).toEqual([
+			`unframework preview build: warning: The reference "closed" at ${closed.origin}/ sends no Access-Control-Allow-Origin header with its preview.json, so a page on another origin can't read it, unless that host allows the page's origin by name: send "Access-Control-Allow-Origin: *" with that file.\n`,
 		]);
 	});
 

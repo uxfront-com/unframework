@@ -1,5 +1,6 @@
 // The preview shell's fixtures and the browser commands that serve them, as both sides of the
 // shell's browser test see them: `shell-fixture.ts` implements the commands in Node.
+import type { RemoteReference } from "../src/preview/load-index.ts";
 import type { ShellData } from "../src/preview/shell.ts";
 
 /**
@@ -17,7 +18,9 @@ export const SHELL_FIXTURES = [
 export type ShellFixture = (typeof SHELL_FIXTURES)[number];
 
 /** What a composed page's data adds to a fixture's, for a preview with references (ADR-0180). */
-export type ShellPatch = Pick<ShellData, "references"> & {
+export type ShellPatch = {
+	/** The references by URL, which the page reads as it loads (ADR-0183). */
+	references?: Array<RemoteReference>;
 	frames?: Array<Omit<ShellData["frames"][number], "src">>;
 };
 

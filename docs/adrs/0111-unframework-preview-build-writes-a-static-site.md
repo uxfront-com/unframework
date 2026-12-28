@@ -1,6 +1,6 @@
 # ADR-0111: `unframework preview build` writes a static site
 
-- **Status:** Accepted, amended by ADR-0112, ADR-0180 and ADR-0182
+- **Status:** Accepted, amended by ADR-0112, ADR-0180, ADR-0182 and ADR-0183
 - **Date:** 2026-11-17
 - **Plan:** §8.6, §9 M7; ADR-0088, ADR-0104; amends ADR-0088
 

@@ -4,15 +4,30 @@
 // takes answers only from those frames, at their origins. The page is static: the catalogue is
 // written into it as JSON, and its script is the function below, so no build serves it, and a
 // static preview writes it as its `index.html`, with each frame's page at a relative URL (ADR-0111).
+// With a reference by URL, the page reads that preview's index each time it loads, and adds its
+// entries and frames to those it has (ADR-0183).
 import { createServer } from "node:http";
 import type { Server } from "node:http";
 import type { AddressInfo } from "node:net";
 
 import type { PreviewCatalogue } from "./catalogue.ts";
+import { composeKit } from "./compose.ts";
+import type { PreviewSource } from "./compose.ts";
 import type { ExampleControlGroup } from "./instrument.ts";
+import { LOAD_RULES, loadIndex } from "./load-index.ts";
+import type { LoadedIndex, LoadRules, RemoteReference } from "./load-index.ts";
 import { controlKit, controlStyles, PALETTE } from "./panel.ts";
 import type { ControlKit } from "./panel.ts";
-import { EMBED_FILE, EXAMPLE_PARAM, PREVIEW_MESSAGE, TARGET_PARAM } from "./protocol.ts";
+import { indexReader } from "./preview-index.ts";
+import {
+	EMBED_FILE,
+	EXAMPLE_PARAM,
+	LOAD_PARAM,
+	PREVIEW_MESSAGE,
+	TARGET_PARAM,
+	UNLISTED_VIEW,
+	VIEW_PARAM,
+} from "./protocol.ts";
 import { PREVIEW_HOST } from "./servers.ts";
 import { allowsShell } from "./shells.ts";
 
@@ -29,16 +44,11 @@ export interface ShellData {
 		label?: string;
 		/** The reference by URL it comes from, by name, whose host may be down (ADR-0180). */
 		reference?: string;
+		/** What the frame does for this page: examples as written, or nothing it can trust (ADR-0183). */
+		view?: "limited" | "outdated";
 		/** The keys of the entries its preview has, when it lacks some of the page's (ADR-0180). */
 		entries?: Array<string>;
 	}>;
-	/**
-	 * The previews on other hosts that a static preview references (ADR-0180): the origins each one's
-	 * frames answer, or why the build could not use it.
-	 */
-	references?: Array<
-		{ name: string; url: string } & ({ shells: ReadonlyArray<string> } | { message: string })
-	>;
 	/** In the catalogue's order, with the metadata of ADR-0110. */
 	examples: Array<{
 		key: string;
@@ -58,6 +68,12 @@ export interface ShellData {
 		uncontrolled: PreviewCatalogue["components"][number]["uncontrolled"];
 	}>;
 }
+
+/**
+ * What the page is given: its data, or with a reference by URL, the previews it joins itself, in
+ * order, whose references it reads as it loads (ADR-0183).
+ */
+export type ShellPageData = ShellData | { sources: Array<PreviewSource | RemoteReference> };
 
 /** The shell's data, from the catalogue and the frame pages' URLs. */
 export function shellData(
@@ -194,6 +210,9 @@ h1 { margin: 0; font-size: 18px; line-height: 1.3; font-weight: 600; overflow-wr
 .references { flex: none; padding: 10px 20px; border-bottom: 1px solid var(--line); background: var(--panel); color: var(--failed); overflow-wrap: anywhere; }
 .references p { margin: 0; max-width: 90ch; }
 .references p + p { margin-top: 4px; }
+.references [data-note] { color: var(--fg); }
+.loading { flex: none; margin: 0; padding: 10px 20px; border-bottom: 1px solid var(--line); background: var(--panel); color: var(--muted); overflow-wrap: anywhere; }
+.loading[hidden] { display: none; }
 .frames {
   flex: 1; overflow: auto; padding: 16px 20px; display: grid; gap: 12px; align-content: start;
   grid-template-columns: repeat(auto-fill, minmax(20rem, 1fr));
@@ -212,6 +231,7 @@ figcaption output[data-state="failed"] { color: var(--failed); }
 figcaption output[data-state="failed"]::before { background: var(--failed); }
 /* What the frame last showed is another entry's. */
 figure:has(output[data-state="absent"]) iframe { visibility: hidden; }
+.instead { margin: 0; padding: 16px 20px; }
 iframe { display: block; width: 100%; height: 14rem; border: 0; resize: vertical; background: #ffffff; color-scheme: light; }
 .frames[data-view="one"] iframe { flex: 1; height: auto; resize: none; }
 
@@ -244,16 +264,19 @@ dialog button { padding: 3px 10px; border: 1px solid var(--line-strong); border-
 `;
 
 /** The shell page. */
-export function shellPage(data: ShellData): string {
+export function shellPage(data: ShellPageData): string {
 	// A preview of one target opens on the view that fills the canvas, written into the page so
 	// nothing moves once its script runs, and has no switch, since a choice of one is none.
-	const single = data.frames.length === 1;
+	// A page that still has references to read can't tell yet, so its script decides.
+	const single = "frames" in data && data.frames.length === 1;
 	const constants = {
 		message: PREVIEW_MESSAGE,
 		themeKey: THEME_KEY,
 		controlsKey: CONTROLS_KEY,
 		embed: { file: EMBED_FILE, example: EXAMPLE_PARAM, target: TARGET_PARAM },
+		frame: { load: LOAD_PARAM, view: VIEW_PARAM, unlisted: UNLISTED_VIEW },
 		readyTimeout: READY_TIMEOUT_MS,
+		index: LOAD_RULES,
 	};
 	const chevron = `<svg class="chevron" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 4.5 6 7.5 9 4.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 	return `<!doctype html>
@@ -302,6 +325,7 @@ export function shellPage(data: ShellData): string {
         </fieldset>
       </div>
       <div class="references" data-uf-references role="status" hidden></div>
+      <p class="loading" data-uf-loading role="status" hidden></p>
       <div class="frames" data-view="${single ? "one" : "all"}"></div>
     </main>
     <section class="controls" data-side="right" aria-labelledby="uf-controls-label">
@@ -328,7 +352,7 @@ export function shellPage(data: ShellData): string {
     </dialog>
     <template id="uf-chevron">${chevron}</template>
     <script type="application/json" id="uf-preview-data">${scriptJson(data)}</script>
-    <script>(${shellScript.toString()})(${scriptJson(constants)}, ${controlKit.toString()}, ${allowsShell.toString()});</script>
+    <script>(${shellScript.toString()})(${scriptJson(constants)}, ${controlKit.toString()}, ${allowsShell.toString()}, ${composeKit.toString()}, ${indexReader.toString()}, ${loadIndex.toString()});</script>
   </body>
 </html>
 `;
@@ -339,7 +363,9 @@ export function shellPage(data: ShellData): string {
  * sends them to every frame on each change and whenever a frame says it is ready (a frame reloads
  * when Vite optimises a dependency it found), and shows each frame's last answer. The sidebar is
  * two trees with the keyboard model of the ARIA tree view pattern: the examples by category
- * (ADR-0110) and the components.
+ * (ADR-0110) and the components. It draws what it knows at once. As each reference's index arrives,
+ * it adds that preview's entries and frames around those already there, which stay as the reader
+ * left them (ADR-0183).
  */
 function shellScript(
 	constants: {
@@ -347,15 +373,20 @@ function shellScript(
 		themeKey: string;
 		controlsKey: string;
 		embed: { file: string; example: string; target: string };
+		frame: { load: string; view: string; unlisted: string };
 		readyTimeout: number;
+		index: LoadRules;
 	},
 	makeKit: () => ControlKit,
 	allows: typeof allowsShell,
+	makeComposer: typeof composeKit,
+	makeReader: typeof indexReader,
+	load: typeof loadIndex,
 ): void {
 	type Control = ShellData["components"][number]["controls"][number];
 	type Component = ShellData["components"][number];
 	type Example = ShellData["examples"][number];
-	const data = JSON.parse(document.getElementById("uf-preview-data")!.textContent) as ShellData;
+	const data = JSON.parse(document.getElementById("uf-preview-data")!.textContent) as ShellPageData;
 	const $ = <T extends Element>(selector: string) => document.querySelector<T>(selector)!;
 	const filter = $<HTMLInputElement>("#uf-filter");
 	const trees = [...document.querySelectorAll<HTMLElement>("[data-uf-tree]")];
@@ -365,12 +396,14 @@ function shellScript(
 	const description = $<HTMLElement>("[data-uf-description]");
 	const view = $<HTMLFieldSetElement>("[data-uf-view]");
 	const referenceBox = $<HTMLElement>("[data-uf-references]");
+	const loadingLine = $<HTMLElement>("[data-uf-loading]");
 	const grid = $<HTMLElement>(".frames");
 	const form = $<HTMLFormElement>("[data-uf-controls]");
 	const exampleBox = $<HTMLElement>("[data-uf-example-controls]");
 	const noControls = $<HTMLElement>("[data-uf-no-controls]");
 	const componentReference = $<HTMLElement>("[data-uf-component-reference]");
 	const controlsHeading = $<HTMLElement>("#uf-controls-label");
+	const controlsBody = $<HTMLElement>("#uf-controls-body");
 	const themeButton = $<HTMLButtonElement>("[data-uf-theme]");
 	const dialog = $<HTMLDialogElement>("dialog");
 	const chevron = $<HTMLTemplateElement>("#uf-chevron");
@@ -384,26 +417,22 @@ function shellScript(
 	controlsHeading.after(statusLine);
 	// The pane's toggle (ADR-0141). The page's head read the stored state before the first paint.
 	const root = document.documentElement;
-	const [paneToggle, paneBadge] = kit.toggle(
-		$<HTMLElement>("#uf-controls-body"),
-		statusLine,
-		(collapsed) => {
+	const [paneToggle, paneBadge] = kit.toggle(controlsBody, statusLine, (collapsed) => {
+		if (collapsed) {
+			root.dataset.controls = "collapsed";
+		} else {
+			delete root.dataset.controls;
+		}
+		try {
 			if (collapsed) {
-				root.dataset.controls = "collapsed";
+				localStorage.setItem(constants.controlsKey, "collapsed");
 			} else {
-				delete root.dataset.controls;
+				localStorage.removeItem(constants.controlsKey);
 			}
-			try {
-				if (collapsed) {
-					localStorage.setItem(constants.controlsKey, "collapsed");
-				} else {
-					localStorage.removeItem(constants.controlsKey);
-				}
-			} catch {
-				// Storage may be off: the state then holds until the page reloads.
-			}
-		},
-	);
+		} catch {
+			// Storage may be off: the state then holds until the page reloads.
+		}
+	});
 	statusLine.after(paneToggle, paneBadge);
 	kit.collapse(paneToggle, root.dataset.controls === "collapsed");
 	let selected: string | undefined;
@@ -413,6 +442,34 @@ function shellScript(
 	let currentExample: Example | undefined;
 	let props: Record<string, unknown> = {};
 	let seq = 0;
+	// What the page has: all of it, or the sources known so far, each at its place in the order.
+	const sources = "sources" in data ? data.sources : [];
+	const references = sources.filter((each) => "url" in each);
+	const known = new Map(
+		sources.flatMap((each): Array<[string | undefined, PreviewSource]> =>
+			"url" in each ? [] : [[each.name, each]],
+		),
+	);
+	const { compose } = makeComposer();
+	const joined = (): ShellData =>
+		"sources" in data ? compose(sources.flatMap((each) => known.get(each.name) ?? [])) : data;
+	let shown = joined();
+	/** The references whose index hasn't arrived or failed yet. */
+	const pending = new Set(references.map((each) => each.name));
+
+	/**
+	 * Puts elements in order in their parent. One already in order is never moved: moving an iframe
+	 * reloads it, and moving an element drops its focus.
+	 */
+	const place = (parent: Element, children: ReadonlyArray<Element>) => {
+		let next: Element | null = null;
+		for (const child of children.toReversed()) {
+			if (child.parentElement !== parent || child.nextElementSibling !== next) {
+				parent.insertBefore(child, next);
+			}
+			next = child;
+		}
+	};
 
 	// Theme: the system's, until the reader picks one, which the page keeps.
 	const dark = matchMedia("(prefers-color-scheme: dark)");
@@ -447,7 +504,10 @@ function shellScript(
 	applyTheme();
 
 	// Frames, and the choice of all targets or one.
-	const frames = data.frames.map(({ target, src, label = target, reference, entries: keys }) => {
+	// One token for this load, on each URL on a reference's host: its frame pages keep their names
+	// after a redeploy, so a browser could reuse an old one (ADR-0183).
+	const token = Date.now().toString(36);
+	const makeFrame = ({ target, src, reference, view: mode }: ShellData["frames"][number]) => {
 		// The frame's own origin, to which the shell posts and from which it takes answers.
 		const url = new URL(src, location.href);
 		const origin = url.origin;
@@ -455,8 +515,7 @@ function shellScript(
 		figure.dataset.target = target;
 		const caption = document.createElement("figcaption");
 		const name = document.createElement("span");
-		name.textContent = label;
-		// The example's own URL on this target (ADR-0112), relative to the shell: \`select\` sets it.
+		// The example's own URL on this target (ADR-0112), relative to the shell: `showLinks` sets it.
 		const link = document.createElement("a");
 		link.textContent = "Open";
 		link.target = "_blank";
@@ -464,57 +523,138 @@ function shellScript(
 		link.hidden = true;
 		const status = document.createElement("output");
 		caption.append(name, link, status);
-		const iframe = document.createElement("iframe");
-		iframe.title = `${label} preview`;
+		figure.append(caption);
+		if (reference !== undefined) {
+			url.searchParams.set(constants.frame.load, token);
+		}
 		const page = url.href;
-		url.searchParams.set("shell", location.origin);
-		iframe.src = url.href;
-		figure.append(caption, iframe);
-		grid.append(figure);
+		let iframe: HTMLIFrameElement | undefined;
+		if (mode === "outdated") {
+			const instead = document.createElement("p");
+			instead.className = "instead";
+			instead.textContent = "This frame could show an outdated example: build that preview again.";
+			figure.append(instead);
+		} else {
+			iframe = document.createElement("iframe");
+			if (mode === "limited") {
+				url.searchParams.set(constants.frame.view, constants.frame.unlisted);
+			}
+			url.searchParams.set("shell", location.origin);
+			iframe.src = url.href;
+			figure.append(iframe);
+		}
+		// Its choice in the switch.
+		const choice = document.createElement("label");
+		const radio = document.createElement("input");
+		radio.type = "radio";
+		radio.name = "uf-view";
+		const choiceName = document.createElement("span");
+		choice.append(radio, choiceName);
 		return {
 			target,
-			label,
+			label: "",
 			reference,
+			mode,
+			keys: undefined as Array<string> | undefined,
 			/** Whether its preview has an entry: a reference may lack some of the page's (ADR-0180). */
-			has: (key: string) => !keys || keys.includes(key),
+			has(key: string): boolean {
+				return !this.keys || this.keys.includes(key);
+			},
+			/** Its caption, which names its preview once another shows the same target. */
+			setLabel(label: string) {
+				this.label = label;
+				name.textContent = label;
+				choiceName.textContent = label;
+				radio.value = label;
+				if (iframe) {
+					iframe.title = `${label} preview`;
+				}
+			},
 			page,
 			origin,
 			iframe,
 			link,
 			status,
 			figure,
+			choice,
+			radio,
 			ready: false,
 			/** Set once the frame is given up on, until it says it is ready. */
 			silent: false,
 		};
-	});
-	// One target has no choice to make: the page already shows it in the one-target view.
-	const choices = frames.length > 1 ? ["all", ...frames.map((each) => each.label)] : [];
-	for (const value of choices) {
-		const label = document.createElement("label");
-		const radio = document.createElement("input");
-		radio.type = "radio";
-		radio.name = "uf-view";
-		radio.value = value;
-		radio.checked = value === "all";
-		label.append(radio, value === "all" ? "All" : value);
-		view.append(label);
-	}
-	view.addEventListener("change", (event) => {
-		const value = (event.target as HTMLInputElement).value;
-		grid.dataset.view = value === "all" ? "all" : "one";
+	};
+	type Frame = ReturnType<typeof makeFrame>;
+	const made = new Map<string, Frame>();
+	let frames: Array<Frame> = [];
+	/** The one frame the reader chose, or every one. */
+	let chosen: Frame | undefined;
+	const all = document.createElement("label");
+	const allRadio = document.createElement("input");
+	allRadio.type = "radio";
+	allRadio.name = "uf-view";
+	allRadio.value = "all";
+	allRadio.checked = true;
+	all.append(allRadio, "All");
+
+	const showView = () => {
+		// One target has no choice to make, and fills the canvas once no other can join it.
+		const isSingle = frames.length === 1 && !pending.size;
+		view.hidden = isSingle || (pending.size > 0 && frames.length < 2);
+		grid.dataset.view = chosen || isSingle ? "one" : "all";
 		for (const frame of frames) {
-			frame.figure.hidden = value !== "all" && frame.label !== value;
+			frame.figure.hidden = chosen !== undefined && frame !== chosen;
 		}
+	};
+	/** Shows a frame for each source's target, and gives those that weren't there. */
+	const showFrames = (): Array<Frame> => {
+		const added: Array<Frame> = [];
+		const seen = new Map<string, number>();
+		frames = shown.frames.map((each) => {
+			// Its label may change as others arrive. An index may name one page twice.
+			const page = JSON.stringify([each.reference, each.src]);
+			const count = seen.get(page) ?? 0;
+			seen.set(page, count + 1);
+			const key = `${count} ${page}`;
+			let frame = made.get(key);
+			if (!frame) {
+				frame = makeFrame(each);
+				made.set(key, frame);
+				added.push(frame);
+			}
+			frame.keys = each.entries;
+			const label = each.label ?? each.target;
+			if (frame.label !== label) {
+				frame.setLabel(label);
+			}
+			return frame;
+		});
+		place(
+			grid,
+			frames.map((each) => each.figure),
+		);
+		if (frames.length > 1) {
+			place(view, [all, ...frames.map((each) => each.choice)]);
+		}
+		showView();
+		return added;
+	};
+	view.addEventListener("change", (event) => {
+		chosen = frames.find((each) => each.radio === event.target);
+		showView();
 	});
 
-	const send = (frame: (typeof frames)[number]) => {
+	const send = (frame: Frame) => {
 		if (selected === undefined) {
 			return;
 		}
 		if (!frame.has(selected)) {
 			frame.status.dataset.state = "absent";
 			frame.status.textContent = "not in this preview";
+			return;
+		}
+		if (!frame.iframe) {
+			frame.status.dataset.state = "failed";
+			frame.status.textContent = "left out";
 			return;
 		}
 		if (frame.silent) {
@@ -525,7 +665,13 @@ function shellScript(
 		frame.status.dataset.state = "rendering";
 		frame.status.textContent = "rendering…";
 		frame.iframe.contentWindow?.postMessage(
-			{ type: constants.message, kind: "render", seq, entry: selected, props },
+			{
+				type: constants.message,
+				kind: "render",
+				seq,
+				entry: selected,
+				props: frame.mode === "limited" ? {} : props,
+			},
 			frame.origin,
 		);
 	};
@@ -536,61 +682,92 @@ function shellScript(
 		}
 	};
 
-	// The references that can't be shown, each with why, above the frames (ADR-0180): one the build
-	// could not read, one whose frames refuse this page, and one that stopped answering since.
-	const references = data.references ?? [];
+	// What the reader should know of each reference, above the frames (ADR-0180): why it can't be
+	// shown, or that its frames stopped answering, and a note on one that shows only in part.
 	const problems = new Map<string, string>();
+	const notes = new Map<string, string>();
 	const showProblems = () => {
-		const lines = references.flatMap(({ name }) => {
-			const problem = problems.get(name);
-			if (problem === undefined) {
-				return [];
-			}
-			const line = document.createElement("p");
-			line.textContent = problem;
-			return [line];
-		});
+		const lines = references.flatMap(({ name }) =>
+			[problems, notes].flatMap((each) => {
+				const text = each.get(name);
+				if (text === undefined) {
+					return [];
+				}
+				const line = document.createElement("p");
+				line.textContent = text;
+				line.toggleAttribute("data-note", each === notes);
+				return [line];
+			}),
+		);
 		referenceBox.replaceChildren(...lines);
 		referenceBox.hidden = !lines.length;
 	};
-	const framesOf = (name: string) => frames.filter((each) => each.reference === name);
-	const giveUp = (name: string, problem: string) => {
-		problems.set(name, problem);
-		for (const frame of framesOf(name).filter((each) => !each.ready)) {
-			frame.silent = true;
-			send(frame);
+	const showLoading = () => {
+		loadingLine.hidden = !pending.size;
+		loadingLine.textContent = pending.size ? `Loading ${[...pending].join(", ")}…` : "";
+		if (selected === undefined) {
+			heading.textContent = pending.size ? "Loading the references…" : "Nothing to show";
 		}
-		showProblems();
 	};
-	for (const reference of references) {
-		const { name, url } = reference;
-		if ("message" in reference) {
-			problems.set(name, reference.message);
-		} else if (
-			new URL(url).origin !== location.origin &&
-			!allows(reference.shells, location.origin)
-		) {
-			giveUp(
+	const lateFrames = (name: string) =>
+		frames.filter((each) => each.reference === name && each.iframe && !each.ready);
+	/** Says so when a reference's frames stay silent, which may still answer later. */
+	const watch = ({ name, url }: RemoteReference) => {
+		setTimeout(() => {
+			const late = lateFrames(name);
+			if (!late.length) {
+				return;
+			}
+			problems.set(
 				name,
-				`The reference "${name}" at ${url} doesn't let this page show it: add "${location.origin}" to preview.shells in that preview's unframework.config.ts, and build it again.`,
+				`The reference "${name}" at ${url} isn't answering, so nothing shows for ${late.map((each) => each.label).join(", ")}.`,
 			);
-		} else {
-			setTimeout(() => {
-				const late = framesOf(name).filter((each) => !each.ready);
-				if (late.length) {
-					giveUp(
-						name,
-						`The reference "${name}" at ${url} isn't answering, so nothing shows for ${late.map((each) => each.label).join(", ")}.`,
-					);
-				}
-			}, constants.readyTimeout);
+			for (const frame of late) {
+				frame.silent = true;
+				send(frame);
+			}
+			showProblems();
+		}, constants.readyTimeout);
+	};
+	/** Takes in an index that arrived, unless its frames would answer this page nothing. */
+	const take = ({ name, url: named }: RemoteReference, loaded: LoadedIndex) => {
+		const { index, url, outdated } = loaded;
+		const isListed =
+			new URL(url).origin === location.origin || allows(index.shells, location.origin);
+		const fix = `add "${location.origin}" to preview.shells in that preview's unframework.config.ts, and build it again.`;
+		if (!isListed && index.unlisted === undefined) {
+			problems.set(
+				name,
+				`The reference "${name}" at ${named} doesn't let this page show it: ${fix}`,
+			);
+			return;
 		}
-	}
-	showProblems();
+		if (!isListed) {
+			notes.set(
+				name,
+				`The reference "${name}" at ${named} shows its examples as written, with no controls and no components. To get them, ${fix}`,
+			);
+		} else if (outdated) {
+			notes.set(name, outdated.message);
+		}
+		known.set(name, {
+			name,
+			frames: index.targets.map(({ target, frame }) => ({
+				target,
+				src: `${url}${frame}`,
+				reference: name,
+				...(isListed ? {} : { view: "limited" as const }),
+				...(target === outdated?.target ? { view: "outdated" as const } : {}),
+			})),
+			examples: index.examples,
+			components: isListed ? index.components : [],
+			...(isListed ? {} : { limited: true as const }),
+		});
+	};
 
 	window.addEventListener("message", (event) => {
 		const frame = frames.find(
-			(each) => each.origin === event.origin && each.iframe.contentWindow === event.source,
+			(each) => each.origin === event.origin && each.iframe?.contentWindow === event.source,
 		);
 		const message = event.data as {
 			type?: unknown;
@@ -604,7 +781,7 @@ function shellScript(
 		if (message.kind === "ready") {
 			frame.ready = true;
 			frame.silent = false;
-			if (frame.reference !== undefined && framesOf(frame.reference).every((each) => each.ready)) {
+			if (frame.reference !== undefined && !lateFrames(frame.reference).length) {
 				problems.delete(frame.reference);
 				showProblems();
 			}
@@ -613,7 +790,11 @@ function shellScript(
 		if ((message.kind === "rendered" || message.kind === "failed") && message.seq === seq) {
 			frame.status.dataset.state = message.kind;
 			frame.status.textContent =
-				message.kind === "rendered" ? "rendered" : `failed: ${String(message.message)}`;
+				message.kind === "failed"
+					? `failed: ${String(message.message)}`
+					: frame.mode === "limited"
+						? "as written"
+						: "rendered";
 		}
 	});
 
@@ -626,10 +807,13 @@ function shellScript(
 			(key) => kit.field(exampleBox, key),
 		);
 
+	// Whether the reader set a field since the selection: an index that arrives then leaves them be.
+	let isTouched = false;
 	form.addEventListener("input", () => {
 		if (!current) {
 			return;
 		}
+		isTouched = true;
 		props = propsOf(current.controls);
 		kit.refresh(form, statusLine);
 		sendAll();
@@ -639,12 +823,18 @@ function shellScript(
 		if (!currentExample) {
 			return;
 		}
+		isTouched = true;
 		props = exampleProps(currentExample);
 		kit.refresh(exampleBox, statusLine);
 		sendAll();
 	});
 	exampleBox.addEventListener("submit", (event) => event.preventDefault());
 
+	/** Whether only frames that take no props have an example (ADR-0183). */
+	const isAsWritten = (key: string) => {
+		const having = frames.filter((each) => each.has(key));
+		return having.length > 0 && having.every((each) => each.mode === "limited");
+	};
 	// An example's controls (ADR-0113): one group per component it renders, headed by the
 	// component's name, and its id too where two groups share a name.
 	const showExampleControls = (example: Example | undefined) => {
@@ -656,7 +846,9 @@ function shellScript(
 			return;
 		}
 		noControls.hidden = groups.length > 0;
-		noControls.textContent = "This example has no controls.";
+		noControls.textContent = isAsWritten(example.key)
+			? "This example shows as written, with no controls."
+			: "This example has no controls.";
 		exampleBox.append(...kit.exampleGroups(groups));
 		kit.refresh(exampleBox, statusLine);
 	};
@@ -698,31 +890,24 @@ function shellScript(
 	// The trees. Each item is a `treeitem`; a group holds its children in a `group` list.
 	interface Item {
 		element: HTMLElement;
+		label: HTMLElement;
 		parent: Item | undefined;
 		children: Array<Item>;
 		key?: string;
 		text: string;
 	}
 	const items = new Map<HTMLElement, Item>();
-	const entries = new Map<string, HTMLElement>();
-	const makeItem = (
-		list: HTMLElement,
-		parent: Item | undefined,
-		depth: number,
-		label: string,
-		key?: string,
-	): Item => {
+	const entries = new Map<string, Item>();
+	const groups = new Map<string, Item>();
+	const makeItem = (key?: string): Item => {
 		const element = document.createElement("li");
 		element.setAttribute("role", "treeitem");
 		element.tabIndex = -1;
 		const row = document.createElement("div");
 		row.className = "row";
-		row.style.setProperty("--depth", String(depth));
 		row.append(chevron.content.cloneNode(true));
-		const text = document.createElement("span");
-		text.textContent = label;
-		text.title = label;
-		row.append(text);
+		const label = document.createElement("span");
+		row.append(label);
 		element.append(row);
 		if (key === undefined) {
 			// A group's name comes from its row alone: browsers leave the nested group out of a tree
@@ -736,43 +921,92 @@ function shellScript(
 			element.classList.add("leaf");
 			element.dataset.entry = key;
 			element.setAttribute("aria-selected", "false");
-			entries.set(key, element);
 		}
-		list.append(element);
-		const item: Item = { element, parent, children: [], key, text: label.toLowerCase() };
-		parent?.children.push(item);
+		const item: Item = { element, label, parent: undefined, children: [], key, text: "" };
 		items.set(element, item);
 		return item;
 	};
-	const listOf = (item: Item | undefined, tree: HTMLElement): HTMLElement =>
-		item ? item.element.querySelector<HTMLElement>(":scope > [role='group']")! : tree;
 
 	// Examples by category, each group where its first example puts it, the examples in the
 	// catalogue's order (ADR-0110).
 	const [exampleTree, componentTree] = trees as [HTMLElement, HTMLElement];
-	const groups = new Map<string, Item>();
-	for (const { key, category, title } of data.examples) {
-		let parent: Item | undefined;
-		category.forEach((segment, index) => {
-			const path = category.slice(0, index + 1).join("\u0000");
-			let group = groups.get(path);
-			if (!group) {
-				group = makeItem(listOf(parent, exampleTree), parent, index, segment);
-				groups.set(path, group);
+	/** Shows the entries in both trees, around the items and the groups already there. */
+	const showTrees = () => {
+		const used = new Set<string>();
+		const roots: { examples: Array<Item>; components: Array<Item> } = {
+			examples: [],
+			components: [],
+		};
+		for (const item of items.values()) {
+			item.children = [];
+		}
+		const attach = (item: Item, label: string, depth: number, parent?: Item) => {
+			item.parent = parent;
+			item.text = label.toLowerCase();
+			item.label.textContent = label;
+			item.label.title = label;
+			item.label.parentElement!.style.setProperty("--depth", String(depth));
+		};
+		const leaf = (key: string): Item => {
+			const item = entries.get(key) ?? makeItem(key);
+			entries.set(key, item);
+			return item;
+		};
+		for (const { key, category, title } of shown.examples) {
+			let parent: Item | undefined;
+			let siblings = roots.examples;
+			category.forEach((segment, index) => {
+				const path = category.slice(0, index + 1).join("\u0000");
+				const group = groups.get(path) ?? makeItem();
+				if (!used.has(path)) {
+					used.add(path);
+					groups.set(path, group);
+					attach(group, segment, index, parent);
+					siblings.push(group);
+				}
+				parent = group;
+				siblings = group.children;
+			});
+			const item = leaf(key);
+			attach(item, title, category.length, parent);
+			siblings.push(item);
+		}
+		for (const { key, id } of shown.components) {
+			const item = leaf(key);
+			attach(item, id, 0);
+			roots.components.push(item);
+		}
+		const focused = document.activeElement;
+		const placeAll = (list: Element, children: ReadonlyArray<Item>) => {
+			place(
+				list,
+				children.map((each) => each.element),
+			);
+			for (const each of children) {
+				if (each.key === undefined) {
+					placeAll(each.element.querySelector(":scope > [role='group']")!, each.children);
+				}
 			}
-			parent = group;
-		});
-		makeItem(listOf(parent, exampleTree), parent, category.length, title, key);
-	}
-	for (const { key, id } of data.components) {
-		makeItem(componentTree, undefined, 0, id, key);
-	}
-	for (const tree of trees) {
-		tree.previousElementSibling!.toggleAttribute("hidden", !tree.children.length);
-	}
-	for (const tree of trees) {
-		tree.hidden = !tree.children.length;
-	}
+		};
+		placeAll(exampleTree, roots.examples);
+		placeAll(componentTree, roots.components);
+		// An earlier source may give an example another category, which can leave a group empty.
+		for (const [path, group] of groups) {
+			if (!used.has(path)) {
+				group.element.remove();
+				items.delete(group.element);
+				groups.delete(path);
+			}
+		}
+		// An item that had to move lost its focus.
+		if (focused instanceof HTMLElement && focused !== document.activeElement) {
+			focused.focus({ preventScroll: true });
+		}
+		for (const tree of trees) {
+			tree.previousElementSibling!.toggleAttribute("hidden", !tree.children.length);
+			tree.hidden = !tree.children.length;
+		}
+	};
 
 	const visible = (element: HTMLElement): boolean => {
 		for (let item = items.get(element); item; item = item.parent) {
@@ -870,7 +1104,7 @@ function shellScript(
 	}
 
 	// The filter shows the items whose label, or whose group's label, holds the text.
-	const applyFilter = () => {
+	const applyFilter = (event?: Event) => {
 		const query = filter.value.trim().toLowerCase();
 		const show = (item: Item, inherited: boolean): boolean => {
 			const match = inherited || item.text.includes(query);
@@ -880,7 +1114,8 @@ function shellScript(
 			}
 			const shown = !query || match || any;
 			item.element.hidden = !shown;
-			if (query && any && !item.key) {
+			// An index that arrives opens no group the reader closed.
+			if (event && query && any && !item.key) {
 				setExpanded(item, true);
 			}
 			return shown;
@@ -891,16 +1126,17 @@ function shellScript(
 				count += 1;
 			}
 		}
-		empty.hidden = count > 0;
+		empty.hidden = count > 0 || !query;
 		for (const tree of trees) {
-			rove(tree);
+			const stop = tree.querySelector<HTMLElement>("[role='treeitem'][tabindex='0']");
+			rove(tree, !event && stop && visible(stop) ? stop : undefined);
 		}
 	};
 	filter.addEventListener("input", applyFilter);
 	filter.addEventListener("keydown", (event) => {
 		if (event.key === "Escape" && filter.value) {
 			filter.value = "";
-			applyFilter();
+			applyFilter(event);
 			event.preventDefault();
 		} else if (event.key === "ArrowDown") {
 			const first = trees.map(visibleItems).find((each) => each.length)?.[0];
@@ -911,31 +1147,18 @@ function shellScript(
 		}
 	});
 
-	// An entry by its key, `example:<id>` or `component:<id>`: an example beside its component
-	// shares its id.
-	const select = (key: string) => {
-		const component = data.components.find((each) => each.key === key);
-		const example = data.examples.find((each) => each.key === key);
-		if (!component && !example) {
-			return;
-		}
-		selected = key;
+	/** The heading, and the title of the page, for the selection. */
+	const describe = (component: Component | undefined, example: Example | undefined) => {
 		trail.textContent = component ? "Components" : example!.category.join(" / ");
 		heading.textContent = component ? component.name : example!.title;
 		description.textContent = component ? component.id : (example!.description ?? example!.id);
 		description.hidden = false;
 		document.title = `${heading.textContent} · unframework preview`;
-		for (const [each, element] of entries) {
-			element.setAttribute("aria-selected", String(each === key));
-		}
-		for (const tree of trees) {
-			rove(tree);
-		}
-		showControls(component);
-		showExampleControls(example);
-		// An example opens by its own URL on each target. A component takes props, which no URL holds.
+	};
+	/** An example opens by its own URL on each target. A component takes props, which no URL holds. */
+	const showLinks = (example: Example | undefined) => {
 		for (const frame of frames) {
-			frame.link.hidden = !example || !frame.has(key);
+			frame.link.hidden = !example || !frame.has(example.key) || !frame.iframe;
 			if (!example) {
 				continue;
 			}
@@ -943,19 +1166,110 @@ function shellScript(
 				[constants.embed.example]: example.id,
 				[constants.embed.target]: frame.target,
 			});
-			// The embed page opens a target's first frame with the example: any other opens its own page.
-			const first = frames.find((each) => each.target === frame.target && each.has(key));
+			// The embed page opens a target's first frame with the example, one of this site's before a
+			// reference's: any other opens its own page.
+			const having = frames.filter(
+				(each) => each.target === frame.target && each.has(example.key) && each.iframe,
+			);
+			const first = having.find((each) => each.reference === undefined) ?? having[0];
 			const page = new URL(frame.page);
 			page.searchParams.set(constants.embed.example, example.id);
 			frame.link.href = frame === first ? `${constants.embed.file}?${query}` : page.href;
 			frame.link.setAttribute("aria-label", `Open ${example.title} on ${frame.label} in a new tab`);
 		}
+	};
+	/** What the panel shows for an entry, to tell whether an index that arrived changed it. */
+	const panelOf = (component: Component | undefined, example: Example | undefined): string =>
+		JSON.stringify([
+			component?.controls,
+			component?.uncontrolled,
+			example?.controls,
+			example && isAsWritten(example.key),
+		]);
+	let panel = "";
+	const showPanel = (component: Component | undefined, example: Example | undefined) => {
+		isTouched = false;
+		panel = panelOf(component, example);
+		showControls(component);
+		showExampleControls(example);
 		// An example starts as written: every control at its default, so it takes no props.
 		props = component ? propsOf(component.controls) : {};
+	};
+	const entryOf = (key: string | undefined) => ({
+		component: shown.components.find((each) => each.key === key),
+		example: shown.examples.find((each) => each.key === key),
+	});
+
+	// An entry by its key, `example:<id>` or `component:<id>`: an example beside its component
+	// shares its id.
+	const select = (key: string) => {
+		const { component, example } = entryOf(key);
+		if (!component && !example) {
+			return;
+		}
+		selected = key;
+		wanted = undefined;
+		describe(component, example);
+		for (const [each, { element }] of entries) {
+			element.setAttribute("aria-selected", String(each === key));
+		}
+		for (const tree of trees) {
+			rove(tree);
+		}
+		showPanel(component, example);
+		showLinks(example);
 		if (location.hash !== `#${key}`) {
 			history.replaceState(null, "", `#${key}`);
 		}
 		sendAll();
+	};
+	/** The entry the URL asks for, until it's selected or no reference is left that could have it. */
+	let wanted: string | undefined;
+	/** Selects what the URL names, or shows it once its preview arrives. */
+	const follow = () => {
+		const key = decodeURIComponent(location.hash.slice(1));
+		if (entries.has(key)) {
+			select(key);
+		} else if (pending.size && key) {
+			wanted = key;
+		}
+	};
+	/** The first selection: the URL's, waited for, or else the first entry. */
+	const start = () => {
+		if (wanted !== undefined && entries.has(wanted)) {
+			select(wanted);
+		} else if (selected === undefined && (wanted === undefined || !pending.size)) {
+			select(shown.examples[0]?.key ?? shown.components[0]?.key ?? "");
+		}
+	};
+	/** Shows what arrived since, and leaves the selection, the fields and the frames as they were. */
+	const update = () => {
+		shown = joined();
+		const added = showFrames();
+		showTrees();
+		if (filter.value.trim()) {
+			applyFilter();
+		}
+		const before = seq;
+		start();
+		showLoading();
+		showProblems();
+		if (selected === undefined || seq !== before) {
+			return;
+		}
+		const { component, example } = entryOf(selected);
+		// An earlier source may give the entry another title, or controls the page may use.
+		describe(component, example);
+		showLinks(example);
+		const isInUse = isTouched || controlsBody.contains(document.activeElement);
+		if (!isInUse && panelOf(component, example) !== panel) {
+			showPanel(component, example);
+			sendAll();
+			return;
+		}
+		for (const frame of added) {
+			send(frame);
+		}
 	};
 
 	// Page-wide keys: `/` for the filter and `?` for the shortcuts, never while typing.
@@ -983,10 +1297,27 @@ function shellScript(
 	});
 	$<HTMLButtonElement>("[data-uf-shortcuts]").addEventListener("click", () => dialog.showModal());
 
-	const first = decodeURIComponent(location.hash.slice(1));
-	select(entries.has(first) ? first : (data.examples[0]?.key ?? data.components[0]?.key ?? ""));
+	showFrames();
+	showTrees();
+	follow();
+	start();
+	showLoading();
 	// A link to another entry on this page, or the browser's back and forward, changes the hash.
-	window.addEventListener("hashchange", () => select(decodeURIComponent(location.hash.slice(1))));
+	window.addEventListener("hashchange", follow);
+
+	const read = makeReader(constants.index);
+	for (const reference of references) {
+		void load(reference, read, constants.index).then((loaded) => {
+			pending.delete(reference.name);
+			if ("problem" in loaded) {
+				problems.set(reference.name, loaded.problem);
+			} else {
+				take(reference, loaded);
+				watch(reference);
+			}
+			update();
+		});
+	}
 }
 
 /** The running shell server. */

@@ -93,7 +93,7 @@ describe("embedOptions", () => {
 describe("the embed page", () => {
 	it("writes its option parser into its script, and nothing a value could close", () => {
 		const page = embedPage(
-			embedData({ examples: [] }, [{ target: "vue", src: "./vue/frame.html" }]),
+			embedData([{ frames: [{ target: "vue", src: "./vue/frame.html" }], examples: [] }]),
 		);
 		expect(page).toContain(embedOptions.toString());
 		expect(page.match(/<\/script>/g)).toHaveLength(2);

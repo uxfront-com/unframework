@@ -32,6 +32,9 @@ export const SHELLS_ELEMENT_ID = "uf-shells";
  */
 export const STATIC_RENDERS_DIR = "renders";
 
+/** The target whose static frame reads renders made at build time, in {@link STATIC_RENDERS_DIR}. */
+export const STATIC_RENDER_TARGET = "astro";
+
 /**
  * The page that opens one example on one target by its own URL (ADR-0112):
  * `embed.html?example=<id>&target=<target>`, beside the shell, at `<out>/embed.html` in a static
@@ -75,6 +78,23 @@ export const THEME_PARAM = "theme";
  * (ADR-0116).
  */
 export const RESIZE_PARAM = "resize";
+
+/**
+ * The query parameter of a frame page that asks for less than a shell gets, `view=examples`: the
+ * frame then answers a page its preview doesn't list, and renders examples as written alone
+ * (ADR-0183).
+ */
+export const VIEW_PARAM = "view";
+
+/** The one value of {@link VIEW_PARAM}, which an index also gives as `unlisted`. */
+export const UNLISTED_VIEW = "examples";
+
+/**
+ * The query parameter that makes each load of a page ask a reference's host for its files again:
+ * a frame page and an embed page keep their names after a redeploy, so a browser may reuse an old
+ * one. {@link EMBED_FILE} passes it on to its frame, and nothing reads its value (ADR-0183).
+ */
+export const LOAD_PARAM = "load";
 
 /**
  * Marks an embed's messages: the public ones an embed and the page that frames it exchange
