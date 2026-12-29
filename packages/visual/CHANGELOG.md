@@ -1,5 +1,14 @@
 # @unframework.dev/visual
 
+## 0.9.1
+
+### Patch Changes
+
+- Updated dependencies [ae53247]
+  - @unframework.dev/testing@0.4.7
+  - @unframework.dev/compiler@0.7.2
+  - @unframework.dev/unplugin@0.4.16
+
 ## 0.9.0
 
 ### Minor Changes

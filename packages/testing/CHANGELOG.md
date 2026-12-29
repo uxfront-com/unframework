@@ -1,5 +1,15 @@
 # @unframework.dev/testing
 
+## 0.4.7
+
+### Patch Changes
+
+- ae53247: Give a slow screenshot time to finish, so `unframework test` and `unframework visual` don't fail on a busy machine for a page that was only slow. Before, each screenshot and each accessibility snapshot had 5 seconds, and a slower one failed with an error like `locator.screenshot: Timeout 2944.85ms exceeded`. Now a whole capture gets up to 30 seconds, or half of the time its test has left if that's less, and so does each accessibility snapshot, in `view.expectParity` and in `toHaveAriaTree`. A page that never holds still fails as before, and the message now names the case and scenario.
+- Updated dependencies [6083292]
+  - @unframework.dev/target-svelte@0.8.2
+  - @unframework.dev/compiler@0.7.2
+  - @unframework.dev/unplugin@0.4.16
+
 ## 0.4.6
 
 ### Patch Changes
