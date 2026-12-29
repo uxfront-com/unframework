@@ -36,7 +36,7 @@ export class ScopedFills {
 	readonly #parameters: Array<string> = [];
 	/** The parameters of the fills being printed, innermost last. */
 	readonly #around: Array<string> = [];
-	/** The names {@link expression} prints as parameters of its own, and those that were read. */
+	/** The names {@link across} prints as parameters, and those that were read. */
 	#own: { names: ReadonlySet<BindingId>; read: Set<BindingId> } | undefined;
 
 	constructor(imports: ImportSet, component: UfComponent) {
@@ -81,35 +81,47 @@ export class ScopedFills {
 		}
 	}
 
-	/**
-	 * An expression's code, printed by `print`. TypeScript keeps what a test narrows of a parameter
-	 * in the functions inside the expression, and not what it narrows of a property. So a name read
-	 * both inside and outside such a function is a parameter again, of a function called at once:
-	 * `((tip) => (tip ? tags.map((tag) => tag + tip.text) : null))(slotProps.tip)`.
-	 */
+	/** An expression's code, printed by `print`, in a function of the names {@link across} takes. */
 	expression(expression: Expression, print: () => string): string {
-		const names = this.#readAcross(expression);
-		if (!names.size) {
-			return print();
+		const { value, parameters } = this.across([expression], print);
+		if (!parameters.length) {
+			return value;
 		}
-		const outer = this.#own;
+		const names = parameters.map(({ name }) => name).join(", ");
+		return `((${names}) => (${value}))(${parameters.map(({ read }) => read).join(", ")})`;
+	}
+
+	/**
+	 * What `print` returns, and the parameters of the function it goes in, called at once. TypeScript
+	 * keeps what a test narrows of a parameter in the functions inside the test, and not what it
+	 * narrows of a property. So a name the expressions read both inside and outside such a function
+	 * is a parameter again:
+	 * `((tip) => (tip ? tags.map((tag) => tag + tip.text) : null))(slotProps.tip)`.
+	 * A condition's `when` is one function, around its tests and the object of what they narrow.
+	 */
+	across<T>(
+		expressions: ReadonlyArray<Expression>,
+		print: () => T,
+	): { value: T; parameters: Array<{ name: string; read: string }> } {
+		// Inside a `when`, whose function has the names of every expression in it.
+		const names = this.#own ? new Set<BindingId>() : this.#readAcross(expressions);
+		if (!names.size) {
+			return { value: print(), parameters: [] };
+		}
 		const own = { names, read: new Set<BindingId>() };
 		this.#own = own;
-		let code: string;
+		let value: T;
 		try {
-			code = print();
+			value = print();
 		} finally {
-			this.#own = outer;
+			this.#own = undefined;
 		}
 		// A callback around the expression may read the name for it (src/narrowing.ts).
-		const read = [...own.read];
-		if (!read.length) {
-			return code;
-		}
-		const parameters = read.map((id) => this.#component.bindings.find((each) => each.id === id)!);
-		return `((${parameters.map(({ name }) => name).join(", ")}) => (${code}))(${read
-			.map((id) => this.#reads.get(id)!)
-			.join(", ")})`;
+		const parameters = [...own.read].map((id) => ({
+			name: this.#component.bindings.find((each) => each.id === id)!.name,
+			read: this.#reads.get(id)!,
+		}));
+		return { value, parameters };
 	}
 
 	/** The first parameter no fill around the one being printed has. */
@@ -123,21 +135,20 @@ export class ScopedFills {
 		return name;
 	}
 
-	/** The names of destructured fills an expression reads both in a function inside it and not. */
-	#readAcross(expression: Expression): ReadonlySet<BindingId> {
-		const reads = expression.refs.flatMap((reference) =>
-			reference.kind === "Binding" && this.#reads.has(reference.binding) ? [reference] : [],
-		);
-		if (reads.length < 2) {
-			return new Set();
-		}
-		const functions = functionsIn(parseExpression(expression.code));
+	/** The names of destructured fills that expressions read both in a function inside them and not. */
+	#readAcross(expressions: ReadonlyArray<Expression>): ReadonlySet<BindingId> {
 		const inside = new Set<BindingId>();
 		const outside = new Set<BindingId>();
-		for (const { binding, span } of reads) {
-			const at = span.start - expression.span.start;
-			const nested = functions.some(({ start, end }) => start <= at && at < end);
-			(nested ? inside : outside).add(binding);
+		for (const expression of expressions) {
+			const reads = expression.refs.flatMap((reference) =>
+				reference.kind === "Binding" && this.#reads.has(reference.binding) ? [reference] : [],
+			);
+			const functions = reads.length ? functionsIn(parseExpression(expression.code)) : [];
+			for (const { binding, span } of reads) {
+				const at = span.start - expression.span.start;
+				const nested = functions.some(({ start, end }) => start <= at && at < end);
+				(nested ? inside : outside).add(binding);
+			}
 		}
 		return new Set([...inside].filter((id) => outside.has(id)));
 	}
@@ -176,10 +187,10 @@ export function slotPropsCode(
 			text = `...${printed}`;
 		} else {
 			const { key } = property;
-			const returned = isPlainRead(printed, part, component)
-				? ""
-				: `: ${memberType(type, keyName(key), types)}`;
-			text = `get ${props.code.slice(key.start, key.end)}()${returned} {\nreturn ${printed};\n}`;
+			const { returned, body } = isPlainRead(printed, part, component)
+				? { returned: "", body: printed }
+				: typed(printed, memberType(type, keyName(key), types));
+			text = `get ${props.code.slice(key.start, key.end)}()${returned} {\nreturn ${body};\n}`;
 		}
 		code += props.code.slice(last, property.start) + text;
 		last = property.end;
@@ -208,18 +219,40 @@ const CONSTANTS: ReadonlySet<BindingKind> = new Set([
 ]);
 
 /**
+ * A getter's return type and value. Where a union's members type the key differently, no one type
+ * fits the member the call passes, so the value keeps its own type and is only checked against
+ * theirs. `satisfies` types it from them, as a property's value is, but a constant's literal still
+ * widens as it's returned, so a name takes `typeof`.
+ */
+function typed(printed: string, { type, union }: MemberType): { returned: string; body: string } {
+	if (!union) {
+		return { returned: `: ${type}`, body: printed };
+	}
+	return NAMED.test(printed)
+		? { returned: `: typeof ${printed}`, body: printed }
+		: { returned: "", body: `(${printed}) satisfies ${type}` };
+}
+
+/** What `typeof` takes in a type: `TONE`, `SIZES.small`. */
+const NAMED = /^[\w$]+(?:\.[\w$]+)*$/;
+
+/**
  * Whether TypeScript types printed code alike in a getter's body and as a property's value: a
  * member path (`item.value.note`) or a call with no arguments (`mode()`), of no constant. It types
  * any other property from what the slot declares, `` `${number}px` `` or a tuple, which a getter's
  * body does not see.
  */
 function isPlainRead(printed: string, value: Expression, component: UfComponent): boolean {
-	const constant = value.refs.some(
+	return !readsConstant(value, component) && isRead(parseExpression(printed));
+}
+
+/** Whether a value reads a name that holds a constant. */
+function readsConstant(value: Expression, component: UfComponent): boolean {
+	return value.refs.some(
 		(reference) =>
 			reference.kind === "Binding" &&
 			CONSTANTS.has(component.bindings.find(({ id }) => id === reference.binding)!.kind),
 	);
-	return !constant && isRead(parseExpression(printed));
 }
 
 /** {@link isPlainRead} by syntax alone. */
@@ -238,13 +271,19 @@ function isRead(node: AstExpression): boolean {
 	}
 }
 
+/** The type a slot declares for a key, and whether it's that of several members of a union. */
+interface MemberType {
+	type: string;
+	union: boolean;
+}
+
 /**
- * The type a slot's props type declares for a key, as a getter returns it: the member's own where
- * the slot declares an object type, an indexed access where it names one (`RowProps["size"]`), and
- * that of the members that have the key where it may be a union, whose every member an indexed
- * access asks for it: `Extract<Shape, { width?: unknown }>["width"]`.
+ * The type a slot's props type declares for a key: the member's own where the slot declares an
+ * object type, an indexed access where it names one (`RowProps["size"]`), and that of the members
+ * that have the key where it may be a union, whose every member an indexed access asks for it:
+ * `Extract<Shape, { width?: unknown }>["width"]`.
  */
-function memberType(props: string, key: string, types: ReadonlyArray<TypeDeclaration>): string {
+function memberType(props: string, key: string, types: ReadonlyArray<TypeDeclaration>): MemberType {
 	const declared = aliased(`${TYPE_PREFIX}${props};`)!;
 	if (declared.type === "TSTypeLiteral") {
 		const member = declared.members.find(
@@ -253,18 +292,17 @@ function memberType(props: string, key: string, types: ReadonlyArray<TypeDeclara
 		if (member?.type === "TSPropertySignature" && member.typeAnnotation) {
 			const { type, start, end } = member.typeAnnotation.typeAnnotation;
 			const text = props.slice(start - TYPE_PREFIX.length, end - TYPE_PREFIX.length);
-			if (!member.optional) {
-				return text;
-			}
 			// In a union, a function's or a conditional type would take the `undefined` as its own.
-			return UNION_WRAPPED.has(type) ? `(${text}) | undefined` : `${text} | undefined`;
+			const optional = UNION_WRAPPED.has(type) ? `(${text}) | undefined` : `${text} | undefined`;
+			return { type: member.optional ? optional : text, union: false };
 		}
 	}
 	const name = JSON.stringify(key);
 	if (mayBeUnion(declared, types, new Set())) {
-		return `Extract<${props}, { ${propertyKey(key)}?: unknown }>[${name}]`;
+		return { type: `Extract<${props}, { ${propertyKey(key)}?: unknown }>[${name}]`, union: true };
 	}
-	return declared.type === "TSTypeReference" ? `${props}[${name}]` : `(${props})[${name}]`;
+	const object = declared.type === "TSTypeReference" ? props : `(${props})`;
+	return { type: `${object}[${name}]`, union: false };
 }
 
 /** What {@link memberType} parses a type after, as an alias's. */

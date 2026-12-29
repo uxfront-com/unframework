@@ -1582,9 +1582,12 @@ export interface RowProps {
   tone: "calm" | "loud";
 }
 
-type Shape = { kind: "dot"; radius: number } | { kind: "box"; sides?: [number, number] };
+type Shape =
+  | { kind: "dot"; open: boolean; size: \`\${number}px\`; radius: number }
+  | { kind: "box"; open: boolean; size: \`\${number}em\`; sides?: [number, number] };
 
 const TONE = "calm";
+const BOX = "box";
 
 export default function ScopedOutlets({ items, note }: { items: string[]; note?: string }) {
   const slots = defineSlots<{
@@ -1613,7 +1616,8 @@ export default function ScopedOutlets({ items, note }: { items: string[]; note?:
   return (
     <div>
       {slots.row?.({ size: \`\${width.value}px\`, tone: TONE })}
-      {slots.shape?.({ kind: "box", sides: [width.value, items.length] })}
+      {slots.shape?.({ kind: "box", open: true, size: \`\${width.value}em\`, sides: [width.value, items.length] })}
+      {slots.shape?.({ kind: BOX, open: true, size: width.value > 10 ? \`\${width.value}em\` : "0em" })}
       <ul>
         {items.map((item) => (
           <li key={item}>
@@ -1678,6 +1682,9 @@ export default function ScopedFills({ books }: { books: string[] }) {
           book: ({ book, tip, tags, "data-id": id }) => (
             <button type="button" id={id} title={tip ? tags.map((tag) => tag + tip.text).join() : "none"} onClick={() => pick(book)}>
               {book} {tip ? <em>{tip.text}</em> : null}
+              {tip && tags.some((tag) => tag === tip.text) ? <b>{tip.text}</b> : null}
+              {tip === undefined ? <i>None</i> : tags.some((tag) => tag === tip.text) ? <u>{tip.text}</u> : <s>{tip.text}</s>}
+              {tags.map((tag) => tag + book).join()}
               <Shelf books={tags}>
                 {{ book: ({ book: inner }) => <i>{inner + book}</i> }}
               </Shelf>

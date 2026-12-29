@@ -60,6 +60,7 @@ import type { Frame, Narrowings, ReferencePath } from "./narrowing.ts";
 import { eventProp } from "./props.ts";
 import { escapedOnServer } from "./render.ts";
 import { slotPropsCode } from "./scoped-slots.ts";
+import type { ScopedFills } from "./scoped-slots.ts";
 import type { SolidCode } from "./setup.ts";
 import { printHelper } from "./shared-names.ts";
 
@@ -136,8 +137,13 @@ export function solidJsx(
 	/** `styleProperties(value)`: a style bound to a value, an object or a declaration list. */
 	const styleValue = (value: AstExpression): AstExpression =>
 		js.callExpression(js.identifier((styleHelper ??= imports.claim(STYLE_HELPER))), [value]);
-	const flow: Flow = { imports, narrowings, falsy: declaresFalsyLiteral(types) };
 	const { code, composition, object, models, others } = compose;
+	const flow: Flow = {
+		imports,
+		narrowings,
+		fills: code.fills,
+		falsy: declaresFalsyLiteral(types),
+	};
 	const { plan } = composition;
 	let restHelper: string | undefined;
 	// What falls through to the root (ADR-0054), merged into its own `class` and `style`, or
@@ -583,6 +589,7 @@ function bindingOfValue(value: Expression): string | undefined {
 interface Flow {
 	imports: ImportSet;
 	narrowings: Narrowings;
+	fills: ScopedFills;
 	/** Whether a value its truthiness test narrows may be typed with a falsy literal. */
 	falsy: boolean;
 }
@@ -799,34 +806,37 @@ function narrowed(
 		const accessor = keyed ? undefined : narrowings.accessor();
 		// Each read that calls is a parameter, read once, which TypeScript narrows, as it narrows no
 		// call: `((user) => (user !== null ? { user } : undefined))(user())`.
-		const built = narrowings.once(() => {
-			const object = js.objectExpression(
-				paths.map((path, index) => {
-					const value = pathExpression(path, tests, children);
-					const key = keys[index]!;
-					// `{ row }` where the value is already read by its name.
-					return narrowings.code(value, context) === key
-						? js.property(key, js.identifier(key), { shorthand: true })
-						: [key, jsxExpression(value, context)];
-				}),
-			);
-			const nothing = js.identifier("undefined");
-			// From the last test outwards: its own holds (or fails, for an else), the others fail.
-			let built = holds
-				? js.conditionalExpression(jsxExpression(tests.at(-1)!, context, "test"), object, nothing)
-				: object;
-			for (const failed of (holds ? tests.slice(0, -1) : tests).toReversed()) {
-				built = js.conditionalExpression(jsxExpression(failed, context, "test"), nothing, built);
-			}
-			return built;
-		});
-		test = built.parameters.length
+		const { value: built, parameters: own } = flow.fills.across(tests, () =>
+			narrowings.once(() => {
+				const object = js.objectExpression(
+					paths.map((path, index) => {
+						const value = pathExpression(path, tests, children);
+						const key = keys[index]!;
+						// `{ row }` where the value is already read by its name.
+						return narrowings.code(value, context) === key
+							? js.property(key, js.identifier(key), { shorthand: true })
+							: [key, jsxExpression(value, context)];
+					}),
+				);
+				const nothing = js.identifier("undefined");
+				// From the last test outwards: its own holds (or fails, for an else), the others fail.
+				let built = holds
+					? js.conditionalExpression(jsxExpression(tests.at(-1)!, context, "test"), object, nothing)
+					: object;
+				for (const failed of (holds ? tests.slice(0, -1) : tests).toReversed()) {
+					built = js.conditionalExpression(jsxExpression(failed, context, "test"), nothing, built);
+				}
+				return built;
+			}),
+		);
+		const parameters = [...own, ...built.parameters];
+		test = parameters.length
 			? js.callExpression(
 					js.arrowFunction(
-						built.parameters.map((parameter) => js.bindingIdentifier(parameter.name)),
+						parameters.map((parameter) => js.bindingIdentifier(parameter.name)),
 						built.value,
 					),
-					built.parameters.map((parameter) =>
+					parameters.map((parameter) =>
 						context.placeholders.expression(parameter.read, "argument"),
 					),
 				)

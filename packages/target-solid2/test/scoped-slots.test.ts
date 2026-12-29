@@ -44,8 +44,17 @@ describe("a scoped slot's props", () => {
 		["a slot that names its type", 'get size(): RowProps["size"] { return `${width()}px`; }'],
 		[
 			"a slot whose props are a union",
-			'get sides(): Extract<Shape, { sides?: unknown }>["sides"] { return [width(), props.items.length]; }',
+			'get sides() { return [width(), props.items.length] satisfies Extract< Shape, { sides?: unknown } >["sides"]; }',
 		],
+		[
+			"a key the members of a union type differently, by its value's own type",
+			'get size() { return `${width()}em` satisfies Extract<Shape, { size?: unknown }>["size"]; }',
+		],
+		[
+			"a condition under a union, checked whole",
+			'get size() { return (width() > 10 ? `${width()}em` : "0em") satisfies Extract< Shape, { size?: unknown } >["size"]; }',
+		],
+		["a constant that picks a union's member", "get kind(): typeof BOX { return BOX; }"],
 		["values that read nothing, as properties", 'fixed: "x",'],
 		["an array that reads nothing, as a property", "sizes: [1, 2],"],
 	])("prints %s", async (_, printed) => {
@@ -95,7 +104,7 @@ export default function Sizes() {
 			"a type that names itself, as one that may be a union",
 			"Loop",
 			"{ name: `${name}!` }",
-			'get name(): Extract<Loop, { name?: unknown }>["name"]',
+			'get name() { return `${props.name}!` satisfies Extract<Loop, { name?: unknown }>["name"]; }',
 		],
 		[
 			"an intersection of object types, by its key",
@@ -153,6 +162,18 @@ describe("a scoped fill", () => {
 		[
 			"reads both fills' props in a nested one",
 			"(slotProps_1) => <i>{slotProps_1.book + slotProps.book}</i>",
+		],
+		[
+			"takes a condition's name as a parameter of all its `when` builds",
+			"when={((tip) => tip && slotProps.tags.some((tag) => tag === tip.text) ? { tip } : undefined)( slotProps.tip, )}",
+		],
+		[
+			"takes a name that one test of a chain narrows for a function in the next",
+			"((tip) => tip === undefined ? undefined : slotProps.tags.some((tag) => tag === tip.text) ? { tip } : undefined)(slotProps.tip)",
+		],
+		[
+			"reads a name in place where only a nested function reads it",
+			"{slotProps.tags.map((tag) => tag + slotProps.book).join()}",
 		],
 		["takes no parameter when it reads none", "empty={() => <b>None</b>}"],
 		["keeps a parameter written as a name", "book={(entry) => <i>{entry.book}</i>}"],
