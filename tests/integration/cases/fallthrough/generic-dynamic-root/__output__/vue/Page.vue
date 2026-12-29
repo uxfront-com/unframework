@@ -45,6 +45,6 @@ function read() {
     />
     <button type="button" @click="ordered = !ordered">Toggle</button>
     <button type="button" @click="read">Read refs</button>
-    <p>Refs: {{ held }}</p>
+    <output aria-label="Refs">{{ held }}</output>
   </section>
 </template>

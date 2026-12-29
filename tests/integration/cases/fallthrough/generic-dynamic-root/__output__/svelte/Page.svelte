@@ -44,6 +44,5 @@
     data-testid="people"
     bind:ref={people}
   /><button type="button" onclick={() => (ordered = !ordered)}>Toggle</button
-  ><button type="button" onclick={read}>Read refs</button
-  ><p>Refs: {held}</p>
+  ><button type="button" onclick={read}>Read refs</button><output aria-label="Refs">{held}</output>
 </section>

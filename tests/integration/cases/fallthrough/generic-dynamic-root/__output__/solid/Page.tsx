@@ -49,7 +49,7 @@ export default function Page(
       <button type="button" onClick={read}>
         Read refs
       </button>
-      <p>Refs: {held()}</p>
+      <output aria-label="Refs">{held()}</output>
     </section>
   );
 }

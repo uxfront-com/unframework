@@ -6,7 +6,7 @@
       "name": "Page",
       "span": {
         "start": 132,
-        "end": 1244
+        "end": 1266
       },
       "props": [],
       "types": [],
@@ -588,51 +588,53 @@
           },
           {
             "kind": "Element",
-            "tag": "p",
-            "attributes": [],
-            "children": [
+            "tag": "output",
+            "attributes": [
               {
-                "kind": "Text",
-                "value": "Refs: ",
+                "kind": "Static",
+                "name": "aria-label",
+                "value": "Refs",
                 "span": {
-                  "start": 1200,
-                  "end": 1206
+                  "start": 1205,
+                  "end": 1222
                 }
-              },
+              }
+            ],
+            "children": [
               {
                 "kind": "Interpolation",
                 "value": {
                   "code": "held.value",
                   "span": {
-                    "start": 1207,
-                    "end": 1217
+                    "start": 1224,
+                    "end": 1234
                   },
                   "refs": [
                     {
                       "kind": "Binding",
                       "binding": "held@202",
                       "span": {
-                        "start": 1207,
-                        "end": 1217
+                        "start": 1224,
+                        "end": 1234
                       }
                     }
                   ]
                 },
                 "span": {
-                  "start": 1206,
-                  "end": 1218
+                  "start": 1223,
+                  "end": 1235
                 }
               }
             ],
             "span": {
               "start": 1197,
-              "end": 1222
+              "end": 1244
             }
           }
         ],
         "span": {
           "start": 518,
-          "end": 1237
+          "end": 1259
         }
       }
     }
@@ -644,7 +646,7 @@
       "local": "Page",
       "span": {
         "start": 132,
-        "end": 1244
+        "end": 1266
       }
     }
   ],

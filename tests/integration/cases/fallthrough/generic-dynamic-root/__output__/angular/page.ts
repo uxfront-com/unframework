@@ -39,7 +39,7 @@ import { Component, ElementRef, computed, inject, input, signal, viewChild } fro
       />
       <button type="button" (click)="onToggle()">Toggle</button>
       <button type="button" (click)="read()">Read refs</button>
-      <p>Refs: {{ held }}</p>
+      <output aria-label="Refs">{{ held }}</output>
     </section>
   `,
 })
