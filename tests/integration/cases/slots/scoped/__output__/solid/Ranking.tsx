@@ -13,9 +13,9 @@ export default function Ranking(
       <List
         items={props.names}
         label="Podium"
-        item={({ item, index }) => (
+        item={(slotProps) => (
           <span>
-            {index + 1}. <b>{item}</b>
+            {slotProps.index + 1}. <b>{slotProps.item}</b>
           </span>
         )}
       />

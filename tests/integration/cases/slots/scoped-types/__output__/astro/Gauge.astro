@@ -1,0 +1,32 @@
+---
+import type { HTMLAttributes } from "astro/types";
+
+interface Props extends Omit<HTMLAttributes<"div">, "reading" | "unit"> {
+  reading?: (props: {
+    size: `${number}px`;
+    path: `/users/${string}`;
+    pair: [string, number];
+    level: "low" | "high";
+  }) => unknown;
+  unit?: (props: { size: `${number}px`; count: number }) => unknown;
+  class?: string;
+  style?: Record<string, string | number | undefined>;
+}
+
+const { reading, unit, class: className, style, ...attrs } = Astro.props;
+
+const width = 10 as number;
+const user = "x" as string;
+const doubled = width * 2;
+---
+
+<div class:list={["gauge", className]} style={style} {...attrs}>
+  <p>{reading?.({
+          size: `${width}px`,
+          path: `/users/${user}`,
+          pair: [user, width],
+          level: width > 10 ? "high" : "low",
+        })}</p>
+  <p>{unit?.({ size: width > 10 ? `${width}px` : "0px", count: doubled })}</p>
+  <button type="button">Grow</button>
+</div>

@@ -14,7 +14,15 @@ export default function List(
   return (
     <ol {...others}>
       <KeyedFor each={props.items} by={(item) => item}>
-        {(item) => <li>{props.item?.({ item: item.value })}</li>}
+        {(item) => (
+          <li>
+            {props.item?.({
+              get item() {
+                return item.value;
+              },
+            })}
+          </li>
+        )}
       </KeyedFor>
     </ol>
   );

@@ -1,0 +1,23 @@
+---
+import Gauge from "./Gauge.astro";
+import type { HTMLAttributes } from "astro/types";
+
+interface Props extends HTMLAttributes<"section"> {
+  class?: string;
+  style?: Record<string, string | number | undefined>;
+}
+
+const { class: className, style, "aria-label": ariaLabel, ...attrs } = Astro.props;
+---
+
+<section
+  class:list={["panel", className]}
+  aria-label={"aria-label" in Astro.props ? ariaLabel : "Panel"}
+  style={style}
+  {...attrs}
+>
+  <Gauge
+    reading={({ size, path, pair, level }) => <a href={path} data-level={level}>{size} {pair[0]} {pair[1]}</a>}
+    unit={({ size, count }) => <b>{size} {count}</b>}
+  />
+</section>

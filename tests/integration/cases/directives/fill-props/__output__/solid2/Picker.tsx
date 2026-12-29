@@ -25,7 +25,15 @@ export default function Picker(
     <div class={props.class ? `picker ${props.class}` : "picker"} {...others}>
       <ul aria-label="Options">
         <KeyedFor each={options()} by={(option) => option.id}>
-          {(option) => <li>{props.option?.({ option: option.value })}</li>}
+          {(option) => (
+            <li>
+              {props.option?.({
+                get option() {
+                  return option.value;
+                },
+              })}
+            </li>
+          )}
         </KeyedFor>
       </ul>
       <button

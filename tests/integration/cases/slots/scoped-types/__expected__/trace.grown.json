@@ -1,0 +1,36 @@
+{
+  "version": 1,
+  "steps": [
+    {
+      "action": "click getByRole('button', { name: 'Grow' })",
+      "dom": [
+        "<section aria-label=\"Panel\" class=\"panel\">",
+        "  <div class=\"gauge\">",
+        "    <p>",
+        "      <a data-level=\"high\" href=\"/users/x\">",
+        "        \"20px x 20\"",
+        "      </a>",
+        "    </p>",
+        "    <p>",
+        "      <b>",
+        "        \"20px 40\"",
+        "      </b>",
+        "    </p>",
+        "    <button type=\"button\" uf:focused=\"\">",
+        "      \"Grow\"",
+        "    </button>",
+        "  </div>",
+        "</section>"
+      ],
+      "aria": [
+        "- region \"Panel\":",
+        "  - paragraph:",
+        "    - link \"20px x 20\":",
+        "      - /url: /users/x",
+        "  - paragraph: 20px 40",
+        "  - button \"Grow\""
+      ],
+      "events": {}
+    }
+  ]
+}

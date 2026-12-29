@@ -1,0 +1,7 @@
+{
+	"main": "Panel.uf.tsx",
+	"description": "A scoped slot whose props are template literals, a tuple and a union of strings: each keeps its type, and the fill its element.",
+	"ssr": {
+		"initial": {}
+	}
+}

@@ -16,7 +16,18 @@ export default function List(
   return (
     <ul aria-label={props.label} {...others}>
       <KeyedFor each={props.items} by={(item) => item}>
-        {(item) => <li>{props.item?.({ item: item.value, index: item.index })}</li>}
+        {(item) => (
+          <li>
+            {props.item?.({
+              get item() {
+                return item.value;
+              },
+              get index() {
+                return item.index;
+              },
+            })}
+          </li>
+        )}
       </KeyedFor>
     </ul>
   );

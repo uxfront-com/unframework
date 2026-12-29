@@ -15,9 +15,9 @@ export default function Fruits(
     <Picker
       items={props.fruits}
       {...others}
-      item={({ item }) => (
+      item={(slotProps) => (
         <span>
-          {item.name} × {item.count}
+          {slotProps.item.name} × {slotProps.item.count}
         </span>
       )}
     />

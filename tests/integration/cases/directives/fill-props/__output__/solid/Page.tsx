@@ -10,9 +10,12 @@ export default function Page(
   return (
     <section class={props.class ? `page ${props.class}` : "page"} aria-label="Page" {...others}>
       <Picker
-        option={({ option }) => (
-          <span data-name={`option-${option.id}`} ref={vTrace(() => option.label)}>
-            {option.label}
+        option={(slotProps) => (
+          <span
+            data-name={`option-${slotProps.option.id}`}
+            ref={vTrace(() => slotProps.option.label)}
+          >
+            {slotProps.option.label}
           </span>
         )}
       />

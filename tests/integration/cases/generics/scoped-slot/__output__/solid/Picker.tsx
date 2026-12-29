@@ -19,7 +19,15 @@ export default function Picker<T>(
   return (
     <ul {...others}>
       <KeyedFor each={props.items} by={(item, index) => index}>
-        {(item) => <li>{props.item?.({ item: item.value })}</li>}
+        {(item) => (
+          <li>
+            {props.item?.({
+              get item() {
+                return item.value;
+              },
+            })}
+          </li>
+        )}
       </KeyedFor>
     </ul>
   );

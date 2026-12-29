@@ -18,7 +18,15 @@ export default function EachSlot(
   return (
     <span class={props.class ? `each-slot ${props.class}` : "each-slot"} {...others}>
       <KeyedFor each={props.items} by={(item) => item}>
-        {(item) => <span class="each-row">{props.row?.({ item: item.value })}</span>}
+        {(item) => (
+          <span class="each-row">
+            {props.row?.({
+              get item() {
+                return item.value;
+              },
+            })}
+          </span>
+        )}
       </KeyedFor>
     </span>
   );

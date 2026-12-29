@@ -1,0 +1,400 @@
+{
+  "irVersion": 1,
+  "file": "slots/scoped-types/Gauge.uf.tsx",
+  "components": [
+    {
+      "name": "Gauge",
+      "span": {
+        "start": 257,
+        "end": 1154
+      },
+      "props": [],
+      "types": [],
+      "slots": {
+        "binding": "slots@299",
+        "type": {
+          "code": "{\n    reading?(props: {\n      size: `${number}px`;\n      path: `/users/${string}`;\n      pair: [string, number];\n      level: \"low\" | \"high\";\n    }): Element;\n    unit?(props: { size: `${number}px`; count: number }): Element;\n  }",
+          "span": {
+            "start": 319,
+            "end": 548
+          }
+        },
+        "slots": [
+          {
+            "name": "reading",
+            "optional": true,
+            "props": {
+              "code": "{\n      size: `${number}px`;\n      path: `/users/${string}`;\n      pair: [string, number];\n      level: \"low\" | \"high\";\n    }",
+              "span": {
+                "start": 341,
+                "end": 466
+              }
+            },
+            "span": {
+              "start": 325,
+              "end": 477
+            }
+          },
+          {
+            "name": "unit",
+            "optional": true,
+            "props": {
+              "code": "{ size: `${number}px`; count: number }",
+              "span": {
+                "start": 495,
+                "end": 533
+              }
+            },
+            "span": {
+              "start": 482,
+              "end": 544
+            }
+          }
+        ],
+        "span": {
+          "start": 293,
+          "end": 552
+        }
+      },
+      "bindings": [
+        {
+          "id": "slots@299",
+          "name": "slots",
+          "kind": "slots",
+          "span": {
+            "start": 299,
+            "end": 304
+          }
+        },
+        {
+          "id": "width@561",
+          "name": "width",
+          "kind": "state",
+          "span": {
+            "start": 561,
+            "end": 566
+          }
+        },
+        {
+          "id": "user@586",
+          "name": "user",
+          "kind": "state",
+          "span": {
+            "start": 586,
+            "end": 590
+          }
+        },
+        {
+          "id": "doubled@611",
+          "name": "doubled",
+          "kind": "derived",
+          "span": {
+            "start": 611,
+            "end": 618
+          }
+        }
+      ],
+      "setup": [
+        {
+          "kind": "State",
+          "binding": "width@561",
+          "initial": {
+            "code": "10",
+            "span": {
+              "start": 573,
+              "end": 575
+            },
+            "refs": []
+          },
+          "span": {
+            "start": 555,
+            "end": 577
+          }
+        },
+        {
+          "kind": "State",
+          "binding": "user@586",
+          "initial": {
+            "code": "\"x\"",
+            "span": {
+              "start": 597,
+              "end": 600
+            },
+            "refs": []
+          },
+          "span": {
+            "start": 580,
+            "end": 602
+          }
+        },
+        {
+          "kind": "Derived",
+          "binding": "doubled@611",
+          "getter": {
+            "parameters": [],
+            "body": {
+              "code": "width.value * 2",
+              "span": {
+                "start": 636,
+                "end": 651
+              },
+              "refs": [
+                {
+                  "kind": "Binding",
+                  "binding": "width@561",
+                  "span": {
+                    "start": 636,
+                    "end": 647
+                  }
+                }
+              ]
+            },
+            "expression": true,
+            "span": {
+              "start": 630,
+              "end": 651
+            }
+          },
+          "span": {
+            "start": 605,
+            "end": 653
+          }
+        }
+      ],
+      "render": {
+        "kind": "Element",
+        "tag": "div",
+        "attributes": [
+          {
+            "kind": "Static",
+            "name": "class",
+            "value": "gauge",
+            "span": {
+              "start": 675,
+              "end": 688
+            }
+          }
+        ],
+        "children": [
+          {
+            "kind": "Element",
+            "tag": "p",
+            "attributes": [],
+            "children": [
+              {
+                "kind": "SlotOutlet",
+                "slot": "reading",
+                "props": {
+                  "code": "{\n          size: `${width.value}px`,\n          path: `/users/${user.value}`,\n          pair: [user.value, width.value],\n          level: width.value > 10 ? \"high\" : \"low\",\n        }",
+                  "span": {
+                    "start": 725,
+                    "end": 907
+                  },
+                  "refs": [
+                    {
+                      "kind": "Binding",
+                      "binding": "width@561",
+                      "span": {
+                        "start": 746,
+                        "end": 757
+                      }
+                    },
+                    {
+                      "kind": "Binding",
+                      "binding": "user@586",
+                      "span": {
+                        "start": 789,
+                        "end": 799
+                      }
+                    },
+                    {
+                      "kind": "Binding",
+                      "binding": "user@586",
+                      "span": {
+                        "start": 820,
+                        "end": 830
+                      }
+                    },
+                    {
+                      "kind": "Binding",
+                      "binding": "width@561",
+                      "span": {
+                        "start": 832,
+                        "end": 843
+                      }
+                    },
+                    {
+                      "kind": "Binding",
+                      "binding": "width@561",
+                      "span": {
+                        "start": 863,
+                        "end": 874
+                      }
+                    }
+                  ]
+                },
+                "fallback": [],
+                "span": {
+                  "start": 708,
+                  "end": 909
+                }
+              }
+            ],
+            "span": {
+              "start": 696,
+              "end": 920
+            }
+          },
+          {
+            "kind": "Element",
+            "tag": "p",
+            "attributes": [],
+            "children": [
+              {
+                "kind": "SlotOutlet",
+                "slot": "unit",
+                "props": {
+                  "code": "{ size: width.value > 10 ? `${width.value}px` : \"0px\", count: doubled.value }",
+                  "span": {
+                    "start": 953,
+                    "end": 1030
+                  },
+                  "refs": [
+                    {
+                      "kind": "Binding",
+                      "binding": "width@561",
+                      "span": {
+                        "start": 961,
+                        "end": 972
+                      }
+                    },
+                    {
+                      "kind": "Binding",
+                      "binding": "width@561",
+                      "span": {
+                        "start": 983,
+                        "end": 994
+                      }
+                    },
+                    {
+                      "kind": "Binding",
+                      "binding": "doubled@611",
+                      "span": {
+                        "start": 1015,
+                        "end": 1028
+                      }
+                    }
+                  ]
+                },
+                "fallback": [],
+                "span": {
+                  "start": 939,
+                  "end": 1032
+                }
+              }
+            ],
+            "span": {
+              "start": 927,
+              "end": 1043
+            }
+          },
+          {
+            "kind": "Element",
+            "tag": "button",
+            "attributes": [
+              {
+                "kind": "Static",
+                "name": "type",
+                "value": "button",
+                "span": {
+                  "start": 1058,
+                  "end": 1071
+                }
+              },
+              {
+                "kind": "Event",
+                "event": "click",
+                "handler": {
+                  "kind": "Inline",
+                  "function": {
+                    "parameters": [],
+                    "body": {
+                      "code": "(width.value = 20)",
+                      "span": {
+                        "start": 1087,
+                        "end": 1105
+                      },
+                      "refs": [
+                        {
+                          "kind": "Write",
+                          "binding": "width@561",
+                          "operator": "=",
+                          "span": {
+                            "start": 1087,
+                            "end": 1105
+                          },
+                          "target": {
+                            "start": 1088,
+                            "end": 1099
+                          },
+                          "value": {
+                            "start": 1102,
+                            "end": 1104
+                          },
+                          "arrowBody": true
+                        }
+                      ]
+                    },
+                    "expression": true,
+                    "span": {
+                      "start": 1081,
+                      "end": 1105
+                    }
+                  },
+                  "span": {
+                    "start": 1081,
+                    "end": 1105
+                  }
+                },
+                "span": {
+                  "start": 1072,
+                  "end": 1106
+                }
+              }
+            ],
+            "children": [
+              {
+                "kind": "Text",
+                "value": "Grow",
+                "span": {
+                  "start": 1107,
+                  "end": 1127
+                }
+              }
+            ],
+            "span": {
+              "start": 1050,
+              "end": 1136
+            }
+          }
+        ],
+        "span": {
+          "start": 670,
+          "end": 1147
+        }
+      }
+    }
+  ],
+  "exports": [
+    {
+      "kind": "default",
+      "name": "default",
+      "local": "Gauge",
+      "span": {
+        "start": 257,
+        "end": 1154
+      }
+    }
+  ],
+  "types": []
+}

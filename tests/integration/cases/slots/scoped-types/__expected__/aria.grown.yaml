@@ -1,0 +1,6 @@
+- region "Panel":
+  - paragraph:
+    - link "20px x 20":
+      - /url: /users/x
+  - paragraph: 20px 40
+  - button "Grow"

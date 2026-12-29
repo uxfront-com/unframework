@@ -37,9 +37,9 @@ export default function Page(
       />
       <List
         items={["a", "b"]}
-        item={({ item }) => (
+        item={(slotProps) => (
           <strong data-name="item" ref={vTrace(() => label())}>
-            {item}
+            {slotProps.item}
           </strong>
         )}
       />

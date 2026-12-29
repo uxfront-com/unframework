@@ -1,0 +1,7 @@
+{
+	"main": "Page.uf.tsx",
+	"description": "New props for one call of a scoped slot keep the elements of its fill, with the focus, text and caret of a field in it, and show in its text, an attribute and a branch.",
+	"ssr": {
+		"initial": {}
+	}
+}

@@ -1,0 +1,47 @@
+---
+import type { HTMLAttributes } from "astro/types";
+
+interface Member {
+  id: string;
+  name: string;
+  note: string | null;
+}
+
+interface Props extends Omit<HTMLAttributes<"form">, "member"> {
+  member?: (props: {
+    member: Member;
+    note: string | null;
+    index: number;
+    kind: "a" | "b";
+  }) => unknown;
+  class?: string;
+  style?: Record<string, string | number | undefined>;
+}
+
+const {
+  member: member_1,
+  class: className,
+  style,
+  "aria-label": ariaLabel,
+  ...attrs
+} = Astro.props;
+
+const members = [
+  { id: "x", name: "Xray", note: null },
+  { id: "y", name: "Yankee", note: "Away" },
+] as Array<Member>;
+---
+
+<form
+  class:list={["roster", className]}
+  aria-label={"aria-label" in Astro.props ? ariaLabel : "Roster"}
+  style={style}
+  {...attrs}
+>
+  <ul aria-label="Members">
+    {members.map((member, index) => (
+      <li>{member_1?.({ member, note: member.note, index, kind: member.note ? "a" : "b" })}</li>
+    ))}
+  </ul>
+  <button type="submit">Update member</button>
+</form>

@@ -16,7 +16,11 @@ export default function OnceSlot(
 
   return (
     <span class={props.class ? `once-slot ${props.class}` : "once-slot"} {...others}>
-      {props.text?.({ label: props.label })}
+      {props.text?.({
+        get label() {
+          return props.label;
+        },
+      })}
     </span>
   );
 }

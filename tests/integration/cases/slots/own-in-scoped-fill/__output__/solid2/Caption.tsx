@@ -17,8 +17,20 @@ export default function Caption(
 
   return (
     <p class={props.class ? `caption ${props.class}` : "caption"} {...others}>
-      <span class="caption-text">{props.children?.({ text: props.text })}</span>{" "}
-      <small>{props.hint?.({ text: props.text })}</small>
+      <span class="caption-text">
+        {props.children?.({
+          get text() {
+            return props.text;
+          },
+        })}
+      </span>{" "}
+      <small>
+        {props.hint?.({
+          get text() {
+            return props.text;
+          },
+        })}
+      </small>
     </p>
   );
 }

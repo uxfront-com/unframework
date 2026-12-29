@@ -26,9 +26,15 @@ export default function Table(
         {(person) => (
           <li>
             {props.row?.({
-              name: person.value.name,
-              "data-id": person.value.id,
-              index: person.index,
+              get name() {
+                return person.value.name;
+              },
+              get "data-id"() {
+                return person.value.id;
+              },
+              get index() {
+                return person.index;
+              },
             })}
           </li>
         )}
