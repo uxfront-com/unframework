@@ -22,6 +22,7 @@ import { PNG } from "pngjs";
 
 import { caseReference } from "../harness.ts";
 import type { HarnessContext } from "../harness.ts";
+import { TIME_BUDGET_MS } from "../visual-types.ts";
 import type {
 	CaptureAttachment,
 	CaptureOutcome,
@@ -245,14 +246,15 @@ export async function captureAt(
 	}
 
 	// 2. A stable capture.
-	const png = await stableCapture(context, request);
-	if (!png) {
+	const stable = await stableCapture(context, request);
+	if ("unstable" in stable) {
 		return done({
 			pass: false,
 			outcome: "unstable",
-			message: "Could not capture two identical consecutive screenshots.",
+			message: `${location.label}: ${stable.unstable}`,
 		});
 	}
+	const { png } = stable;
 	const geometryJson = `${JSON.stringify(request.geometry, null, 2)}\n`;
 	if (location.capture) {
 		writeIfChanged(location.capture, png);
@@ -417,23 +419,54 @@ export async function captureAt(
 	});
 }
 
-/** Captures until two consecutive screenshots are byte-identical (up to 11 captures). */
+/** A stable capture, or why there is none. */
+type StableCapture = { png: Buffer } | { unstable: string };
+
+/**
+ * Captures within the request's time budget, which every measurement and screenshot shares: a page
+ * that is only slow gets the time it needs, and one that never settles fails by name (L10).
+ */
 async function stableCapture(
 	context: VisualCommandContext,
 	request: CaptureRequest,
+): Promise<StableCapture> {
+	const budget = request.timeBudget ?? TIME_BUDGET_MS;
+	const deadline = performance.now() + budget;
+	// At least 1 ms: Playwright reads 0 as no limit.
+	const timeLeft = () => Math.max(1, deadline - performance.now());
+	try {
+		const png = await identicalScreenshots(context, request, timeLeft);
+		return png ? { png } : { unstable: "could not capture two identical consecutive screenshots." };
+	} catch (error) {
+		// Playwright's own timeout alone: any other error is not the page's slowness.
+		if (error instanceof Error && error.name === "TimeoutError") {
+			return {
+				unstable: `the capture ran out of its ${budget} ms, on a page that was too slow or never held still.\n${error.message}`,
+			};
+		}
+		throw error;
+	}
+}
+
+/** Captures until two consecutive screenshots are byte-identical (up to 11 captures). */
+async function identicalScreenshots(
+	context: VisualCommandContext,
+	request: CaptureRequest,
+	timeLeft: () => number,
 ): Promise<Buffer | undefined> {
 	const locator = context.iframe.locator(request.element.selector);
-	const options: ScreenshotOptions = {
-		animations: "disabled",
-		caret: "hide",
-		scale: "css",
-		type: "png",
-		timeout: 5000,
-	};
 	// The union of the container's box and those of what it teleported (ADR-0098).
-	const clip = request.teleported?.length ? await unionClip(context, request) : undefined;
-	const shoot = () =>
-		clip ? context.page.screenshot({ ...options, clip }) : locator.screenshot(options);
+	const clip = request.teleported?.length ? await unionClip(context, request, timeLeft) : undefined;
+	const shoot = () => {
+		const options: ScreenshotOptions = {
+			animations: "disabled",
+			caret: "hide",
+			scale: "css",
+			type: "png",
+			timeout: timeLeft(),
+		};
+		return clip ? context.page.screenshot({ ...options, clip }) : locator.screenshot(options);
+	};
 	let previous = await shoot();
 	for (let attempt = 0; attempt < 10; attempt += 1) {
 		const next = await shoot();
@@ -449,10 +482,11 @@ async function stableCapture(
 async function unionClip(
 	context: VisualCommandContext,
 	request: CaptureRequest,
+	timeLeft: () => number,
 ): Promise<{ x: number; y: number; width: number; height: number }> {
 	const boxes = [];
 	for (const { selector } of [request.element, ...(request.teleported ?? [])]) {
-		const box = await context.iframe.locator(selector).boundingBox({ timeout: 5000 });
+		const box = await context.iframe.locator(selector).boundingBox({ timeout: timeLeft() });
 		if (!box) {
 			throw new Error(`[uf:visual] ${selector} has no box to capture.`);
 		}

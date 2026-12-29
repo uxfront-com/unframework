@@ -108,8 +108,11 @@ declare module "vitest/browser" {
 	interface BrowserCommands {
 		/** Settles a shared `__expected__` artefact under the run's write policy. */
 		ufArtefact: (request: ArtefactRequest) => Promise<ArtefactResult>;
-		/** Playwright's ARIA snapshot of the element a locator points at. */
-		ufAriaSnapshot: (locator: SerializedLocatorLike) => Promise<string>;
+		/**
+		 * Playwright's ARIA snapshot of the element a locator points at, within a time budget in
+		 * milliseconds (`TIME_BUDGET_MS` by default).
+		 */
+		ufAriaSnapshot: (locator: SerializedLocatorLike, timeBudget?: number) => Promise<string>;
 		/** L10: font audit, stable capture, geometry then pixels, under the write policy. */
 		ufVisualCapture: (request: CaptureRequest) => Promise<CaptureResult>;
 		/** Moves the focus to the element a locator points at, as Playwright's `focus` does. */

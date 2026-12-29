@@ -358,6 +358,16 @@ of its `unframework.config.ts`, built from the pieces the corpus's harness uses.
   tile whole, so a capture is a function of the DOM. Firefox and WebKit have no such switch, and
   compare live within their engine (ADR-0066).
 
+- **L10 waits for a slow page.** One time budget covers all of a capture's measurements and
+  screenshots: 30 seconds, or half of the time its test has left, whichever is less. So a busy
+  machine doesn't fail a capture that's only slow, and captures that never settle still fail before
+  their test's own limit. L7's accessibility snapshot and `toHaveAriaTree` get a budget of the same
+  size, each its own.
+
+  A capture that fails this way is `unstable`, and its message starts with the case and scenario,
+  like `button/basic/initial`. It then says that the capture ran out of its time, with Playwright's
+  own error, or that no two screenshots in a row were identical.
+
 - **L10 follows the environment.** In Chromium, in CI and in the baseline environment (the
   Playwright image `pnpm test:baselines` runs, `BASELINE_ENVIRONMENT`), it compares with the
   committed `__expected__/geometry.<name>.json` and `__screenshots__/<name>-chromium-linux.png`.

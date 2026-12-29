@@ -45,6 +45,7 @@ import { registeredAdapter } from "./target.ts";
 import type { TargetOptions } from "./target.ts";
 import { teleportedBy, teleportedTestId, withoutStamps } from "./teleports.ts";
 import { expectThrown } from "./thrown.ts";
+import { timeBudget } from "./time-budget.ts";
 import { Trace } from "./trace.ts";
 import { createUser } from "./user.ts";
 import type { Input, ViewUser } from "./user.ts";
@@ -354,7 +355,9 @@ async function mountWith(
 		try {
 			const snapshots: Array<string> = [];
 			for (const root of roots) {
-				snapshots.push((await commands.ufAriaSnapshot(root.locator.serialize())).trimEnd());
+				const budget = timeBudget(TestRunner.getCurrentTest<RunnerTestCase | undefined>());
+				const snapshot = await commands.ufAriaSnapshot(root.locator.serialize(), budget);
+				snapshots.push(snapshot.trimEnd());
 			}
 			return snapshots.filter(Boolean).join("\n");
 		} finally {
