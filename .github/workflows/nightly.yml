@@ -109,11 +109,13 @@ jobs:
           overwrite: true
           retention-days: 14
 
-  # ci.yml's matrix and run line, copied: harness/canaries.unit.test.ts fails when they differ.
+  # ci.yml's matrix, run line and two time limits, copied: harness/canaries.unit.test.ts fails when
+  # they differ. The step's ten minutes are the canary's, and the job's twenty leave room for a slow
+  # container start (ADR-0185).
   canaries:
     name: "Nightly: canaries (${{ matrix.canaries }}${{ matrix.shard && format(', shard {0}', matrix.shard) || '' }})"
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 20
     container:
       image: mcr.microsoft.com/playwright:v1.65.1-noble
     strategy:
@@ -210,6 +212,7 @@ jobs:
         uses: uxfront-com/.github/.github/actions/setup@35f7cdaf9b3c62c04b411c6c454c6f75ae43e54b # main
 
       - name: Canaries
+        timeout-minutes: 10
         run: pnpm test:canaries ${{ matrix.canaries }}${{ matrix.shard && format(' --shard {0}', matrix.shard) || '' }}
 
       # A canary that was not caught leaves its Vitest log and matrix in .canary/<id>. The job's

@@ -1,6 +1,6 @@
 # ADR-0115: Canaries whose hydrate specs run are sharded too
 
-- **Status:** Accepted
+- **Status:** Accepted, amended by ADR-0185
 - **Date:** 2026-11-19
 - **Plan:** §7.7, §7.9; P2; ADR-0052, ADR-0095, ADR-0106; amends ADR-0052
 

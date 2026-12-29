@@ -334,7 +334,7 @@ jobs:
   # Each live layer has a canary: a corruption that layer must catch. A job fails if any of its
   # canaries passes (plan §7.7). Each entry's `canaries` is what `pnpm test:canaries` takes: a
   # layer's canaries, or one canary where a layer has two that run the browser projects or that
-  # outgrow one job's ten minutes (L6). A canary whose specs run, in the browser or the hydrate
+  # outgrow the step's ten minutes (L6). A canary whose specs run, in the browser or the hydrate
   # projects, waits out a timeout at most of their failures, on every target, so it runs in
   # shards, each on a part of the cases (ADR-0052, ADR-0115).
   # harness/canaries.unit.test.ts holds the matrix to every canary, once or in every shard, at
@@ -352,12 +352,15 @@ jobs:
   # such as L13-qwik-handler-throws. The harness's unit tests, which run on every change that isn't
   # documentation alone, and nightly.yml, which runs every canary, are the backstop. A merge that
   # bypasses the queue runs no canary before main, and the nightly is its backstop too.
+  # The `Canaries` step has the ten minutes, so a slow container start takes none of them. The
+  # job's twenty only stop what surrounds that step. When a shard nears the step's ten, its count
+  # goes up, and neither limit does (ADR-0185).
   canaries:
     name: "Canaries (${{ matrix.canaries }}${{ matrix.shard && format(', shard {0}', matrix.shard) || '' }})"
     needs: changes
     if: ${{ needs.changes.outputs.canaries == 'true' && needs.changes.outputs.source != 'false' }}
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 20
     container:
       image: mcr.microsoft.com/playwright:v1.65.1-noble
     strategy:
@@ -454,6 +457,7 @@ jobs:
         uses: uxfront-com/.github/.github/actions/setup@35f7cdaf9b3c62c04b411c6c454c6f75ae43e54b # main
 
       - name: Canaries
+        timeout-minutes: 10
         run: pnpm test:canaries ${{ matrix.canaries }}${{ matrix.shard && format(' --shard {0}', matrix.shard) || '' }}
 
       # A canary that was not caught leaves its Vitest log and matrix in .canary/<id>. The job's

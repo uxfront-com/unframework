@@ -61,6 +61,13 @@ import { REFERENCE } from "./targets.ts";
 const CANARIES_RUN =
 	"run: pnpm test:canaries ${{ matrix.canaries }}${{ matrix.shard && format(' --shard {0}', matrix.shard) || '' }}\n";
 
+/**
+ * The canary jobs' time limits, in ci.yml and nightly.yml alike: ten minutes for the `Canaries` step,
+ * and twenty for the job, so a slow container start takes none of the canary's (ADR-0185).
+ */
+const CANARIES_JOB_LIMIT = /^ {4}timeout-minutes: 20$/m;
+const CANARIES_STEP_LIMIT = /^ {6}- name: Canaries\n {8}timeout-minutes: 10$/m;
+
 /** A job's block in a workflow, from its id's line. */
 function workflowJob(file: string, id: string): string {
 	const workflow = readFileSync(join(REPO_ROOT, ".github", "workflows", file), "utf8");
@@ -335,7 +342,8 @@ describe("canaries", () => {
 	it("run in CI as a matrix: every canary once or in every shard, at most one browser canary per job, and shards for each whose browser or hydrate specs run", () => {
 		const job = workflowJob("ci.yml", "canaries");
 		expect(job).toContain(CANARIES_RUN);
-		expect(job).toMatch(/^ {4}timeout-minutes: 10$/m);
+		expect(job).toMatch(CANARIES_JOB_LIMIT);
+		expect(job).toMatch(CANARIES_STEP_LIMIT);
 		// An `include` entry a job: its canaries, and its shard if it has one.
 		const include = matrixInclude(job);
 		const entries = [
@@ -573,7 +581,8 @@ describe("canaries", () => {
 		);
 		expect(matrixInclude(nightly)).not.toBe("");
 		expect(nightly).toContain(CANARIES_RUN);
-		expect(nightly).toMatch(/^ {4}timeout-minutes: 10$/m);
+		expect(nightly).toMatch(CANARIES_JOB_LIMIT);
+		expect(nightly).toMatch(CANARIES_STEP_LIMIT);
 		expect(nightly).toMatch(/^ {6}fail-fast: false$/m);
 		// The nightly's run is Chromium's, and nothing makes it wait for a filter.
 		expect(nightly).not.toContain("UF_BROWSER");
