@@ -1,5 +1,12 @@
 # @unframework.dev/compiler
 
+## 0.7.2
+
+### Patch Changes
+
+- Updated dependencies [6083292]
+  - @unframework.dev/target-svelte@0.8.2
+
 ## 0.7.1
 
 ### Patch Changes
