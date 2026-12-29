@@ -291,6 +291,9 @@ Its toolchain, for tests and tooling (the target's main entry never loads it):
   A box starts with its value, so making one at a template effect's first read writes nothing.
   Svelte's async mode forbids a write there once an async component has loaded on the page
   (ADR-0101).
+  An absent key gets its box at its first read, made in an `$effect.root`. Svelte doesn't
+  subscribe a reader to state it created itself, so that reader would miss the value a rerender
+  sets.
 
   `rerender` empties the keys the new props lack, and that restores their `$props()` defaults.
   It assigns the others whose value changed, as a parent does (ADR-0043). Re-assigning an unread

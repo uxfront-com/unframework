@@ -35,12 +35,20 @@ export function reactiveProps(initial: Readonly<Record<string, unknown>>): React
 	// The keys the props hold, for `in` and for a rest pattern.
 	let keys: ReadonlyArray<string> = $state.raw(Object.keys(initial));
 	// A key read before a rerender adds it gets its box at that read, so the reader sees it come.
+	// Svelte doesn't subscribe a reaction to state it created itself (in async mode, a derived
+	// value alone), so a reader that made its own box would miss the key's later value. An effect
+	// root is no reaction, so it makes the box, and goes at once, since it holds no effect.
 	const box = (key: string): Prop => {
-		let found = boxes.get(key);
-		if (!found) {
-			boxes.set(key, (found = new Prop(undefined)));
+		const found = boxes.get(key);
+		if (found) {
+			return found;
 		}
-		return found;
+		let made!: Prop;
+		$effect.root(() => {
+			made = new Prop(undefined);
+		})();
+		boxes.set(key, made);
+		return made;
 	};
 	const props = new Proxy<Record<string, unknown>>(
 		{},
