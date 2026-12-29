@@ -4,7 +4,7 @@
 // content on every read, so a test counts how many times the output creates it.
 import { createSignal } from "solid-js";
 import type { Component, JSX } from "solid-js";
-import { createComponent, render } from "solid-js/web";
+import { createComponent, insert, render } from "solid-js/web";
 import { afterEach, expect, it } from "vitest";
 
 /** A fixture's component, loaded by URL: its Solid TSX is not this package's to type-check. */
@@ -24,6 +24,19 @@ function content(text: string, created: { count: number }): () => JSX.Element {
 		span.textContent = text;
 		return span;
 	};
+}
+
+/** What `ScopedRows` passes its `row` slot. */
+interface Row {
+	id: string;
+	name: string;
+}
+
+/** `<b>{text()}</b>`, as Solid compiles it. */
+function labeled(text: () => string): JSX.Element {
+	const label = document.createElement("b");
+	insert(label, text);
+	return label;
 }
 
 const container = document.createElement("div");
@@ -57,6 +70,24 @@ it("renders a slot a list's row tests in every row, once each", async () => {
 		"c<b><span>badge</span></b>",
 	]);
 	expect(created.count).toBe(3);
+});
+
+// A native app may write a fill that destructures its props, which reads them where Solid renders
+// the slot: it shows new values in new elements, and one that reads them in place keeps its own
+// (ADR-0184).
+it.each([
+	["reads its props in place", (props: { row: Row }) => labeled(() => props.row.name), true],
+	["destructures its props", ({ row }: { row: Row }) => labeled(() => row.name), false],
+] as const)("shows a row's new props in a hand-written fill that %s", async (_, row, kept) => {
+	await mount("ScopedRows", { row });
+	const labels = () => [...container.querySelectorAll("b")];
+	const [x, y] = labels();
+	expect(labels().map((label) => label.textContent)).toEqual(["Xray", "Yankee"]);
+	container.querySelector("button")!.click();
+	await Promise.resolve();
+	expect(labels().map((label) => label.textContent)).toEqual(["Xenon", "Yankee"]);
+	expect(labels()[0] === x).toBe(kept);
+	expect(labels()[1]).toBe(y);
 });
 
 it("creates a tested slot it forwards once", async () => {

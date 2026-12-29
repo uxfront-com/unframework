@@ -209,6 +209,7 @@ describe("solid2 output where Solid needs a rewrite (src/render.ts, src/attribut
 		"NarrowedState",
 		"Coalesced",
 		"RowSlots",
+		"ScopedRows",
 		"KeyedRows",
 		"ForwardedSlot",
 		"OptionText",

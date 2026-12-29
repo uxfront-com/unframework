@@ -59,6 +59,7 @@ import {
 import type { Frame, Narrowings, ReferencePath } from "./narrowing.ts";
 import { eventProp } from "./props.ts";
 import { escapedOnServer } from "./render.ts";
+import { slotPropsCode } from "./scoped-slots.ts";
 import type { SolidCode } from "./setup.ts";
 import { printHelper } from "./shared-names.ts";
 
@@ -231,7 +232,8 @@ export function solidJsx(
 		return [passed("class", context)];
 	};
 	const dialect: JsxDialect = {
-		expression: (expression, context) => flow.narrowings.code(expression, context),
+		expression: (expression, context) =>
+			code.fills.expression(expression, () => flow.narrowings.code(expression, context)),
 		conditional: (node, context) => conditional(node, context, flow),
 		list: (node, context) => list(node, context, keyedFor, compose),
 		// `<Teleport to="body"><div …/></Teleport>`, Solid's `<Portal>` without its wrapper (ADR-0098).
@@ -400,7 +402,9 @@ export function solidJsx(
 		fillAttribute: (fill, _node, context) => [
 			js.jsxAttribute(
 				fill.slot === "default" ? "children" : fill.slot,
-				js.jsxExpressionContainer(jsxFillValue(fill, context)),
+				js.jsxExpressionContainer(
+					fill.parameter ? code.fills.fill(fill, context) : jsxFillValue(fill, context),
+				),
 			),
 		],
 		// An array, which `children()` keeps, so a child that tests its default slot reads it as
@@ -418,7 +422,9 @@ export function solidJsx(
 		},
 		slotOutlet(node, context) {
 			const slot = code.slot(node.slot);
-			const rendered = node.props ? `${slot}?.(${expressionCode(node.props, context)})` : slot;
+			const rendered = node.props
+				? `${slot}?.(${slotPropsCode(node, code.component, code.module.types, (value) => expressionCode(value, context))})`
+				: slot;
 			const value = context.placeholders.expression(rendered, "operand");
 			if (!node.fallback.length) {
 				return value;
