@@ -155,20 +155,30 @@ describe("ufArtefact", () => {
 describe("ufAriaSnapshot", () => {
 	it("takes Playwright's snapshot of the locator's selector in the tester iframe", async () => {
 		const selectors: Array<string> = [];
+		const timeouts: Array<number> = [];
 		const context = {
 			iframe: {
 				locator(selector: string) {
 					selectors.push(selector);
-					return { ariaSnapshot: async () => "- paragraph: Hello, world!" };
+					return {
+						async ariaSnapshot({ timeout }: { timeout: number }) {
+							timeouts.push(timeout);
+							return "- paragraph: Hello, world!";
+						},
+					};
 				},
 			},
 		};
-		const snapshot = await ufAriaSnapshot(context, {
+		const locator = {
 			selector: 'internal:testid=[data-testid="uf-root-1"s]',
 			locator: 'getByTestId("uf-root-1")',
-		});
+		};
+		const snapshot = await ufAriaSnapshot(context, locator);
 		expect(snapshot).toBe("- paragraph: Hello, world!");
 		expect(selectors).toEqual(['internal:testid=[data-testid="uf-root-1"s]']);
+		// The time budget its caller sends, or 30 seconds, never the action timeout.
+		await ufAriaSnapshot(context, locator, 7500);
+		expect(timeouts).toEqual([30_000, 7500]);
 	});
 });
 

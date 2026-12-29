@@ -20,7 +20,8 @@
 // - traces: a step of a view's trace that no `expectParity` compared fails L9;
 // - behaviour: the test's own errors (its assertions, its hooks, a test without assertions, a
 //   failed unmount) recorded as L8, then one error with every failed layer (ADR-0043);
-// - bounds: `expect.element` waits the project's poll timeout, not the whole test's;
+// - bounds: `expect.element` waits the project's poll timeout, not the whole test's, and each
+//   test's start is noted, from which a capture's and a snapshot's time budgets follow;
 // - matchers: `toHaveNoAxeViolations` and `toHaveAriaTree`, for the specs' own assertions
 //   (ADR-0085);
 // - finished files: once a spec file's tests and afterAll hooks have run, the project says so,
@@ -51,6 +52,7 @@ import { installMatchers } from "./browser/matchers.ts";
 import { installNavigationGuard, takePreventedNavigations } from "./browser/navigation.ts";
 import { currentTarget } from "./browser/target.ts";
 import { leftInBody, startTeleports } from "./browser/teleports.ts";
+import { noteTestStart } from "./browser/time-budget.ts";
 import { closeTraces } from "./browser/trace.ts";
 import { releaseKeys } from "./browser/user.ts";
 import { cleanup } from "./browser/view.ts";
@@ -104,6 +106,7 @@ async function emulateColorScheme(file: string): Promise<ColorScheme> {
 }
 
 beforeEach(({ task, skip }) => {
+	noteTestStart(task);
 	beginTestConsole();
 	// What `body` holds now is the page's: anything else the test leaves there is a leak.
 	startTeleports();

@@ -6,7 +6,8 @@
 // Vitest's own `toMatchAriaSnapshot()` and `toMatchAriaInlineSnapshot()` snapshot each target's raw
 // tree, one per project, so neither can say "the same tree on every target". These names leave
 // them as they are.
-import { expect } from "vitest";
+import { expect, TestRunner } from "vitest";
+import type { RunnerTestCase } from "vitest";
 import { commands, page } from "vitest/browser";
 
 import "../commands.ts";
@@ -17,6 +18,7 @@ import { renameGeneratedIds } from "../normalize/rules/generated-ids.ts";
 import { isNormalizeTarget } from "../normalize/targets.ts";
 import { compareAxe } from "./axe.ts";
 import { currentTarget } from "./target.ts";
+import { timeBudget } from "./time-budget.ts";
 
 /** Options for `toHaveNoAxeViolations`. */
 export interface NoAxeViolationsOptions {
@@ -119,7 +121,10 @@ async function ariaTree(element: Element, target: string): Promise<string> {
 	const { ids } = normalizeDomWithIds(element, normalizeTarget ? { target: normalizeTarget } : {});
 	const restore = inlineHosts(element, normalizeTarget);
 	try {
-		const snapshot = await commands.ufAriaSnapshot(page.elementLocator(element).serialize());
+		const snapshot = await commands.ufAriaSnapshot(
+			page.elementLocator(element).serialize(),
+			timeBudget(TestRunner.getCurrentTest<RunnerTestCase | undefined>()),
+		);
 		return renameGeneratedIds(snapshot, ids);
 	} finally {
 		restore();

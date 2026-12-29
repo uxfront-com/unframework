@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 
 import { PNG } from "pngjs";
-import { beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { HarnessContext } from "../src/harness.ts";
 import { ufSpecFinished } from "../src/node/finished.ts";
@@ -744,6 +744,7 @@ describe("ufVisualCapture's preconditions", () => {
 		const shots = Array.from({ length: 12 }, (_, index) => png(20, 10, index));
 		const result = await ufVisualCapture(context("vue", { shots, fonts: inter }), request());
 		expect(result).toMatchObject({ pass: false, outcome: "unstable" });
+		expect(result.message).toContain("basics/hello/initial: ");
 	});
 
 	it("refuses a container the font audit cannot find, and malformed requests", async () => {
@@ -767,5 +768,134 @@ describe("ufVisualCapture's preconditions", () => {
 				case: "../x",
 			}),
 		).rejects.toThrow(/Unknown case/);
+	});
+});
+
+/** A box Playwright measures, in the page's pixels. */
+const BOX = { x: 0, y: 0, width: 20, height: 10 };
+
+/** Playwright's own timeout: the operation takes `ms`, or rejects at `timeout` (0 is no limit). */
+function playwright<T>(what: string, ms: number, timeout: number, value: () => T): Promise<T> {
+	return new Promise((resolve, reject) => {
+		if (timeout > 0 && timeout < ms) {
+			setTimeout(() => {
+				const error = new Error(`${what}: Timeout ${timeout}ms exceeded.`);
+				error.name = "TimeoutError";
+				reject(error);
+			}, timeout);
+		} else if (Number.isFinite(ms)) {
+			setTimeout(() => resolve(value()), ms);
+		}
+	});
+}
+
+interface SlowBrowser {
+	/** How long each screenshot takes. */
+	shot: number;
+	/** How long each measurement of a box takes. */
+	measure?: number;
+	/** Whether two screenshots are ever alike. */
+	still: boolean;
+}
+
+/** A follower-free live context whose screenshots and measurements take their time. */
+function slowContext({ shot, measure = 0, still }: SlowBrowser): VisualCommandContext {
+	let shots = 0;
+	const screenshot =
+		(what: string) =>
+		({ timeout }: { timeout: number }) =>
+			playwright(what, shot, timeout, () => png(20, 10, still ? 1 : (shots += 1)));
+	return Object.assign(context("vue", { shots: [], fonts: inter }, { browser: "firefox" }), {
+		page: { screenshot: screenshot("page.screenshot") },
+		iframe: {
+			locator: () => ({
+				screenshot: screenshot("locator.screenshot"),
+				boundingBox: ({ timeout }: { timeout: number }) =>
+					playwright("locator.boundingBox", measure, timeout, () => BOX),
+			}),
+		},
+	}) as unknown as VisualCommandContext;
+}
+
+const teleported = [{ selector: "internal:teleported", locator: "" }];
+
+describe("a capture's time budget", () => {
+	beforeEach(() => {
+		vi.useFakeTimers();
+	});
+	afterEach(() => {
+		vi.useRealTimers();
+	});
+
+	/** Runs a capture to its end, and says when that was. */
+	async function run(browser: SlowBrowser, overrides: Partial<CaptureRequest> = {}) {
+		const start = Date.now();
+		const capture = ufVisualCapture(slowContext(browser), { ...request(), ...overrides }).then(
+			(result) => ({ result, elapsed: Date.now() - start }),
+		);
+		await vi.advanceTimersByTimeAsync(60_000);
+		return Promise.race([capture, Promise.reject(new Error("still running after 60 s"))]);
+	}
+
+	it("passes a screenshot that takes six seconds", async () => {
+		const { result, elapsed } = await run({ shot: 6000, still: true });
+		expect(result).toMatchObject({ pass: true, outcome: "published-reference" });
+		expect(elapsed).toBe(12_000);
+	});
+
+	it("passes a teleported capture whose measurements and screenshots take six seconds", async () => {
+		const { result, elapsed } = await run(
+			{ shot: 6000, measure: 6000, still: true },
+			{ teleported },
+		);
+		expect(result).toMatchObject({ pass: true, outcome: "published-reference" });
+		expect(elapsed).toBe(24_000);
+	});
+
+	it.each([
+		["hangs", 1e9],
+		["takes four seconds and never settles", 4000],
+		["takes nine seconds and never settles", 9000],
+	])("fails a screenshot that %s, by name, once its time is up", async (_label, shot) => {
+		const { result, elapsed } = await run({ shot, still: false });
+		expect(result).toMatchObject({ pass: false, outcome: "unstable" });
+		expect(result.message).toMatch(
+			/^basics\/hello\/initial: [\s\S]*30000 ms[\s\S]*locator\.screenshot: Timeout/,
+		);
+		expect(elapsed).toBe(30_000);
+	});
+
+	it.each([
+		["the measurements", { shot: 0, measure: 1e9, still: true }, "locator.boundingBox"],
+		["the screenshots", { shot: 1e9, measure: 9000, still: true }, "page.screenshot"],
+	])("shares one budget in a teleported capture that hangs in %s", async (_label, slow, what) => {
+		const { result, elapsed } = await run(slow, { teleported });
+		expect(result).toMatchObject({ pass: false, outcome: "unstable" });
+		expect(result.message).toContain("basics/hello/initial: ");
+		expect(result.message).toContain(`${what}: Timeout`);
+		expect(elapsed).toBe(30_000);
+	});
+
+	it("keeps to the budget the page sends", async () => {
+		const { result, elapsed } = await run({ shot: 1e9, still: true }, { timeBudget: 7500 });
+		expect(result.message).toContain("7500 ms");
+		expect(elapsed).toBe(7500);
+	});
+
+	it("never asks Playwright for no limit when a screenshot ends as the time does", async () => {
+		const { result, elapsed } = await run({ shot: 6000, still: false }, { timeBudget: 6000 });
+		expect(result).toMatchObject({ pass: false, outcome: "unstable" });
+		expect(elapsed).toBe(6001);
+	});
+
+	it("throws any other error as it is", async () => {
+		const closed = slowContext({ shot: 0, still: true });
+		closed.iframe.locator = () => ({
+			screenshot: () => Promise.reject(new Error("Target page has been closed")),
+			boundingBox: () => Promise.resolve(BOX),
+		});
+		await expect(ufVisualCapture(closed, request())).rejects.toThrow(
+			/^Target page has been closed$/,
+		);
 	});
 });

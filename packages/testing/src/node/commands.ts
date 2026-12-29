@@ -14,6 +14,7 @@ import type {
 } from "../commands.ts";
 import { COLOR_SCHEMES } from "../harness.ts";
 import type { ColorScheme } from "../harness.ts";
+import { TIME_BUDGET_MS } from "../visual-types.ts";
 import { caseDirectory, caseMainSource, projectHarness } from "./context.ts";
 import type { CommandProject } from "./context.ts";
 import { sharedArtefactContext } from "./context.ts";
@@ -70,15 +71,21 @@ export function ufArtefact(context: CommandProject, request: ArtefactRequest): A
 
 /** What the ARIA and focus commands need from Vitest's command context (Playwright provider). */
 export interface AriaCommandContext {
-	iframe: { locator(selector: string): { ariaSnapshot(): Promise<string> } };
+	iframe: {
+		locator(selector: string): { ariaSnapshot(options: { timeout: number }): Promise<string> };
+	};
 }
 
-/** `ufAriaSnapshot`: Playwright's ARIA snapshot of the element a locator points at (L7). */
+/**
+ * `ufAriaSnapshot`: Playwright's ARIA snapshot of the element a locator points at (L7), within the
+ * time budget its caller sends rather than the action timeout, which a busy page outlasts.
+ */
 export function ufAriaSnapshot(
 	context: AriaCommandContext,
 	locator: SerializedLocatorLike,
+	timeBudget: number = TIME_BUDGET_MS,
 ): Promise<string> {
-	return context.iframe.locator(locator.selector).ariaSnapshot();
+	return context.iframe.locator(locator.selector).ariaSnapshot({ timeout: timeBudget });
 }
 
 /** What the focus command needs from Vitest's command context (Playwright provider). */

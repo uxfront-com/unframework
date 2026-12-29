@@ -11,6 +11,7 @@ import type { CaptureRequest, CaptureResult, PixelTolerance } from "../visual-ty
 import { realFrames } from "./frames.ts";
 import { captureGeometry } from "./geometry.ts";
 import { withMergedTextRuns } from "./text-runs.ts";
+import { timeBudget } from "./time-budget.ts";
 
 let markers = 0;
 
@@ -62,6 +63,7 @@ export async function captureVisual(
 						teleported.map(({ element }) => element),
 					),
 					marker,
+					timeBudget: timeBudget(test),
 					...(input.tolerance ? { tolerance: input.tolerance } : {}),
 				}),
 		);

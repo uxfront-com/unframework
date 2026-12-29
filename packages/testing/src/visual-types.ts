@@ -26,6 +26,12 @@ export const REFERENCE_NOT_RUN_SKIP: RegExp =
  */
 export const FONT_AUDIT_SKIP = "CDP reports the font each glyph used, and only Chromium has CDP";
 
+/**
+ * The most one capture, or one accessibility snapshot, may take, in milliseconds: half of a
+ * project's test limit. The page sends less when its test has less left (browser/time-budget.ts).
+ */
+export const TIME_BUDGET_MS = 30_000;
+
 /** `[x, y, width, height]`, relative to the capture container. */
 export type GeometryBox = [x: number, y: number, width: number, height: number];
 
@@ -67,6 +73,11 @@ export interface CaptureRequest {
 	geometry: GeometrySnapshot;
 	/** The marker attribute value on the container, which the font audit queries. */
 	marker: string;
+	/**
+	 * How long the capture may take, in milliseconds: every measurement and screenshot of it
+	 * together. {@link TIME_BUDGET_MS} by default.
+	 */
+	timeBudget?: number;
 	tolerance?: PixelTolerance;
 }
 
