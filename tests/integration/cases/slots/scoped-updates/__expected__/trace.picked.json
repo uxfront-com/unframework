@@ -8,12 +8,12 @@
         "  <form aria-label=\"Roster\" class=\"roster\">",
         "    <ul aria-label=\"Members\">",
         "      <li>",
-        "        <span data-kind=\"a\" data-name=\"member-x\" title=\"Xenon\">",
-        "          \"1. Xenon \"",
-        "          <em>",
-        "            \"BACK\"",
-        "          </em>",
-        "          <input aria-label=\"Reply to x\" type=\"text\" uf:value=\"hello\">",
+        "        <span data-kind=\"b\" data-name=\"member-x\" title=\"Xray\">",
+        "          \"1. Xray \"",
+        "          <i>",
+        "            \"No note\"",
+        "          </i>",
+        "          <input aria-label=\"Reply to x\" type=\"text\" uf:value=\"\">",
         "          <button type=\"button\" uf:focused=\"\">",
         "            \"Pick x\"",
         "          </button>",
@@ -37,7 +37,7 @@
         "    </button>",
         "  </form>",
         "  <output>",
-        "    \"Xenon\"",
+        "    \"Xray\"",
         "  </output>",
         "</section>"
       ],
@@ -46,9 +46,8 @@
         "  - form \"Roster\":",
         "    - list \"Members\":",
         "      - listitem:",
-        "        - text: 1. Xenon",
-        "        - emphasis: BACK",
-        "        - textbox \"Reply to x\": hello",
+        "        - text: 1. Xray No note",
+        "        - textbox \"Reply to x\"",
         "        - button \"Pick x\"",
         "      - listitem:",
         "        - text: 2. Yankee",
@@ -56,7 +55,7 @@
         "        - textbox \"Reply to y\"",
         "        - button \"Pick y\"",
         "    - button \"Update member\"",
-        "  - status: Xenon"
+        "  - status: Xray"
       ],
       "events": {}
     }

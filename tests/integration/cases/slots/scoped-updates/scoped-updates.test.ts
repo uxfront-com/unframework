@@ -14,8 +14,14 @@ describeTargets("slots/scoped-updates", () => {
 	it("keeps a fill's field and shows its new props", { requires: ["interactivity"] }, async () => {
 		const view = await mountScenario(Page, "initial");
 		const input = view.getByRole("textbox", { name: "Reply to x" });
+		await view.user.click(view.getByRole("button", { name: "Pick x" }));
+		await view.expectParity("picked");
+		await expect.element(view.getByRole("status")).toHaveTextContent("Xray");
 		await view.user.type(input, "hello");
 		await view.user.keyboard("{ArrowLeft}{ArrowLeft}");
+		// Compared before the submission: one that is not prevented fails the next settle, which must
+		// not abort the test before L9 compares these steps.
+		await view.expectParity("typed");
 		const field = input.element() as HTMLInputElement;
 		await view.user.keyboard("{Enter}");
 		await view.expectParity("updated");
@@ -29,7 +35,7 @@ describeTargets("slots/scoped-updates", () => {
 		expect(row.textContent).toContain("1. Xenon");
 		expect(row.querySelector("em")!.textContent).toBe("BACK");
 		await view.user.click(view.getByRole("button", { name: "Pick x" }));
-		await view.expectParity("picked");
+		await view.expectParity("picked-again");
 		await expect.element(view.getByRole("status")).toHaveTextContent("Xenon");
 	});
 });

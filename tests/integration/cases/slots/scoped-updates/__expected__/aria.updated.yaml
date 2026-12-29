@@ -12,4 +12,4 @@
         - textbox "Reply to y"
         - button "Pick y"
     - button "Update member"
-  - status: none
+  - status: Xray
