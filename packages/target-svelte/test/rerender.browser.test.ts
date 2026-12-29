@@ -8,6 +8,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 import { mount } from "../src/toolchain/client.ts";
 import Badge from "./fixtures/Badge.svelte";
+import Portrait from "./fixtures/Portrait.svelte";
 
 /** What the test reads back: the text, the attributes, the branch and the list. */
 function read(container: HTMLElement) {
@@ -71,5 +72,48 @@ it("replaces the props whole, updating text, attributes, branches and lists", as
 		warning: "warning",
 		items: [],
 	});
+	expect(logged).toEqual([]);
+});
+
+/** What `Portrait` shows of each of its props. */
+function readPortrait() {
+	return {
+		src: container.querySelector("img")?.getAttribute("data-src"),
+		width: container.querySelector("output")?.textContent,
+		online: container.querySelector("strong") !== null,
+	};
+}
+
+// One prop at a time: a reader that also reads a prop it follows would run again for that one.
+it.each([
+	{
+		place: "an attribute",
+		first: { src: "a.png" },
+		second: { src: "b.png" },
+		shown: [{ src: "a.png" }, { src: "b.png" }],
+	},
+	{
+		place: "a derived value",
+		first: { size: 40 },
+		second: { size: 64 },
+		shown: [{ width: "40px" }, { width: "64px" }],
+	},
+	{
+		place: "a branch's condition",
+		first: { online: true },
+		second: { online: false },
+		shown: [{ online: true }, { online: false }],
+	},
+])("applies a prop absent at mount that only $place reads", async ({ first, second, shown }) => {
+	const unset = { src: null, width: "auto", online: false };
+	mounted = await mount(Portrait, container, { props: {} });
+	expect(readPortrait()).toEqual(unset);
+
+	await mounted.rerender(first);
+	expect(readPortrait()).toEqual({ ...unset, ...shown[0] });
+	await mounted.rerender(second);
+	expect(readPortrait()).toEqual({ ...unset, ...shown[1] });
+	await mounted.rerender({});
+	expect(readPortrait()).toEqual(unset);
 	expect(logged).toEqual([]);
 });

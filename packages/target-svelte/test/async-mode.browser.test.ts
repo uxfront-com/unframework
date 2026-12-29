@@ -10,6 +10,7 @@ import { mount } from "../src/toolchain/client.ts";
 import Badge from "./fixtures/Badge.svelte";
 import Greeting from "./fixtures/Greeting.svelte";
 import Heading from "./fixtures/Heading.svelte";
+import Portrait from "./fixtures/Portrait.svelte";
 
 const logged: Array<Array<unknown>> = [];
 const mounted: Array<MountedComponent> = [];
@@ -63,5 +64,20 @@ it("mounts a component after an async one that tests a prop its props lack in a 
 
 	await mounted[1]!.rerender({ title: "Release notes", subtitle: "Version 2" });
 	expect(heading.querySelector("p")?.textContent).toBe("Version 2");
+	expect(logged).toEqual([]);
+});
+
+it("applies a prop absent at mount that a derived value reads in one place", async () => {
+	const async = await mountIn(Greeting, { name: "Ada" });
+	await vi.waitFor(() => expect(async.textContent).toBe("Hello, Ada"));
+
+	// `size` is absent, so its box is made as the derived value first reads it.
+	const portrait = await mountIn(Portrait, {});
+	expect(portrait.querySelector("output")?.textContent).toBe("auto");
+
+	await mounted[1]!.rerender({ size: 40 });
+	expect(portrait.querySelector("output")?.textContent).toBe("40px");
+	await mounted[1]!.rerender({});
+	expect(portrait.querySelector("output")?.textContent).toBe("auto");
 	expect(logged).toEqual([]);
 });
