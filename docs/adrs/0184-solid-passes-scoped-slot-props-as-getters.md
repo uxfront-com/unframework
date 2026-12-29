@@ -32,12 +32,16 @@ Both Solid targets write a scoped slot this way, each in its own `src/scoped-slo
   property's value from what the slot declares, and not a getter's body, so
   `` `${width()}px` `` would be a `string`. A plain read is a member path or a call with no arguments, of
   no constant, whose literal or enum type a getter widens. The type is the member's own where the slot
-  declares an object type, and an indexed access where it names one (`RowProps["size"]`). Where that
-  type may be a union, it's the type of the members that have the key,
-  `Extract<Shape, { width?: unknown }>["width"]`.
+  declares an object type, and an indexed access where it names one (`RowProps["size"]`).
+- **Where that type may be a union, the getter returns its value's own type.** The union's members can
+  type one key differently, and only one of them fits the call. The value is checked against all of
+  them, ``return `${width()}em` satisfies Extract<Shape, { size?: unknown }>["size"]``, which types a
+  template literal or a tuple as a property's value is typed. A constant takes `typeof`, since its
+  literal would still widen.
 - **A name that an expression reads both inside and outside a nested function is a parameter there.**
   TypeScript keeps a test's narrowing of a parameter in a nested function, and not of a property:
-  `((tip) => (tip ? tags.map((tag) => tag + tip.text) : null))(slotProps.tip)`.
+  `((tip) => (tip ? tags.map((tag) => tag + tip.text) : null))(slotProps.tip)`. A condition's `when` is
+  one such function, around its tests and the object they narrow, `{ tip }`.
 - **The slot's public type doesn't change,** so a native app's fills still compile and still show new
   values.
 
