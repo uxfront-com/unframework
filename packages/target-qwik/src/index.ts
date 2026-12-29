@@ -625,13 +625,13 @@ export const qwik: Target = defineTarget({
 				helperCode.push(scopeAttributesHelper(scope.helper));
 			}
 		}
-		if (restHelper && passed?.tag !== undefined) {
+		if (restHelper && passed?.tags !== undefined) {
 			// A component the rest is spread on types it, but for what the component sets on it
 			// itself (ADR-0136).
 			const props = names.core("PropsOf", { type: true });
 			const type = passed.restComponent
 				? `Partial<${props}<typeof ${passed.restComponent.component}>>`
-				: `${props}<${JSON.stringify(passed.tag)}>`;
+				: `${props}<${JSON.stringify(passed.tags[0])}>`;
 			helperCode.push(restAttributesHelper(restHelper, type));
 		}
 		if (teleport) {
@@ -1029,7 +1029,7 @@ function restOfProps(component: UfComponent, plan: SetupPlan): string {
  */
 function elementProps(plan: SetupPlan): string | undefined {
 	const { passed } = plan.composition;
-	if (passed?.rest === undefined || passed.tag === undefined) {
+	if (passed?.rest === undefined || passed.tags === undefined) {
 		return undefined;
 	}
 	const omitted = new Set(passed.declared);
@@ -1054,7 +1054,7 @@ function elementProps(plan: SetupPlan): string | undefined {
 			omitted.add(name);
 		}
 	}
-	// A generic root component's props `PropsOf` cannot infer, so the rest takes its tag's
+	// A generic root component's props `PropsOf` cannot infer, so the rest takes its tags'
 	// attributes, without what that component declares, whose types are its own.
 	const generic = passed.genericRoot;
 	if (generic) {
@@ -1073,11 +1073,12 @@ function elementProps(plan: SetupPlan): string | undefined {
 		}
 	}
 	const names = [...omitted].map((name) => JSON.stringify(name)).join(" | ");
-	// A `<component is>` root's are what every tag takes (ADR-0122). Its listeners are each
-	// tag's, so a parent's handler is typed as written (`landsOnTags`).
+	// A `<component is>` root's are what every tag takes, through a generic root component too
+	// (ADR-0122). Its listeners are each tag's, so a parent's handler is typed as written
+	// (`landsOnTags`).
 	const elements = root
 		? [`typeof ${root.component}`]
-		: (passed.tags ?? [passed.tag]).map((tag) => JSON.stringify(tag));
+		: passed.tags.map((tag) => JSON.stringify(tag));
 	const picked = optional.length
 		? ` & Partial<Pick<${props}<${elements[0]!}>, ${optional.map((name) => JSON.stringify(name)).join(" | ")}>>`
 		: "";

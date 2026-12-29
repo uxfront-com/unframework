@@ -346,6 +346,40 @@ function Pick<T extends string>({ items, name, size }: { items: T[]; name?: T; s
 		CHECKED,
 	);
 
+	it(
+		"types what passes on to a generic root component by every tag its root may render (L4)",
+		async () => {
+			// The root component's root is a `<component is>` over tags (ADR-0122): the rest takes what
+			// both tags take, through a chain in the module, and a consumer's ref either element.
+			const wrapper = `export default function Wrapper({ label }: { label: string }) {
+  return <Middle items={["a"]} aria-label={label} />;
+}
+
+function Middle<T extends string>({ items }: { items: T[] }) {
+  return <Items items={items} />;
+}
+
+function Items<T extends string>({ items, ordered }: { items: T[]; ordered?: boolean }) {
+  return <component is={ordered ? "ol" : "ul"}>{items.map((item) => <li key={item}>{item}</li>)}</component>;
+}`;
+			expect(await emitSource(wrapper, { fallthrough: true })).toMatch(
+				/Omit<\s*PropsOf<"ol"> & PropsOf<"ul">,\s*"label" \| "class" \| "style" \| "items"\s*>/,
+			);
+			await expectCheckedClean([
+				`import { onMounted, useTemplateRef } from "@uxfront/unframework";
+
+export default function Page() {
+  const list = useTemplateRef<HTMLOListElement | HTMLUListElement>();
+  onMounted(() => list.value?.focus());
+  return <div><Wrapper label="List" id="list" ref={list} /></div>;
+}
+
+${wrapper.replace("export default ", "")}`,
+			]);
+		},
+		CHECKED,
+	);
+
 	it("keeps a consumer's listener out of the root's capture and passive listeners", async () => {
 		const contents = await emitSource(
 			`import { ref } from "@uxfront/unframework";

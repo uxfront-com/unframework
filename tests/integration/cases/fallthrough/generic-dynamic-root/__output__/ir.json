@@ -1,0 +1,808 @@
+{
+  "irVersion": 1,
+  "file": "fallthrough/generic-dynamic-root/Page.uf.tsx",
+  "components": [
+    {
+      "name": "Page",
+      "span": {
+        "start": 132,
+        "end": 1244
+      },
+      "props": [],
+      "types": [],
+      "bindings": [
+        {
+          "id": "ordered@173",
+          "name": "ordered",
+          "kind": "state",
+          "span": {
+            "start": 173,
+            "end": 180
+          }
+        },
+        {
+          "id": "held@202",
+          "name": "held",
+          "kind": "state",
+          "span": {
+            "start": 202,
+            "end": 206
+          }
+        },
+        {
+          "id": "fruits@226",
+          "name": "fruits",
+          "kind": "templateRef",
+          "span": {
+            "start": 226,
+            "end": 232
+          }
+        },
+        {
+          "id": "people@298",
+          "name": "people",
+          "kind": "templateRef",
+          "span": {
+            "start": 298,
+            "end": 304
+          }
+        },
+        {
+          "id": "read@374",
+          "name": "read",
+          "kind": "localFn",
+          "span": {
+            "start": 374,
+            "end": 378
+          }
+        },
+        {
+          "id": "row@768",
+          "name": "row",
+          "kind": "slotScope",
+          "span": {
+            "start": 768,
+            "end": 771
+          }
+        }
+      ],
+      "setup": [
+        {
+          "kind": "State",
+          "binding": "ordered@173",
+          "initial": {
+            "code": "true",
+            "span": {
+              "start": 187,
+              "end": 191
+            },
+            "refs": []
+          },
+          "span": {
+            "start": 167,
+            "end": 193
+          }
+        },
+        {
+          "kind": "State",
+          "binding": "held@202",
+          "initial": {
+            "code": "\"\"",
+            "span": {
+              "start": 213,
+              "end": 215
+            },
+            "refs": []
+          },
+          "span": {
+            "start": 196,
+            "end": 217
+          }
+        },
+        {
+          "kind": "TemplateRef",
+          "binding": "fruits@226",
+          "type": {
+            "code": "HTMLOListElement | HTMLUListElement",
+            "span": {
+              "start": 250,
+              "end": 285
+            }
+          },
+          "span": {
+            "start": 220,
+            "end": 289
+          }
+        },
+        {
+          "kind": "TemplateRef",
+          "binding": "people@298",
+          "type": {
+            "code": "HTMLOListElement | HTMLUListElement",
+            "span": {
+              "start": 322,
+              "end": 357
+            }
+          },
+          "span": {
+            "start": 292,
+            "end": 361
+          }
+        },
+        {
+          "kind": "Function",
+          "binding": "read@374",
+          "form": "declaration",
+          "function": {
+            "parameters": [],
+            "body": {
+              "code": "{\n    held.value = `${fruits.value?.localName}#${fruits.value?.id}, ${people.value?.localName}#${people.value?.id}`;\n  }",
+              "span": {
+                "start": 381,
+                "end": 501
+              },
+              "refs": [
+                {
+                  "kind": "Write",
+                  "binding": "held@202",
+                  "operator": "=",
+                  "span": {
+                    "start": 387,
+                    "end": 496
+                  },
+                  "target": {
+                    "start": 387,
+                    "end": 397
+                  },
+                  "value": {
+                    "start": 400,
+                    "end": 496
+                  }
+                },
+                {
+                  "kind": "Binding",
+                  "binding": "fruits@226",
+                  "span": {
+                    "start": 403,
+                    "end": 415
+                  }
+                },
+                {
+                  "kind": "Binding",
+                  "binding": "fruits@226",
+                  "span": {
+                    "start": 430,
+                    "end": 442
+                  }
+                },
+                {
+                  "kind": "Binding",
+                  "binding": "people@298",
+                  "span": {
+                    "start": 451,
+                    "end": 463
+                  }
+                },
+                {
+                  "kind": "Binding",
+                  "binding": "people@298",
+                  "span": {
+                    "start": 478,
+                    "end": 490
+                  }
+                }
+              ]
+            },
+            "span": {
+              "start": 378,
+              "end": 501
+            }
+          },
+          "span": {
+            "start": 365,
+            "end": 501
+          }
+        }
+      ],
+      "render": {
+        "kind": "Element",
+        "tag": "section",
+        "attributes": [
+          {
+            "kind": "Static",
+            "name": "aria-label",
+            "value": "Page",
+            "span": {
+              "start": 527,
+              "end": 544
+            }
+          }
+        ],
+        "children": [
+          {
+            "kind": "Component",
+            "component": "Rows",
+            "attributes": [
+              {
+                "kind": "Prop",
+                "name": "rows",
+                "value": {
+                  "code": "[{ name: \"Apple\" }, { name: \"Pear\" }]",
+                  "span": {
+                    "start": 572,
+                    "end": 609
+                  },
+                  "refs": []
+                },
+                "span": {
+                  "start": 566,
+                  "end": 610
+                }
+              },
+              {
+                "kind": "Prop",
+                "name": "ordered",
+                "value": {
+                  "code": "ordered.value",
+                  "span": {
+                    "start": 628,
+                    "end": 641
+                  },
+                  "refs": [
+                    {
+                      "kind": "Binding",
+                      "binding": "ordered@173",
+                      "span": {
+                        "start": 628,
+                        "end": 641
+                      }
+                    }
+                  ]
+                },
+                "span": {
+                  "start": 619,
+                  "end": 642
+                }
+              },
+              {
+                "kind": "Static",
+                "name": "id",
+                "value": "fruits",
+                "span": {
+                  "start": 651,
+                  "end": 662
+                }
+              },
+              {
+                "kind": "Static",
+                "name": "aria-label",
+                "value": "Fruits",
+                "span": {
+                  "start": 671,
+                  "end": 690
+                }
+              },
+              {
+                "kind": "Static",
+                "name": "data-testid",
+                "value": "fruits",
+                "span": {
+                  "start": 699,
+                  "end": 719
+                }
+              },
+              {
+                "kind": "Ref",
+                "binding": "fruits@226",
+                "span": {
+                  "start": 728,
+                  "end": 740
+                }
+              }
+            ],
+            "fills": [
+              {
+                "slot": "row",
+                "parameter": {
+                  "pattern": {
+                    "code": "{ row }",
+                    "names": [
+                      "row"
+                    ],
+                    "span": {
+                      "start": 766,
+                      "end": 773
+                    }
+                  },
+                  "span": {
+                    "start": 766,
+                    "end": 773
+                  }
+                },
+                "children": [
+                  {
+                    "kind": "Element",
+                    "tag": "span",
+                    "attributes": [],
+                    "children": [
+                      {
+                        "kind": "Interpolation",
+                        "value": {
+                          "code": "row.name",
+                          "span": {
+                            "start": 785,
+                            "end": 793
+                          },
+                          "refs": [
+                            {
+                              "kind": "Binding",
+                              "binding": "row@768",
+                              "span": {
+                                "start": 785,
+                                "end": 788
+                              }
+                            }
+                          ]
+                        },
+                        "span": {
+                          "start": 784,
+                          "end": 794
+                        }
+                      }
+                    ],
+                    "span": {
+                      "start": 778,
+                      "end": 801
+                    }
+                  }
+                ],
+                "span": {
+                  "start": 760,
+                  "end": 801
+                }
+              }
+            ],
+            "span": {
+              "start": 552,
+              "end": 818
+            }
+          },
+          {
+            "kind": "Component",
+            "component": "Names",
+            "attributes": [
+              {
+                "kind": "Prop",
+                "name": "names",
+                "value": {
+                  "code": "[\"Ada\", \"Grace\"]",
+                  "span": {
+                    "start": 847,
+                    "end": 863
+                  },
+                  "refs": []
+                },
+                "span": {
+                  "start": 840,
+                  "end": 864
+                }
+              },
+              {
+                "kind": "Prop",
+                "name": "ordered",
+                "value": {
+                  "code": "ordered.value",
+                  "span": {
+                    "start": 882,
+                    "end": 895
+                  },
+                  "refs": [
+                    {
+                      "kind": "Binding",
+                      "binding": "ordered@173",
+                      "span": {
+                        "start": 882,
+                        "end": 895
+                      }
+                    }
+                  ]
+                },
+                "span": {
+                  "start": 873,
+                  "end": 896
+                }
+              },
+              {
+                "kind": "Static",
+                "name": "id",
+                "value": "people",
+                "span": {
+                  "start": 905,
+                  "end": 916
+                }
+              },
+              {
+                "kind": "Static",
+                "name": "aria-label",
+                "value": "People",
+                "span": {
+                  "start": 925,
+                  "end": 944
+                }
+              },
+              {
+                "kind": "Static",
+                "name": "data-testid",
+                "value": "people",
+                "span": {
+                  "start": 953,
+                  "end": 973
+                }
+              },
+              {
+                "kind": "Ref",
+                "binding": "people@298",
+                "span": {
+                  "start": 982,
+                  "end": 994
+                }
+              }
+            ],
+            "fills": [],
+            "span": {
+              "start": 825,
+              "end": 1003
+            }
+          },
+          {
+            "kind": "Element",
+            "tag": "button",
+            "attributes": [
+              {
+                "kind": "Static",
+                "name": "type",
+                "value": "button",
+                "span": {
+                  "start": 1018,
+                  "end": 1031
+                }
+              },
+              {
+                "kind": "Event",
+                "event": "click",
+                "handler": {
+                  "kind": "Inline",
+                  "function": {
+                    "parameters": [],
+                    "body": {
+                      "code": "(ordered.value = !ordered.value)",
+                      "span": {
+                        "start": 1047,
+                        "end": 1079
+                      },
+                      "refs": [
+                        {
+                          "kind": "Write",
+                          "binding": "ordered@173",
+                          "operator": "=",
+                          "span": {
+                            "start": 1047,
+                            "end": 1079
+                          },
+                          "target": {
+                            "start": 1048,
+                            "end": 1061
+                          },
+                          "value": {
+                            "start": 1064,
+                            "end": 1078
+                          },
+                          "arrowBody": true
+                        },
+                        {
+                          "kind": "Binding",
+                          "binding": "ordered@173",
+                          "span": {
+                            "start": 1065,
+                            "end": 1078
+                          }
+                        }
+                      ]
+                    },
+                    "expression": true,
+                    "span": {
+                      "start": 1041,
+                      "end": 1079
+                    }
+                  },
+                  "span": {
+                    "start": 1041,
+                    "end": 1079
+                  }
+                },
+                "span": {
+                  "start": 1032,
+                  "end": 1080
+                }
+              }
+            ],
+            "children": [
+              {
+                "kind": "Text",
+                "value": "Toggle",
+                "span": {
+                  "start": 1081,
+                  "end": 1103
+                }
+              }
+            ],
+            "span": {
+              "start": 1010,
+              "end": 1112
+            }
+          },
+          {
+            "kind": "Element",
+            "tag": "button",
+            "attributes": [
+              {
+                "kind": "Static",
+                "name": "type",
+                "value": "button",
+                "span": {
+                  "start": 1127,
+                  "end": 1140
+                }
+              },
+              {
+                "kind": "Event",
+                "event": "click",
+                "handler": {
+                  "kind": "Function",
+                  "binding": "read@374",
+                  "span": {
+                    "start": 1150,
+                    "end": 1154
+                  }
+                },
+                "span": {
+                  "start": 1141,
+                  "end": 1155
+                }
+              }
+            ],
+            "children": [
+              {
+                "kind": "Text",
+                "value": "Read refs",
+                "span": {
+                  "start": 1156,
+                  "end": 1181
+                }
+              }
+            ],
+            "span": {
+              "start": 1119,
+              "end": 1190
+            }
+          },
+          {
+            "kind": "Element",
+            "tag": "p",
+            "attributes": [],
+            "children": [
+              {
+                "kind": "Text",
+                "value": "Refs: ",
+                "span": {
+                  "start": 1200,
+                  "end": 1206
+                }
+              },
+              {
+                "kind": "Interpolation",
+                "value": {
+                  "code": "held.value",
+                  "span": {
+                    "start": 1207,
+                    "end": 1217
+                  },
+                  "refs": [
+                    {
+                      "kind": "Binding",
+                      "binding": "held@202",
+                      "span": {
+                        "start": 1207,
+                        "end": 1217
+                      }
+                    }
+                  ]
+                },
+                "span": {
+                  "start": 1206,
+                  "end": 1218
+                }
+              }
+            ],
+            "span": {
+              "start": 1197,
+              "end": 1222
+            }
+          }
+        ],
+        "span": {
+          "start": 518,
+          "end": 1237
+        }
+      }
+    }
+  ],
+  "exports": [
+    {
+      "kind": "default",
+      "name": "default",
+      "local": "Page",
+      "span": {
+        "start": 132,
+        "end": 1244
+      }
+    }
+  ],
+  "types": [],
+  "imports": [
+    {
+      "specifier": "./Names.uf.tsx",
+      "file": "Names.uf.tsx",
+      "api": {
+        "file": "Names.uf.tsx",
+        "components": [
+          {
+            "name": "Names",
+            "export": "default",
+            "props": [
+              {
+                "name": "names",
+                "optional": false,
+                "type": "string[]"
+              },
+              {
+                "name": "ordered",
+                "optional": true,
+                "type": "boolean"
+              }
+            ],
+            "events": [],
+            "models": [],
+            "slots": [],
+            "exposes": [],
+            "inheritAttrs": true,
+            "root": "component",
+            "rootTags": [
+              "ol",
+              "ul"
+            ],
+            "fallthroughOwn": {
+              "attributes": [
+                {
+                  "name": "class",
+                  "value": "rows-base"
+                }
+              ],
+              "listeners": []
+            },
+            "refTags": [
+              "ol",
+              "ul"
+            ],
+            "rootDeclarations": [
+              {
+                "name": "rows",
+                "kind": "prop",
+                "component": "Rows",
+                "through": "Names",
+                "reason": "generic"
+              }
+            ]
+          }
+        ],
+        "keys": []
+      },
+      "names": [
+        {
+          "kind": "Component",
+          "imported": "default",
+          "local": "Names",
+          "span": {
+            "start": 68,
+            "end": 73
+          }
+        }
+      ],
+      "span": {
+        "start": 61,
+        "end": 96
+      }
+    },
+    {
+      "specifier": "./Rows.uf.tsx",
+      "file": "Rows.uf.tsx",
+      "api": {
+        "file": "Rows.uf.tsx",
+        "components": [
+          {
+            "name": "Rows",
+            "export": "default",
+            "props": [
+              {
+                "name": "rows",
+                "optional": false,
+                "type": "Row[]",
+                "references": [
+                  "Row"
+                ]
+              },
+              {
+                "name": "ordered",
+                "optional": true,
+                "type": "boolean"
+              }
+            ],
+            "events": [],
+            "models": [],
+            "slots": [
+              {
+                "name": "row",
+                "optional": true,
+                "props": "{ row: Row }",
+                "references": [
+                  "Row"
+                ],
+                "repeated": true,
+                "inFill": true
+              }
+            ],
+            "exposes": [],
+            "inheritAttrs": true,
+            "root": "component",
+            "typeParameters": [
+              "Row"
+            ],
+            "rootTags": [
+              "ol",
+              "ul"
+            ],
+            "fallthroughOwn": {
+              "attributes": [
+                {
+                  "name": "class",
+                  "value": "rows-base"
+                }
+              ],
+              "listeners": []
+            },
+            "refTags": [
+              "ol",
+              "ul"
+            ]
+          }
+        ],
+        "keys": []
+      },
+      "names": [
+        {
+          "kind": "Component",
+          "imported": "default",
+          "local": "Rows",
+          "span": {
+            "start": 104,
+            "end": 108
+          }
+        }
+      ],
+      "span": {
+        "start": 97,
+        "end": 130
+      }
+    }
+  ]
+}
