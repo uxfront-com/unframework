@@ -1,0 +1,58 @@
+{
+  "version": 1,
+  "steps": [
+    {
+      "action": "click getByRole('button', { name: 'Read refs' })",
+      "dom": [
+        "<section aria-label=\"Page\">",
+        "  <ol aria-label=\"Fruits\" class=\"rows rows-base\" data-testid=\"fruits\" id=\"fruits\">",
+        "    <li>",
+        "      <span>",
+        "        \"Apple\"",
+        "      </span>",
+        "    </li>",
+        "    <li>",
+        "      <span>",
+        "        \"Pear\"",
+        "      </span>",
+        "    </li>",
+        "  </ol>",
+        "  <ol aria-label=\"People\" class=\"names rows rows-base\" data-testid=\"people\" id=\"people\">",
+        "    <li>",
+        "      <span>",
+        "        \"Ada\"",
+        "      </span>",
+        "    </li>",
+        "    <li>",
+        "      <span>",
+        "        \"Grace\"",
+        "      </span>",
+        "    </li>",
+        "  </ol>",
+        "  <button type=\"button\">",
+        "    \"Toggle\"",
+        "  </button>",
+        "  <button type=\"button\" uf:focused=\"\">",
+        "    \"Read refs\"",
+        "  </button>",
+        "  <output aria-label=\"Refs\">",
+        "    \"ol#fruits, ol#people\"",
+        "  </output>",
+        "</section>"
+      ],
+      "aria": [
+        "- region \"Page\":",
+        "  - list \"Fruits\":",
+        "    - listitem: Apple",
+        "    - listitem: Pear",
+        "  - list \"People\":",
+        "    - listitem: Ada",
+        "    - listitem: Grace",
+        "  - button \"Toggle\"",
+        "  - button \"Read refs\"",
+        "  - status \"Refs\": ol#fruits, ol#people"
+      ],
+      "events": {}
+    }
+  ]
+}

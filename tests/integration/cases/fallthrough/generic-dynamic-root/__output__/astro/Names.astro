@@ -1,0 +1,25 @@
+---
+import Rows from "./Rows.astro";
+import type { HTMLAttributes } from "astro/types";
+
+interface Props extends Omit<
+  HTMLAttributes<"ol"> & HTMLAttributes<"ul">,
+  "names" | "ordered" | "rows"
+> {
+  names: string[];
+  ordered?: boolean;
+  class?: string;
+  style?: Record<string, string | number | undefined>;
+}
+
+const { names, ordered, class: className, style, ...attrs } = Astro.props;
+---
+
+<Rows
+  rows={names}
+  ordered={ordered}
+  class:list={["names", className]}
+  style={style}
+  row={({ row }) => <span>{row}</span>}
+  {...attrs}
+/>

@@ -1,0 +1,87 @@
+[
+  {
+    "code": "UF4004",
+    "severity": "info",
+    "message": "The angular target does not support generic-slot-props: Angular infers a component's type parameter from its inputs alone, and a slot's directive cannot infer it, so a scoped slot's context takes the parameter's constraint, where the other targets type the consumer's fill by the type argument (ADR-0068).",
+    "file": "fallthrough/generic-dynamic-root/Names.uf.tsx",
+    "start": {
+      "line": 7,
+      "column": 10,
+      "offset": 260
+    },
+    "end": {
+      "line": 7,
+      "column": 46,
+      "offset": 296
+    },
+    "target": "angular"
+  },
+  {
+    "code": "UF4001",
+    "severity": "info",
+    "message": "The astro target does not support interactivity: Astro components render on the server only, and each render is a new instance: event handlers, template refs, watchers and lifecycle hooks never run, and state keeps its initial value.",
+    "file": "fallthrough/generic-dynamic-root/Page.uf.tsx",
+    "start": {
+      "line": 24,
+      "column": 9,
+      "offset": 728
+    },
+    "end": {
+      "line": 24,
+      "column": 21,
+      "offset": 740
+    },
+    "target": "astro"
+  },
+  {
+    "code": "UF4004",
+    "severity": "info",
+    "message": "The angular target does not support generic-slot-props: Angular infers a component's type parameter from its inputs alone, and a slot's directive cannot infer it, so a scoped slot's context takes the parameter's constraint, where the other targets type the consumer's fill by the type argument (ADR-0068).",
+    "file": "fallthrough/generic-dynamic-root/Page.uf.tsx",
+    "start": {
+      "line": 26,
+      "column": 12,
+      "offset": 760
+    },
+    "end": {
+      "line": 26,
+      "column": 53,
+      "offset": 801
+    },
+    "target": "angular"
+  },
+  {
+    "code": "UF4004",
+    "severity": "info",
+    "message": "The angular target does not support generic-slot-props: Angular infers a component's type parameter from its inputs alone, and a slot's directive cannot infer it, so a scoped slot's context takes the parameter's constraint, where the other targets type the consumer's fill by the type argument (ADR-0068).",
+    "file": "fallthrough/generic-dynamic-root/Rows.uf.tsx",
+    "start": {
+      "line": 8,
+      "column": 31,
+      "offset": 361
+    },
+    "end": {
+      "line": 8,
+      "column": 65,
+      "offset": 395
+    },
+    "target": "angular"
+  },
+  {
+    "code": "UF4004",
+    "severity": "info",
+    "message": "The angular target does not support generic-slot-props: Angular infers a component's type parameter from its inputs alone, and a slot's directive cannot infer it, so a scoped slot's context takes the parameter's constraint, where the other targets type the consumer's fill by the type argument (ADR-0068).",
+    "file": "fallthrough/generic-dynamic-root/RowsBase.uf.tsx",
+    "start": {
+      "line": 7,
+      "column": 31,
+      "offset": 430
+    },
+    "end": {
+      "line": 7,
+      "column": 65,
+      "offset": 464
+    },
+    "target": "angular"
+  }
+]

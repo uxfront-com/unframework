@@ -1,0 +1,4 @@
+{
+	"description": "A component whose root is a generic component with a <component is> root over tags takes a consumer's attributes and ref on whichever tag renders, through a chain too.",
+	"main": "Page.uf.tsx"
+}

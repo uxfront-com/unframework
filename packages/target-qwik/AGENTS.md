@@ -34,7 +34,8 @@ field that a list or a `repeated` slot prints more than once goes through `model
 signal that render reads and every copy writes renders forever (ADR-0154), and a model the component's own
 code can write back is shown again by `showModel` in a task, or by `passModel` on a component (ADR-0153). Every component with one root takes `class`, `style` and its props' rest, typed
 `Omit<PropsOf<"button">, …>` (`PropsOf<typeof Base>` through a root component that isn't generic,
-which keeps the names passed on to its declarations, ADR-0130) and spread last on the root, so the
+which keeps the names passed on to its declarations, ADR-0130, and the attributes of every tag a
+generic one may render, whose props `PropsOf` can't infer) and spread last on the root, so the
 consumer's attribute wins, the styled parents' scope attributes with it, and only a slider's `value`
 prints after it, `value={attributes.value ?? …}`, since the browser fits it to the bounds the
 consumer passes (ADR-0172), and a consumer's listener

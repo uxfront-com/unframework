@@ -1,0 +1,335 @@
+{
+  "irVersion": 1,
+  "file": "fallthrough/generic-dynamic-root/Names.uf.tsx",
+  "components": [
+    {
+      "name": "Names",
+      "span": {
+        "start": 92,
+        "end": 318
+      },
+      "props": [
+        {
+          "name": "names",
+          "optional": false,
+          "type": {
+            "code": "string[]",
+            "span": {
+              "start": 151,
+              "end": 159
+            }
+          },
+          "binding": "names@124",
+          "span": {
+            "start": 144,
+            "end": 160
+          }
+        },
+        {
+          "name": "ordered",
+          "optional": true,
+          "type": {
+            "code": "boolean",
+            "span": {
+              "start": 171,
+              "end": 178
+            }
+          },
+          "binding": "ordered@131",
+          "span": {
+            "start": 161,
+            "end": 178
+          }
+        }
+      ],
+      "propsParameter": {
+        "form": "destructured",
+        "type": {
+          "code": "{ names: string[]; ordered?: boolean }",
+          "span": {
+            "start": 142,
+            "end": 180
+          }
+        },
+        "span": {
+          "start": 122,
+          "end": 180
+        }
+      },
+      "types": [],
+      "bindings": [
+        {
+          "id": "names@124",
+          "name": "names",
+          "kind": "prop",
+          "span": {
+            "start": 124,
+            "end": 129
+          }
+        },
+        {
+          "id": "ordered@131",
+          "name": "ordered",
+          "kind": "prop",
+          "span": {
+            "start": 131,
+            "end": 138
+          }
+        },
+        {
+          "id": "row@268",
+          "name": "row",
+          "kind": "slotScope",
+          "span": {
+            "start": 268,
+            "end": 271
+          }
+        }
+      ],
+      "setup": [],
+      "render": {
+        "kind": "Fragment",
+        "children": [
+          {
+            "kind": "Component",
+            "component": "Rows",
+            "attributes": [
+              {
+                "kind": "Prop",
+                "name": "rows",
+                "value": {
+                  "code": "names",
+                  "span": {
+                    "start": 211,
+                    "end": 216
+                  },
+                  "refs": [
+                    {
+                      "kind": "Binding",
+                      "binding": "names@124",
+                      "span": {
+                        "start": 211,
+                        "end": 216
+                      }
+                    }
+                  ]
+                },
+                "span": {
+                  "start": 205,
+                  "end": 217
+                }
+              },
+              {
+                "kind": "Prop",
+                "name": "ordered",
+                "value": {
+                  "code": "ordered",
+                  "span": {
+                    "start": 227,
+                    "end": 234
+                  },
+                  "refs": [
+                    {
+                      "kind": "Binding",
+                      "binding": "ordered@131",
+                      "span": {
+                        "start": 227,
+                        "end": 234
+                      }
+                    }
+                  ]
+                },
+                "span": {
+                  "start": 218,
+                  "end": 235
+                }
+              },
+              {
+                "kind": "Class",
+                "items": [
+                  {
+                    "kind": "Static",
+                    "value": "names",
+                    "span": {
+                      "start": 236,
+                      "end": 249
+                    }
+                  }
+                ],
+                "span": {
+                  "start": 236,
+                  "end": 249
+                }
+              }
+            ],
+            "fills": [
+              {
+                "slot": "row",
+                "parameter": {
+                  "pattern": {
+                    "code": "{ row }",
+                    "names": [
+                      "row"
+                    ],
+                    "span": {
+                      "start": 266,
+                      "end": 273
+                    }
+                  },
+                  "span": {
+                    "start": 266,
+                    "end": 273
+                  }
+                },
+                "children": [
+                  {
+                    "kind": "Element",
+                    "tag": "span",
+                    "attributes": [],
+                    "children": [
+                      {
+                        "kind": "Interpolation",
+                        "value": {
+                          "code": "row",
+                          "span": {
+                            "start": 285,
+                            "end": 288
+                          },
+                          "refs": [
+                            {
+                              "kind": "Binding",
+                              "binding": "row@268",
+                              "span": {
+                                "start": 285,
+                                "end": 288
+                              }
+                            }
+                          ]
+                        },
+                        "span": {
+                          "start": 284,
+                          "end": 289
+                        }
+                      }
+                    ],
+                    "span": {
+                      "start": 278,
+                      "end": 296
+                    }
+                  }
+                ],
+                "span": {
+                  "start": 260,
+                  "end": 296
+                }
+              }
+            ],
+            "span": {
+              "start": 199,
+              "end": 311
+            }
+          }
+        ],
+        "span": {
+          "start": 199,
+          "end": 311
+        }
+      }
+    }
+  ],
+  "exports": [
+    {
+      "kind": "default",
+      "name": "default",
+      "local": "Names",
+      "span": {
+        "start": 92,
+        "end": 318
+      }
+    }
+  ],
+  "types": [],
+  "imports": [
+    {
+      "specifier": "./Rows.uf.tsx",
+      "file": "Rows.uf.tsx",
+      "api": {
+        "file": "Rows.uf.tsx",
+        "components": [
+          {
+            "name": "Rows",
+            "export": "default",
+            "props": [
+              {
+                "name": "rows",
+                "optional": false,
+                "type": "Row[]",
+                "references": [
+                  "Row"
+                ]
+              },
+              {
+                "name": "ordered",
+                "optional": true,
+                "type": "boolean"
+              }
+            ],
+            "events": [],
+            "models": [],
+            "slots": [
+              {
+                "name": "row",
+                "optional": true,
+                "props": "{ row: Row }",
+                "references": [
+                  "Row"
+                ],
+                "repeated": true,
+                "inFill": true
+              }
+            ],
+            "exposes": [],
+            "inheritAttrs": true,
+            "root": "component",
+            "typeParameters": [
+              "Row"
+            ],
+            "rootTags": [
+              "ol",
+              "ul"
+            ],
+            "fallthroughOwn": {
+              "attributes": [
+                {
+                  "name": "class",
+                  "value": "rows-base"
+                }
+              ],
+              "listeners": []
+            },
+            "refTags": [
+              "ol",
+              "ul"
+            ]
+          }
+        ],
+        "keys": []
+      },
+      "names": [
+        {
+          "kind": "Component",
+          "imported": "default",
+          "local": "Rows",
+          "span": {
+            "start": 7,
+            "end": 11
+          }
+        }
+      ],
+      "span": {
+        "start": 0,
+        "end": 33
+      }
+    }
+  ]
+}

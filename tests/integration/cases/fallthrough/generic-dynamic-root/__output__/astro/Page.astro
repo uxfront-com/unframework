@@ -1,0 +1,41 @@
+---
+import Names from "./Names.astro";
+import Rows from "./Rows.astro";
+import type { HTMLAttributes } from "astro/types";
+
+interface Props extends HTMLAttributes<"section"> {
+  class?: string;
+  style?: Record<string, string | number | undefined>;
+}
+
+const { class: className, style, "aria-label": ariaLabel, ...attrs } = Astro.props;
+
+const ordered = true as boolean;
+const held = "" as string;
+---
+
+<section
+  aria-label={"aria-label" in Astro.props ? ariaLabel : "Page"}
+  class:list={[className]}
+  style={style}
+  {...attrs}
+>
+  <Rows
+    rows={[{ name: "Apple" }, { name: "Pear" }]}
+    ordered={ordered}
+    id="fruits"
+    aria-label="Fruits"
+    data-testid="fruits"
+    row={({ row }) => <span>{row.name}</span>}
+  />
+  <Names
+    names={["Ada", "Grace"]}
+    ordered={ordered}
+    id="people"
+    aria-label="People"
+    data-testid="people"
+  />
+  <button type="button">Toggle</button>
+  <button type="button">Read refs</button>
+  <output aria-label="Refs">{held}</output>
+</section>

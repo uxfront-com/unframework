@@ -38,11 +38,10 @@ type Fresh = (name: string) => string;
  */
 export class Passed {
 	readonly #fresh: Fresh;
-	/** The tag whose attributes the props take: `PropsOf<"button">`. */
-	readonly tag: string | undefined;
 	/**
-	 * The tags a `<component is>` root may render, where it spreads the rest: each branch takes it
-	 * (ADR-0122), and the props take what every tag takes. Absent otherwise.
+	 * The tags whose attributes the props take: one, `PropsOf<"button">`, or each one a
+	 * `<component is>` root may render, its own or a root component's, where the props take what
+	 * every tag takes (ADR-0122).
 	 */
 	readonly tags: ReadonlyArray<string> | undefined;
 	/** The span of the node that spreads the rest: the root, or the `{...rest}` element. */
@@ -52,11 +51,11 @@ export class Passed {
 	/**
 	 * The root component the rest spreads on, which types what it takes: `PropsOf<typeof Base>`.
 	 * Not a component that renders itself, whose type would name itself, nor a generic one, whose
-	 * props Qwik's `PropsOf` cannot infer: those take their tag's attributes.
+	 * props Qwik's `PropsOf` cannot infer: those take their tags' attributes.
 	 */
 	readonly rootComponent: ComponentNode | undefined;
 	/**
-	 * A generic root component the rest spreads on, which `PropsOf` cannot type: its tag's
+	 * A generic root component the rest spreads on, which `PropsOf` cannot type: its tags'
 	 * attributes type what the rest takes, without what the component declares.
 	 */
 	readonly genericRoot: ComponentNode | undefined;
@@ -102,8 +101,7 @@ export class Passed {
 		const generic = rootComponent !== undefined && isGeneric(module, rootComponent.component);
 		this.rootComponent = generic ? undefined : rootComponent;
 		this.genericRoot = generic ? rootComponent : undefined;
-		this.tag = fallthroughTag(component, module);
-		this.tags = target?.kind === "Dynamic" ? dynamicTags(target) : undefined;
+		this.tags = fallthroughTags(component, module);
 		this.rest = target === undefined ? undefined : fresh("attributes");
 		this.restComponent =
 			component.inheritAttrs === false && target?.kind === "Component" ? target : undefined;
@@ -298,44 +296,50 @@ export function restComponent(component: UfComponent): ComponentNode | undefined
 }
 
 /**
- * The tag a consumer's attributes and listeners land on (`ComponentApi.fallthroughTag`): the
- * root element's, the root component's own, or with `inheritAttrs: false` the rest element's,
- * or the own of the component the rest is spread on (ADR-0136).
+ * The tags a consumer's attributes and listeners land on (`ComponentApi.fallthroughTag`): the
+ * root element's, each one a `<component is>` root may render (ADR-0122), the root component's
+ * own, or with `inheritAttrs: false` the rest element's, or the own of the component the rest is
+ * spread on (ADR-0136).
  */
-export function fallthroughTag(
+function fallthroughTags(
 	component: UfComponent,
 	module: UfModule,
 	seen: ReadonlySet<string> = new Set(),
-): string | undefined {
+): ReadonlyArray<string> | undefined {
 	if (component.inheritAttrs === false) {
-		const rest = restElement(component) ? undefined : restComponent(component);
-		return rest
-			? childTag(module, rest.component, "fallthroughTag", new Set([...seen, component.name]))
-			: restElement(component)?.tag;
+		const element = restElement(component);
+		if (element) {
+			return [element.tag];
+		}
+		const rest = restComponent(component);
+		return (
+			rest &&
+			childTags(module, rest.component, "fallthroughTag", new Set([...seen, component.name]))
+		);
 	}
 	const root = singleRoot(component);
 	if (root?.kind === "Element") {
-		return root.tag;
+		return [root.tag];
 	}
-	// A `<component is>` root's first tag stands for them all (ADR-0122).
 	if (!root) {
 		const dynamic = dynamicRoot(component);
-		return dynamic && dynamicTags(dynamic)[0];
+		return dynamic && dynamicTags(dynamic);
 	}
-	return childTag(module, root.component, "fallthroughTag", new Set([...seen, component.name]));
+	return childTags(module, root.component, "fallthroughTag", new Set([...seen, component.name]));
 }
 
 /** Whether a component, by its local name, takes what falls through (it has a fallthrough tag). */
 export function takesFallthrough(module: UfModule, local: string): boolean {
-	return childTag(module, local, "fallthroughTag", new Set()) !== undefined;
+	return childTags(module, local, "fallthroughTag", new Set()) !== undefined;
 }
 
 /**
  * The tag of the fallthrough element of the child a component element renders, by its local
- * name: where a parent's attributes on it land, as the child's props type takes them.
+ * name: where a parent's attributes on it land, as the child's props type takes them. A
+ * `<component is>` root's first tag stands for them all (ADR-0122).
  */
 export function childFallthroughTag(module: UfModule, local: string): string | undefined {
-	return childTag(module, local, "fallthroughTag", new Set());
+	return childTags(module, local, "fallthroughTag", new Set())?.[0];
 }
 
 /**
@@ -343,65 +347,42 @@ export function childFallthroughTag(module: UfModule, local: string): string | u
  * several tags (ADR-0122): the child types its listeners as each tag's, so a parent's handler
  * takes no one type from them, and is typed as written.
  */
-export function landsOnTags(
-	module: UfModule,
-	local: string,
-	seen: ReadonlySet<string> = new Set(),
-): boolean {
-	const api = importedApi(module, local);
-	if (api !== null) {
-		return (
-			api !== undefined &&
-			api.fallthroughTag === undefined &&
-			api.inheritAttrs &&
-			(api.rootTags?.length ?? 0) > 1
-		);
-	}
-	const own = module.components.find((each) => each.name === local);
-	if (!own || seen.has(own.name)) {
-		return false;
-	}
-	const target = fallthroughTarget(own, module);
-	if (target?.kind === "Dynamic") {
-		return dynamicTags(target).length > 1;
-	}
-	return (
-		target?.kind === "Component" &&
-		landsOnTags(module, target.component, new Set([...seen, own.name]))
-	);
+export function landsOnTags(module: UfModule, local: string): boolean {
+	return (childTags(module, local, "fallthroughTag", new Set())?.length ?? 0) > 1;
 }
 
 /** Whether a ref on a component, by its local name, holds an element (it exposes nothing). */
 function holdsElement(module: UfModule, local: string): boolean {
-	return childTag(module, local, "refTag", new Set()) !== undefined;
+	return childTags(module, local, "refTag", new Set()) !== undefined;
 }
 
 /**
- * A child's fallthrough or ref tag: an imported child's API says, and one of the module's own
- * components says through its render, followed down a chain of root components.
+ * A child's fallthrough or ref tags, several for a `<component is>` root (ADR-0122): an imported
+ * child's API says, and one of the module's own components says through its render, followed down
+ * a chain of root components.
  */
-function childTag(
+function childTags(
 	module: UfModule,
 	local: string,
 	tag: "fallthroughTag" | "refTag",
 	seen: ReadonlySet<string>,
-): string | undefined {
+): ReadonlyArray<string> | undefined {
 	const api = importedApi(module, local);
-	// A `<component is>` root's first tag stands for them all (ADR-0122).
 	if (api !== null) {
 		if (!api) {
 			return undefined;
 		}
-		return tag === "fallthroughTag"
-			? (api.fallthroughTag ?? (api.inheritAttrs ? api.rootTags?.[0] : undefined))
-			: (api.refTag ?? api.refTags?.[0]);
+		if (api[tag] !== undefined) {
+			return [api[tag]];
+		}
+		return tag === "refTag" ? api.refTags : api.inheritAttrs ? api.rootTags : undefined;
 	}
 	const own = module.components.find((each) => each.name === local);
 	if (!own || seen.has(own.name)) {
 		return undefined;
 	}
 	if (tag === "fallthroughTag") {
-		return fallthroughTag(own, module, seen);
+		return fallthroughTags(own, module, seen);
 	}
 	if (own.exposes) {
 		return undefined;
@@ -409,17 +390,17 @@ function childTag(
 	// A ref holds the element of the component the props' rest is spread on (ADR-0136).
 	const rest = own.inheritAttrs === false ? restComponent(own) : undefined;
 	if (rest) {
-		return childTag(module, rest.component, tag, new Set([...seen, own.name]));
+		return childTags(module, rest.component, tag, new Set([...seen, own.name]));
 	}
 	const root = singleRoot(own);
 	if (root?.kind === "Element") {
-		return root.tag;
+		return [root.tag];
 	}
 	if (!root) {
 		const dynamic = dynamicRoot(own);
-		return dynamic && dynamicTags(dynamic)[0];
+		return dynamic && dynamicTags(dynamic);
 	}
-	return root && childTag(module, root.component, tag, new Set([...seen, own.name]));
+	return childTags(module, root.component, tag, new Set([...seen, own.name]));
 }
 
 /**
