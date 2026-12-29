@@ -65,6 +65,7 @@ import {
 import type { WatcherUses } from "./helpers.ts";
 import { eventProp } from "./props.ts";
 import type { SolidProps } from "./props.ts";
+import { ScopedFills } from "./scoped-slots.ts";
 import { printHelper } from "./shared-names.ts";
 import type { SharedHelpers } from "./shared-names.ts";
 import { edited, untrackEdits } from "./untracked.ts";
@@ -79,6 +80,8 @@ export class SolidCode {
 	readonly module: UfModule;
 	/** How every reference is spelled, writes and emits included. */
 	readonly rules: RewriteRules;
+	/** How the component's scoped fills read their slots' props (src/scoped-slots.ts). */
+	readonly fills: ScopedFills;
 	/** The shared helpers the file imports, where it shares them (ADR-0121). */
 	readonly shared: SharedHelpers | undefined;
 	readonly #imports: ImportSet;
@@ -110,6 +113,7 @@ export class SolidCode {
 		shared?: SharedHelpers,
 	) {
 		this.component = component;
+		this.fills = new ScopedFills(imports, component);
 		this.shared = shared;
 		this.module = composition.module;
 		this.#imports = imports;
@@ -202,6 +206,9 @@ export class SolidCode {
 						return `${binding.name}()${asserted}`;
 					case "templateRef":
 						return binding.name;
+					// A destructured fill's name reads through the fill's one parameter (ADR-0184).
+					case "slotScope":
+						return this.fills.read(binding.id, text);
 					case "localConst":
 					case "localFn":
 					case "localVar":
@@ -209,12 +216,11 @@ export class SolidCode {
 					// An awaited value is a constant the resource's record hands on (ADR-0101).
 					case "awaited":
 						return text;
-					// A slot reads as a prop (src/composition.ts), an injected value and a slot's props as
-					// written, and a component by its import's name. A module's values are the copied
+					// A slot reads as a prop (src/composition.ts), an injected value as written, and a
+					// component by its import's name. A module's values are the copied
 					// module's and the module's own (ADR-0070), and a composable's arguments, functions and
 					// constants are as the source writes them (ADR-0069).
 					case "slots":
-					case "slotScope":
 					case "context":
 					case "component":
 					case "moduleConst":

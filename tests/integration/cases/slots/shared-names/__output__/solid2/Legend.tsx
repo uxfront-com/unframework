@@ -21,8 +21,20 @@ export default function Legend(
       <KeyedFor each={props.items} by={(item) => item}>
         {(item) => (
           <li>
-            <span>{props.swatch?.({ item: item.value })}</span>{" "}
-            <span>{props.caption?.({ item: item.value })}</span>
+            <span>
+              {props.swatch?.({
+                get item() {
+                  return item.value;
+                },
+              })}
+            </span>{" "}
+            <span>
+              {props.caption?.({
+                get item() {
+                  return item.value;
+                },
+              })}
+            </span>
           </li>
         )}
       </KeyedFor>

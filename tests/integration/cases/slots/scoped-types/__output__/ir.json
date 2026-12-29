@@ -1,0 +1,458 @@
+{
+  "irVersion": 1,
+  "file": "slots/scoped-types/Panel.uf.tsx",
+  "components": [
+    {
+      "name": "Panel",
+      "span": {
+        "start": 92,
+        "end": 542
+      },
+      "props": [],
+      "types": [],
+      "bindings": [
+        {
+          "id": "size@231",
+          "name": "size",
+          "kind": "slotScope",
+          "span": {
+            "start": 231,
+            "end": 235
+          }
+        },
+        {
+          "id": "path@237",
+          "name": "path",
+          "kind": "slotScope",
+          "span": {
+            "start": 237,
+            "end": 241
+          }
+        },
+        {
+          "id": "pair@243",
+          "name": "pair",
+          "kind": "slotScope",
+          "span": {
+            "start": 243,
+            "end": 247
+          }
+        },
+        {
+          "id": "level@249",
+          "name": "level",
+          "kind": "slotScope",
+          "span": {
+            "start": 249,
+            "end": 254
+          }
+        },
+        {
+          "id": "size@400",
+          "name": "size",
+          "kind": "slotScope",
+          "span": {
+            "start": 400,
+            "end": 404
+          }
+        },
+        {
+          "id": "count@406",
+          "name": "count",
+          "kind": "slotScope",
+          "span": {
+            "start": 406,
+            "end": 411
+          }
+        }
+      ],
+      "setup": [],
+      "render": {
+        "kind": "Element",
+        "tag": "section",
+        "attributes": [
+          {
+            "kind": "Static",
+            "name": "class",
+            "value": "panel",
+            "span": {
+              "start": 150,
+              "end": 163
+            }
+          },
+          {
+            "kind": "Static",
+            "name": "aria-label",
+            "value": "Panel",
+            "span": {
+              "start": 164,
+              "end": 182
+            }
+          }
+        ],
+        "children": [
+          {
+            "kind": "Component",
+            "component": "Gauge",
+            "attributes": [],
+            "fills": [
+              {
+                "slot": "reading",
+                "parameter": {
+                  "pattern": {
+                    "code": "{ size, path, pair, level }",
+                    "names": [
+                      "size",
+                      "path",
+                      "pair",
+                      "level"
+                    ],
+                    "span": {
+                      "start": 229,
+                      "end": 256
+                    }
+                  },
+                  "span": {
+                    "start": 229,
+                    "end": 256
+                  }
+                },
+                "children": [
+                  {
+                    "kind": "Element",
+                    "tag": "a",
+                    "attributes": [
+                      {
+                        "kind": "Bound",
+                        "name": "href",
+                        "value": {
+                          "code": "path",
+                          "span": {
+                            "start": 284,
+                            "end": 288
+                          },
+                          "refs": [
+                            {
+                              "kind": "Binding",
+                              "binding": "path@237",
+                              "span": {
+                                "start": 284,
+                                "end": 288
+                              }
+                            }
+                          ]
+                        },
+                        "span": {
+                          "start": 278,
+                          "end": 289
+                        }
+                      },
+                      {
+                        "kind": "Bound",
+                        "name": "data-level",
+                        "value": {
+                          "code": "level",
+                          "span": {
+                            "start": 302,
+                            "end": 307
+                          },
+                          "refs": [
+                            {
+                              "kind": "Binding",
+                              "binding": "level@249",
+                              "span": {
+                                "start": 302,
+                                "end": 307
+                              }
+                            }
+                          ]
+                        },
+                        "span": {
+                          "start": 290,
+                          "end": 308
+                        }
+                      }
+                    ],
+                    "children": [
+                      {
+                        "kind": "Interpolation",
+                        "value": {
+                          "code": "size",
+                          "span": {
+                            "start": 325,
+                            "end": 329
+                          },
+                          "refs": [
+                            {
+                              "kind": "Binding",
+                              "binding": "size@231",
+                              "span": {
+                                "start": 325,
+                                "end": 329
+                              }
+                            }
+                          ]
+                        },
+                        "span": {
+                          "start": 324,
+                          "end": 330
+                        }
+                      },
+                      {
+                        "kind": "Text",
+                        "value": " ",
+                        "span": {
+                          "start": 330,
+                          "end": 331
+                        }
+                      },
+                      {
+                        "kind": "Interpolation",
+                        "value": {
+                          "code": "pair[0]",
+                          "span": {
+                            "start": 332,
+                            "end": 339
+                          },
+                          "refs": [
+                            {
+                              "kind": "Binding",
+                              "binding": "pair@243",
+                              "span": {
+                                "start": 332,
+                                "end": 336
+                              }
+                            }
+                          ]
+                        },
+                        "span": {
+                          "start": 331,
+                          "end": 340
+                        }
+                      },
+                      {
+                        "kind": "Text",
+                        "value": " ",
+                        "span": {
+                          "start": 340,
+                          "end": 341
+                        }
+                      },
+                      {
+                        "kind": "Interpolation",
+                        "value": {
+                          "code": "pair[1]",
+                          "span": {
+                            "start": 342,
+                            "end": 349
+                          },
+                          "refs": [
+                            {
+                              "kind": "Binding",
+                              "binding": "pair@243",
+                              "span": {
+                                "start": 342,
+                                "end": 346
+                              }
+                            }
+                          ]
+                        },
+                        "span": {
+                          "start": 341,
+                          "end": 350
+                        }
+                      }
+                    ],
+                    "span": {
+                      "start": 275,
+                      "end": 367
+                    }
+                  }
+                ],
+                "span": {
+                  "start": 219,
+                  "end": 379
+                }
+              },
+              {
+                "slot": "unit",
+                "parameter": {
+                  "pattern": {
+                    "code": "{ size, count }",
+                    "names": [
+                      "size",
+                      "count"
+                    ],
+                    "span": {
+                      "start": 398,
+                      "end": 413
+                    }
+                  },
+                  "span": {
+                    "start": 398,
+                    "end": 413
+                  }
+                },
+                "children": [
+                  {
+                    "kind": "Element",
+                    "tag": "b",
+                    "attributes": [],
+                    "children": [
+                      {
+                        "kind": "Interpolation",
+                        "value": {
+                          "code": "size",
+                          "span": {
+                            "start": 451,
+                            "end": 455
+                          },
+                          "refs": [
+                            {
+                              "kind": "Binding",
+                              "binding": "size@400",
+                              "span": {
+                                "start": 451,
+                                "end": 455
+                              }
+                            }
+                          ]
+                        },
+                        "span": {
+                          "start": 450,
+                          "end": 456
+                        }
+                      },
+                      {
+                        "kind": "Text",
+                        "value": " ",
+                        "span": {
+                          "start": 456,
+                          "end": 457
+                        }
+                      },
+                      {
+                        "kind": "Interpolation",
+                        "value": {
+                          "code": "count",
+                          "span": {
+                            "start": 458,
+                            "end": 463
+                          },
+                          "refs": [
+                            {
+                              "kind": "Binding",
+                              "binding": "count@406",
+                              "span": {
+                                "start": 458,
+                                "end": 463
+                              }
+                            }
+                          ]
+                        },
+                        "span": {
+                          "start": 457,
+                          "end": 464
+                        }
+                      }
+                    ],
+                    "span": {
+                      "start": 432,
+                      "end": 481
+                    }
+                  }
+                ],
+                "span": {
+                  "start": 391,
+                  "end": 493
+                }
+              }
+            ],
+            "span": {
+              "start": 190,
+              "end": 520
+            }
+          }
+        ],
+        "span": {
+          "start": 141,
+          "end": 535
+        }
+      }
+    }
+  ],
+  "exports": [
+    {
+      "kind": "default",
+      "name": "default",
+      "local": "Panel",
+      "span": {
+        "start": 92,
+        "end": 542
+      }
+    }
+  ],
+  "types": [],
+  "imports": [
+    {
+      "specifier": "./Gauge.uf.tsx",
+      "file": "Gauge.uf.tsx",
+      "api": {
+        "file": "Gauge.uf.tsx",
+        "components": [
+          {
+            "name": "Gauge",
+            "export": "default",
+            "props": [],
+            "events": [],
+            "models": [],
+            "slots": [
+              {
+                "name": "reading",
+                "optional": true,
+                "props": "{\n      size: `${number}px`;\n      path: `/users/${string}`;\n      pair: [string, number];\n      level: \"low\" | \"high\";\n    }"
+              },
+              {
+                "name": "unit",
+                "optional": true,
+                "props": "{ size: `${number}px`; count: number }"
+              }
+            ],
+            "exposes": [],
+            "inheritAttrs": true,
+            "root": "element",
+            "rootTag": "div",
+            "fallthroughTag": "div",
+            "fallthroughOwn": {
+              "attributes": [
+                {
+                  "name": "class",
+                  "value": "gauge"
+                }
+              ],
+              "listeners": []
+            },
+            "refTag": "div",
+            "refFallthrough": true
+          }
+        ],
+        "keys": []
+      },
+      "names": [
+        {
+          "kind": "Component",
+          "imported": "default",
+          "local": "Gauge",
+          "span": {
+            "start": 7,
+            "end": 12
+          }
+        }
+      ],
+      "span": {
+        "start": 0,
+        "end": 35
+      }
+    }
+  ]
+}

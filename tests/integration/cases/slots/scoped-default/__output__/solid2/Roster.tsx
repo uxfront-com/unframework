@@ -7,5 +7,7 @@ export default function Roster(
 ) {
   const others = omit(props, "names");
 
-  return <Names names={props.names} {...others} children={({ item }) => <b>{item}!</b>} />;
+  return (
+    <Names names={props.names} {...others} children={(slotProps) => <b>{slotProps.item}!</b>} />
+  );
 }

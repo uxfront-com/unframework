@@ -1,6 +1,6 @@
 # ADR-0108: Directives on a list's rows and in scoped fills
 
-- **Status:** Accepted
+- **Status:** Accepted, amended by ADR-0184
 - **Date:** 2026-11-16
 - **Plan:** §4.3, §6, §7.2 L5 to L12, §9 M8; P2, P4, P7; ADR-0060, ADR-0096, ADR-0099; amends
   ADR-0099 (a directive in a list's body, or whose value reads a scoped fill's props, is no

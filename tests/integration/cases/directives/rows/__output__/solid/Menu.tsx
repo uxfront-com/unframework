@@ -80,9 +80,12 @@ export default function Menu(
         </KeyedFor>
       </ul>
       <Picker
-        option={({ option }) => (
-          <span data-name={`option-${option.id}`} ref={vTrace(() => `${prefix()} ${option.label}`)}>
-            {option.label}
+        option={(slotProps) => (
+          <span
+            data-name={`option-${slotProps.option.id}`}
+            ref={vTrace(() => `${prefix()} ${slotProps.option.label}`)}
+          >
+            {slotProps.option.label}
           </span>
         )}
       />

@@ -1,0 +1,432 @@
+{
+  "irVersion": 1,
+  "file": "slots/scoped-updates/Roster.uf.tsx",
+  "components": [
+    {
+      "name": "Roster",
+      "span": {
+        "start": 373,
+        "end": 1284
+      },
+      "props": [],
+      "types": [
+        "Member"
+      ],
+      "slots": {
+        "binding": "slots@416",
+        "type": {
+          "code": "{\n    member?(props: { member: Member; note: string | null; index: number; kind: \"a\" | \"b\" }): Element;\n  }",
+          "span": {
+            "start": 436,
+            "end": 543
+          }
+        },
+        "slots": [
+          {
+            "name": "member",
+            "optional": true,
+            "props": {
+              "code": "{ member: Member; note: string | null; index: number; kind: \"a\" | \"b\" }",
+              "span": {
+                "start": 457,
+                "end": 528
+              }
+            },
+            "references": [
+              "Member"
+            ],
+            "repeated": true,
+            "span": {
+              "start": 442,
+              "end": 539
+            }
+          }
+        ],
+        "span": {
+          "start": 410,
+          "end": 547
+        }
+      },
+      "bindings": [
+        {
+          "id": "slots@416",
+          "name": "slots",
+          "kind": "slots",
+          "span": {
+            "start": 416,
+            "end": 421
+          }
+        },
+        {
+          "id": "members@556",
+          "name": "members",
+          "kind": "state",
+          "span": {
+            "start": 556,
+            "end": 563
+          }
+        },
+        {
+          "id": "update@695",
+          "name": "update",
+          "kind": "localFn",
+          "span": {
+            "start": 695,
+            "end": 701
+          }
+        },
+        {
+          "id": "member@1026",
+          "name": "member",
+          "kind": "loopVar",
+          "span": {
+            "start": 1026,
+            "end": 1032
+          }
+        },
+        {
+          "id": "index@1034",
+          "name": "index",
+          "kind": "loopVar",
+          "span": {
+            "start": 1034,
+            "end": 1039
+          }
+        }
+      ],
+      "setup": [
+        {
+          "kind": "State",
+          "binding": "members@556",
+          "type": {
+            "code": "Array<Member>",
+            "span": {
+              "start": 570,
+              "end": 583
+            }
+          },
+          "initial": {
+            "code": "[\n    { id: \"x\", name: \"Xray\", note: null },\n    { id: \"y\", name: \"Yankee\", note: \"Away\" },\n  ]",
+            "span": {
+              "start": 585,
+              "end": 680
+            },
+            "refs": []
+          },
+          "span": {
+            "start": 550,
+            "end": 682
+          }
+        },
+        {
+          "kind": "Function",
+          "binding": "update@695",
+          "form": "declaration",
+          "function": {
+            "parameters": [
+              {
+                "name": "event",
+                "type": {
+                  "code": "SubmitEvent",
+                  "span": {
+                    "start": 709,
+                    "end": 720
+                  }
+                },
+                "event": "SubmitEvent",
+                "span": {
+                  "start": 702,
+                  "end": 720
+                }
+              }
+            ],
+            "body": {
+              "code": "{\n    event.preventDefault();\n    members.value = members.value.map((member) =>\n      member.id === \"x\" ? { id: \"x\", name: \"Xenon\", note: \"Back\" } : member,\n    );\n  }",
+              "span": {
+                "start": 722,
+                "end": 889
+              },
+              "refs": [
+                {
+                  "kind": "Event",
+                  "member": "preventDefault",
+                  "span": {
+                    "start": 728,
+                    "end": 748
+                  },
+                  "call": true
+                },
+                {
+                  "kind": "Write",
+                  "binding": "members@556",
+                  "operator": "=",
+                  "span": {
+                    "start": 756,
+                    "end": 884
+                  },
+                  "target": {
+                    "start": 756,
+                    "end": 769
+                  },
+                  "value": {
+                    "start": 772,
+                    "end": 884
+                  }
+                },
+                {
+                  "kind": "Binding",
+                  "binding": "members@556",
+                  "span": {
+                    "start": 772,
+                    "end": 785
+                  }
+                }
+              ]
+            },
+            "eventControls": [
+              {
+                "method": "preventDefault",
+                "span": {
+                  "start": 728,
+                  "end": 751
+                }
+              }
+            ],
+            "span": {
+              "start": 701,
+              "end": 889
+            }
+          },
+          "span": {
+            "start": 686,
+            "end": 889
+          }
+        }
+      ],
+      "render": {
+        "kind": "Element",
+        "tag": "form",
+        "attributes": [
+          {
+            "kind": "Static",
+            "name": "class",
+            "value": "roster",
+            "span": {
+              "start": 912,
+              "end": 926
+            }
+          },
+          {
+            "kind": "Static",
+            "name": "aria-label",
+            "value": "Roster",
+            "span": {
+              "start": 927,
+              "end": 946
+            }
+          },
+          {
+            "kind": "Event",
+            "event": "submit",
+            "handler": {
+              "kind": "Function",
+              "binding": "update@695",
+              "span": {
+                "start": 957,
+                "end": 963
+              }
+            },
+            "span": {
+              "start": 947,
+              "end": 964
+            }
+          }
+        ],
+        "children": [
+          {
+            "kind": "Element",
+            "tag": "ul",
+            "attributes": [
+              {
+                "kind": "Static",
+                "name": "aria-label",
+                "value": "Members",
+                "span": {
+                  "start": 976,
+                  "end": 996
+                }
+              }
+            ],
+            "children": [
+              {
+                "kind": "For",
+                "source": {
+                  "code": "members.value",
+                  "span": {
+                    "start": 1007,
+                    "end": 1020
+                  },
+                  "refs": [
+                    {
+                      "kind": "Binding",
+                      "binding": "members@556",
+                      "span": {
+                        "start": 1007,
+                        "end": 1020
+                      }
+                    }
+                  ]
+                },
+                "item": "member@1026",
+                "index": "index@1034",
+                "key": {
+                  "code": "member.id",
+                  "span": {
+                    "start": 1065,
+                    "end": 1074
+                  },
+                  "refs": [
+                    {
+                      "kind": "Binding",
+                      "binding": "member@1026",
+                      "span": {
+                        "start": 1065,
+                        "end": 1071
+                      }
+                    }
+                  ]
+                },
+                "body": {
+                  "kind": "Element",
+                  "tag": "li",
+                  "attributes": [],
+                  "children": [
+                    {
+                      "kind": "SlotOutlet",
+                      "slot": "member",
+                      "props": {
+                        "code": "{ member, note: member.note, index, kind: member.note ? \"a\" : \"b\" }",
+                        "span": {
+                          "start": 1105,
+                          "end": 1172
+                        },
+                        "refs": [
+                          {
+                            "kind": "Binding",
+                            "binding": "member@1026",
+                            "span": {
+                              "start": 1107,
+                              "end": 1113
+                            },
+                            "shorthand": true
+                          },
+                          {
+                            "kind": "Binding",
+                            "binding": "member@1026",
+                            "span": {
+                              "start": 1121,
+                              "end": 1127
+                            }
+                          },
+                          {
+                            "kind": "Binding",
+                            "binding": "index@1034",
+                            "span": {
+                              "start": 1134,
+                              "end": 1139
+                            },
+                            "shorthand": true
+                          },
+                          {
+                            "kind": "Binding",
+                            "binding": "member@1026",
+                            "span": {
+                              "start": 1147,
+                              "end": 1153
+                            }
+                          }
+                        ]
+                      },
+                      "fallback": [],
+                      "span": {
+                        "start": 1089,
+                        "end": 1174
+                      }
+                    }
+                  ],
+                  "span": {
+                    "start": 1056,
+                    "end": 1190
+                  }
+                },
+                "span": {
+                  "start": 1007,
+                  "end": 1201
+                }
+              }
+            ],
+            "span": {
+              "start": 972,
+              "end": 1214
+            }
+          },
+          {
+            "kind": "Element",
+            "tag": "button",
+            "attributes": [
+              {
+                "kind": "Static",
+                "name": "type",
+                "value": "submit",
+                "span": {
+                  "start": 1229,
+                  "end": 1242
+                }
+              }
+            ],
+            "children": [
+              {
+                "kind": "Text",
+                "value": "Update member",
+                "span": {
+                  "start": 1243,
+                  "end": 1256
+                }
+              }
+            ],
+            "span": {
+              "start": 1221,
+              "end": 1265
+            }
+          }
+        ],
+        "span": {
+          "start": 906,
+          "end": 1277
+        }
+      }
+    }
+  ],
+  "exports": [
+    {
+      "kind": "default",
+      "name": "default",
+      "local": "Roster",
+      "span": {
+        "start": 373,
+        "end": 1284
+      }
+    }
+  ],
+  "types": [
+    {
+      "name": "Member",
+      "exported": false,
+      "code": "interface Member {\n  id: string;\n  name: string;\n  note: string | null;\n}",
+      "span": {
+        "start": 111,
+        "end": 184
+      }
+    }
+  ]
+}

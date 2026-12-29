@@ -20,8 +20,8 @@ export default function Card(
     <Caption
       text={props.label}
       {...others}
-      children={({ text }) => <b>{content() ?? text}</b>}
-      hint={({ text }) => <i>{props.hint ?? text.toLowerCase()}</i>}
+      children={(slotProps) => <b>{content() ?? slotProps.text}</b>}
+      hint={(slotProps) => <i>{props.hint ?? slotProps.text.toLowerCase()}</i>}
     />
   );
 }

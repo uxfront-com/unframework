@@ -16,11 +16,12 @@ narrows as a prop. Client code has no `batch`: watchers coalesce a run's writes 
 it is made; narrowed branches take accessor callbacks, not `keyed`, and a read a condition narrows
 takes `!`; template refs are `T | null` `let`s the ref callback empties on cleanup.
 
-Composition: slots are props (`children`, named props and render functions), resolved with
-`children()` where tested or with fallback, per row inside a list; a model is `value` and
-`onValueChange` over a local signal while unbound; `splitProps` takes the declared props, events,
-slots and models out, with a name passed on to a root component's declaration that the root sets
-itself, read with a key test (ADR-0130), and the root spreads the others after its own attributes,
+Composition: slots are props (`children`, named props and render functions, whose props are getters
+a fill reads as `slotProps.x`, never destructured, ADR-0184), resolved with `children()` where tested
+or with fallback, per row inside a list; a model is `value` and `onValueChange` over a local signal
+while unbound; `splitProps` takes the declared props, events, slots and models out, with a name
+passed on to a root component's declaration that the root sets itself, read with a key test
+(ADR-0130), and the root spreads the others after its own attributes,
 so the consumer's win, the styled parents' scope attributes with them, and only a slider's `value`
 prints after them, `value={others.value ?? untrack(level)}`, since the browser fits it to the bounds
 the consumer passes (ADR-0172), and Solid compiles it through `spread`, while `class` and `style` merge into the root from `props` (ADR-0118). A root that spreads

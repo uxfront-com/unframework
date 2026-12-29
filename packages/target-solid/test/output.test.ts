@@ -215,6 +215,7 @@ describe("solid output where Solid needs a rewrite (src/render.ts, src/attribute
 		"NarrowedState",
 		"Coalesced",
 		"RowSlots",
+		"ScopedRows",
 		"KeyedRows",
 		"ForwardedSlot",
 		"OptionText",

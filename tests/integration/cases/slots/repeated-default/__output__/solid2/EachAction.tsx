@@ -31,7 +31,7 @@ export default function EachAction(
     >
       <EachSlot
         items={props.items}
-        row={({ item }) => <span class="each-fill">{content() ?? item}</span>}
+        row={(slotProps) => <span class="each-fill">{content() ?? slotProps.item}</span>}
       />
     </Dynamic>
   );

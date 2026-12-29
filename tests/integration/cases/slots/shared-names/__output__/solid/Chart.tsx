@@ -13,13 +13,13 @@ export default function Chart(
       <Legend
         items={props.series}
         label="Series"
-        swatch={({ item }) => <b>{item.slice(0, 1)}</b>}
-        caption={({ item }) => <i>{item}</i>}
+        swatch={(slotProps) => <b>{slotProps.item.slice(0, 1)}</b>}
+        caption={(slotProps) => <i>{slotProps.item}</i>}
       />
       <Legend
         items={props.series}
         label="Captions"
-        caption={({ item }) => <span>{item.toUpperCase()}</span>}
+        caption={(slotProps) => <span>{slotProps.item.toUpperCase()}</span>}
       />
     </div>
   );

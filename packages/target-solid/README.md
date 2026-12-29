@@ -499,10 +499,10 @@ Everything a parent passes is a prop, read through the props object (`src/compos
 | `onClear={clear}` on a component               | `onClear={clear}`, the handler taking the event's payload                                                                                                             |
 | a component as a `.map` root                   | `<KeyedFor>`, as an element                                                                                                                                           |
 | `defineSlots<{ … }>()`                         | an interface of props: `children?: JSX.Element`, `title?: JSX.Element`, `item?: (props: P) => JSX.Element`                                                            |
-| `{slots.default?.()}`, `{slots.title?.()}`     | `{props.children}`, `{props.title}`; `{props.item?.({ item })}` for a scoped slot                                                                                     |
+| `{slots.default?.()}`, `{slots.title?.()}`     | `{props.children}`, `{props.title}`; `{props.item?.({ get item() { … } })}` for a scoped slot                                                                         |
 | `{slots.title?.() ?? <em>None</em>}`           | `{props.title ?? <em>None</em>}`                                                                                                                                      |
 | `slots.title` as a condition                   | `props.title`                                                                                                                                                         |
-| a fill, `{{ title: () => <h2 />, item }}`      | `title={<h2 />}`, `item={({ item }) => …}`; the default slot's fill is the children, or `children={…}`                                                                |
+| a fill, `{{ title: () => <h2 />, item }}`      | `title={<h2 />}`, `item={(slotProps) => …}`; the default slot's fill is the children, or `children={…}`                                                               |
 | forwarding, `{{ title: slots.title }}`         | `title={props.title}`, `children={props.children}`                                                                                                                    |
 | `defineModel<number>("value", { default })`    | `value?` and `onValueChange?` props; a local signal while `props.value === undefined`                                                                                 |
 | `value.value = x`                              | `setValue(x)`: writes the local signal and calls `props.onValueChange?.(x)`                                                                                           |
@@ -538,6 +538,11 @@ Everything a parent passes is a prop, read through the props object (`src/compos
   read `content()` and `title()`, and forwarded as `children={content()}`. Where a list's row tests
   and renders it, each row resolves its own, at the start of the row's callback. A slot rendered or
   forwarded twice is read each time, as one node can be in one place only.
+- A scoped slot takes a getter for each prop that reads something, and its fill reads
+  `slotProps.item`, never destructured, so new props for one call update the fill's elements in
+  place (ADR-0184). A getter returns its prop's declared type where TypeScript wouldn't infer it in
+  the getter's body: ``get size(): RowProps["size"] { return `${width()}px`; }``. A spread in the
+  props is copied as the slot is called, so a change of it renders new elements.
 - A required model reads its prop alone, with no local signal.
 - A text model that may be `null` or `undefined` (its type names either, or it has no initial
   value) shows no text: `value={name() ?? ""}`.

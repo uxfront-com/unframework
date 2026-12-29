@@ -412,7 +412,9 @@ export function solidListeners(
 		}
 		// Each directive's factory, evaluated as the element renders, as its own `ref` would be.
 		for (const directive of planOf(element).directives) {
-			const value = rewriteCode(directive.value, code.component, code.rules, "pure");
+			const value = code.fills.expression(directive.value, () =>
+				rewriteCode(directive.value, code.component, code.rules, "pure"),
+			);
 			entries.push(`${directive.name}(() => ${value})`);
 		}
 		// The consumer's `ref`, where the element takes it beside its own (ADR-0118): Solid 2 calls

@@ -1572,6 +1572,180 @@ export default function KeyedRows({ rows }: { rows: Row[] }) {
   );
 }
 `,
+	// A scoped slot's props: a getter for each value that reads something, typed as the slot declares
+	// it where TypeScript would not infer the type in a getter's body (src/scoped-slots.ts).
+	ScopedOutlets: `import { defineSlots, ref } from "@uxfront/unframework";
+import type { Element } from "@uxfront/unframework";
+
+export interface RowProps {
+  size: \`\${number}px\`;
+  tone: "calm" | "loud";
+}
+
+type Shape =
+  | { kind: "dot"; open: boolean; size: \`\${number}px\`; radius: number }
+  | { kind: "box"; open: boolean; size: \`\${number}em\`; sides?: [number, number] };
+
+const TONE = "calm";
+const BOX = "box";
+
+export default function ScopedOutlets({ items, note }: { items: string[]; note?: string }) {
+  const slots = defineSlots<{
+    header?(): Element;
+    row?(props: RowProps): Element;
+    shape?(props: Shape): Element;
+    cell?(props: {
+      item: string;
+      path: \`/items/\${string}\`;
+      pair: [string, number];
+      level: "low" | "high";
+      tone: "calm" | "loud";
+      hint?: \`\${string}!\`;
+      wide: boolean;
+      total: number;
+      fixed: string;
+      "data-id": string;
+      sizes: number[];
+      entry: { item: string };
+    }): Element;
+  }>();
+  const width = ref(10);
+  function count() {
+    return items.length;
+  }
+  return (
+    <div>
+      {slots.row?.({ size: \`\${width.value}px\`, tone: TONE })}
+      {slots.shape?.({ kind: "box", open: true, size: \`\${width.value}em\`, sides: [width.value, items.length] })}
+      {slots.shape?.({ kind: BOX, open: true, size: width.value > 10 ? \`\${width.value}em\` : "0em" })}
+      <ul>
+        {items.map((item) => (
+          <li key={item}>
+            {slots.cell?.({
+              item,
+              path: \`/items/\${item}\`,
+              pair: [item, width.value],
+              level: width.value > 10 ? "high" : "low",
+              tone: TONE,
+              hint: note ? \`\${note}!\` : undefined,
+              wide: slots.header ? true : false,
+              total: count(),
+              // Read once: it reads nothing.
+              fixed: "x",
+              "data-id": item,
+              sizes: [1, 2],
+              entry: { item },
+            })}
+          </li>
+        ))}
+      </ul>
+      {!slots.header ? null : <h2>{slots.header?.()}</h2>}
+      <button type="button" onClick={() => (width.value = 20)}>
+        Widen
+      </button>
+    </div>
+  );
+}
+`,
+	// Fills of scoped slots: a pattern's names read through one parameter, by the keys they are bound
+	// from, and as parameters again where a function inside an expression relies on what the
+	// expression narrows.
+	ScopedFills: `import { defineSlots, ref } from "@uxfront/unframework";
+import type { Element } from "@uxfront/unframework";
+
+export function Shelf({ books }: { books: string[] }) {
+  const slots = defineSlots<{
+    book?(props: { book: string; tip?: { text: string }; tags: string[]; "data-id": string }): Element;
+    empty?(props: { count: number }): Element;
+  }>();
+  return (
+    <div>
+      {books.map((book) => (
+        <p key={book}>
+          {slots.book?.({ book, tip: { text: book }, tags: books, "data-id": book })}
+        </p>
+      ))}
+      {slots.empty?.({ count: books.length })}
+    </div>
+  );
+}
+
+export default function ScopedFills({ books }: { books: string[] }) {
+  const last = ref("");
+  function pick(book: string) {
+    last.value = book;
+  }
+  return (
+    <section>
+      <Shelf books={books}>
+        {{
+          book: ({ book, tip, tags, "data-id": id }) => (
+            <button type="button" id={id} title={tip ? tags.map((tag) => tag + tip.text).join() : "none"} onClick={() => pick(book)}>
+              {book} {tip ? <em>{tip.text}</em> : null}
+              {tip && tags.some((tag) => tag === tip.text) ? <b>{tip.text}</b> : null}
+              {tip === undefined ? <i>None</i> : tags.some((tag) => tag === tip.text) ? <u>{tip.text}</u> : <s>{tip.text}</s>}
+              {tags.map((tag) => tag + book).join()}
+              <Shelf books={tags}>
+                {{ book: ({ book: inner }) => <i>{inner + book}</i> }}
+              </Shelf>
+            </button>
+          ),
+          empty: ({ count }) => <b>None</b>,
+        }}
+      </Shelf>
+      <Shelf books={books}>
+        {{ book: (entry) => <i>{entry.book}</i>, empty: ({ count }) => <b>{count}</b> }}
+      </Shelf>
+      <output>{last.value}</output>
+    </section>
+  );
+}
+`,
+	// `ScopedFills`' child, whose output its own imports.
+	Shelf: `import { defineSlots } from "@uxfront/unframework";
+import type { Element } from "@uxfront/unframework";
+
+export function Shelf({ books }: { books: string[] }) {
+  const slots = defineSlots<{
+    book?(props: { book: string; tip?: { text: string }; tags: string[]; "data-id": string }): Element;
+    empty?(props: { count: number }): Element;
+  }>();
+  return (
+    <div>
+      {books.map((book) => (
+        <p key={book}>
+          {slots.book?.({ book, tip: { text: book }, tags: books, "data-id": book })}
+        </p>
+      ))}
+      {slots.empty?.({ count: books.length })}
+    </div>
+  );
+}
+`,
+	// A component a native app gives a fill it writes by hand (test/composition.browser.test.ts).
+	ScopedRows: `import { defineSlots, ref } from "@uxfront/unframework";
+import type { Element } from "@uxfront/unframework";
+
+export default function ScopedRows() {
+  const slots = defineSlots<{ row?(props: { row: { id: string; name: string } }): Element }>();
+  const rows = ref([
+    { id: "x", name: "Xray" },
+    { id: "y", name: "Yankee" },
+  ]);
+  return (
+    <div>
+      <ul>
+        {rows.value.map((row) => (
+          <li key={row.id}>{slots.row?.({ row })}</li>
+        ))}
+      </ul>
+      <button type="button" onClick={() => (rows.value = rows.value.map((row) => (row.id === "x" ? { id: "x", name: "Xenon" } : row)))}>
+        Rename
+      </button>
+    </div>
+  );
+}
+`,
 	ForwardedSlot: `import { defineSlots } from "@uxfront/unframework";
 import type { Element } from "@uxfront/unframework";
 

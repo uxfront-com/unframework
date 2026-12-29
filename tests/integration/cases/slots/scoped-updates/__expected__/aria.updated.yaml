@@ -1,0 +1,15 @@
+- region "Page":
+  - form "Roster":
+    - list "Members":
+      - listitem:
+        - text: 1. Xenon
+        - emphasis: BACK
+        - textbox "Reply to x": hello
+        - button "Pick x"
+      - listitem:
+        - text: 2. Yankee
+        - emphasis: AWAY
+        - textbox "Reply to y"
+        - button "Pick y"
+    - button "Update member"
+  - status: Xray

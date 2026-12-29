@@ -1,0 +1,14 @@
+- region "Page":
+  - form "Roster":
+    - list "Members":
+      - listitem:
+        - text: 1. Xray No note
+        - textbox "Reply to x"
+        - button "Pick x"
+      - listitem:
+        - text: 2. Yankee
+        - emphasis: AWAY
+        - textbox "Reply to y"
+        - button "Pick y"
+    - button "Update member"
+  - status: Xray

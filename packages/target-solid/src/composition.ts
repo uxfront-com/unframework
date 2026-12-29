@@ -5,9 +5,11 @@
 //   itself calls its own function.
 // - Slots are props: the default slot is `children`, a named one `title`, a scoped one a function
 //   of its props, `item?: (props) => JSX.Element`. A slot reads as `props.title`, and a scoped one
-//   is called, `props.item?.({ item })`. Reading a slot's prop creates its content again, so a
-//   slot without props that is tested, or a default slot with a fallback, is resolved once with
-//   `children()`, in the component or, where a list's row renders it, in each row.
+//   is called with getters, `props.item?.({ get item() { return item.value; } })`, which its fill
+//   reads as a component reads its props (src/scoped-slots.ts, ADR-0184). Reading a slot's prop
+//   creates its content again, so a slot without props that is tested, or a default slot with a
+//   fallback, is resolved once with `children()`, in the component or, where a list's row renders
+//   it, in each row.
 // - A model is a `value` prop and an `onValueChange` callback; unbound (`value === undefined`), the
 //   child keeps a local signal seeded by its default.
 // - What a component does not declare falls through to its root, or with `inheritAttrs: false` to
@@ -288,7 +290,7 @@ function model0Span(models: ReadonlyArray<ModelItem>): Span {
 }
 
 /** A property's key: as it is when it is an identifier, quoted otherwise. */
-function propertyKey(name: string): string {
+export function propertyKey(name: string): string {
 	return /^[A-Za-z_$][\w$]*$/.test(name) ? name : JSON.stringify(name);
 }
 

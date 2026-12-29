@@ -1,0 +1,723 @@
+{
+  "irVersion": 1,
+  "file": "slots/scoped-updates/Page.uf.tsx",
+  "components": [
+    {
+      "name": "Page",
+      "span": {
+        "start": 270,
+        "end": 1032
+      },
+      "props": [],
+      "types": [],
+      "bindings": [
+        {
+          "id": "last@311",
+          "name": "last",
+          "kind": "state",
+          "span": {
+            "start": 311,
+            "end": 315
+          }
+        },
+        {
+          "id": "pick@342",
+          "name": "pick",
+          "kind": "localFn",
+          "span": {
+            "start": 342,
+            "end": 346
+          }
+        },
+        {
+          "id": "member@493",
+          "name": "member",
+          "kind": "slotScope",
+          "span": {
+            "start": 493,
+            "end": 499
+          }
+        },
+        {
+          "id": "note@501",
+          "name": "note",
+          "kind": "slotScope",
+          "span": {
+            "start": 501,
+            "end": 505
+          }
+        },
+        {
+          "id": "index@507",
+          "name": "index",
+          "kind": "slotScope",
+          "span": {
+            "start": 507,
+            "end": 512
+          }
+        },
+        {
+          "id": "kind@514",
+          "name": "kind",
+          "kind": "slotScope",
+          "span": {
+            "start": 514,
+            "end": 518
+          }
+        }
+      ],
+      "setup": [
+        {
+          "kind": "State",
+          "binding": "last@311",
+          "initial": {
+            "code": "\"none\"",
+            "span": {
+              "start": 322,
+              "end": 328
+            },
+            "refs": []
+          },
+          "span": {
+            "start": 305,
+            "end": 330
+          }
+        },
+        {
+          "kind": "Function",
+          "binding": "pick@342",
+          "form": "declaration",
+          "function": {
+            "parameters": [
+              {
+                "name": "name",
+                "type": {
+                  "code": "string",
+                  "span": {
+                    "start": 353,
+                    "end": 359
+                  }
+                },
+                "span": {
+                  "start": 347,
+                  "end": 359
+                }
+              }
+            ],
+            "body": {
+              "code": "{\n    last.value = name;\n  }",
+              "span": {
+                "start": 361,
+                "end": 389
+              },
+              "refs": [
+                {
+                  "kind": "Write",
+                  "binding": "last@311",
+                  "operator": "=",
+                  "span": {
+                    "start": 367,
+                    "end": 384
+                  },
+                  "target": {
+                    "start": 367,
+                    "end": 377
+                  },
+                  "value": {
+                    "start": 380,
+                    "end": 384
+                  }
+                }
+              ]
+            },
+            "span": {
+              "start": 346,
+              "end": 389
+            }
+          },
+          "span": {
+            "start": 333,
+            "end": 389
+          }
+        }
+      ],
+      "render": {
+        "kind": "Element",
+        "tag": "section",
+        "attributes": [
+          {
+            "kind": "Static",
+            "name": "class",
+            "value": "page",
+            "span": {
+              "start": 414,
+              "end": 426
+            }
+          },
+          {
+            "kind": "Static",
+            "name": "aria-label",
+            "value": "Page",
+            "span": {
+              "start": 427,
+              "end": 444
+            }
+          }
+        ],
+        "children": [
+          {
+            "kind": "Component",
+            "component": "Roster",
+            "attributes": [],
+            "fills": [
+              {
+                "slot": "member",
+                "parameter": {
+                  "pattern": {
+                    "code": "{ member, note, index, kind }",
+                    "names": [
+                      "member",
+                      "note",
+                      "index",
+                      "kind"
+                    ],
+                    "span": {
+                      "start": 491,
+                      "end": 520
+                    }
+                  },
+                  "span": {
+                    "start": 491,
+                    "end": 520
+                  }
+                },
+                "children": [
+                  {
+                    "kind": "Element",
+                    "tag": "span",
+                    "attributes": [
+                      {
+                        "kind": "Bound",
+                        "name": "data-name",
+                        "value": {
+                          "code": "`member-${member.id}`",
+                          "span": {
+                            "start": 556,
+                            "end": 577
+                          },
+                          "refs": [
+                            {
+                              "kind": "Binding",
+                              "binding": "member@493",
+                              "span": {
+                                "start": 566,
+                                "end": 572
+                              }
+                            }
+                          ]
+                        },
+                        "span": {
+                          "start": 545,
+                          "end": 578
+                        }
+                      },
+                      {
+                        "kind": "Bound",
+                        "name": "data-kind",
+                        "value": {
+                          "code": "kind",
+                          "span": {
+                            "start": 590,
+                            "end": 594
+                          },
+                          "refs": [
+                            {
+                              "kind": "Binding",
+                              "binding": "kind@514",
+                              "span": {
+                                "start": 590,
+                                "end": 594
+                              }
+                            }
+                          ]
+                        },
+                        "span": {
+                          "start": 579,
+                          "end": 595
+                        }
+                      },
+                      {
+                        "kind": "Bound",
+                        "name": "title",
+                        "value": {
+                          "code": "member.name",
+                          "span": {
+                            "start": 603,
+                            "end": 614
+                          },
+                          "refs": [
+                            {
+                              "kind": "Binding",
+                              "binding": "member@493",
+                              "span": {
+                                "start": 603,
+                                "end": 609
+                              }
+                            }
+                          ]
+                        },
+                        "span": {
+                          "start": 596,
+                          "end": 615
+                        }
+                      }
+                    ],
+                    "children": [
+                      {
+                        "kind": "Interpolation",
+                        "value": {
+                          "code": "index + 1",
+                          "span": {
+                            "start": 632,
+                            "end": 641
+                          },
+                          "refs": [
+                            {
+                              "kind": "Binding",
+                              "binding": "index@507",
+                              "span": {
+                                "start": 632,
+                                "end": 637
+                              }
+                            }
+                          ]
+                        },
+                        "span": {
+                          "start": 631,
+                          "end": 642
+                        }
+                      },
+                      {
+                        "kind": "Text",
+                        "value": ". ",
+                        "span": {
+                          "start": 642,
+                          "end": 644
+                        }
+                      },
+                      {
+                        "kind": "Interpolation",
+                        "value": {
+                          "code": "member.name",
+                          "span": {
+                            "start": 645,
+                            "end": 656
+                          },
+                          "refs": [
+                            {
+                              "kind": "Binding",
+                              "binding": "member@493",
+                              "span": {
+                                "start": 645,
+                                "end": 651
+                              }
+                            }
+                          ]
+                        },
+                        "span": {
+                          "start": 644,
+                          "end": 657
+                        }
+                      },
+                      {
+                        "kind": "Text",
+                        "value": " ",
+                        "span": {
+                          "start": 657,
+                          "end": 658
+                        }
+                      },
+                      {
+                        "kind": "If",
+                        "branches": [
+                          {
+                            "condition": {
+                              "code": "note",
+                              "span": {
+                                "start": 659,
+                                "end": 663
+                              },
+                              "refs": [
+                                {
+                                  "kind": "Binding",
+                                  "binding": "note@501",
+                                  "span": {
+                                    "start": 659,
+                                    "end": 663
+                                  }
+                                }
+                              ]
+                            },
+                            "children": [
+                              {
+                                "kind": "Element",
+                                "tag": "em",
+                                "attributes": [],
+                                "children": [
+                                  {
+                                    "kind": "Interpolation",
+                                    "value": {
+                                      "code": "note.toUpperCase()",
+                                      "span": {
+                                        "start": 671,
+                                        "end": 689
+                                      },
+                                      "refs": [
+                                        {
+                                          "kind": "Binding",
+                                          "binding": "note@501",
+                                          "span": {
+                                            "start": 671,
+                                            "end": 675
+                                          }
+                                        }
+                                      ]
+                                    },
+                                    "span": {
+                                      "start": 670,
+                                      "end": 690
+                                    }
+                                  }
+                                ],
+                                "span": {
+                                  "start": 666,
+                                  "end": 695
+                                }
+                              }
+                            ],
+                            "span": {
+                              "start": 659,
+                              "end": 695
+                            }
+                          },
+                          {
+                            "children": [
+                              {
+                                "kind": "Element",
+                                "tag": "i",
+                                "attributes": [],
+                                "children": [
+                                  {
+                                    "kind": "Text",
+                                    "value": "No note",
+                                    "span": {
+                                      "start": 701,
+                                      "end": 708
+                                    }
+                                  }
+                                ],
+                                "span": {
+                                  "start": 698,
+                                  "end": 712
+                                }
+                              }
+                            ],
+                            "span": {
+                              "start": 698,
+                              "end": 712
+                            }
+                          }
+                        ],
+                        "span": {
+                          "start": 659,
+                          "end": 712
+                        }
+                      },
+                      {
+                        "kind": "Element",
+                        "tag": "input",
+                        "attributes": [
+                          {
+                            "kind": "Static",
+                            "name": "type",
+                            "value": "text",
+                            "span": {
+                              "start": 735,
+                              "end": 746
+                            }
+                          },
+                          {
+                            "kind": "Bound",
+                            "name": "aria-label",
+                            "value": {
+                              "code": "`Reply to ${member.id}`",
+                              "span": {
+                                "start": 759,
+                                "end": 782
+                              },
+                              "refs": [
+                                {
+                                  "kind": "Binding",
+                                  "binding": "member@493",
+                                  "span": {
+                                    "start": 771,
+                                    "end": 777
+                                  }
+                                }
+                              ]
+                            },
+                            "span": {
+                              "start": 747,
+                              "end": 783
+                            }
+                          }
+                        ],
+                        "children": [],
+                        "span": {
+                          "start": 728,
+                          "end": 786
+                        }
+                      },
+                      {
+                        "kind": "Element",
+                        "tag": "button",
+                        "attributes": [
+                          {
+                            "kind": "Static",
+                            "name": "type",
+                            "value": "button",
+                            "span": {
+                              "start": 809,
+                              "end": 822
+                            }
+                          },
+                          {
+                            "kind": "Event",
+                            "event": "click",
+                            "handler": {
+                              "kind": "Inline",
+                              "function": {
+                                "parameters": [],
+                                "body": {
+                                  "code": "pick(member.name)",
+                                  "span": {
+                                    "start": 838,
+                                    "end": 855
+                                  },
+                                  "refs": [
+                                    {
+                                      "kind": "Binding",
+                                      "binding": "pick@342",
+                                      "span": {
+                                        "start": 838,
+                                        "end": 842
+                                      },
+                                      "call": true
+                                    },
+                                    {
+                                      "kind": "Binding",
+                                      "binding": "member@493",
+                                      "span": {
+                                        "start": 843,
+                                        "end": 849
+                                      }
+                                    }
+                                  ]
+                                },
+                                "expression": true,
+                                "span": {
+                                  "start": 832,
+                                  "end": 855
+                                }
+                              },
+                              "span": {
+                                "start": 832,
+                                "end": 855
+                              }
+                            },
+                            "span": {
+                              "start": 823,
+                              "end": 856
+                            }
+                          }
+                        ],
+                        "children": [
+                          {
+                            "kind": "Text",
+                            "value": "Pick ",
+                            "span": {
+                              "start": 857,
+                              "end": 879
+                            }
+                          },
+                          {
+                            "kind": "Interpolation",
+                            "value": {
+                              "code": "member.id",
+                              "span": {
+                                "start": 880,
+                                "end": 889
+                              },
+                              "refs": [
+                                {
+                                  "kind": "Binding",
+                                  "binding": "member@493",
+                                  "span": {
+                                    "start": 880,
+                                    "end": 886
+                                  }
+                                }
+                              ]
+                            },
+                            "span": {
+                              "start": 879,
+                              "end": 890
+                            }
+                          }
+                        ],
+                        "span": {
+                          "start": 801,
+                          "end": 914
+                        }
+                      }
+                    ],
+                    "span": {
+                      "start": 539,
+                      "end": 934
+                    }
+                  }
+                ],
+                "span": {
+                  "start": 482,
+                  "end": 946
+                }
+              }
+            ],
+            "span": {
+              "start": 452,
+              "end": 974
+            }
+          },
+          {
+            "kind": "Element",
+            "tag": "output",
+            "attributes": [],
+            "children": [
+              {
+                "kind": "Interpolation",
+                "value": {
+                  "code": "last.value",
+                  "span": {
+                    "start": 990,
+                    "end": 1000
+                  },
+                  "refs": [
+                    {
+                      "kind": "Binding",
+                      "binding": "last@311",
+                      "span": {
+                        "start": 990,
+                        "end": 1000
+                      }
+                    }
+                  ]
+                },
+                "span": {
+                  "start": 989,
+                  "end": 1001
+                }
+              }
+            ],
+            "span": {
+              "start": 981,
+              "end": 1010
+            }
+          }
+        ],
+        "span": {
+          "start": 405,
+          "end": 1025
+        }
+      }
+    }
+  ],
+  "exports": [
+    {
+      "kind": "default",
+      "name": "default",
+      "local": "Page",
+      "span": {
+        "start": 270,
+        "end": 1032
+      }
+    }
+  ],
+  "types": [],
+  "imports": [
+    {
+      "specifier": "./Roster.uf.tsx",
+      "file": "Roster.uf.tsx",
+      "api": {
+        "file": "Roster.uf.tsx",
+        "components": [
+          {
+            "name": "Roster",
+            "export": "default",
+            "props": [],
+            "events": [],
+            "models": [],
+            "slots": [
+              {
+                "name": "member",
+                "optional": true,
+                "props": "{ member: Member; note: string | null; index: number; kind: \"a\" | \"b\" }",
+                "references": [
+                  "Member"
+                ],
+                "repeated": true
+              }
+            ],
+            "exposes": [],
+            "inheritAttrs": true,
+            "root": "element",
+            "rootTag": "form",
+            "fallthroughTag": "form",
+            "fallthroughOwn": {
+              "attributes": [
+                {
+                  "name": "class",
+                  "value": "roster"
+                },
+                {
+                  "name": "aria-label",
+                  "value": "Roster"
+                }
+              ],
+              "listeners": [
+                "submit"
+              ]
+            },
+            "refTag": "form",
+            "refFallthrough": true
+          }
+        ],
+        "keys": []
+      },
+      "names": [
+        {
+          "kind": "Component",
+          "imported": "default",
+          "local": "Roster",
+          "span": {
+            "start": 52,
+            "end": 58
+          }
+        }
+      ],
+      "span": {
+        "start": 45,
+        "end": 82
+      }
+    }
+  ]
+}

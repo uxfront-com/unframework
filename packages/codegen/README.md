@@ -223,8 +223,9 @@ framework-specific.
   the element hooks.
 
   The default slot's fill becomes its children, and any other fill a prop named like its slot. A
-  scoped one is `item={({ item }) => …}`, its parameter as written (`jsxFillValue`). The dialect
-  overrides each (`componentTag`, `propAttribute`, `componentEvent`, `fillAttribute`).
+  scoped one is `item={({ item }) => …}`, its parameter as written (`jsxFillValue`), which only React
+  keeps: Solid's reads one parameter (ADR-0184). The dialect overrides each (`componentTag`,
+  `propAttribute`, `componentEvent`, `fillAttribute`).
 
   Where the targets differ entirely there's no default, and a dialect that meets the construct
   without its hook throws: `slotValue`, `slotOutlet`, `modelAttribute`, `modelBinding`, `dynamic`,

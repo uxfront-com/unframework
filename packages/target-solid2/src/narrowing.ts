@@ -1003,7 +1003,7 @@ export function slice(
 		span: { start, end },
 		// A handler's code holds writes and emits too: a path's read holds none.
 		refs: (expression.refs as ReadonlyArray<CodeReference>).flatMap((reference) =>
-			(reference.kind === "Binding" || reference.kind === "Global") &&
+			(reference.kind === "Binding" || reference.kind === "Global" || reference.kind === "Slot") &&
 			reference.span.start >= start &&
 			reference.span.end <= end
 				? [reference]

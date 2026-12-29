@@ -14,7 +14,15 @@ export default function Names(
   return (
     <ul aria-label="Names" {...others}>
       <KeyedFor each={props.names} by={(item) => item}>
-        {(item) => <li>{props.children?.({ item: item.value })}</li>}
+        {(item) => (
+          <li>
+            {props.children?.({
+              get item() {
+                return item.value;
+              },
+            })}
+          </li>
+        )}
       </KeyedFor>
     </ul>
   );

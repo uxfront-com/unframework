@@ -14,7 +14,15 @@ export default function Options<T extends { value: string }>(
   return (
     <ul {...others}>
       <KeyedFor each={props.options} by={(option) => option.value}>
-        {(option) => <li>{props.option?.({ option: option.value })}</li>}
+        {(option) => (
+          <li>
+            {props.option?.({
+              get option() {
+                return option.value;
+              },
+            })}
+          </li>
+        )}
       </KeyedFor>
     </ul>
   );

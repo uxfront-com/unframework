@@ -19,9 +19,9 @@ export default function Gallery(
         </p>
       </Frame>
       <Frame
-        label={({ text }) => (
+        label={(slotProps) => (
           <p class="caption" data-uf-9dc516fd-s="">
-            {text}
+            {slotProps.text}
           </p>
         )}
       />

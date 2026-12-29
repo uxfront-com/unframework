@@ -15,9 +15,9 @@ export default function Directory(
     <Table
       people={props.people}
       {...others}
-      row={({ name, "data-id": id, index }) => (
+      row={(slotProps) => (
         <span>
-          {index + 1}: {name} ({id})
+          {slotProps.index + 1}: {slotProps.name} ({slotProps["data-id"]})
         </span>
       )}
     />
