@@ -1,0 +1,10 @@
+- region "Page":
+  - list "Fruits":
+    - listitem: Apple
+    - listitem: Pear
+  - list "People":
+    - listitem: Ada
+    - listitem: Grace
+  - button "Toggle"
+  - button "Read refs"
+  - status "Refs": ul#fruits, ul#people
