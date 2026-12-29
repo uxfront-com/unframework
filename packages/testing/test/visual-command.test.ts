@@ -798,7 +798,7 @@ interface SlowBrowser {
 	still: boolean;
 }
 
-/** A follower-free live context whose screenshots and measurements take their time. */
+/** The reference, live, in a browser whose screenshots and measurements take their time. */
 function slowContext({ shot, measure = 0, still }: SlowBrowser): VisualCommandContext {
 	let shots = 0;
 	const screenshot =
@@ -814,7 +814,7 @@ function slowContext({ shot, measure = 0, still }: SlowBrowser): VisualCommandCo
 					playwright("locator.boundingBox", measure, timeout, () => BOX),
 			}),
 		},
-	}) as unknown as VisualCommandContext;
+	});
 }
 
 const teleported = [{ selector: "internal:teleported", locator: "" }];

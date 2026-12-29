@@ -19,7 +19,9 @@ describeTargets("stub/slow-aria", () => {
 			commands.ufAriaSnapshot = read;
 			setTimeout(() => {
 				const end = Date.now() + BUSY_MS;
-				while (Date.now() < end);
+				while (Date.now() < end) {
+// Busy.
+}
 			}, 0);
 			return read(...args);
 		};
