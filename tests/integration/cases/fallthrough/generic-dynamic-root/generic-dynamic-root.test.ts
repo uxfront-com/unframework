@@ -36,17 +36,16 @@ describeTargets("fallthrough/generic-dynamic-root", () => {
 		async () => {
 			const view = await mount(Page);
 			const read = view.getByRole("button", { name: "Read refs" });
+			const refs = view.getByRole("status", { name: "Refs" });
 			await view.user.click(read);
-			await expect
-				.element(view.getByRole("status", { name: "Refs" }))
-				.toHaveTextContent("ol#fruits, ol#people");
+			await view.expectParity("read-ordered");
+			await expect.element(refs).toHaveTextContent("ol#fruits, ol#people");
 			await view.user.click(view.getByRole("button", { name: "Toggle" }));
+			await view.expectParity("toggled");
 			await expectAttributes(view, "ul");
 			await view.user.click(read);
-			await view.expectParity("read");
-			await expect
-				.element(view.getByRole("status", { name: "Refs" }))
-				.toHaveTextContent("ul#fruits, ul#people");
+			await view.expectParity("read-unordered");
+			await expect.element(refs).toHaveTextContent("ul#fruits, ul#people");
 		},
 	);
 });
