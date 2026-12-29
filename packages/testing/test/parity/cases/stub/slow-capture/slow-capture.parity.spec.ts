@@ -19,8 +19,8 @@ describeTargets("stub/slow-capture", () => {
 				setTimeout(() => {
 					const end = Date.now() + BUSY_MS;
 					while (Date.now() < end) {
-// Busy.
-}
+						// Busy.
+					}
 				}, 50);
 			}
 		});

@@ -20,8 +20,8 @@ describeTargets("stub/slow-aria", () => {
 			setTimeout(() => {
 				const end = Date.now() + BUSY_MS;
 				while (Date.now() < end) {
-// Busy.
-}
+					// Busy.
+				}
 			}, 0);
 			return read(...args);
 		};
