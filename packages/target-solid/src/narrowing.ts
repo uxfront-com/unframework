@@ -37,6 +37,7 @@ import type {
 	ComponentAttribute,
 	Expression,
 	FunctionCode,
+	IfNode,
 	RenderNode,
 	Span,
 	TypeDeclaration,
@@ -167,9 +168,13 @@ function readsOf(expression: Expression | Code): Array<Read> {
 /**
  * Every expression nodes print on Solid (a list's key is not printed, so it is left out), and
  * the expression body of each inline handler: a handler that reads what a test narrows is one
- * call (UF3029), whose arguments read it through the branch's accessor.
+ * call (UF3029), whose arguments read it through the branch's accessor. The conditionals among
+ * the nodes are added to `conditionals`.
  */
-function expressionsIn(nodes: ReadonlyArray<RenderNode>): Array<Expression | Code> {
+function expressionsIn(
+	nodes: ReadonlyArray<RenderNode>,
+	conditionals: Array<IfNode> = [],
+): Array<Expression | Code> {
 	const found: Array<Expression | Code> = [];
 	const read = (attribute: Attribute | ComponentAttribute): void => {
 		switch (attribute.kind) {
@@ -227,6 +232,7 @@ function expressionsIn(nodes: ReadonlyArray<RenderNode>): Array<Expression | Cod
 				found.push(node.value);
 				return;
 			case "If":
+				conditionals.push(node);
 				for (const branch of node.branches) {
 					if (branch.condition) {
 						found.push(branch.condition);
@@ -719,13 +725,13 @@ export function declaresFalsyLiteral(types: ReadonlyArray<string>): boolean {
 }
 
 /**
- * Whether a branch's expressions narrow a path it receives further: a conditional or a logical
- * operator whose test reads past it, and whose operands the test guards read it too
+ * Whether a branch's expressions narrow a path it receives further: conditionals or logical
+ * operators where a test reads past a path, and an operand a test guards reads a path it tests
  * (`user.nick ? user.nick.trim() : "none"`, with `user` received, or
  * `plan.kind === "paid" && plan.renews`). TypeScript narrows a read of a value, never of a call,
  * so such a branch needs the values themselves: a keyed callback. A test whose operands read
- * nothing of the path (`entry.page === current ? "true" : "false"`) narrows no read, so the
- * branch stays unkeyed and keeps its DOM for a new value (ADR-0046).
+ * no path it tests (`entry.page === current ? "true" : "false"`) narrows no read. A branch with
+ * no other test stays unkeyed and keeps its DOM for a new value (ADR-0046).
  */
 export function narrowsFurther(
 	children: ReadonlyArray<RenderNode>,
@@ -733,12 +739,32 @@ export function narrowsFurther(
 ): boolean {
 	const reads = (part: Parsed, expression: Expression | Code) =>
 		readsOf(slice(expression, part)).map((read) => read.path);
-	return expressionsIn(children).some((expression) => {
-		let found = false;
+	// Asked of the branch, not of one test: with two values carried, a test may read past one
+	// (`user.nick ? … : …`) and another inside or beside it narrow the other (`typeof value`).
+	let readsPast = false;
+	let guardsRead = false;
+	const guards = (tested: ReadonlyArray<ReferencePath>, read: ReadonlyArray<ReferencePath>) =>
+		paths.some(
+			(path) =>
+				tested.some((entry) => isPrefix(path, entry)) &&
+				read.some((entry) => isPrefix(path, entry)),
+		);
+	const pathsIn = (expressions: ReadonlyArray<Expression | Code>) =>
+		expressions.flatMap(readsOf).map((read) => read.path);
+	const conditionals: Array<IfNode> = [];
+	const expressions = expressionsIn(children, conditionals);
+	// A conditional child's tests guard what its branches read, which its own `when` hands them.
+	for (const { branches } of conditionals) {
+		const tested: Array<ReferencePath> = [];
+		for (const { condition, children: guarded } of branches) {
+			const own = condition ? pathsIn([condition]) : [];
+			guardsRead ||= guards(tested, own);
+			tested.push(...own);
+			guardsRead ||= guards(tested, pathsIn(expressionsIn(guarded)));
+		}
+	}
+	for (const expression of expressions) {
 		const visit = (node: unknown): void => {
-			if (found) {
-				return;
-			}
 			if (Array.isArray(node)) {
 				for (const item of node) {
 					visit(item);
@@ -760,14 +786,10 @@ export function narrowsFurther(
 			if (test) {
 				const tested = reads(test, expression);
 				const read = guarded.flatMap((part) => reads(part, expression));
-				found = paths.some(
-					(path) =>
-						tested.some((entry) => entry.keys.length > path.keys.length && isPrefix(path, entry)) &&
-						read.some((entry) => isPrefix(path, entry)),
+				readsPast ||= paths.some((path) =>
+					tested.some((entry) => entry.keys.length > path.keys.length && isPrefix(path, entry)),
 				);
-				if (found) {
-					return;
-				}
+				guardsRead ||= guards(tested, read);
 			}
 			for (const [key, value] of Object.entries(node)) {
 				if (key !== "type" && typeof value === "object") {
@@ -776,8 +798,8 @@ export function narrowsFurther(
 			}
 		};
 		visit(parseExpression(expression.code));
-		return found;
-	});
+	}
+	return readsPast && guardsRead;
 }
 
 /** Paths, each once. */

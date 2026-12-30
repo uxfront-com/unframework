@@ -1429,6 +1429,35 @@ export default function NarrowedState({ member }: NarrowedStateProps) {
   );
 }
 `,
+	// Keyed for a read that only one of a test's operands makes: its else, its right side, and a
+	// second value the branch carries, narrowed in, inside or beside a test that reads past the
+	// first.
+	KeyedOperands: `interface User {
+  name: string;
+  nick?: string;
+}
+
+export default function KeyedOperands({ user, owner, value, rows }: { user?: User; owner?: User; value?: string | number; rows: (string | number | null)[] }) {
+  return (
+    <div>
+      {user && <p title={user.nick === undefined ? "none" : user.nick.trim()}>{user.name}</p>}
+      {user && <p title={user.nick && user.nick.trim()}>{user.name}</p>}
+      {user && value !== undefined && <i>{user.name === value ? value.trim() : "x"}</i>}
+      {user && value && <i>{user.nick && typeof value === "string" ? value.trim() : "x"}</i>}
+      {user && value && <i title={user.nick && typeof value === "string" ? value.trim() : "x"}>{user.name}</i>}
+      {user && value && <i>{user.nick && typeof value === "string" && <b>{value.trim()}</b>}</i>}
+      {user && value && <i title={user.nick === "x" ? "a" : "b"}>{typeof value === "number" ? <u>z</u> : value.trim() && owner ? <b>{owner.name}</b> : <em>r</em>}</i>}
+      {user && value && <i>{user.nick ? (typeof value === "string" ? value.trim() : "x") : "y"}</i>}
+      {user && value && <i title={user.nick === "x" ? "a" : "b"}>{typeof value === "string" ? value.trim() : "x"}</i>}
+      <ul>
+        {rows.map((row, index) => (
+          <li key={index}>{row && user && <b>{user.nick && typeof row === "string" ? row.trim() : "x"}</b>}</li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+`,
 	// Composition's forms the corpus does not reach (src/composition.ts, src/models.ts): slots
 	// tested in a condition and in an attribute, a required model, text models that may be
 	// nullish, a `<textarea>` with a modifier, a root spread's `class`, and a `<select>`'s options
