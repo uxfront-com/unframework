@@ -1,5 +1,5 @@
 // scripts/canaries.ts on a real canary: what it does when its time runs out and when it is
-// interrupted (ADR-0187). In CI these only run when a canary stalls, so nothing else would show a
+// interrupted (ADR-0187), and which projects it starts (ADR-0188). In CI the first two only run when a canary stalls, so nothing else would show a
 // change that broke them. Each test runs the cheapest canary on Vue alone, and stops it within
 // seconds: a compile canary takes half a minute to finish.
 import { spawn, spawnSync } from "node:child_process";
@@ -29,6 +29,8 @@ const SCRIPT = fileURLToPath(new URL("../scripts/canaries.ts", import.meta.url))
 /** A canary of the `compile` project alone: no server, no browser. */
 const CANARY = "L1-plugin-throws";
 const DIRECTORY = join(CANARY_DIR, CANARY);
+/** A canary of node projects, which run first, and of page projects. */
+const BOTH = "L13-console-warn";
 /** Ends a script that did not end by itself, well inside the test's own limit. */
 const LIMIT_MS = 40_000;
 const POLL_MS = 25;
@@ -67,13 +69,18 @@ describe("the canary script", () => {
 	afterAll(() => {
 		rmSync(scratch, { recursive: true, force: true });
 		rmSync(DIRECTORY, { recursive: true, force: true });
+		rmSync(join(CANARY_DIR, BOTH), { recursive: true, force: true });
 	});
 
-	function start(args: ReadonlyArray<string>, env: NodeJS.ProcessEnv = {}): Started {
+	function start(
+		args: ReadonlyArray<string>,
+		env: NodeJS.ProcessEnv = {},
+		canary: string = CANARY,
+	): Started {
 		// A unit test may itself run in a lane of `scripts/run.ts`: the canary's Vitest is no part
 		// of that run.
 		const { [RUN_ID_ENV]: _runId, [RUN_REFERENCES_ENV]: _references, ...inherited } = process.env;
-		const tool = spawn(process.execPath, [SCRIPT, CANARY, ...args], {
+		const tool = spawn(process.execPath, [SCRIPT, canary, ...args], {
 			stdio: ["ignore", "pipe", "pipe"],
 			env: { ...inherited, UF_TARGETS: "vue", ...env },
 		});
@@ -166,4 +173,23 @@ describe("the canary script", () => {
 			expect(run.output()).not.toMatch(/caught/i);
 		},
 	);
+
+	// The script names a run's projects from the arguments it gives Vitest, before it starts it. A
+	// shard that ignored the flag would pass all the same, and render the whole corpus again.
+	it.each([
+		["runs the node projects first", [], "ssr:*"],
+		["starts at the page projects with --skip-node", ["--skip-node"], "browser:*"],
+	] as const)("%s (ADR-0188)", async (_, flags, projects) => {
+		const run = start(["--shard", "2/4", ...flags], {}, BOTH);
+		const first = () => /^\[uf:canaries\] L13-console-warn runs (.*)\.$/m.exec(run.output())?.[1];
+		while (first() === undefined) {
+			expect(run.tool.exitCode, `the script ended first:\n${run.output()}`).toBeNull();
+			await delay(POLL_MS);
+		}
+		expect(first()).toBe(projects);
+		const vitest = await run.vitest();
+		run.tool.kill("SIGTERM");
+		expect(await run.exited).toEqual({ code: 1, signal: null });
+		expect(isAlive(vitest.pid)).toBe(false);
+	});
 });

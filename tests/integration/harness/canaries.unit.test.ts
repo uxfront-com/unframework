@@ -889,26 +889,35 @@ describe("canaries", () => {
 			problems: [],
 			notes: [],
 		});
-		// A server render of another shard's case is this job's to prove, since no other reads it.
+		// A server render of another shard's case is this job's to prove, since no other reads it. The
+		// pages caught theirs, and that doesn't make up for it.
 		expect(
-			judgeShard(canary, run([second, fourth], [second, fourth]), ["vue"], corpus, shard).problems,
-		).toEqual(
-			[first, third].map(
+			judgeShard(canary, run([second, fourth], [second, fourth]), ["vue"], corpus, shard),
+		).toEqual({
+			caught: false,
+			problems: [first, third].map(
 				(id) => `vue › ${id} › L13 (ssr:vue): no result, although the canary corrupted the case`,
 			),
-		);
-		// A page's case of the shard is still a blind spot when nothing reports it.
-		expect(judgeShard(canary, run(every, [second]), ["vue"], corpus, shard).problems).toEqual([
-			`vue › ${fourth} › L13 (browser:vue): no result, although the canary corrupted the case`,
-		]);
+			notes: [],
+		});
+		// Nor does a server that caught every case make up for a page that missed one.
+		expect(judgeShard(canary, run(every, [second]), ["vue"], corpus, shard)).toEqual({
+			caught: false,
+			problems: [
+				`vue › ${fourth} › L13 (browser:vue): no result, although the canary corrupted the case`,
+			],
+			notes: [],
+		});
 		// Without the node projects, the page's verdict stands alone.
 		expect(
 			judgeShard(withoutNode(canary), run([], [second, fourth]), ["vue"], corpus, shard).caught,
 		).toBe(true);
 		// What is wrong with the run as a whole is said once.
-		expect(
-			judgeShard(canary, { status: 0, projects: undefined }, ["vue"], corpus, shard).problems,
-		).toEqual(["the run passed", "the run wrote no parity matrix"]);
+		expect(judgeShard(canary, { status: 0, projects: undefined }, ["vue"], corpus, shard)).toEqual({
+			caught: false,
+			problems: ["the run passed", "the run wrote no parity matrix"],
+			notes: [],
+		});
 	});
 
 	// Vitest 5.1 shares one page budget among a group's page projects, and the harness sizes it only

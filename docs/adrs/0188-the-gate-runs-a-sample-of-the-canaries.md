@@ -19,7 +19,8 @@ a layer blinds it on enough cases for one shard to show it.
 
 Two smaller costs came with the shards. All 45 jobs started the Playwright container, a median of 26
 seconds, and 9 of them run no page. And each of `L13-console-warn`'s 4 shards ran its `ssr:*`
-projects over the whole corpus, about 110 seconds, then read a quarter of the answers.
+projects over the whole corpus, about 225 seconds in CI run 52771813986, then read a quarter of the
+answers.
 
 ## Decision
 
@@ -48,10 +49,10 @@ projects over the whole corpus, about 110 seconds, then read a quarter of the an
 
 ### What each run proves
 
-| Run                                | A canary with no shards  | A sharded canary              |
-| ---------------------------------- | ------------------------ | ----------------------------- |
-| A pull request, or the merge queue | Every case, every target | One case in `n`, every target |
-| The nightly, or a run by hand      | Every case, every target | Every case, every target      |
+| Run                                | A canary with no shards  | A sharded canary                                             |
+| ---------------------------------- | ------------------------ | ------------------------------------------------------------ |
+| A pull request, or the merge queue | Every case, every target | One case in `n`, every target. Its node projects: every case |
+| The nightly, or a run by hand      | Every case, every target | Every case, every target                                     |
 
 So a green gate says that each layer still catches its corruption on a part of the corpus. A miss on
 a case outside that part waits for the nightly. It can stay on `main` for more than a day: the
