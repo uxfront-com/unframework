@@ -1,0 +1,10 @@
+{
+	"description": "A component in a branch, and a `<component is>`, takes in its props what the branch's test narrowed: an optional `href` in the else branch of `=== undefined` and the then branch of `!== undefined`, alone and inside an element, as written and in each row of a list. A listener, what fills a slot and a tag candidate's children read it too.",
+	"main": "Pager.uf.tsx",
+	"ssr": {
+		"buttons": { "props": { "quiet": false, "rows": ["1"] } },
+		"links": { "props": { "href": "/page/{page}", "quiet": false, "rows": ["1", "2"] } },
+		"quiet-links": { "props": { "href": "/page/{page}", "quiet": true, "rows": ["1"] } },
+		"hash-links": { "props": { "href": "#{page}", "quiet": false, "rows": [] } }
+	}
+}

@@ -1,0 +1,14 @@
+---
+import type { HTMLAttributes } from "astro/types";
+
+interface Props extends Omit<HTMLAttributes<"a">, "label" | "href"> {
+  label: string;
+  href: string;
+  class?: string;
+  style?: Record<string, string | number | undefined>;
+}
+
+const { label, href, class: className, style, ...attrs } = Astro.props;
+---
+
+<a class:list={["page", className]} href={href} style={style} {...attrs}>{label}<slot /></a>

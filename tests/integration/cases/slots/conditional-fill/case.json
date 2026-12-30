@@ -1,0 +1,9 @@
+{
+	"description": "A fill that is a condition renders the parent's own slot in one of its branches: the else branch, the then branch, the right of `&&`, inside an element of a branch, and in a condition inside a branch. Each renders the parent's fill, its fallback where the parent gives none, and the other branch when the condition turns.",
+	"main": "Search.uf.tsx",
+	"ssr": {
+		"filled": { "props": { "filled": true, "searching": false } },
+		"empty": { "props": { "filled": false, "searching": false } },
+		"searching": { "props": { "filled": true, "searching": true } }
+	}
+}

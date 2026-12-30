@@ -1,0 +1,23 @@
+---
+import Results from "./Results.astro";
+import type { HTMLAttributes } from "astro/types";
+
+interface Props extends Omit<HTMLAttributes<"main">, "filled" | "searching"> {
+  filled: boolean;
+  searching: boolean;
+  class?: string;
+  style?: Record<string, string | number | undefined>;
+}
+
+const { filled, searching, class: className, style, ...attrs } = Astro.props;
+---
+
+<main class:list={[className]} style={style} {...attrs}>
+  {filled ? (
+    <Results searching={searching} emptyLabel="No rows">
+      <Fragment slot="empty">Add a row</Fragment>
+    </Results>
+  ) : (
+    <Results searching={searching} emptyLabel="No rows" />
+  )}
+</main>

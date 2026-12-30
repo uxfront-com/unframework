@@ -1,0 +1,158 @@
+{
+  "irVersion": 1,
+  "file": "slots/conditional-fill/Listing.uf.tsx",
+  "components": [
+    {
+      "name": "Listing",
+      "span": {
+        "start": 106,
+        "end": 329
+      },
+      "props": [
+        {
+          "name": "label",
+          "optional": false,
+          "type": {
+            "code": "string",
+            "span": {
+              "start": 158,
+              "end": 164
+            }
+          },
+          "binding": "label@140",
+          "span": {
+            "start": 151,
+            "end": 164
+          }
+        }
+      ],
+      "propsParameter": {
+        "form": "destructured",
+        "type": {
+          "code": "{ label: string }",
+          "span": {
+            "start": 149,
+            "end": 166
+          }
+        },
+        "span": {
+          "start": 138,
+          "end": 166
+        }
+      },
+      "types": [],
+      "slots": {
+        "binding": "slots@178",
+        "type": {
+          "code": "{ empty?(): Element }",
+          "span": {
+            "start": 198,
+            "end": 219
+          }
+        },
+        "slots": [
+          {
+            "name": "empty",
+            "optional": true,
+            "span": {
+              "start": 200,
+              "end": 217
+            }
+          }
+        ],
+        "span": {
+          "start": 172,
+          "end": 223
+        }
+      },
+      "bindings": [
+        {
+          "id": "label@140",
+          "name": "label",
+          "kind": "prop",
+          "span": {
+            "start": 140,
+            "end": 145
+          }
+        },
+        {
+          "id": "slots@178",
+          "name": "slots",
+          "kind": "slots",
+          "span": {
+            "start": 178,
+            "end": 183
+          }
+        }
+      ],
+      "setup": [],
+      "render": {
+        "kind": "Element",
+        "tag": "section",
+        "attributes": [
+          {
+            "kind": "Static",
+            "name": "class",
+            "value": "listing",
+            "span": {
+              "start": 248,
+              "end": 263
+            }
+          },
+          {
+            "kind": "Bound",
+            "name": "aria-label",
+            "value": {
+              "code": "label",
+              "span": {
+                "start": 276,
+                "end": 281
+              },
+              "refs": [
+                {
+                  "kind": "Binding",
+                  "binding": "label@140",
+                  "span": {
+                    "start": 276,
+                    "end": 281
+                  }
+                }
+              ]
+            },
+            "span": {
+              "start": 264,
+              "end": 282
+            }
+          }
+        ],
+        "children": [
+          {
+            "kind": "SlotOutlet",
+            "slot": "empty",
+            "fallback": [],
+            "span": {
+              "start": 290,
+              "end": 307
+            }
+          }
+        ],
+        "span": {
+          "start": 239,
+          "end": 322
+        }
+      }
+    }
+  ],
+  "exports": [
+    {
+      "kind": "default",
+      "name": "default",
+      "local": "Listing",
+      "span": {
+        "start": 106,
+        "end": 329
+      }
+    }
+  ],
+  "types": []
+}

@@ -1,0 +1,75 @@
+---
+import Listing from "./Listing.astro";
+import type { HTMLAttributes } from "astro/types";
+
+interface Props extends Omit<HTMLAttributes<"div">, "searching" | "emptyLabel"> {
+  searching: boolean;
+  emptyLabel: string;
+  class?: string;
+  style?: Record<string, string | number | undefined>;
+}
+
+const { searching, emptyLabel, class: className, style, ...attrs } = Astro.props;
+---
+
+<div class:list={["results", className]} style={style} {...attrs}>
+  <Listing label="Else">
+    <Fragment slot="empty">
+      {searching ? (
+        <p>None</p>
+      ) : (
+        <>
+          <slot name="empty">{emptyLabel}</slot>
+        </>
+      )}
+    </Fragment>
+  </Listing>
+  <Listing label="Then">
+    <Fragment slot="empty">
+      {!searching ? (
+        <>
+          <slot name="empty">{emptyLabel}</slot>
+        </>
+      ) : (
+        <p>None</p>
+      )}
+    </Fragment>
+  </Listing>
+  <Listing label="And">
+    <Fragment slot="empty">
+      {!searching ? (
+        <>
+          <slot name="empty">{emptyLabel}</slot>
+        </>
+      ) : null}
+    </Fragment>
+  </Listing>
+  <Listing label="Element">
+    <Fragment slot="empty">
+      {searching ? (
+        <p>None</p>
+      ) : (
+        <em>
+          <slot name="empty">{emptyLabel}</slot>
+        </em>
+      )}
+    </Fragment>
+  </Listing>
+  <Listing label="Nested">
+    <Fragment slot="empty">
+      {!searching ? (
+        <>
+          {emptyLabel === "" ? (
+            <p>Blank</p>
+          ) : (
+            <>
+              <slot name="empty">{emptyLabel}</slot>
+            </>
+          )}
+        </>
+      ) : (
+        <p>None</p>
+      )}
+    </Fragment>
+  </Listing>
+</div>
