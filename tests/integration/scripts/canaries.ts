@@ -14,7 +14,7 @@
 //                                         (ADR-0052)
 //   pnpm test:canaries L8 --time-limit 570   stop after that many seconds, say which specs had
 //                                         not finished, and fail without a verdict, as CI
-//                                         does just before its step's limit (ADR-0186)
+//                                         does just before its step's limit (ADR-0187)
 import type { ChildProcess } from "node:child_process";
 import {
 	appendFileSync,
@@ -235,7 +235,7 @@ export interface OutOfTime {
 
 /**
  * What the log says of a canary that ran out of time: its shard, each spec that had not
- * finished, and that it has no verdict, which is not `NOT CAUGHT` (ADR-0186). A spec's last test
+ * finished, and that it has no verdict, which is not `NOT CAUGHT` (ADR-0187). A spec's last test
  * is the last one Vitest reported, which a stuck worker may have passed.
  */
 export function outOfTimeReport(stopped: OutOfTime): Array<string> {

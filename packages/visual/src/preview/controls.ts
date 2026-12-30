@@ -63,33 +63,38 @@ export function controlOf(member: ApiMember): PropControl | string {
 const DECIMAL = /^-?(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?$/i;
 
 /**
- * An optional control with its default as written (`ApiMember.default`), where it reads as a
- * value of the control's kind: a boolean literal, a non-empty string literal, a decimal number or
- * an option the select lists. Any other, `""` and `undefined` included, leaves the control without
- * one, so it reads Unset (ADR-0140).
+ * An optional control with its default as written (`ApiMember.default`), where {@link startingAt}
+ * reads it. Any other, `""` and `undefined` included, leaves the control without one, so it reads
+ * Unset (ADR-0140).
  */
 function withDefault(control: PropControl, text: string | undefined): PropControl {
-	if (text === undefined) {
-		return control;
-	}
+	return (text === undefined ? undefined : startingAt(control, text)) ?? control;
+}
+
+/**
+ * The control starting at a value as written, where it reads as a value of the control's kind: a
+ * boolean literal, a non-empty string literal, a decimal number or an option the select lists.
+ * `undefined` for any other text.
+ */
+export function startingAt(control: PropControl, text: string): PropControl | undefined {
 	switch (control.kind) {
 		case "boolean": {
 			const value = text === "true" ? true : text === "false" ? false : undefined;
-			return value === undefined ? control : { ...control, default: value, initial: value };
+			return value === undefined ? undefined : { ...control, default: value, initial: value };
 		}
 		case "number": {
 			const value = DECIMAL.test(text) ? Number(text) : undefined;
-			return value === undefined ? control : { ...control, default: value, initial: value };
+			return value === undefined ? undefined : { ...control, default: value, initial: value };
 		}
 		case "string": {
 			const value = stringLiteral(text);
-			return value ? { ...control, default: value, initial: value } : control;
+			return value ? { ...control, default: value, initial: value } : undefined;
 		}
 		case "select": {
 			const value = stringLiteral(text);
 			return value !== undefined && control.options.includes(value)
 				? { ...control, default: value, initial: value }
-				: control;
+				: undefined;
 		}
 	}
 }

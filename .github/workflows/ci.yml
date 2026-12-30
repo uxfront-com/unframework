@@ -457,7 +457,7 @@ jobs:
         uses: uxfront-com/.github/.github/actions/setup@35f7cdaf9b3c62c04b411c6c454c6f75ae43e54b # main
 
       # The script stops itself 30 s before the step's limit, so a canary that stalls still says
-      # which specs had not finished, and its log is uploaded (ADR-0186).
+      # which specs had not finished, and its log is uploaded (ADR-0187).
       - name: Canaries
         timeout-minutes: 10
         run: pnpm test:canaries ${{ matrix.canaries }}${{ matrix.shard && format(' --shard {0}', matrix.shard) || '' }} --time-limit 570

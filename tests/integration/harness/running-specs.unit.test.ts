@@ -1,5 +1,5 @@
 // The running-specs reporter, on modules and tests shaped like Vitest's: what a canary that runs
-// out of time reads to say where it stopped (ADR-0186). A spec is open from the moment it is
+// out of time reads to say where it stopped (ADR-0187). A spec is open from the moment it is
 // queued until it ends, and the file survives a run that is stopped mid-line.
 import { appendFileSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";

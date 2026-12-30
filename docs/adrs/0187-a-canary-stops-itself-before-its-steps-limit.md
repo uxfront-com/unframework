@@ -1,4 +1,4 @@
-# ADR-0186: A canary stops itself before its step's limit, and gives no verdict
+# ADR-0187: A canary stops itself before its step's limit, and gives no verdict
 
 - **Status:** Accepted
 - **Date:** 2026-12-30

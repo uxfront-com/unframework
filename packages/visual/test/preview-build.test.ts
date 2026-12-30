@@ -963,6 +963,53 @@ describe("buildPreview of an example's controls", () => {
 					.click();
 				await expect.poll(() => status(page, "astro").textContent()).toBe("rendered");
 				expect(await tone("astro", "bare")).toBe("info");
+
+				// A control `@controls` names (ADR-0186) opens on the value the example sets, which every
+				// target renders, Astro's build-time render included.
+				await page.goto(`${site.url}#example:examples/Warnings`);
+				const flag = page.getByRole("group", { name: "Flag", exact: true });
+				await expect.poll(() => segment(flag, "tone", "warn").isChecked()).toBe(true);
+				const written = async (target: string) => {
+					expect(await tone(target, "first"), target).toBe("warn");
+					expect(await tone(target, "second"), target).toBe("warn");
+				};
+				for (const target of targets) {
+					await expect
+						.poll(() => status(page, target).textContent(), { timeout: 60_000, message: target })
+						.toBe("rendered");
+					await written(target);
+				}
+				// A pick reaches each instance, though each sets the prop.
+				await segment(flag, "tone", "error").check();
+				const live = targets.filter((each) => each !== "astro");
+				for (const target of live) {
+					await expect.poll(() => tone(target, "first"), { message: target }).toBe("error");
+					await expect.poll(() => tone(target, "second"), { message: target }).toBe("error");
+				}
+				// Another control changed, with this one back where it started: every key goes, and
+				// the example's own value holds.
+				await segment(flag, "tone", "warn").check();
+				await segment(flag, "on", "true").check();
+				for (const target of live) {
+					await expect
+						.poll(
+							() => frame(page, target).locator('[data-flag="second"]').getAttribute("data-on"),
+							{
+								message: target,
+							},
+						)
+						.toBe("yes");
+					await written(target);
+				}
+				await page
+					.getByRole("region", { name: "Controls" })
+					.getByRole("button", { name: "Reset all" })
+					.click();
+				await expect.poll(() => status(page, "astro").textContent()).toBe("rendered");
+				for (const target of targets) {
+					await expect.poll(() => tone(target, "first"), { message: target }).toBe("warn");
+					await written(target);
+				}
 			} finally {
 				await browser.close();
 				await new Promise((done) => {

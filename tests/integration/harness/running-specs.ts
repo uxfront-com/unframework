@@ -1,5 +1,5 @@
 // The specs a run has started and not finished: a canary that runs out of time says where it
-// stopped from them (ADR-0186). A canary run appends one line an event to a file next to its
+// stopped from them (ADR-0187). A canary run appends one line an event to a file next to its
 // matrix, synchronously, so a run that is stopped, or whose main thread is stuck, loses none.
 import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, relative, sep } from "node:path";

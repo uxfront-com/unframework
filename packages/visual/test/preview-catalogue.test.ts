@@ -351,6 +351,328 @@ describe("an example's controls", () => {
 		]);
 	});
 
+	it("starts a control @controls names at the value the example sets (ADR-0186)", async () => {
+		const catalogue = await readCatalogue(EXAMPLE_CONTROLS, join(EXAMPLE_CONTROLS, "src"));
+		const warnings = catalogue.examples.find((each) => each.id === "examples/Warnings")!;
+		// `Flag.tone`, `Flag.size` and the required `Badge.text` start where every instance sets them.
+		// `on`, which one instance leaves unset, and the props the tag doesn't name are as before.
+		expect(warnings.controls).toEqual([
+			{
+				component: "src/Flag",
+				name: "Flag",
+				controls: [
+					{ name: "on", optional: true, kind: "boolean", initial: false, key: "ufControl0" },
+					{ name: "tone", ...tone, initial: "warn", default: "warn", key: "ufControl1" },
+					{
+						name: "size",
+						optional: true,
+						kind: "number",
+						initial: 3,
+						default: 3,
+						key: "ufControl2",
+					},
+				],
+				setByExample: ["label"],
+				uncontrolled: [],
+			},
+			{
+				component: "src/Badge",
+				name: "Badge",
+				controls: [
+					{
+						name: "text",
+						optional: true,
+						kind: "string",
+						initial: "note",
+						default: "note",
+						key: "ufControl3",
+					},
+				],
+				setByExample: ["tone"],
+				uncontrolled: [],
+			},
+		]);
+		expect(catalogue.diagnostics).toEqual([]);
+	});
+
+	describe("a @controls that can't apply", () => {
+		const TAG = [
+			"export default function Tag({",
+			"  label,",
+			'  tone = "info",',
+			"  on,",
+			"  tags,",
+			"}: {",
+			"  label: string;",
+			'  tone?: "info" | "warn";',
+			"  on?: boolean;",
+			"  tags?: string[];",
+			"}) {",
+			'  return <p data-tone={tone} data-on={on ? "yes" : "no"}>{label}{tags}</p>;',
+			"}",
+			"",
+		].join("\n");
+		const example = (tag: string, body: string, imports = "") =>
+			`import Tag from "../src/Tag.uf.tsx";\n${imports}\n/**\n * Tags.\n *\n${tag}\n */\nexport default function Tags() {\n  return (\n    <div>\n${body}\n    </div>\n  );\n}\n`;
+		const BOTH = '      <Tag label="a" tone="warn" />\n      <Tag label="b" tone="warn" />';
+
+		/** The `Tags` example's groups and warnings, with `tag` in its doc comment over `body`. */
+		async function read(tag: string, body = BOTH, files: Record<string, string> = {}) {
+			const root = project({
+				"src/Tag.uf.tsx": TAG,
+				"examples/Tags.example.uf.tsx": example(
+					tag,
+					body,
+					files["src/status/Tag.uf.tsx"] ? 'import Status from "../src/status/Tag.uf.tsx";\n' : "",
+				),
+				...files,
+			});
+			const source = readFileSync(join(root, "examples/Tags.example.uf.tsx"), "utf8");
+			const catalogue = await readCatalogue(root, join(root, "src"));
+			return {
+				groups: catalogue.examples[0]!.controls,
+				warnings: catalogue.diagnostics.map((each) => {
+					expect(each).toMatchObject({
+						code: "UF7012",
+						severity: "warning",
+						file: "examples/Tags.example.uf.tsx",
+					});
+					return [source.slice(each.span.start, each.span.end), each.message];
+				}),
+			};
+		}
+
+		/** What the example gets with no tag: `tone`, which every instance sets, has no control. */
+		const UNTAGGED = [
+			{
+				component: "src/Tag",
+				name: "Tag",
+				controls: [
+					{ name: "on", optional: true, kind: "boolean", initial: false, key: "ufControl0" },
+				],
+				setByExample: ["label", "tone"],
+				uncontrolled: [{ name: "tags", type: "string[]", reason: "an array" }],
+			},
+		];
+		const AS_BEFORE = ", so the preview gives its props the controls they have without the tag.";
+		const pair = (name: string, why: string) =>
+			`The example Tags's @controls names ${name}, but ${why}, so that prop is as it is without the tag.`;
+
+		it("applies with no warning where every instance sets the prop to one literal", async () => {
+			const { groups, warnings } = await read(" * @controls Tag.tone");
+			expect(warnings).toEqual([]);
+			expect(groups[0]!.controls.map((each) => [each.name, each.default, each.key])).toEqual([
+				["tone", "warn", "ufControl0"],
+				["on", undefined, "ufControl1"],
+			]);
+			expect(groups[0]!.setByExample).toEqual(["label"]);
+		});
+
+		it.each([
+			[" * @controls", "@controls", `The example Tags's @controls is empty${AS_BEFORE}`],
+			[
+				" * @controls Tag.tone\n * @controls Tag.label",
+				"@controls Tag.label",
+				`The example Tags gives @controls 2 times${AS_BEFORE}`,
+			],
+			[
+				" * @controls Tag.tone tone",
+				"@controls Tag.tone tone",
+				`The example Tags's @controls has the word tone, which is not <Component>.<prop>${AS_BEFORE}`,
+			],
+			[
+				" * @controls Tag.tone.x",
+				"@controls Tag.tone.x",
+				`The example Tags's @controls has the word Tag.tone.x, which is not <Component>.<prop>${AS_BEFORE}`,
+			],
+		])("warns at a malformed tag, and uses none of it: %s", async (tag, at, message) => {
+			const { groups, warnings } = await read(tag);
+			expect(warnings).toEqual([[at, message]]);
+			expect(groups).toEqual(UNTAGGED);
+		});
+
+		it.each([
+			["Chip.tone", BOTH, "it renders no component named Chip that the preview lists"],
+			["Tag.tags", BOTH, "Tag has no control for tags"],
+			["Tag.nope", BOTH, "Tag has no control for nope"],
+			[
+				"Tag.tone",
+				'      <Tag label="a" tone="warn" />\n      <Tag label="b" />',
+				"an instance of Tag leaves it unset",
+			],
+			[
+				"Tag.tone",
+				'      <Tag label="a" tone="warn" />\n      <Tag label="b" tone="info" />',
+				"its instances of Tag set it to different values",
+			],
+			[
+				"Tag.tone",
+				'      <Tag label="a" tone={`warn`} />\n      <Tag label="b" tone="warn" />',
+				"an instance of Tag sets it to `warn`, which is not a value its control can start at",
+			],
+			[
+				"Tag.label",
+				'      <Tag label="" tone="warn" />',
+				'an instance of Tag sets it to "", which is not a value its control can start at',
+			],
+		])("warns at the tag for %s, and treats the prop as before", async (name, body, why) => {
+			const tagged = await read(` * @controls ${name}`, body);
+			const untagged = await read(" * @title Tags", body);
+			expect(tagged.warnings).toEqual([[`@controls ${name}`, pair(name, why)]]);
+			expect(untagged.warnings).toEqual([]);
+			expect(tagged.groups).toEqual(untagged.groups);
+		});
+
+		it("refuses a name two of its components share, and still applies the other pairs", async () => {
+			const body =
+				'      <Tag label="a" tone="warn" on={true} />\n      <Status label="b" tone="warn" />';
+			const files = { "src/status/Tag.uf.tsx": TAG };
+			const { groups, warnings } = await read(" * @controls Tag.tone", body, files);
+			expect(warnings).toEqual([
+				["@controls Tag.tone", pair("Tag.tone", "two components it renders are named Tag")],
+			]);
+			expect(groups).toEqual((await read(" * @title Tags", body, files)).groups);
+		});
+
+		it("applies the pairs that can, beside one that can't", async () => {
+			const { groups, warnings } = await read(
+				" * @controls Tag.label Tag.tone\n *   Tag.tone",
+				'      <Tag label="a" tone="warn" />\n      <Tag label="b" tone="warn" />',
+			);
+			expect(warnings).toEqual([
+				[
+					"@controls Tag.label Tag.tone",
+					pair("Tag.label", "its instances of Tag set it to different values"),
+				],
+			]);
+			expect(groups[0]!.setByExample).toEqual(["label"]);
+			expect(groups[0]!.controls.map((each) => [each.name, each.default])).toEqual([
+				["tone", "warn"],
+				["on", undefined],
+			]);
+		});
+
+		it("applies a pair that comes before one that can't", async () => {
+			const { groups, warnings } = await read(" * @controls Tag.tone Tag.nope");
+			expect(warnings).toEqual([
+				["@controls Tag.tone Tag.nope", pair("Tag.nope", "Tag has no control for nope")],
+			]);
+			expect(groups[0]!.controls.map((each) => [each.name, each.default])).toEqual([
+				["tone", "warn"],
+				["on", undefined],
+			]);
+		});
+
+		describe("on an example the preview gives no controls", () => {
+			const NO_CONTROLS = "the preview gives this example no controls";
+
+			/** The `Tags` example with `tag`, written so that the preview can't instrument it. */
+			async function unplaced(tag: string, parameters: string, attribute = "") {
+				const root = project({
+					"src/Tag.uf.tsx": TAG,
+					"examples/Tags.example.uf.tsx": `import Tag from "../src/Tag.uf.tsx";\n\n/** ${tag} */\nexport default function Tags(${parameters}) {\n  return <Tag label="a" tone="warn"${attribute} />;\n}\n`,
+				});
+				const source = readFileSync(join(root, "examples/Tags.example.uf.tsx"), "utf8");
+				const catalogue = await readCatalogue(root, join(root, "src"));
+				expect(catalogue.examples[0]!.controls).toEqual([]);
+				return catalogue.diagnostics.map((each) => [
+					each.code,
+					each.severity,
+					each.file,
+					source.slice(each.span.start, each.span.end),
+					each.message,
+				]);
+			}
+
+			it.each([
+				["has a comment in its parameter list", "/* none */", ""],
+				["declares props", "props: { a?: string }", ""],
+				["doesn't compile", "", " on"],
+			])("warns at the tag for each name when the example %s", async (_, parameters, attribute) => {
+				expect(await unplaced("@controls Tag.tone Tag.on", parameters, attribute)).toEqual(
+					["Tag.tone", "Tag.on"].map((name) => [
+						"UF7012",
+						"warning",
+						"examples/Tags.example.uf.tsx",
+						"@controls Tag.tone Tag.on",
+						pair(name, NO_CONTROLS),
+					]),
+				);
+			});
+
+			it("says how to get controls, and not which prop to name", async () => {
+				const root = project({
+					"src/Tag.uf.tsx": TAG,
+					"examples/Tags.example.uf.tsx":
+						'import Tag from "../src/Tag.uf.tsx";\n\n/** @controls Tag.tone */\nexport default function Tags(/* none */) {\n  return <Tag label="a" tone="warn" />;\n}\n',
+				});
+				const { diagnostics } = await readCatalogue(root, join(root, "src"));
+				expect(diagnostics.map((each) => each.help)).toEqual([
+					"The preview gives controls to an example that compiles and whose default export has an empty parameter list, like `function Tags()`.",
+				]);
+			});
+
+			it("warns at a malformed tag there too", async () => {
+				expect(await unplaced("@controls", "/* none */")).toEqual([
+					[
+						"UF7012",
+						"warning",
+						"examples/Tags.example.uf.tsx",
+						"@controls",
+						`The example Tags's @controls is empty${AS_BEFORE}`,
+					],
+				]);
+			});
+
+			it("warns about nothing with no tag", async () => {
+				expect(await unplaced("Tags.", "/* none */")).toEqual([]);
+			});
+		});
+
+		it("reads booleans and numbers, and starts a required prop as an optional control", async () => {
+			const root = project({
+				"src/Box.uf.tsx":
+					'export default function Box({ on, size, label }: { on: boolean; size?: number; label: string }) {\n  return <p data-size={size}>{on ? label : ""}</p>;\n}\n',
+				"examples/Boxes.example.uf.tsx":
+					"import Box from \"../src/Box.uf.tsx\";\n\n/** @controls Box.on Box.size Box.label */\nexport default function Boxes() {\n  return <Box on={true} size={-1.5} label={'it\\'s'} />;\n}\n",
+			});
+			const catalogue = await readCatalogue(root, join(root, "src"));
+			expect(catalogue.diagnostics).toEqual([]);
+			expect(catalogue.examples[0]!.controls[0]).toEqual({
+				component: "src/Box",
+				name: "Box",
+				controls: [
+					{
+						name: "on",
+						optional: true,
+						kind: "boolean",
+						initial: true,
+						default: true,
+						key: "ufControl0",
+					},
+					{
+						name: "size",
+						optional: true,
+						kind: "number",
+						initial: -1.5,
+						default: -1.5,
+						key: "ufControl1",
+					},
+					{
+						name: "label",
+						optional: true,
+						kind: "string",
+						initial: "it's",
+						default: "it's",
+						key: "ufControl2",
+					},
+				],
+				setByExample: [],
+				uncontrolled: [],
+			});
+		});
+	});
+
 	it("gives each control the group its prop's @group names, on the entry and on an example", async () => {
 		const root = project({
 			"src/chip.ts": [

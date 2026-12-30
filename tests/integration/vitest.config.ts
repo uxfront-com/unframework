@@ -81,7 +81,7 @@ const config: ViteUserConfig = defineConfig({
 			}),
 			// A canary run's specs that could not load: the evidence of the golden guard in a
 			// browser project, where no test records a cell. And its specs that have not finished:
-			// what a canary that runs out of time says it was on (ADR-0186).
+			// what a canary that runs out of time says it was on (ADR-0187).
 			...(mode.canary
 				? [
 						new LoadFailureReporter({

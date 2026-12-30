@@ -1,5 +1,5 @@
 // scripts/canaries.ts on a real canary: what it does when its time runs out and when it is
-// interrupted (ADR-0186). In CI these only run when a canary stalls, so nothing else would show a
+// interrupted (ADR-0187). In CI these only run when a canary stalls, so nothing else would show a
 // change that broke them. Each test runs the cheapest canary on Vue alone, and stops it within
 // seconds: a compile canary takes half a minute to finish.
 import { spawn, spawnSync } from "node:child_process";

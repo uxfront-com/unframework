@@ -70,7 +70,7 @@ const CANARIES_JOB_LIMIT = /^ {4}timeout-minutes: 20$/m;
 const CANARIES_STEP_LIMIT = /^ {6}- name: Canaries\n {8}timeout-minutes: 10$/m;
 /**
  * The least a canary's own limit leaves of its step's, in seconds: the script starts 2 to 3 s into
- * the step, and stopping Vitest takes up to about 4 s (ADR-0186).
+ * the step, and stopping Vitest takes up to about 4 s (ADR-0187).
  */
 const CANARIES_STOP_SECONDS = 20;
 
@@ -595,7 +595,7 @@ describe("canaries", () => {
 		expect(nightly).not.toMatch(/^ {4}(?:needs|if):/m);
 	});
 
-	it("stop themselves before their step's limit, in ci.yml and nightly.yml alike (ADR-0186)", () => {
+	it("stop themselves before their step's limit, in ci.yml and nightly.yml alike (ADR-0187)", () => {
 		for (const file of ["ci.yml", "nightly.yml"]) {
 			const job = workflowJob(file, "canaries");
 			const step =
