@@ -13,10 +13,11 @@ import { VIEWPORT } from "./viewport.ts";
 export { VIEWPORT } from "./viewport.ts";
 
 /**
- * How long a user's action (`view.user.click`, …) waits for its element, as `expect.element`
- * waits the poll timeout (ADR-0043): without it the provider waits for the whole test's
- * timeout, so a locator that matches nothing would hold a failing test, or a browser canary,
- * for a minute.
+ * How long a user's action (`view.user.click`, …) waits for its element to be ready: still, under
+ * the point, scrolled into view. Without it the provider waits for the whole test's timeout, so an
+ * element that another covers would hold a failing test, or a browser canary, for a minute. An
+ * element that is not there never waits for it, nor does a pointer's that is not visible: an
+ * action reads both first (ADR-0189).
  */
 export const ACTION_TIMEOUT = 5000;
 

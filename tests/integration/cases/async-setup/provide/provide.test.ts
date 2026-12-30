@@ -11,6 +11,6 @@ describeTargets("async-setup/provide", () => {
 		await view.expectParity("provided");
 		await expect.element(view.getByRole("region", { name: "User ada" })).toBeVisible();
 		await expect.element(view.getByText("Tone: calm").first()).toBeVisible();
-		await expect.poll(() => view.getByText("Tone: calm").all()).toHaveLength(2);
+		expect(view.getByText("Tone: calm").all()).toHaveLength(2);
 	});
 });

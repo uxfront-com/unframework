@@ -118,7 +118,7 @@ describeTargets("directives/rows", () => {
 				const output = () => view.container.querySelector("output")?.textContent;
 				await view.user.click(view.getByRole("button", { name: "Focus Alpha" }));
 				await view.expectParity("focused");
-				await expect.poll(output).toBe("1");
+				expect(output()).toBe("1");
 
 				// Renaming one row runs `updated` on that row's elements only, and no other directive.
 				mark = trace.mark();
@@ -133,7 +133,7 @@ describeTargets("directives/rows", () => {
 				// A render of the list adds the listener no second time.
 				await view.user.click(view.getByRole("button", { name: "Focus Beta" }));
 				await view.expectParity("focused-again");
-				await expect.poll(output).toBe("2");
+				expect(output()).toBe("2");
 
 				// A keyed reverse keeps every row's element, and runs no hook.
 				const names = ["a", "b", "c", "both-a", "focus-b", "prefixed-c"];

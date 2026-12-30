@@ -24,7 +24,7 @@ describeTargets("stub/behaviour", () => {
 
 	it.fails("fails L8 with an action on an element that is not there", async () => {
 		const view = await mount({ html: "<p>Hello</p>" });
-		// An action waits the provider's action timeout, as an assertion waits the poll's.
+		// An action reads that its target is there before it starts (ADR-0189).
 		await view.user.click(view.getByRole("button", { name: "Goodbye" }));
 	});
 
@@ -70,11 +70,11 @@ describeTargets("stub/behaviour", () => {
 			),
 		});
 		// What a canary that empties the render makes of a spec whose first statement after its
-		// first expectParity acts: Playwright's timeout, naming the locator under the view's root.
+		// first expectParity acts: the same element error, since an action reads its target first.
 		expect(l8("fails L8 with an action on an element that is not there")).toEqual({
 			status: "fail",
 			message: expect.stringMatching(
-				/^TimeoutError: locator\.hover: Timeout 5000ms exceeded\.\nCall log:\n {2}- waiting for .*getByTestId\('uf-root-(\d+)'\)\.getByRole\('button', \{ name: 'Goodbye', exact: true \}\)\.or\(.*getByTestId\('uf-root-\1-teleported'\)\.getByRole\('button', \{ name: 'Goodbye', exact: true \}\)\)\.or\(.*getByRole\('button', \{ name: 'Goodbye', exact: true \}\)\.and\(.*getByTestId\('uf-root-\1-teleported'\)\)\)\n?$/,
+				/^VitestBrowserElementError: Cannot find element with locator: getByTestId\('uf-root-(\d+)'\)\.getByRole\('button', \{ name: 'Goodbye' \}\)\.or\(getByTestId\('uf-root-\1-teleported'\)\.getByRole\('button', \{ name: 'Goodbye' \}\)\)\.or\(getByRole\('button', \{ name: 'Goodbye' \}\)\.and\(getByTestId\('uf-root-\1-teleported'\)\)\)\n\nARIA tree:\n- paragraph: Hello$/,
 			),
 		});
 		expect(l8("fails L8 when the test asserts nothing")).toEqual({

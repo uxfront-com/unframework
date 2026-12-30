@@ -668,8 +668,8 @@ async function pageProject(
 			{
 				testTimeout: 60_000,
 				expect: {
-					// A locator that never matches fails in seconds, not at the test timeout. The testing
-					// setup gives `expect.element` this timeout too: Vitest 5 does not (element-timeout.ts).
+					// A wait a spec names fails in seconds, not at the test timeout. An `expect.element`
+					// that names none reads the settled page once (ADR-0189).
 					poll: { timeout: 5000 },
 					// A test without an assertion fails L8: every spec asserts what it rendered (ADR-0043).
 					requireAssertions: true,

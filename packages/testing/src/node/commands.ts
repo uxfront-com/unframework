@@ -95,7 +95,7 @@ export interface FocusCommandContext {
 
 /**
  * `ufFocus`: focuses the element a locator points at, as Playwright's `locator.focus()` does
- * (`view.user.focus`), waiting for it within the action timeout. Vitest's `userEvent` has no
+ * (`view.user.focus`), within the action timeout. Vitest's `userEvent` has no
  * focus action.
  */
 export function ufFocus(
@@ -122,6 +122,7 @@ export interface InputContext {
 	iframe: {
 		locator(selector: string): {
 			isEnabled(): Promise<boolean>;
+			isVisible(): Promise<boolean>;
 			hover(options: { position?: { x: number; y: number } }): Promise<void>;
 		};
 	};
@@ -130,18 +131,27 @@ export interface InputContext {
 /**
  * `ufInput`: dispatches one input of a `view.user` action, so the browser side can settle the
  * page between two inputs, as the time between a person's would let it (ADR-0050). The move is
- * Playwright's hover: it waits until the element is visible, stable and the one under the point,
- * then moves the mouse to the point Playwright's click would press; a move before a click then
- * refuses a disabled element, which that click would wait on until it timed out. The presses
- * and releases happen where the mouse is, as in Playwright's click. A key is Playwright's
- * keyboard's, and a character its US layout lacks is inserted as text with no key, as Vitest's
- * `userEvent.keyboard` does: its release does nothing.
+ * Playwright's hover, once the element is read as visible: an element that is not is refused, which
+ * the hover would wait on until it timed out (ADR-0189). The hover waits until the element is
+ * stable and the one under the point, then moves the mouse to the point Playwright's click would
+ * press; a move before a click then refuses a disabled element, which that click would wait on
+ * until it timed out. The presses and releases happen where the mouse is, as in Playwright's
+ * click. A key is Playwright's keyboard's, and a character its US layout lacks is inserted as text
+ * with no key, as Vitest's `userEvent.keyboard` does: its release does nothing.
  */
 export async function ufInput(context: InputContext, request: InputRequest): Promise<InputResult> {
 	const { mouse, keyboard } = context.page;
 	switch (request.kind) {
 		case "move": {
 			const target = context.iframe.locator(request.locator.selector);
+			// The page is settled, so an element that is not visible stays so (ADR-0189): read once,
+			// by Playwright's own read, which waits for nothing, where its hover would wait until it
+			// timed out.
+			if (!(await target.isVisible())) {
+				throw new Error(
+					`${request.locator.locator} is not visible: the pointer cannot reach it. Move onto it once it is visible.`,
+				);
+			}
 			await target.hover(request.position ? { position: request.position } : {});
 			// Checked once the element is there, never by a trial click: Playwright tries one by
 			// pressing and releasing the mouse, which a listener the page added to the window before

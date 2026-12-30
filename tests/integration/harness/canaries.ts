@@ -581,10 +581,10 @@ export const CANARIES: ReadonlyArray<Canary> = [
 			"Replaces every component's render with an empty <div> and drops its setup, keeping its props and its events (their bindings) so the IR stays valid and the outputs still declare what a mount listens to: every spec's assertions about what it rendered, and its first action, find nothing (ADR-0043, ADR-0050).",
 		evidence: {
 			// The first positive assertion of a spec, on a query of the view (`getByTestId` is the
-			// mount root's locator): every spec makes one (the spec rules in the README). Vitest
-			// 5.0.3 reports a locator that never matches with that locator, or, when the poll's own
-			// deadline comes first, with the poll's timeout. A spec whose first statement after its
-			// first expectParity acts fails with Playwright's action timeout, naming the locator.
+			// mount root's locator): every spec makes one (the spec rules in the README). A check and an
+			// action read the page once (ADR-0189), so both fail with Vitest's element error, which
+			// names the locator. The poll's timeout and Playwright's are what a wait that a spec names,
+			// and an action on an element that is there, end with.
 			browser: {
 				"spec assertions":
 					/^(?:VitestBrowserElementError: Cannot find element with locator: getByTestId\('uf-root-\d+'\)\.getBy[A-Za-z]+\(|Error: expect\.poll\(\) function didn't resolve in time\.$|TimeoutError: locator\.[A-Za-z]+: Timeout \d+ms exceeded\.\nCall log:\n {2}- waiting for .*getByTestId\('uf-root-\d+'\)\.getBy[A-Za-z]+\()/m,

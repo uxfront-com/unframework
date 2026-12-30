@@ -20,8 +20,8 @@
 // - traces: a step of a view's trace that no `expectParity` compared fails L9;
 // - behaviour: the test's own errors (its assertions, its hooks, a test without assertions, a
 //   failed unmount) recorded as L8, then one error with every failed layer (ADR-0043);
-// - bounds: `expect.element` waits the project's poll timeout, not the whole test's, and each
-//   test's start is noted, from which a capture's and a snapshot's time budgets follow;
+// - bounds: `expect.element` reads the settled page once, unless the call names a wait
+//   (ADR-0189), and each test's start is noted, from which a capture's and a snapshot's time budgets follow;
 // - matchers: `toHaveNoAxeViolations` and `toHaveAriaTree`, for the specs' own assertions
 //   (ADR-0085);
 // - finished files: once a spec file's tests and afterAll hooks have run, the project says so,
@@ -45,7 +45,7 @@ import {
 	unexpectedConsole,
 } from "./browser/console.ts";
 import { prepareSpecFile } from "./browser/determinism.ts";
-import { boundElementTimeout } from "./browser/element-timeout.ts";
+import { installExpectElement } from "./browser/expect-element.ts";
 import { installFrames } from "./browser/frames.ts";
 import { isHydrateProject } from "./browser/hydrate.ts";
 import { installMatchers } from "./browser/matchers.ts";
@@ -70,7 +70,7 @@ if (hydrating) {
 installFrames(inject("ufHarness").frames);
 installConsoleCapture();
 beginSpecFileConsole();
-boundElementTimeout();
+installExpectElement();
 installMatchers();
 installNavigationGuard();
 
