@@ -1,5 +1,12 @@
 # @unframework.dev/target-solid
 
+## 0.7.6
+
+### Patch Changes
+
+- dcb2fb8: Keep the elements of a scoped slot's fill on Solid when the child passes that call new props. Before, renaming one item of a list ran its fill again and replaced its elements, so a field in it lost its focus, text and caret, and a directive ran `unmounted` and `mounted`. Now the outputs pass a scoped slot's props as getters, and a compiled fill reads them through one parameter, `slotProps`, so its elements stay and a directive runs `updated`, as on the other targets. The slot's type stays the same, and a fill you write by hand keeps working: read `slotProps.item` in place of destructuring to keep its elements too. A condition on a negated slot, `{!slots.title ? null : <h2>…</h2>}`, also prints the slot's prop now, where the output named an undeclared `slots`.
+- e7eb66f: Keep two outputs typed in an app that type-checks as it builds. On Qwik, a fill whose content is a condition with a slot of its own in a branch, `{{ empty: () => <>{searching ? <p>None</p> : (slots.empty?.() ?? emptyLabel)}</> }}`, lost its fragment and returned the promise the slot's call gives, so the output failed the type check with `TS2322`. Now it keeps the fragment, whichever branch holds the call. On Solid, a component in a branch read what the branch's test narrowed as if nothing had, so `{href === undefined ? <Button /> : <Link href={pageHref(href)} />}` printed `pageHref(props.href)` and failed with `TS2345`. Now a component's props, a `<component is>`'s, their listeners and what fills their slots read the narrowed value through the branch's accessor, `pageHref(narrowed().href)`, as an element's attributes already did.
+
 ## 0.7.5
 
 ### Patch Changes
