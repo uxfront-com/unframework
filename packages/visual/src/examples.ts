@@ -10,7 +10,7 @@ import { basename, dirname, join, relative, resolve, sep } from "node:path";
 
 import { CAPABILITY_NAMES } from "@unframework.dev/codegen";
 import type { CapabilityName } from "@unframework.dev/codegen";
-import { compile, createFileResolver } from "@unframework.dev/compiler";
+import { compile, createFileResolver, createSyntacticOracle } from "@unframework.dev/compiler";
 import type { Diagnostic } from "@unframework.dev/compiler";
 import { createDiagnostic } from "@unframework.dev/diagnostics";
 import { parseModule } from "@unframework.dev/parser";
@@ -122,38 +122,45 @@ export async function checkExamples(
 	compileErrors?: Map<string, Array<Diagnostic>>,
 ): Promise<Array<Diagnostic>> {
 	const read = (path: string) => readFile(path, "utf8").catch(() => undefined);
-	const resolver = createFileResolver({ root, readFile: read });
+	// The syntactic oracle reads the types a component imports for its props, as the render does.
+	const typeOracle = createSyntacticOracle({ root, readFile: read });
+	const resolver = createFileResolver({ root, readFile: read, typeOracle });
 	const diagnostics: Array<Diagnostic> = [];
-	for (const example of examples) {
-		const source = await readFile(example.file, "utf8");
-		const filename = relative(root, example.file).split(sep).join("/");
-		const { ir, diagnostics: errors } = await compile(source, {
-			filename,
-			targets: [],
-			resolve: resolver,
-		});
-		const failed = errors.filter((each) => each.severity === "error");
-		if (!ir || failed.length) {
-			compileErrors?.set(example.id, failed);
-			continue;
+	try {
+		for (const example of examples) {
+			const source = await readFile(example.file, "utf8");
+			const filename = relative(root, example.file).split(sep).join("/");
+			const { ir, diagnostics: errors } = await compile(source, {
+				filename,
+				targets: [],
+				resolve: resolver,
+				typeOracle,
+			});
+			const failed = errors.filter((each) => each.severity === "error");
+			if (!ir || failed.length) {
+				compileErrors?.set(example.id, failed);
+				continue;
+			}
+			const exported = ir.exports.find((entry) => entry.kind === "default");
+			const component = ir.components.find((each) => each.name === exported?.local);
+			if (!component) {
+				throw new Error(
+					`[uf] ${filename} has no default export: an example default-exports the component it shows, export default function ${example.name}() { … }.`,
+				);
+			}
+			if (component.propsParameter) {
+				diagnostics.push(
+					createDiagnostic("UF7011", {
+						file: filename,
+						span: component.propsParameter.span,
+						message: `The example ${component.name} declares props, which no target is given: an example renders with none.`,
+						help: "Remove the props, and pass the values the example shows to the components it renders.",
+					}),
+				);
+			}
 		}
-		const exported = ir.exports.find((entry) => entry.kind === "default");
-		const component = ir.components.find((each) => each.name === exported?.local);
-		if (!component) {
-			throw new Error(
-				`[uf] ${filename} has no default export: an example default-exports the component it shows, export default function ${example.name}() { … }.`,
-			);
-		}
-		if (component.propsParameter) {
-			diagnostics.push(
-				createDiagnostic("UF7011", {
-					file: filename,
-					span: component.propsParameter.span,
-					message: `The example ${component.name} declares props, which no target is given: an example renders with none.`,
-					help: "Remove the props, and pass the values the example shows to the components it renders.",
-				}),
-			);
-		}
+	} finally {
+		await typeOracle.dispose();
 	}
 	return diagnostics;
 }
