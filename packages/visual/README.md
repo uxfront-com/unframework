@@ -62,6 +62,12 @@ capability, or the tag given twice is UF7012 at the tag, and the example require
 `column align-start gap`. In those words, `gap` is `1rem` on a scale from `gap-xs` to `gap-xl`. A
 malformed value is UF7012 too, and the preview centers that example.
 
+`@controls` names the props whose controls start at the value the example sets (ADR-0186), as
+`<Component>.<prop>` words separated by whitespace, like `@controls Button.variant`.
+`readControlsTag` in `src/examples.ts` reads it for the preview's catalog and for its rewrite. An
+empty tag, a word of another shape or the tag given twice is UF7012 at the tag, and it then names
+nothing.
+
 `exampleBaselines(example)` gives the baselines beside it:
 `__screenshots__/<name>-chromium-linux.png` and `__expected__/geometry.<name>.json`, in the example's
 directory.
@@ -160,7 +166,8 @@ won't load. The docs page is `apps/web/content/docs/4.tooling/7.preview.md`.
 
 `startPreview({ root, targets?, port?, toolchainDirs? })` resolves to
 `{ url, frames, diagnostics, close }` once every server listens (ADR-0088). Its `diagnostics` hold
-UF7012 for each malformed tag in an example's doc comment, and the command prints them to stderr:
+UF7012 for each malformed tag in an example's doc comment, and for each prop its `@controls` names
+that can't start a control. The command prints them to stderr:
 
 - **One Vite dev server per target** (`src/preview/servers.ts`), on `127.0.0.1` and a port the
   system picks: the preview's plugin, the unframework plugin and the target's `vite("browser")`
@@ -267,6 +274,16 @@ UF7012 for each malformed tag in an example's doc comment, and the command print
   every instance that leaves the prop unset, through the unframework plugin's `transformSource`.
   The rewrite adds no line break, and `unframework visual` never sees it. An example that declares
   props or doesn't compile is served as written.
+
+  A prop the example's `@controls` names is a live control too (ADR-0186), where every instance of
+  its component sets it to the same literal the control can hold. That literal is the control's
+  `default` and `initial`, so the panel opens on it and sends nothing. The rewrite binds the
+  control on each instance in front of the value it sets, `tone={ufPreview.ufControl1 ?? "warn"}`.
+
+  A name that can't apply is UF7012 at the tag, and its prop is as it is without the tag. On an
+  example the preview can't instrument, that's every name.
+  `startingControls` decides it for the catalog and for the rewrite, which reads the tag from the
+  source it's given.
 
   A dev server's `exampleTransform` reads the example's components again on each call, so it sees an
   edit to one. A static build's `staticExampleTransform` reads each component once and rewrites each

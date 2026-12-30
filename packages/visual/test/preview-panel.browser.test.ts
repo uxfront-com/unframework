@@ -3,7 +3,7 @@
 import type { ApiMember } from "@unframework.dev/ir";
 import { describe, expect, it } from "vitest";
 
-import { controlOf } from "../src/preview/controls.ts";
+import { controlOf, startingAt } from "../src/preview/controls.ts";
 import type { PropControl } from "../src/preview/controls.ts";
 import { controlKit } from "../src/preview/panel.ts";
 
@@ -171,6 +171,75 @@ describe("what a control sends", () => {
 		expect(form.querySelector("[data-changed]")).not.toBeNull();
 		resetAll();
 		expect(choices("tone")[0]).toEqual(["Unset", true]);
+		expect(props()).toEqual({});
+		expect(status()).toBe("Nothing changed");
+	});
+});
+
+describe("a control an example starts at its own value (ADR-0186)", () => {
+	/** A member's control as the catalogue gives it to an example whose `@controls` names it. */
+	const started = (key: string, value: string, of: ApiMember) => {
+		const control = controlOf(of);
+		if (typeof control === "string") {
+			throw new TypeError(`${of.name} has no control: ${control}.`);
+		}
+		return { ...startingAt({ ...control, optional: true }, value)!, key };
+	};
+
+	it("opens on that value, sends nothing there, sends a pick and resets to the value", () => {
+		const controls = [
+			// The component's default is `info`, and `label` is required: the example's values win.
+			started(
+				"ufControl0",
+				'"warn"',
+				member("tone", '"info" | "warn" | "error"', { default: '"info"' }),
+			),
+			started("ufControl1", '"first"', member("label", "string", { optional: false })),
+			{ ...(controlOf(member("on", "boolean")) as PropControl), key: "ufControl2" },
+		];
+		const form = document.createElement("form");
+		form.append(...controls.map((control) => kit.controlField(control, control.key, control.key)));
+		const heading = document.createElement("h2");
+		heading.tabIndex = -1;
+		const line = kit.statusLine(() => form, heading);
+		document.body.replaceChildren(heading, line, form);
+		form.addEventListener("input", () => kit.refresh(form, line));
+		kit.refresh(form, line);
+		const props = () => kit.exampleProps(controls, (key) => kit.field(form, key));
+		const status = () => line.querySelector("[role='status']")!.textContent;
+		const tone = (value: string) =>
+			form.querySelector<HTMLInputElement>(`[name="ufControl0"][value="${value}"]`)!;
+		const label = form.querySelector<HTMLInputElement>('input[name="ufControl1"]')!;
+
+		// No Unset: the control has a value to start at, and shows it.
+		expect(
+			[...form.querySelectorAll<HTMLInputElement>('[name="ufControl0"]')].map((radio) => [
+				radio.value,
+				radio.checked,
+			]),
+		).toEqual([
+			["info", false],
+			["warn", true],
+			["error", false],
+		]);
+		expect([label.value, label.placeholder]).toEqual(["", "first"]);
+		expect(props()).toEqual({});
+		expect(status()).toBe("Nothing changed");
+
+		// A pick goes with every key, the others `undefined`, so each instance's own value holds.
+		tone("error").click();
+		expect(props()).toEqual({ ufControl0: "error", ufControl1: undefined, ufControl2: undefined });
+		expect(status()).toBe("1 changed");
+		// The component's default is a change here, and the example's value is none.
+		tone("info").click();
+		expect(props()).toEqual({ ufControl0: "info", ufControl1: undefined, ufControl2: undefined });
+		tone("warn").click();
+		expect(props()).toEqual({});
+		expect(status()).toBe("Nothing changed");
+
+		tone("error").click();
+		line.querySelector("button")!.click();
+		expect(tone("warn").checked).toBe(true);
 		expect(props()).toEqual({});
 		expect(status()).toBe("Nothing changed");
 	});

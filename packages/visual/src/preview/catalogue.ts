@@ -1,7 +1,8 @@
 // What the preview lists (ADR-0088): the project's examples, as `unframework visual` finds them,
 // with the metadata their doc comments give (ADR-0110, ADR-0114), and its components, the default export of each `.uf.tsx` file under `srcDir`, with the
 // controls their props get, and each example's controls: one group for each component it renders
-// (ADR-0113). Read once, when the preview starts.
+// (ADR-0113), a control starting at the example's own value where its `@controls` names the prop
+// (ADR-0186). Read once, when the preview starts.
 import { globSync } from "node:fs";
 import { relative, resolve, sep } from "node:path";
 
@@ -53,7 +54,10 @@ export function entryKey(kind: PreviewEntry["kind"], id: string): string {
 export interface PreviewCatalogue {
 	examples: Array<Extract<PreviewEntry, { kind: "example" }>>;
 	components: Array<Extract<PreviewEntry, { kind: "component" }>>;
-	/** UF7012 for each malformed tag in an example's doc comment: warnings, which the commands print. */
+	/**
+	 * UF7012 for each malformed tag in an example's doc comment, and for each prop its `@controls`
+	 * names that can't start a control (ADR-0186): warnings, which the commands print.
+	 */
 	diagnostics: Array<Diagnostic>;
 }
 
@@ -124,6 +128,7 @@ export async function readCatalogue(root: string, srcDir: string): Promise<Previ
 			});
 		}
 		const examples: PreviewCatalogue["examples"] = [];
+		const diagnostics = [...metadata.diagnostics];
 		for (const {
 			id,
 			file,
@@ -134,15 +139,17 @@ export async function readCatalogue(root: string, srcDir: string): Promise<Previ
 			layout,
 		} of metadata.examples.toSorted(compareExamples)) {
 			const source = await readIfExists(file);
+			const controls =
+				source === undefined
+					? undefined
+					: await exampleControls(source, file, root, resolver, components);
+			diagnostics.push(...(controls?.diagnostics ?? []));
 			examples.push({
 				kind: "example",
 				key: entryKey("example", id),
 				id,
 				file,
-				controls:
-					source === undefined
-						? []
-						: await exampleControls(source, file, root, resolver, components),
+				controls: controls?.groups ?? [],
 				category,
 				title,
 				...(description === undefined ? {} : { description }),
@@ -150,7 +157,7 @@ export async function readCatalogue(root: string, srcDir: string): Promise<Previ
 				...(layout === undefined ? {} : { layout }),
 			});
 		}
-		return { examples, components, diagnostics: metadata.diagnostics };
+		return { examples, components, diagnostics };
 	} finally {
 		await typeOracle.dispose();
 	}
