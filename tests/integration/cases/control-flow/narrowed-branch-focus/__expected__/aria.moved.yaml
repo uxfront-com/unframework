@@ -1,0 +1,14 @@
+- navigation "Pages":
+  - button "Page 9"
+  - button "Go to 9"
+  - button "there at 9"
+  - list:
+    - listitem:
+      - button "Page 1"
+      - button "Go to 1"
+      - button "here at 1"
+    - listitem: ………
+    - listitem:
+      - button "Page 2"
+      - button "Go to 2"
+      - button "there at 2"

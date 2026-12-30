@@ -1,0 +1,28 @@
+---
+import type { HTMLAttributes } from "astro/types";
+
+interface Props extends Omit<HTMLAttributes<"button">, "page" | "active"> {
+  page: number;
+  active: "true" | "false";
+  class?: string;
+  style?: Record<string, string | number | undefined>;
+}
+
+const {
+  page,
+  active,
+  class: className,
+  style,
+  type,
+  "data-active": dataActive,
+  ...attrs
+} = Astro.props;
+---
+
+<button
+  type={"type" in Astro.props ? type : "button"}
+  class:list={["trail-button", className]}
+  data-active={"data-active" in Astro.props ? dataActive : active}
+  style={style}
+  {...attrs}
+>{`Page ${page}`}</button>

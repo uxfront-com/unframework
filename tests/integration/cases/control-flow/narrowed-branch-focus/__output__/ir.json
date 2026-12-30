@@ -1,0 +1,1166 @@
+{
+  "irVersion": 1,
+  "file": "control-flow/narrowed-branch-focus/PageTrail.uf.tsx",
+  "components": [
+    {
+      "name": "PageTrail",
+      "span": {
+        "start": 488,
+        "end": 2040
+      },
+      "props": [
+        {
+          "name": "lead",
+          "optional": false,
+          "type": {
+            "code": "Stop",
+            "span": {
+              "start": 187,
+              "end": 191
+            }
+          },
+          "binding": "lead@524",
+          "span": {
+            "start": 181,
+            "end": 192
+          }
+        },
+        {
+          "name": "stops",
+          "optional": false,
+          "type": {
+            "code": "Stop[]",
+            "span": {
+              "start": 202,
+              "end": 208
+            }
+          },
+          "binding": "stops@530",
+          "span": {
+            "start": 195,
+            "end": 209
+          }
+        },
+        {
+          "name": "current",
+          "optional": false,
+          "type": {
+            "code": "number",
+            "span": {
+              "start": 221,
+              "end": 227
+            }
+          },
+          "binding": "current@537",
+          "span": {
+            "start": 212,
+            "end": 228
+          }
+        }
+      ],
+      "propsParameter": {
+        "form": "destructured",
+        "type": {
+          "code": "PageTrailProps",
+          "span": {
+            "start": 548,
+            "end": 562
+          }
+        },
+        "span": {
+          "start": 522,
+          "end": 562
+        }
+      },
+      "types": [
+        "Stop",
+        "PageTrailProps"
+      ],
+      "bindings": [
+        {
+          "id": "lead@524",
+          "name": "lead",
+          "kind": "prop",
+          "span": {
+            "start": 524,
+            "end": 528
+          }
+        },
+        {
+          "id": "stops@530",
+          "name": "stops",
+          "kind": "prop",
+          "span": {
+            "start": 530,
+            "end": 535
+          }
+        },
+        {
+          "id": "current@537",
+          "name": "current",
+          "kind": "prop",
+          "span": {
+            "start": 537,
+            "end": 544
+          }
+        },
+        {
+          "id": "stop@1239",
+          "name": "stop",
+          "kind": "loopVar",
+          "span": {
+            "start": 1239,
+            "end": 1243
+          }
+        }
+      ],
+      "setup": [],
+      "render": {
+        "kind": "Element",
+        "tag": "nav",
+        "attributes": [
+          {
+            "kind": "Static",
+            "name": "class",
+            "value": "page-trail",
+            "span": {
+              "start": 586,
+              "end": 604
+            }
+          },
+          {
+            "kind": "Static",
+            "name": "aria-label",
+            "value": "Pages",
+            "span": {
+              "start": 605,
+              "end": 623
+            }
+          }
+        ],
+        "children": [
+          {
+            "kind": "If",
+            "branches": [
+              {
+                "condition": {
+                  "code": "lead.kind === \"gap\"",
+                  "span": {
+                    "start": 632,
+                    "end": 651
+                  },
+                  "refs": [
+                    {
+                      "kind": "Binding",
+                      "binding": "lead@524",
+                      "span": {
+                        "start": 632,
+                        "end": 636
+                      }
+                    }
+                  ]
+                },
+                "children": [
+                  {
+                    "kind": "Element",
+                    "tag": "span",
+                    "attributes": [],
+                    "children": [
+                      {
+                        "kind": "Text",
+                        "value": "…",
+                        "span": {
+                          "start": 670,
+                          "end": 671
+                        }
+                      }
+                    ],
+                    "span": {
+                      "start": 664,
+                      "end": 678
+                    }
+                  }
+                ],
+                "span": {
+                  "start": 632,
+                  "end": 678
+                }
+              },
+              {
+                "children": [
+                  {
+                    "kind": "Component",
+                    "component": "TrailButton",
+                    "attributes": [
+                      {
+                        "kind": "Prop",
+                        "name": "page",
+                        "value": {
+                          "code": "lead.page",
+                          "span": {
+                            "start": 718,
+                            "end": 727
+                          },
+                          "refs": [
+                            {
+                              "kind": "Binding",
+                              "binding": "lead@524",
+                              "span": {
+                                "start": 718,
+                                "end": 722
+                              }
+                            }
+                          ]
+                        },
+                        "span": {
+                          "start": 712,
+                          "end": 728
+                        }
+                      },
+                      {
+                        "kind": "Prop",
+                        "name": "active",
+                        "value": {
+                          "code": "lead.page === current ? \"true\" : \"false\"",
+                          "span": {
+                            "start": 737,
+                            "end": 777
+                          },
+                          "refs": [
+                            {
+                              "kind": "Binding",
+                              "binding": "lead@524",
+                              "span": {
+                                "start": 737,
+                                "end": 741
+                              }
+                            },
+                            {
+                              "kind": "Binding",
+                              "binding": "current@537",
+                              "span": {
+                                "start": 751,
+                                "end": 758
+                              }
+                            }
+                          ]
+                        },
+                        "span": {
+                          "start": 729,
+                          "end": 778
+                        }
+                      }
+                    ],
+                    "fills": [],
+                    "span": {
+                      "start": 699,
+                      "end": 781
+                    }
+                  }
+                ],
+                "span": {
+                  "start": 699,
+                  "end": 781
+                }
+              }
+            ],
+            "span": {
+              "start": 632,
+              "end": 789
+            }
+          },
+          {
+            "kind": "If",
+            "branches": [
+              {
+                "condition": {
+                  "code": "lead.kind === \"gap\"",
+                  "span": {
+                    "start": 798,
+                    "end": 817
+                  },
+                  "refs": [
+                    {
+                      "kind": "Binding",
+                      "binding": "lead@524",
+                      "span": {
+                        "start": 798,
+                        "end": 802
+                      }
+                    }
+                  ]
+                },
+                "children": [
+                  {
+                    "kind": "Element",
+                    "tag": "span",
+                    "attributes": [],
+                    "children": [
+                      {
+                        "kind": "Text",
+                        "value": "…",
+                        "span": {
+                          "start": 836,
+                          "end": 837
+                        }
+                      }
+                    ],
+                    "span": {
+                      "start": 830,
+                      "end": 844
+                    }
+                  }
+                ],
+                "span": {
+                  "start": 798,
+                  "end": 844
+                }
+              },
+              {
+                "children": [
+                  {
+                    "kind": "Element",
+                    "tag": "button",
+                    "attributes": [
+                      {
+                        "kind": "Static",
+                        "name": "type",
+                        "value": "button",
+                        "span": {
+                          "start": 873,
+                          "end": 886
+                        }
+                      },
+                      {
+                        "kind": "Class",
+                        "items": [
+                          {
+                            "kind": "Dynamic",
+                            "value": {
+                              "code": "lead.page === current ? \"on\" : \"off\"",
+                              "span": {
+                                "start": 894,
+                                "end": 930
+                              },
+                              "refs": [
+                                {
+                                  "kind": "Binding",
+                                  "binding": "lead@524",
+                                  "span": {
+                                    "start": 894,
+                                    "end": 898
+                                  }
+                                },
+                                {
+                                  "kind": "Binding",
+                                  "binding": "current@537",
+                                  "span": {
+                                    "start": 908,
+                                    "end": 915
+                                  }
+                                }
+                              ]
+                            },
+                            "span": {
+                              "start": 894,
+                              "end": 930
+                            }
+                          }
+                        ],
+                        "span": {
+                          "start": 887,
+                          "end": 931
+                        }
+                      }
+                    ],
+                    "children": [
+                      {
+                        "kind": "Interpolation",
+                        "value": {
+                          "code": "`Go to ${lead.page}`",
+                          "span": {
+                            "start": 944,
+                            "end": 964
+                          },
+                          "refs": [
+                            {
+                              "kind": "Binding",
+                              "binding": "lead@524",
+                              "span": {
+                                "start": 953,
+                                "end": 957
+                              }
+                            }
+                          ]
+                        },
+                        "span": {
+                          "start": 943,
+                          "end": 965
+                        }
+                      }
+                    ],
+                    "span": {
+                      "start": 865,
+                      "end": 983
+                    }
+                  }
+                ],
+                "span": {
+                  "start": 865,
+                  "end": 983
+                }
+              }
+            ],
+            "span": {
+              "start": 798,
+              "end": 991
+            }
+          },
+          {
+            "kind": "If",
+            "branches": [
+              {
+                "condition": {
+                  "code": "lead.kind === \"gap\"",
+                  "span": {
+                    "start": 1000,
+                    "end": 1019
+                  },
+                  "refs": [
+                    {
+                      "kind": "Binding",
+                      "binding": "lead@524",
+                      "span": {
+                        "start": 1000,
+                        "end": 1004
+                      }
+                    }
+                  ]
+                },
+                "children": [
+                  {
+                    "kind": "Element",
+                    "tag": "span",
+                    "attributes": [],
+                    "children": [
+                      {
+                        "kind": "Text",
+                        "value": "…",
+                        "span": {
+                          "start": 1038,
+                          "end": 1039
+                        }
+                      }
+                    ],
+                    "span": {
+                      "start": 1032,
+                      "end": 1046
+                    }
+                  }
+                ],
+                "span": {
+                  "start": 1000,
+                  "end": 1046
+                }
+              },
+              {
+                "children": [
+                  {
+                    "kind": "Element",
+                    "tag": "button",
+                    "attributes": [
+                      {
+                        "kind": "Static",
+                        "name": "type",
+                        "value": "button",
+                        "span": {
+                          "start": 1075,
+                          "end": 1088
+                        }
+                      }
+                    ],
+                    "children": [
+                      {
+                        "kind": "Element",
+                        "tag": "b",
+                        "attributes": [],
+                        "children": [
+                          {
+                            "kind": "Interpolation",
+                            "value": {
+                              "code": "lead.page === current ? \"here\" : \"there\"",
+                              "span": {
+                                "start": 1104,
+                                "end": 1144
+                              },
+                              "refs": [
+                                {
+                                  "kind": "Binding",
+                                  "binding": "lead@524",
+                                  "span": {
+                                    "start": 1104,
+                                    "end": 1108
+                                  }
+                                },
+                                {
+                                  "kind": "Binding",
+                                  "binding": "current@537",
+                                  "span": {
+                                    "start": 1118,
+                                    "end": 1125
+                                  }
+                                }
+                              ]
+                            },
+                            "span": {
+                              "start": 1103,
+                              "end": 1145
+                            }
+                          }
+                        ],
+                        "span": {
+                          "start": 1100,
+                          "end": 1149
+                        }
+                      },
+                      {
+                        "kind": "Interpolation",
+                        "value": {
+                          "code": "` at ${lead.page}`",
+                          "span": {
+                            "start": 1161,
+                            "end": 1179
+                          },
+                          "refs": [
+                            {
+                              "kind": "Binding",
+                              "binding": "lead@524",
+                              "span": {
+                                "start": 1168,
+                                "end": 1172
+                              }
+                            }
+                          ]
+                        },
+                        "span": {
+                          "start": 1160,
+                          "end": 1180
+                        }
+                      }
+                    ],
+                    "span": {
+                      "start": 1067,
+                      "end": 1198
+                    }
+                  }
+                ],
+                "span": {
+                  "start": 1067,
+                  "end": 1198
+                }
+              }
+            ],
+            "span": {
+              "start": 1000,
+              "end": 1206
+            }
+          },
+          {
+            "kind": "Element",
+            "tag": "ul",
+            "attributes": [],
+            "children": [
+              {
+                "kind": "For",
+                "source": {
+                  "code": "stops",
+                  "span": {
+                    "start": 1228,
+                    "end": 1233
+                  },
+                  "refs": [
+                    {
+                      "kind": "Binding",
+                      "binding": "stops@530",
+                      "span": {
+                        "start": 1228,
+                        "end": 1233
+                      }
+                    }
+                  ]
+                },
+                "item": "stop@1239",
+                "key": {
+                  "code": "stop.key",
+                  "span": {
+                    "start": 1269,
+                    "end": 1277
+                  },
+                  "refs": [
+                    {
+                      "kind": "Binding",
+                      "binding": "stop@1239",
+                      "span": {
+                        "start": 1269,
+                        "end": 1273
+                      }
+                    }
+                  ]
+                },
+                "body": {
+                  "kind": "Element",
+                  "tag": "li",
+                  "attributes": [],
+                  "children": [
+                    {
+                      "kind": "If",
+                      "branches": [
+                        {
+                          "condition": {
+                            "code": "stop.kind === \"gap\"",
+                            "span": {
+                              "start": 1293,
+                              "end": 1312
+                            },
+                            "refs": [
+                              {
+                                "kind": "Binding",
+                                "binding": "stop@1239",
+                                "span": {
+                                  "start": 1293,
+                                  "end": 1297
+                                }
+                              }
+                            ]
+                          },
+                          "children": [
+                            {
+                              "kind": "Element",
+                              "tag": "span",
+                              "attributes": [],
+                              "children": [
+                                {
+                                  "kind": "Text",
+                                  "value": "…",
+                                  "span": {
+                                    "start": 1337,
+                                    "end": 1338
+                                  }
+                                }
+                              ],
+                              "span": {
+                                "start": 1331,
+                                "end": 1345
+                              }
+                            }
+                          ],
+                          "span": {
+                            "start": 1293,
+                            "end": 1345
+                          }
+                        },
+                        {
+                          "children": [
+                            {
+                              "kind": "Component",
+                              "component": "TrailButton",
+                              "attributes": [
+                                {
+                                  "kind": "Prop",
+                                  "name": "page",
+                                  "value": {
+                                    "code": "stop.page",
+                                    "span": {
+                                      "start": 1397,
+                                      "end": 1406
+                                    },
+                                    "refs": [
+                                      {
+                                        "kind": "Binding",
+                                        "binding": "stop@1239",
+                                        "span": {
+                                          "start": 1397,
+                                          "end": 1401
+                                        }
+                                      }
+                                    ]
+                                  },
+                                  "span": {
+                                    "start": 1391,
+                                    "end": 1407
+                                  }
+                                },
+                                {
+                                  "kind": "Prop",
+                                  "name": "active",
+                                  "value": {
+                                    "code": "stop.page === current ? \"true\" : \"false\"",
+                                    "span": {
+                                      "start": 1416,
+                                      "end": 1456
+                                    },
+                                    "refs": [
+                                      {
+                                        "kind": "Binding",
+                                        "binding": "stop@1239",
+                                        "span": {
+                                          "start": 1416,
+                                          "end": 1420
+                                        }
+                                      },
+                                      {
+                                        "kind": "Binding",
+                                        "binding": "current@537",
+                                        "span": {
+                                          "start": 1430,
+                                          "end": 1437
+                                        }
+                                      }
+                                    ]
+                                  },
+                                  "span": {
+                                    "start": 1408,
+                                    "end": 1457
+                                  }
+                                }
+                              ],
+                              "fills": [],
+                              "span": {
+                                "start": 1378,
+                                "end": 1460
+                              }
+                            }
+                          ],
+                          "span": {
+                            "start": 1378,
+                            "end": 1460
+                          }
+                        }
+                      ],
+                      "span": {
+                        "start": 1293,
+                        "end": 1474
+                      }
+                    },
+                    {
+                      "kind": "If",
+                      "branches": [
+                        {
+                          "condition": {
+                            "code": "stop.kind === \"gap\"",
+                            "span": {
+                              "start": 1489,
+                              "end": 1508
+                            },
+                            "refs": [
+                              {
+                                "kind": "Binding",
+                                "binding": "stop@1239",
+                                "span": {
+                                  "start": 1489,
+                                  "end": 1493
+                                }
+                              }
+                            ]
+                          },
+                          "children": [
+                            {
+                              "kind": "Element",
+                              "tag": "span",
+                              "attributes": [],
+                              "children": [
+                                {
+                                  "kind": "Text",
+                                  "value": "…",
+                                  "span": {
+                                    "start": 1533,
+                                    "end": 1534
+                                  }
+                                }
+                              ],
+                              "span": {
+                                "start": 1527,
+                                "end": 1541
+                              }
+                            }
+                          ],
+                          "span": {
+                            "start": 1489,
+                            "end": 1541
+                          }
+                        },
+                        {
+                          "children": [
+                            {
+                              "kind": "Element",
+                              "tag": "button",
+                              "attributes": [
+                                {
+                                  "kind": "Static",
+                                  "name": "type",
+                                  "value": "button",
+                                  "span": {
+                                    "start": 1582,
+                                    "end": 1595
+                                  }
+                                },
+                                {
+                                  "kind": "Class",
+                                  "items": [
+                                    {
+                                      "kind": "Dynamic",
+                                      "value": {
+                                        "code": "stop.page === current ? \"on\" : \"off\"",
+                                        "span": {
+                                          "start": 1603,
+                                          "end": 1639
+                                        },
+                                        "refs": [
+                                          {
+                                            "kind": "Binding",
+                                            "binding": "stop@1239",
+                                            "span": {
+                                              "start": 1603,
+                                              "end": 1607
+                                            }
+                                          },
+                                          {
+                                            "kind": "Binding",
+                                            "binding": "current@537",
+                                            "span": {
+                                              "start": 1617,
+                                              "end": 1624
+                                            }
+                                          }
+                                        ]
+                                      },
+                                      "span": {
+                                        "start": 1603,
+                                        "end": 1639
+                                      }
+                                    }
+                                  ],
+                                  "span": {
+                                    "start": 1596,
+                                    "end": 1640
+                                  }
+                                }
+                              ],
+                              "children": [
+                                {
+                                  "kind": "Interpolation",
+                                  "value": {
+                                    "code": "`Go to ${stop.page}`",
+                                    "span": {
+                                      "start": 1659,
+                                      "end": 1679
+                                    },
+                                    "refs": [
+                                      {
+                                        "kind": "Binding",
+                                        "binding": "stop@1239",
+                                        "span": {
+                                          "start": 1668,
+                                          "end": 1672
+                                        }
+                                      }
+                                    ]
+                                  },
+                                  "span": {
+                                    "start": 1658,
+                                    "end": 1680
+                                  }
+                                }
+                              ],
+                              "span": {
+                                "start": 1574,
+                                "end": 1704
+                              }
+                            }
+                          ],
+                          "span": {
+                            "start": 1574,
+                            "end": 1704
+                          }
+                        }
+                      ],
+                      "span": {
+                        "start": 1489,
+                        "end": 1718
+                      }
+                    },
+                    {
+                      "kind": "If",
+                      "branches": [
+                        {
+                          "condition": {
+                            "code": "stop.kind === \"gap\"",
+                            "span": {
+                              "start": 1733,
+                              "end": 1752
+                            },
+                            "refs": [
+                              {
+                                "kind": "Binding",
+                                "binding": "stop@1239",
+                                "span": {
+                                  "start": 1733,
+                                  "end": 1737
+                                }
+                              }
+                            ]
+                          },
+                          "children": [
+                            {
+                              "kind": "Element",
+                              "tag": "span",
+                              "attributes": [],
+                              "children": [
+                                {
+                                  "kind": "Text",
+                                  "value": "…",
+                                  "span": {
+                                    "start": 1777,
+                                    "end": 1778
+                                  }
+                                }
+                              ],
+                              "span": {
+                                "start": 1771,
+                                "end": 1785
+                              }
+                            }
+                          ],
+                          "span": {
+                            "start": 1733,
+                            "end": 1785
+                          }
+                        },
+                        {
+                          "children": [
+                            {
+                              "kind": "Element",
+                              "tag": "button",
+                              "attributes": [
+                                {
+                                  "kind": "Static",
+                                  "name": "type",
+                                  "value": "button",
+                                  "span": {
+                                    "start": 1826,
+                                    "end": 1839
+                                  }
+                                }
+                              ],
+                              "children": [
+                                {
+                                  "kind": "Element",
+                                  "tag": "b",
+                                  "attributes": [],
+                                  "children": [
+                                    {
+                                      "kind": "Interpolation",
+                                      "value": {
+                                        "code": "stop.page === current ? \"here\" : \"there\"",
+                                        "span": {
+                                          "start": 1861,
+                                          "end": 1901
+                                        },
+                                        "refs": [
+                                          {
+                                            "kind": "Binding",
+                                            "binding": "stop@1239",
+                                            "span": {
+                                              "start": 1861,
+                                              "end": 1865
+                                            }
+                                          },
+                                          {
+                                            "kind": "Binding",
+                                            "binding": "current@537",
+                                            "span": {
+                                              "start": 1875,
+                                              "end": 1882
+                                            }
+                                          }
+                                        ]
+                                      },
+                                      "span": {
+                                        "start": 1860,
+                                        "end": 1902
+                                      }
+                                    }
+                                  ],
+                                  "span": {
+                                    "start": 1857,
+                                    "end": 1906
+                                  }
+                                },
+                                {
+                                  "kind": "Interpolation",
+                                  "value": {
+                                    "code": "` at ${stop.page}`",
+                                    "span": {
+                                      "start": 1924,
+                                      "end": 1942
+                                    },
+                                    "refs": [
+                                      {
+                                        "kind": "Binding",
+                                        "binding": "stop@1239",
+                                        "span": {
+                                          "start": 1931,
+                                          "end": 1935
+                                        }
+                                      }
+                                    ]
+                                  },
+                                  "span": {
+                                    "start": 1923,
+                                    "end": 1943
+                                  }
+                                }
+                              ],
+                              "span": {
+                                "start": 1818,
+                                "end": 1967
+                              }
+                            }
+                          ],
+                          "span": {
+                            "start": 1818,
+                            "end": 1967
+                          }
+                        }
+                      ],
+                      "span": {
+                        "start": 1733,
+                        "end": 1981
+                      }
+                    }
+                  ],
+                  "span": {
+                    "start": 1260,
+                    "end": 1998
+                  }
+                },
+                "span": {
+                  "start": 1228,
+                  "end": 2009
+                }
+              }
+            ],
+            "span": {
+              "start": 1214,
+              "end": 2022
+            }
+          }
+        ],
+        "span": {
+          "start": 581,
+          "end": 2033
+        }
+      }
+    }
+  ],
+  "exports": [
+    {
+      "kind": "default",
+      "name": "default",
+      "local": "PageTrail",
+      "span": {
+        "start": 488,
+        "end": 2040
+      }
+    }
+  ],
+  "types": [
+    {
+      "name": "Stop",
+      "exported": true,
+      "code": "type Stop = { kind: \"gap\"; key: string } | { kind: \"page\"; key: string; page: number };",
+      "span": {
+        "start": 56,
+        "end": 143
+      }
+    },
+    {
+      "name": "PageTrailProps",
+      "exported": true,
+      "code": "interface PageTrailProps {\n  lead: Stop;\n  stops: Stop[];\n  current: number;\n}",
+      "span": {
+        "start": 152,
+        "end": 230
+      }
+    }
+  ],
+  "imports": [
+    {
+      "specifier": "./TrailButton.uf.tsx",
+      "file": "TrailButton.uf.tsx",
+      "api": {
+        "file": "TrailButton.uf.tsx",
+        "components": [
+          {
+            "name": "TrailButton",
+            "export": "default",
+            "props": [
+              {
+                "name": "page",
+                "optional": false,
+                "type": "number"
+              },
+              {
+                "name": "active",
+                "optional": false,
+                "type": "\"true\" | \"false\""
+              }
+            ],
+            "events": [],
+            "models": [],
+            "slots": [],
+            "exposes": [],
+            "inheritAttrs": true,
+            "root": "element",
+            "rootTag": "button",
+            "fallthroughTag": "button",
+            "fallthroughOwn": {
+              "attributes": [
+                {
+                  "name": "type",
+                  "value": "button"
+                },
+                {
+                  "name": "class",
+                  "value": "trail-button"
+                },
+                {
+                  "name": "data-active"
+                }
+              ],
+              "listeners": []
+            },
+            "refTag": "button",
+            "refFallthrough": true
+          }
+        ],
+        "keys": []
+      },
+      "names": [
+        {
+          "kind": "Component",
+          "imported": "default",
+          "local": "TrailButton",
+          "span": {
+            "start": 7,
+            "end": 18
+          }
+        }
+      ],
+      "span": {
+        "start": 0,
+        "end": 47
+      }
+    }
+  ]
+}
