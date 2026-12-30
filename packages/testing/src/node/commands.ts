@@ -135,9 +135,9 @@ export interface InputContext {
  * the hover would wait on until it timed out (ADR-0189). The hover waits until the element is
  * stable and the one under the point, then moves the mouse to the point Playwright's click would
  * press; a move before a click then refuses a disabled element, which that click would wait on
- * until it timed out. The presses and releases happen where the mouse is, as in Playwright's click. A key is Playwright's
- * keyboard's, and a character its US layout lacks is inserted as text with no key, as Vitest's
- * `userEvent.keyboard` does: its release does nothing.
+ * until it timed out. The presses and releases happen where the mouse is, as in Playwright's
+ * click. A key is Playwright's keyboard's, and a character its US layout lacks is inserted as text
+ * with no key, as Vitest's `userEvent.keyboard` does: its release does nothing.
  */
 export async function ufInput(context: InputContext, request: InputRequest): Promise<InputResult> {
 	const { mouse, keyboard } = context.page;

@@ -261,8 +261,10 @@ of its `unframework.config.ts`, built from the pieces the corpus's harness uses.
 
   An action reads its target before it starts, since the page is settled: a locator that matches
   nothing fails at once, with an error that names it (ADR-0189). The rest of an input waits at most
-  the provider's action timeout (5 s). A key a test leaves held is released when it ends. On a target that runs no client code an action throws: the
-  test should declare `requires: ["interactivity"]`.
+  the provider's action timeout (5 s).
+
+  A key a test leaves held is released when it ends. On a target that runs no client code an action
+  throws: the test should declare `requires: ["interactivity"]`.
 
 - **`view.clock`**, for a view mounted with `{ clock: true }` (ADR-0050): the page's `setInterval`
   and `clearInterval` are Vitest's fakes, installed before the component mounts. That means its
@@ -454,7 +456,8 @@ handler is missing fails L9 before a later action or assertion can abort the tes
 - A test whose component starts an interval mounts with `{ clock: true }` and moves time only with
   `view.clock.tick(ms)`. Each tick's work is then a step of its own on every target, however loaded
   the machine. Any other timer runs in real time. A spec that waits for it names its wait, with
-  `expect.element(locator, { timeout })` or `expect.poll`, and a fixed wait only proves that nothing more happens (after an unmount).
+  `expect.element(locator, { timeout })` or `expect.poll`, and a fixed wait only proves that nothing
+  more happens (after an unmount).
 
   No `expectParity`, step or action comes while such a timer that changes the DOM or emits can fire.
   The timer starts from an action after the first `expectParity`, and stops (or the view unmounts)
@@ -492,7 +495,9 @@ handler is missing fails L9 before a later action or assertion can abort the tes
 
   It makes every `expect.element` that names no wait read the page once (ADR-0189). One that names
   only an `interval` waits the project's `expect.poll.timeout`, and the project must set it.
-  Otherwise Vitest 5 would wait for the whole test's timeout. After L13 it records **L8**, the spec's own behavior. L8 fails with the test's own errors (its
+  Otherwise Vitest 5 would wait for the whole test's timeout.
+
+  After L13 it records **L8**, the spec's own behavior. L8 fails with the test's own errors (its
   assertions, its hooks, Vitest's "no assertion" error, a failed unmount), but not with a `LayerFailure`.
 
   Then it fails the test with one error holding every other failed layer (L8's errors Vitest reports
