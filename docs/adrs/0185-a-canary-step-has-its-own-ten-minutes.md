@@ -1,6 +1,6 @@
 # ADR-0185: A canary's step has its own ten minutes
 
-- **Status:** Accepted
+- **Status:** Accepted, amended by ADR-0187
 - **Date:** 2026-12-29
 - **Plan:** §7.7, §7.9; amends ADR-0052 and ADR-0115 (the job's timeout stays at ten minutes)
 

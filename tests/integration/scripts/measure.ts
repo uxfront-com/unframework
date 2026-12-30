@@ -323,15 +323,7 @@ async function measure(options: ReturnType<typeof parseArgs>): Promise<number> {
 	});
 
 	const root = child.pid;
-	const seen = new Set<string>();
-	/** The tree now. What it finds stays known, so an orphan is still found once it reparents. */
-	const observe = (pid: number, processes = listProcesses()): Array<ProcessInfo> => {
-		const members = membersOf(processes, pid, seen);
-		for (const member of members) {
-			seen.add(identityOf(member));
-		}
-		return members;
-	};
+	const observe = treeObserver();
 
 	let peakKib = 0;
 	let samples = 0;
@@ -455,6 +447,26 @@ async function measure(options: ReturnType<typeof parseArgs>): Promise<number> {
 	writeFileSync(join(directory, `${label}.json`), `${JSON.stringify(report, null, 2)}\n`);
 	// A command that exits 0 on SIGTERM still did not finish its work.
 	return completed ? exitStatus : exitStatus || 1;
+}
+
+/** Reads a tree now. What it finds stays known, so an orphan is still found once it reparents. */
+function treeObserver(): (pid: number, processes?: Array<ProcessInfo>) => Array<ProcessInfo> {
+	const seen = new Set<string>();
+	return (pid, processes = listProcesses()) => {
+		const members = membersOf(processes, pid, seen);
+		for (const member of members) {
+			seen.add(identityOf(member));
+		}
+		return members;
+	};
+}
+
+/**
+ * Stops a command started in a process group of its own (`detached`), with everything it started:
+ * `stopTree`, for a script that did not watch the tree.
+ */
+export function stopProcessTree(root: number): Promise<void> {
+	return stopTree(root, treeObserver());
 }
 
 /**

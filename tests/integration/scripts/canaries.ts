@@ -1,9 +1,10 @@
 // `pnpm test:canaries` (plan §7.7): runs each canary against the projects that verify its layer,
 // with UF_CANARY=<id>, and fails unless the run failed and the layer caught the canary on every
 // case and target it corrupts, in every sub-check the canary names (harness/canary-verdict.ts).
-// Each run's parity matrix, the specs it could not load and its log go to `.canary/<id>/`; a
-// canary of several Vitest runs keeps each run's matrix and load failures in
-// `.canary/<id>/<run>/`, and their logs in one, each after a header line.
+// Each run's parity matrix, the specs it could not load, the specs it started and its log go to
+// `.canary/<id>/`; a canary of several Vitest runs keeps each run's matrix and load failures in
+// `.canary/<id>/<run>/`, and their logs in one, each after a header line. The log is written as
+// Vitest prints, so a run that is stopped leaves it.
 //
 //   pnpm test:canaries                    every canary
 //   pnpm test:canaries L7-wrong-text …    some of them
@@ -11,8 +12,21 @@
 //                                         layer or one canary)
 //   pnpm test:canaries L8 --shard 1/2     a part of the cases, as CI runs a browser canary
 //                                         (ADR-0052)
-import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
+//   pnpm test:canaries L8 --time-limit 570   stop after that many seconds, say which specs had
+//                                         not finished, and fail without a verdict, as CI
+//                                         does just before its step's limit (ADR-0187)
+import type { ChildProcess } from "node:child_process";
+import {
+	appendFileSync,
+	existsSync,
+	mkdirSync,
+	readFileSync,
+	renameSync,
+	rmSync,
+	writeFileSync,
+} from "node:fs";
 import { basename, join, relative } from "node:path";
+import { setTimeout as delay } from "node:timers/promises";
 
 import { LAYERS } from "@unframework.dev/testing/node";
 import type { LayerName, PartialMatrix, ProjectKind } from "@unframework.dev/testing/node";
@@ -30,8 +44,11 @@ import type { CanaryRun, CanaryVerdict } from "../harness/canary-verdict.ts";
 import { listCases } from "../harness/cases.ts";
 import { LOAD_FAILURES, readLoadFailures } from "../harness/load-failures.ts";
 import { CANARY_DIR, ROOT } from "../harness/paths.ts";
+import { readRunningSpecs, RUNNING_SPECS } from "../harness/running-specs.ts";
+import type { RunningSpecs } from "../harness/running-specs.ts";
 import { selectTargets } from "../harness/targets.ts";
-import { runVitest } from "./vitest.ts";
+import { stopProcessTree } from "./measure.ts";
+import { startVitest } from "./vitest.ts";
 
 const PROJECTS: Record<ProjectKind, string> = {
 	compile: "compile",
@@ -70,27 +87,42 @@ export interface CanaryShard {
 	count: number;
 }
 
-/** The canaries the arguments name, and the shard `--shard <index>/<count>` names, if any. */
+/**
+ * The canaries the arguments name, the shard `--shard <index>/<count>` names, if any, and the
+ * seconds `--time-limit <seconds>` gives the whole script, if any.
+ */
 export function parseArguments(argv: ReadonlyArray<string>): {
 	names: Array<string>;
 	shard: CanaryShard | undefined;
+	timeLimit: number | undefined;
 } {
 	const names: Array<string> = [];
 	let shard: CanaryShard | undefined;
+	let timeLimit: number | undefined;
 	for (let index = 0; index < argv.length; index += 1) {
 		const argument = argv[index]!;
 		if (argument === "--") {
 			continue;
 		}
-		const option = /^--shard(?:=(.*))?$/s.exec(argument);
+		const option = /^--(shard|time-limit)(?:=(.*))?$/s.exec(argument);
 		if (!option) {
 			names.push(argument);
+			continue;
+		}
+		const value = option[2] ?? argv[(index += 1)] ?? "";
+		if (option[1] === "time-limit") {
+			if (timeLimit !== undefined) {
+				throw new Error("--time-limit is given twice.");
+			}
+			timeLimit = /^\d+(?:\.\d+)?$/.test(value) ? Number(value) : 0;
+			if (!(timeLimit > 0)) {
+				throw new Error(`--time-limit takes a number of seconds above 0: "${value}".`);
+			}
 			continue;
 		}
 		if (shard) {
 			throw new Error("--shard is given twice.");
 		}
-		const value = option[1] ?? argv[(index += 1)] ?? "";
 		const match = /^(\d+)\/(\d+)$/.exec(value);
 		const [part, count] = [Number(match?.[1]), Number(match?.[2])];
 		if (!match || part < 1 || part > count) {
@@ -100,7 +132,7 @@ export function parseArguments(argv: ReadonlyArray<string>): {
 		}
 		shard = { index: part, count };
 	}
-	return { names, shard };
+	return { names, shard, timeLimit };
 }
 
 /**
@@ -187,13 +219,65 @@ export function combineRuns(runs: ReadonlyArray<CanaryRun>): CanaryRun {
 	};
 }
 
-/** Runs one canary and judges whether its layer caught it everywhere it should. */
-function runCanary(
+/** A canary that the time limit stopped in one of its Vitest runs: it has no verdict. */
+export interface OutOfTime {
+	/** The canary's id. */
+	canary: string;
+	shard: CanaryShard | undefined;
+	/** The Vitest run it was in, named as `canaryRuns` names it. */
+	run: string;
+	specs: RunningSpecs;
+	/** The log, relative to the integration package. */
+	log: string;
+	/** The canaries of the same script that had not started. */
+	notStarted: ReadonlyArray<string>;
+}
+
+/**
+ * What the log says of a canary that ran out of time: its shard, each spec that had not
+ * finished, and that it has no verdict, which is not `NOT CAUGHT` (ADR-0187). A spec's last test
+ * is the last one Vitest reported, which a stuck worker may have passed.
+ */
+export function outOfTimeReport(stopped: OutOfTime): Array<string> {
+	const { canary, shard, run, specs, log, notStarted } = stopped;
+	const part = shard ? `, shard ${shard.index}/${shard.count}` : "";
+	const head = `[uf:canaries] ${canary}${part}: OUT OF TIME, no verdict. Its ${run} run had finished ${specs.finished} spec(s)`;
+	return [
+		specs.open.length
+			? `${head}, and these had not finished:`
+			: `${head}, and none was running: Vitest was starting or closing.`,
+		...specs.open.map(
+			({ project, file, lastTest }) =>
+				`    ${project} ${file}${lastTest === undefined ? "" : ` (last test reported: ${JSON.stringify(lastTest)})`}`,
+		),
+		`    log: ${log}`,
+		...(notStarted.length ? [`    not started, no verdict: ${notStarted.join(", ")}`] : []),
+	];
+}
+
+/**
+ * Runs `vitest run <args>` with its output appended to `log` as it comes, and resolves to its exit
+ * status, or to `undefined` when the script's time ran out first.
+ */
+type RunVitest = (
+	args: ReadonlyArray<string>,
+	env: NodeJS.ProcessEnv,
+	log: string,
+) => Promise<number | undefined>;
+
+/**
+ * Runs one canary and judges whether its layer caught it everywhere it should. A canary whose
+ * time ran out is not judged: it resolves to the name of the Vitest run it was in.
+ */
+async function runCanary(
 	canary: Canary,
 	targets: ReadonlyArray<string>,
 	cases: ReadonlyArray<CanaryCase>,
 	shard: CanaryShard | undefined,
-): CanaryVerdict & { log: string; seconds: number } {
+	runVitest: RunVitest,
+): Promise<
+	(CanaryVerdict & { log: string; seconds: number }) | { outOfTime: string; log: string }
+> {
 	const directory = join(CANARY_DIR, canary.id);
 	rmSync(directory, { recursive: true, force: true });
 	mkdirSync(directory, { recursive: true });
@@ -201,11 +285,21 @@ function runCanary(
 	delete env.UF_UPDATE;
 	const matrixFile = join(directory, "parity-matrix.json");
 	const failuresFile = join(directory, LOAD_FAILURES);
+	const log = join(directory, "vitest.log");
+	// The log is written as the output comes, so a run that is stopped leaves what it printed.
+	writeFileSync(log, "");
 	const started = performance.now();
 	const vitestRuns = canaryRuns(canary, targets, cases, shard);
 	const several = vitestRuns.length > 1;
-	const runs = vitestRuns.map(({ name, args }) => {
-		const { status, stdout } = runVitest(args, env, "pipe");
+	const runs: Array<CanaryRun> = [];
+	for (const { name, args } of vitestRuns) {
+		if (several) {
+			appendFileSync(log, `[uf:canaries] ${name}: vitest run ${args.join(" ")}\n`);
+		}
+		const status = await runVitest(args, env, log);
+		if (status === undefined) {
+			return { outOfTime: name, log };
+		}
 		const matrix = existsSync(matrixFile)
 			? (JSON.parse(readFileSync(matrixFile, "utf8")) as PartialMatrix)
 			: undefined;
@@ -218,16 +312,9 @@ function runCanary(
 				renameSync(file, join(directory, name, basename(file)));
 			}
 		}
-		return {
-			status,
-			stdout: several ? `[uf:canaries] ${name}: vitest run ${args.join(" ")}\n${stdout}` : stdout,
-			projects: matrix?.byProject,
-			loadFailures,
-		};
-	});
+		runs.push({ status, projects: matrix?.byProject, loadFailures });
+	}
 	const seconds = (performance.now() - started) / 1000;
-	const log = join(directory, "vitest.log");
-	writeFileSync(log, runs.map(({ stdout }) => stdout).join(""));
 	return {
 		...judgeCanary(canary, combineRuns(runs), targets, cases),
 		log,
@@ -235,8 +322,8 @@ function runCanary(
 	};
 }
 
-function main(): number {
-	const { names, shard } = parseArguments(process.argv.slice(2));
+async function main(): Promise<number> {
+	const { names, shard, timeLimit } = parseArguments(process.argv.slice(2));
 	const canaries = selectCanaries(names);
 	const targets = selectTargets(process.env.UF_TARGETS);
 	// Every kind of project is judged on the shard's cases: shards 1 to n judge each case once.
@@ -245,9 +332,69 @@ function main(): number {
 	if (shard) {
 		print(`[uf:canaries] Shard ${shard.index}/${shard.count}: ${cases.length} cases.`);
 	}
+
+	// The limit counts from here and covers every canary of the script. Its timer holds nothing
+	// open: a script whose canaries have all been judged ends at once.
+	const outOfTime =
+		timeLimit === undefined
+			? new Promise<undefined>(() => {})
+			: delay(timeLimit * 1000, undefined, { ref: false });
+	let running: ChildProcess | undefined;
+	let stopped: Promise<never> | undefined;
+	const runVitest: RunVitest = async (args, env, log) => {
+		// A group of its own, so the whole tree can be stopped, the browsers with it.
+		const vitest = startVitest(args, env, {
+			ownGroup: true,
+			onOutput: (chunk) => appendFileSync(log, chunk),
+		});
+		running = vitest.child;
+		const ended = await Promise.race([vitest.done, outOfTime]);
+		// An interrupt is stopping this Vitest: its end is not a run to judge.
+		if (stopped) {
+			return stopped;
+		}
+		if (!ended) {
+			return undefined;
+		}
+		running = undefined;
+		return ended.status;
+	};
+	/** Stops the Vitest that is running, once, and ends the script as failed. */
+	const stop = (): Promise<never> =>
+		(stopped ??= (async () => {
+			if (running?.pid !== undefined) {
+				await stopProcessTree(running.pid);
+			}
+			// Not `exitCode`: a process the stop left may hold Vitest's pipes open.
+			process.exit(1);
+		})());
+	// Vitest's group is not the terminal's, so an interrupt is passed on. Not `once`: a second
+	// signal must not end this script while the tree is being stopped.
+	for (const signal of ["SIGINT", "SIGTERM", "SIGHUP"] as const) {
+		process.on(signal, () => void stop());
+	}
+
 	const missed: Array<string> = [];
-	for (const canary of canaries) {
-		const verdict = runCanary(canary, targets, cases, shard);
+	const missedLine = () =>
+		`[uf:canaries] ${missed.length} of ${canaries.length} canaries were not caught: ${missed.join(", ")}. Logs and matrices: ${relative(ROOT, CANARY_DIR)}/<id>/.`;
+	for (const [position, canary] of canaries.entries()) {
+		const verdict = await runCanary(canary, targets, cases, shard, runVitest);
+		if ("outOfTime" in verdict) {
+			// The report first, so a slow stop cannot lose it. A canary out of time is not a missed
+			// one: only those judged earlier are.
+			const report = outOfTimeReport({
+				canary: canary.id,
+				shard,
+				run: verdict.outOfTime,
+				specs: readRunningSpecs(join(CANARY_DIR, canary.id, RUNNING_SPECS)),
+				log: relative(ROOT, verdict.log),
+				notStarted: canaries.slice(position + 1).map(({ id }) => id),
+			});
+			for (const line of [...report, ...(missed.length ? [missedLine()] : [])]) {
+				print(line);
+			}
+			return stop();
+		}
 		print(
 			`[uf:canaries] ${canary.id} (${canary.layer}, ${canaryProjects(canary).join(" + ")}): ${verdict.caught ? "caught" : "NOT CAUGHT"} in ${verdict.seconds.toFixed(1)} s`,
 		);
@@ -264,12 +411,12 @@ function main(): number {
 	}
 	print(
 		missed.length
-			? `[uf:canaries] ${missed.length} of ${canaries.length} canaries were not caught: ${missed.join(", ")}. Logs and matrices: ${relative(ROOT, CANARY_DIR)}/<id>/.`
+			? missedLine()
 			: `[uf:canaries] All ${canaries.length} canaries were caught on every case and target they corrupt (${targets.join(", ")}${shard ? `; shard ${shard.index}/${shard.count}` : ""}).`,
 	);
 	return missed.length ? 1 : 0;
 }
 
 if (import.meta.main) {
-	process.exitCode = main();
+	process.exitCode = await main();
 }

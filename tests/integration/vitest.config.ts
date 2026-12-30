@@ -29,6 +29,7 @@ import {
 	referencesOnly,
 } from "./harness/projects.ts";
 import { QUARANTINE, validateQuarantine } from "./harness/quarantine.ts";
+import { RUNNING_SPECS, RunningSpecsReporter } from "./harness/running-specs.ts";
 import { harnessSequencer } from "./harness/sequencer.ts";
 import { REFERENCE, selectTargets } from "./harness/targets.ts";
 import { scheduledRun } from "./scripts/lanes.ts";
@@ -79,11 +80,16 @@ const config: ViteUserConfig = defineConfig({
 				...(mode.canary ? { canaryDir: join(CANARY_DIR, mode.canary) } : {}),
 			}),
 			// A canary run's specs that could not load: the evidence of the golden guard in a
-			// browser project, where no test records a cell.
+			// browser project, where no test records a cell. And its specs that have not finished:
+			// what a canary that runs out of time says it was on (ADR-0187).
 			...(mode.canary
 				? [
 						new LoadFailureReporter({
 							file: join(CANARY_DIR, mode.canary, LOAD_FAILURES),
+							root: ROOT,
+						}),
+						new RunningSpecsReporter({
+							file: join(CANARY_DIR, mode.canary, RUNNING_SPECS),
 							root: ROOT,
 						}),
 					]
