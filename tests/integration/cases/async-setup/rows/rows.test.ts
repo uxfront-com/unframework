@@ -25,7 +25,7 @@ describeTargets("async-setup/rows", () => {
 			await view.expectParity("switched");
 			await expect.element(view.getByText("User linus")).toBeVisible();
 			await expect.element(view.getByText("User hopper")).toBeVisible();
-			await expect.poll(() => view.getByRole("listitem").all()).toHaveLength(4);
+			expect(view.getByRole("listitem").all()).toHaveLength(4);
 		},
 	);
 });

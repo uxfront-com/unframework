@@ -15,12 +15,12 @@ async function holds(view: View, name: string, model: string) {
 			.getByRole("status")
 			.element()
 			.textContent?.match(/\[[^\]]*\]/g) ?? [];
-	await expect.poll(() => models()[FIELDS.indexOf(name)]).toBe(`[${model}]`);
+	expect(models()[FIELDS.indexOf(name)]).toBe(`[${model}]`);
 }
 
 async function shows(view: View, name: string, text: string) {
 	const field = view.getByLabelText(name).element() as HTMLInputElement;
-	await expect.poll(() => field.value).toBe(text);
+	expect(field.value).toBe(text);
 }
 
 describeTargets("models/number-retyped", () => {

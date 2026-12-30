@@ -45,7 +45,7 @@ import {
 	unexpectedConsole,
 } from "./browser/console.ts";
 import { prepareSpecFile } from "./browser/determinism.ts";
-import { boundElementTimeout } from "./browser/element-timeout.ts";
+import { installExpectElement } from "./browser/expect-element.ts";
 import { installFrames } from "./browser/frames.ts";
 import { isHydrateProject } from "./browser/hydrate.ts";
 import { installMatchers } from "./browser/matchers.ts";
@@ -70,7 +70,7 @@ if (hydrating) {
 installFrames(inject("ufHarness").frames);
 installConsoleCapture();
 beginSpecFileConsole();
-boundElementTimeout();
+installExpectElement();
 installMatchers();
 installNavigationGuard();
 

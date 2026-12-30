@@ -15,9 +15,9 @@ async function shows(view: View, name: string, value: string) {
 			.getByRole("status")
 			.element()
 			.textContent?.match(/\[[^\]]*\]/g) ?? [];
-	await expect.poll(() => models()[FIELDS.indexOf(name)]).toBe(`[${value}]`);
+	expect(models()[FIELDS.indexOf(name)]).toBe(`[${value}]`);
 	const field = view.getByLabelText(name).element() as HTMLInputElement;
-	await expect.poll(() => field.value).toBe(value);
+	expect(field.value).toBe(value);
 }
 
 describeTargets("models/write-back", () => {

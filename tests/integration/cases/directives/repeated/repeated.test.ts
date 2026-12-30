@@ -78,7 +78,7 @@ describeTargets("directives/repeated", () => {
 			// The template ref beside the directive holds its element.
 			await view.user.click(view.getByRole("button", { name: "Check" }));
 			await view.expectParity("checked");
-			await expect.poll(() => view.container.querySelector("output")?.textContent).toBe("note");
+			expect(view.container.querySelector("output")?.textContent).toBe("note");
 
 			mark = trace.mark();
 			await view.user.click(view.getByRole("button", { name: "Add row" }));

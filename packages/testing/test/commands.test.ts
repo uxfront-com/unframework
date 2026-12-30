@@ -257,6 +257,10 @@ describe("ufInput", () => {
 						calls.push(`enabled ${selector}`);
 						return !selector.includes("disabled");
 					},
+					isVisible: async () => {
+						calls.push(`visible ${selector}`);
+						return !selector.includes("hidden");
+					},
 					hover: async (options: object) =>
 						void calls.push(`hover ${selector} ${JSON.stringify(options)}`),
 				}),
@@ -279,10 +283,12 @@ describe("ufInput", () => {
 		});
 		await ufInput(context, { kind: "wheel", deltaX: 0, deltaY: 100 });
 		expect(calls).toEqual([
+			"visible internal:role=button",
 			"hover internal:role=button {}",
 			"enabled internal:role=button",
 			"down 1",
 			"up 1",
+			"visible internal:role=button",
 			'hover internal:role=button {"position":{"x":4,"y":4}}',
 			"wheel 0 100",
 		]);
@@ -297,10 +303,23 @@ describe("ufInput", () => {
 		// A hover is no click: a disabled element takes it.
 		await ufInput(context, { kind: "move", locator: disabled, check: "hover" });
 		expect(calls).toEqual([
+			"visible internal:role=button[disabled]",
 			"hover internal:role=button[disabled] {}",
 			"enabled internal:role=button[disabled]",
+			"visible internal:role=button[disabled]",
 			"hover internal:role=button[disabled] {}",
 		]);
+	});
+
+	it("refuses an element that is not visible before the move, where Playwright's hover would wait", async () => {
+		const { calls, context } = recording();
+		const hidden = { selector: "internal:text=hidden", locator: "getByText('hidden')" };
+		for (const check of ["click", "hover"] as const) {
+			await expect(ufInput(context, { kind: "move", locator: hidden, check })).rejects.toThrow(
+				"getByText('hidden') is not visible: the pointer cannot reach it. Move onto it once it is visible.",
+			);
+		}
+		expect(calls).toEqual(["visible internal:text=hidden", "visible internal:text=hidden"]);
 	});
 
 	it("presses a key, and inserts a character the layout lacks as text with no key", async () => {

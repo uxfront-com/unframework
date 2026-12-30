@@ -15,7 +15,7 @@ const field = (view: View<SharedFieldProps>, name: string, group?: string) =>
 
 async function shows(view: View<SharedFieldProps>, name: string, text: string, group?: string) {
 	const element = () => field(view, name, group).element() as HTMLInputElement;
-	await expect.poll(() => element().value).toBe(text);
+	expect(element().value).toBe(text);
 }
 
 describeTargets("models/shared-in-list", () => {

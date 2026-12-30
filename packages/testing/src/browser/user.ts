@@ -93,6 +93,9 @@ export function createUser(host: UserHost): ViewUser {
 			...(target === undefined ? [] : [underRoot(host.testId, target, kind)]),
 			...args.filter((arg) => arg !== undefined).map((arg) => JSON.stringify(arg)),
 		];
+		// The page is settled, so a target that matches nothing never will (ADR-0189): the locator's
+		// own read fails now, with its element error, where Playwright would wait its action timeout.
+		target?.element();
 		return host.perform(parts.join(" "), inputs());
 	};
 	return {
