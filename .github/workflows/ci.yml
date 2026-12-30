@@ -8,7 +8,15 @@ on:
   # `Merge gate` decides whether it lands (ADR-0123).
   merge_group:
     types: [checks_requested]
+  # By hand, every job runs, every shard of every canary included (ADR-0084, ADR-0188).
   workflow_dispatch:
+    inputs:
+      canaries:
+        description: "The canaries to run, as canary-matrix.ts lists them, like `L8 L11`. Empty: all."
+        type: string
+      max-workers:
+        description: "VITEST_MAX_WORKERS for the canaries that run in a page. Empty: the harness decides."
+        type: string
 
 # A new push to a PR supersedes the run in progress. Runs on main always finish. Each merge group
 # has a ref of its own (gh-readonly-queue/main/…), so one group never cancels another.
@@ -278,6 +286,8 @@ jobs:
   #   request only on the harness's own (HARNESS_PATHS), and a push to main none. Documentation
   #   that no test reads skips the test jobs on every event but workflow_dispatch, which runs them
   #   all, and Build runs too for the docs site's sources.
+  # Then canary-matrix.ts prints the matrices of the two canary jobs (ADR-0188). It has no rule for
+  # a push to main, which runs no canary.
   # `shell: bash` sets errexit and pipefail, which a step with no `shell` lacks: a failed diff or
   # script, or an event the script has no rule for, turns this job red and never passes as a skip
   # (P2), and Merge gate fails on it. `source` is empty unless Filter succeeded. Each gated job
@@ -294,6 +304,8 @@ jobs:
       canaries: ${{ steps.filter.outputs.canaries }}
       tests: ${{ steps.filter.outputs.tests }}
       build: ${{ steps.filter.outputs.build }}
+      matrix: ${{ steps.filter.outputs.matrix }}
+      node-matrix: ${{ steps.filter.outputs.node-matrix }}
       source: ${{ steps.filter.outcome == 'success' && steps.shared.outputs.source || '' }}
     steps:
       - name: Checkout
@@ -320,6 +332,8 @@ jobs:
           EVENT_NAME: ${{ github.event_name }}
           BASE_SHA: ${{ github.event.merge_group.base_sha }}
           BEFORE_SHA: ${{ github.event.before }}
+          RUN_NUMBER: ${{ github.run_number }}
+          CANARIES: ${{ inputs.canaries }}
         run: |
           if [ "$EVENT_NAME" = "pull_request" ]; then
             git diff --no-renames --name-only HEAD^1 HEAD | node tests/integration/scripts/canary-paths.ts --event "$EVENT_NAME" >> "$GITHUB_OUTPUT"
@@ -330,15 +344,23 @@ jobs:
           else
             node tests/integration/scripts/canary-paths.ts --event "$EVENT_NAME" < /dev/null >> "$GITHUB_OUTPUT"
           fi
+          if [ "$EVENT_NAME" != "push" ]; then
+            node tests/integration/scripts/canary-matrix.ts --event "$EVENT_NAME" --turn "$RUN_NUMBER" --canaries "$CANARIES" >> "$GITHUB_OUTPUT"
+          fi
 
   # Each live layer has a canary: a corruption that layer must catch. A job fails if any of its
-  # canaries passes (plan §7.7). Each entry's `canaries` is what `pnpm test:canaries` takes: a
-  # layer's canaries, or one canary where a layer has two that run the browser projects or that
-  # outgrow the step's ten minutes (L6). A canary whose specs run, in the browser or the hydrate
-  # projects, waits out a timeout at most of their failures, on every target, so it runs in
-  # shards, each on a part of the cases (ADR-0052, ADR-0115).
-  # harness/canaries.unit.test.ts holds the matrix to every canary, once or in every shard, at
+  # canaries passes (plan §7.7). The jobs are listed in tests/integration/scripts/canary-matrix.ts,
+  # and the `changes` job prints this run's: a layer's canaries, or one canary where a layer has two
+  # that run the browser projects or that outgrow the step's ten minutes (L6). A canary whose specs
+  # run, in the browser or the hydrate projects, waits out a timeout at most of their failures, on
+  # every target, so it runs in shards, each on a part of the cases (ADR-0052, ADR-0115).
+  # harness/canaries.unit.test.ts holds the list to every canary, once or in every shard, at
   # most one browser canary per job, and shards for each whose browser or hydrate specs run.
+  # A pull request and the merge queue run a sample (ADR-0188): one shard of each sharded canary,
+  # shard `run_number mod n + 1`, and every other canary whole. So a green gate proves that each
+  # layer still catches its canary on that part of the cases, on every target. nightly.yml proves
+  # the other shards, so a miss there can stay on main until someone reads the next nightly. A run
+  # that is run again keeps its number, and its shards. workflow_dispatch runs every shard.
   # The merge queue runs them when its group changes a path that can change a canary's answer: the
   # list is CANARY_PATHS in tests/integration/scripts/canary-paths.ts, Markdown left out. A pull
   # request runs them only when it changes the harness itself (HARNESS_PATHS), where a canary is
@@ -355,98 +377,66 @@ jobs:
   # The `Canaries` step has the ten minutes, so a slow container start takes none of them. The
   # job's twenty only stop what surrounds that step. When a shard nears the step's ten, its count
   # goes up, and neither limit does (ADR-0185).
+  # This job has the canaries that run in a page. `canaries-node` below has the others.
   canaries:
-    name: "Canaries (${{ matrix.canaries }}${{ matrix.shard && format(', shard {0}', matrix.shard) || '' }})"
+    name: "Canaries (${{ matrix.name }})"
     needs: changes
-    if: ${{ needs.changes.outputs.canaries == 'true' && needs.changes.outputs.source != 'false' }}
+    if: ${{ needs.changes.outputs.canaries == 'true' && needs.changes.outputs.source != 'false' && needs.changes.outputs.matrix != '' }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     container:
       image: mcr.microsoft.com/playwright:v1.65.1-noble
     strategy:
       fail-fast: false
-      matrix:
-        include:
-          - canaries: L1
-          - canaries: L2
-          - canaries: L3
-          - canaries: L4
-          - canaries: L5
-          - canaries: L6-wrong-text
-          - canaries: L6-golden-guard
-          - canaries: L7
-            shard: 1/3
-          - canaries: L7
-            shard: 2/3
-          - canaries: L7
-            shard: 3/3
-          - canaries: L8
-            shard: 1/5
-          - canaries: L8
-            shard: 2/5
-          - canaries: L8
-            shard: 3/5
-          - canaries: L8
-            shard: 4/5
-          - canaries: L8
-            shard: 5/5
-          - canaries: L9-unwired-handler
-            shard: 1/2
-          - canaries: L9-unwired-handler
-            shard: 2/2
-          - canaries: L9-rerender-text
-            shard: 1/3
-          - canaries: L9-rerender-text
-            shard: 2/3
-          - canaries: L9-rerender-text
-            shard: 3/3
-          - canaries: L10-root-hidden
-            shard: 1/3
-          - canaries: L10-root-hidden
-            shard: 2/3
-          - canaries: L10-root-hidden
-            shard: 3/3
-          - canaries: L10-root-inverted
-            shard: 1/3
-          - canaries: L10-root-inverted
-            shard: 2/3
-          - canaries: L10-root-inverted
-            shard: 3/3
-          - canaries: L10-stylesheet-rule-dropped
-            shard: 1/2
-          - canaries: L10-stylesheet-rule-dropped
-            shard: 2/2
-          - canaries: L11
-            shard: 1/2
-          - canaries: L11
-            shard: 2/2
-          - canaries: L12-client-text
-            shard: 1/2
-          - canaries: L12-client-text
-            shard: 2/2
-          - canaries: L12-unwired-listener
-            shard: 1/2
-          - canaries: L12-unwired-listener
-            shard: 2/2
-          - canaries: L13-console-warn
-            shard: 1/4
-          - canaries: L13-console-warn
-            shard: 2/4
-          - canaries: L13-console-warn
-            shard: 3/4
-          - canaries: L13-console-warn
-            shard: 4/4
-          - canaries: L13-qwik-handler-throws
-            shard: 1/2
-          - canaries: L13-qwik-handler-throws
-            shard: 2/2
-          - canaries: L14-map-shifted
-          - canaries: L14-ssr-map-shifted
-          - canaries: L14-browser-map-shifted
-            shard: 1/2
-          - canaries: L14-browser-map-shifted
-            shard: 2/2
-          - canaries: L15
+      matrix: ${{ fromJSON(needs.changes.outputs.matrix) }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup
+        uses: uxfront-com/.github/.github/actions/setup@35f7cdaf9b3c62c04b411c6c454c6f75ae43e54b # main
+
+      # Only a run by hand gives it. An empty VITEST_MAX_WORKERS would still count as the caller's,
+      # and drop the page budget the harness sets (`groupPages`, ADR-0129).
+      - name: Set the workers
+        if: ${{ inputs.max-workers != '' }}
+        env:
+          MAX_WORKERS: ${{ inputs.max-workers }}
+        run: echo "VITEST_MAX_WORKERS=$MAX_WORKERS" >> "$GITHUB_ENV"
+
+      # The script stops itself 30 s before the step's limit, so a canary that stalls still says
+      # which specs had not finished, and its log is uploaded (ADR-0187).
+      - name: Canaries
+        timeout-minutes: 10
+        run: pnpm test:canaries ${{ matrix.args }} --time-limit 570
+
+      # A canary that was not caught leaves its Vitest log and matrix in .canary/<id>. The job's
+      # index tells a canary's shards apart: an artefact's name takes no `/`.
+      - name: Upload the canary runs
+        if: ${{ failure() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: canaries-${{ matrix.canaries }}-${{ strategy.job-index }}
+          path: tests/integration/.canary
+          include-hidden-files: true
+          if-no-files-found: ignore
+          overwrite: true
+          retention-days: 7
+
+  # The canaries that run no page: the compiler, the toolchains, the server renders and the bench.
+  # The same job as `canaries` with no container, so none waits for one to start (ADR-0188).
+  # canary-matrix.unit.test.ts holds each canary to its job by the projects it runs.
+  canaries-node:
+    name: "Canaries (${{ matrix.name }})"
+    needs: changes
+    if: ${{ needs.changes.outputs.canaries == 'true' && needs.changes.outputs.source != 'false' && needs.changes.outputs.node-matrix != '' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.changes.outputs.node-matrix) }}
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -460,7 +450,7 @@ jobs:
       # which specs had not finished, and its log is uploaded (ADR-0187).
       - name: Canaries
         timeout-minutes: 10
-        run: pnpm test:canaries ${{ matrix.canaries }}${{ matrix.shard && format(' --shard {0}', matrix.shard) || '' }} --time-limit 570
+        run: pnpm test:canaries ${{ matrix.args }} --time-limit 570
 
       # A canary that was not caught leaves its Vitest log and matrix in .canary/<id>. The job's
       # index tells a canary's shards apart: an artefact's name takes no `/`.
@@ -718,6 +708,7 @@ jobs:
         baselines,
         changes,
         canaries,
+        canaries-node,
         bench,
         parity,
         pack,

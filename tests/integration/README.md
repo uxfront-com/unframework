@@ -14,6 +14,7 @@ pnpm test:baselines:check # compare the browser projects with them, as CI does, 
 pnpm test:canaries        # prove that every live layer catches the corruption it exists for
 pnpm test:canaries L8     # the canaries of one layer, or name canaries by id
 pnpm test:canaries L8 --shard 1/2   # a part of the cases, as CI runs a browser canary (ADR-0052)
+pnpm test:canaries L13-console-warn --shard 2/4 --skip-node   # without its node projects, which shard 1 runs (ADR-0188)
 pnpm test:canaries L8 --time-limit 570   # stop after 570 s and say which specs had not finished, as CI does (ADR-0187)
 ```
 
@@ -592,14 +593,20 @@ of them (`--project`, `pnpm test:baselines:check`) is a partial run.
   browser projects in each. A canary whose specs run, in the browser or the hydrate projects,
   waits out a timeout at most of their failures, so it runs in shards (`--shard 1/2`, ADR-0052,
   ADR-0115): each holds a part of the cases, runs its specs in the browser and hydrate projects
-  and every other project whole, and is judged on its cases alone. Each job passes
+  and every other project whole. Its page projects are judged on its cases, and its node projects
+  on every case, so one shard of a run is enough for them, and the others pass `--skip-node`
+  (ADR-0188). `scripts/canary-matrix.ts` lists the jobs. A pull request and the merge queue run a
+  sample: one shard of each sharded canary, shard `run_number mod n + 1`, and every other canary
+  whole. `nightly.yml` and a run by hand run every shard, so a miss in a shard the gate left out can
+  stay on `main` until someone reads the next nightly. The canaries that run no page have a job with
+  no container, `canaries-node`. Each job passes
   `--time-limit 570`, 30 seconds under its step's ten minutes (ADR-0185). A script that reaches its limit prints `OUT OF TIME, no
   verdict` with each project and spec that had started and not finished, stops Vitest and fails:
   the canary is not judged, and the job's artifact holds the `vitest.log` written until then
   (ADR-0187). A pull request runs the matrix only when it changes a path that can change a
   canary's answer: `CANARY_PATHS` in `scripts/canary-paths.ts` lists them, Markdown left out, and a
   skipped job counts as passed. A push to `main` runs none of it, `workflow_dispatch` runs all of
-  it, and `nightly.yml` runs it whole every night, in Chromium (ADR-0073, ADR-0084). A change to
+  it, or the canaries its `canaries` input names, and `nightly.yml` runs it whole every night, in Chromium (ADR-0073, ADR-0084). A change to
   documentation alone skips the test jobs too, on a pull request, in the merge queue and on a push
   to `main`, unless it changes a doc a test reads (`TESTED_DOCS` in the same script). `Build` still
   runs for a page of the docs site. A release-only change, like the Version Packages pull request
@@ -667,6 +674,8 @@ of them (`--project`, `pnpm test:baselines:check`) is a partial run.
 - `harness/canaries.ts`, `canary-verdict.ts`, `load-failures.ts`, `running-specs.ts`: the
   canaries, how `pnpm test:canaries` judges each run, the specs a canary run could not load, and
   the specs it has started and not finished, which a canary that runs out of time names (ADR-0187).
+  `canary-matrix.unit.test.ts` tests which canary jobs a run of CI starts
+  (`scripts/canary-matrix.ts`, ADR-0188).
   `canaries-script.unit.test.ts` runs the script on a real canary, and stops it: by its time limit,
   without `ps`, and by an interrupt.
   `canaries.unit.test.ts` tests each canary on components of its own, and `canaries-corpus.ts`
