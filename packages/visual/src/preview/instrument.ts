@@ -1,16 +1,22 @@
 // An example's controls (ADR-0113): the preview gives an example one optional prop per control,
 // and binds it on each instance of the control's component that leaves that prop unset, so the
-// example's own values hold. The rewrite exists only for the preview's servers, through the
-// unframework plugin's `transformSource`: `unframework visual`, the tests and the corpus read the
-// example as written.
+// example's own values hold. A prop the example's `@controls` names is the exception (ADR-0186):
+// its control starts at the value every instance sets, and is bound on each with that value as
+// its fallback. The rewrite exists only for the preview's servers, through the unframework
+// plugin's `transformSource`: `unframework visual`, the tests and the corpus read the example as
+// written.
 import { readFile } from "node:fs/promises";
 import { posix } from "node:path";
 
 import { compile, createFileResolver, createSyntacticOracle } from "@unframework.dev/compiler";
-import type { Resolver } from "@unframework.dev/compiler";
+import type { Diagnostic, Resolver } from "@unframework.dev/compiler";
+import { createDiagnostic } from "@unframework.dev/diagnostics";
 import { walk } from "@unframework.dev/ir";
-import type { ComponentNode, UfModule } from "@unframework.dev/ir";
+import type { ComponentNode, PropAttribute, UfModule } from "@unframework.dev/ir";
 
+import { EXAMPLE_SUFFIX, readControlsTag } from "../examples.ts";
+import type { ControlsTag, NamedProp } from "../examples.ts";
+import { startingAt } from "./controls.ts";
 import type { PropControl, PropControls, UncontrolledProp } from "./controls.ts";
 
 /** A live control of an example: a prop of one component, sent under its own key. */
@@ -25,9 +31,12 @@ export interface ExampleControlGroup {
 	component: string;
 	/** Its name. */
 	name: string;
-	/** The props an instance leaves unset somewhere, in member order: each optional. */
+	/**
+	 * The props an instance leaves unset somewhere, and those the example's `@controls` starts at
+	 * the value it sets (ADR-0186), in member order: each optional.
+	 */
 	controls: Array<ExampleControl>;
-	/** The controllable props every instance sets, in member order. */
+	/** The controllable props every instance sets, but those `@controls` starts, in member order. */
 	setByExample: Array<string>;
 	/** The props no control can set, as a component entry lists them. */
 	uncontrolled: Array<UncontrolledProp>;
@@ -46,8 +55,8 @@ interface Instance {
 	component: CatalogueComponent;
 	/** The props the child declares now, as the import's API reads them. */
 	declared: Set<string>;
-	/** The props the instance sets. */
-	set: Set<string>;
+	/** The props the instance sets, by name. */
+	set: Map<string, PropAttribute>;
 	/** Where its binding goes: just after `<Name`. */
 	insertAt: number;
 }
@@ -58,6 +67,9 @@ interface Analysis {
 	/** Just after the `(` of the default export's empty parameter list. */
 	parameterAt: number;
 }
+
+/** The example's file as its diagnostics name it: from the root, with forward slashes. */
+const filenameOf = (root: string, file: string) => posix.relative(toPosix(root), toPosix(file));
 
 /** The prefix of a control's key. */
 const KEY_PREFIX = "ufControl";
@@ -80,7 +92,7 @@ async function analyse(
 	resolver: Resolver,
 	components: ReadonlyArray<CatalogueComponent>,
 ): Promise<Analysis | undefined> {
-	const filename = posix.relative(toPosix(root), toPosix(file));
+	const filename = filenameOf(root, file);
 	let ir: UfModule | undefined;
 	try {
 		const result = await compile(source, { filename, targets: [], resolve: resolver });
@@ -140,8 +152,10 @@ async function analyse(
 				placed = false;
 				return;
 			}
-			const set = new Set(
-				node.attributes.flatMap((attribute) => (attribute.kind === "Prop" ? [attribute.name] : [])),
+			const set = new Map(
+				node.attributes.flatMap((attribute) =>
+					attribute.kind === "Prop" ? [[attribute.name, attribute] as const] : [],
+				),
 			);
 			instances.push({ ...match, set, insertAt });
 		},
@@ -185,12 +199,103 @@ function afterTagName(source: string, node: ComponentNode): number | undefined {
 	return /[\s/>]/.test(source[at] ?? "") ? at : undefined;
 }
 
+/** The controls an example's `@controls` starts, by component and by prop. */
+type Starts = Map<CatalogueComponent, Map<string, PropControl>>;
+
+/**
+ * The control each prop `@controls` names starts as (ADR-0186): the component's own, optional, at
+ * the value every instance sets. A name that can't apply gets none, and the end of the sentence
+ * that says why: a component the example doesn't render, or that two it renders share the name of,
+ * a prop with no control, an instance that leaves it unset or sets a value the control can't start
+ * at, or two instances with different values.
+ */
+function startingControls(
+	instances: ReadonlyArray<Instance>,
+	named: ReadonlyArray<NamedProp>,
+): { starts: Starts; refused: Array<[name: NamedProp, why: string]> } {
+	const starts: Starts = new Map();
+	const refused: Array<[NamedProp, string]> = [];
+	for (const name of named) {
+		const rendered = [
+			...new Set(
+				instances.flatMap(({ component }) =>
+					component.name === name.component ? [component] : [],
+				),
+			),
+		];
+		const [component] = rendered;
+		const control = component?.controls.find((each) => each.name === name.prop);
+		const start = !component
+			? `it renders no component named ${name.component} that the preview lists`
+			: rendered.length > 1
+				? `two components it renders are named ${name.component}`
+				: control
+					? startOf(control, instancesOf(instances, component))
+					: `${name.component} has no control for ${name.prop}`;
+		if (typeof start === "string") {
+			refused.push([name, start]);
+		} else {
+			starts.set(component!, (starts.get(component!) ?? new Map()).set(name.prop, start));
+		}
+	}
+	return { starts, refused };
+}
+
+const instancesOf = (instances: ReadonlyArray<Instance>, component: CatalogueComponent) =>
+	instances.filter((each) => each.component === component);
+
+/**
+ * A control as optional, starting at the one literal each of its component's instances sets its
+ * prop to, or the end of the sentence that says why it can't.
+ */
+function startOf(control: PropControl, instances: ReadonlyArray<Instance>): PropControl | string {
+	const { name } = instances[0]!.component;
+	const values = instances.map((each) => each.set.get(control.name)?.value.code);
+	if (values.includes(undefined)) {
+		return `an instance of ${name} leaves it unset`;
+	}
+	const starts = values.map((value) => startingAt({ ...control, optional: true }, value!));
+	const unread = values[starts.indexOf(undefined)];
+	if (unread !== undefined) {
+		return `an instance of ${name} sets it to ${unread}, which is not a value its control can start at`;
+	}
+	return new Set(starts.map((each) => each!.default)).size > 1
+		? `its instances of ${name} set it to different values`
+		: starts[0]!;
+}
+
+/** UF7012, at the tag, for each prop of `@controls` that can't start its control. */
+function refusals(
+	tag: ControlsTag,
+	filename: string,
+	refused: ReadonlyArray<[name: NamedProp, why: string]>,
+): Array<Diagnostic> {
+	const example = posix.basename(filename).slice(0, -EXAMPLE_SUFFIX.length);
+	return refused.map(([name, why]) =>
+		createDiagnostic("UF7012", {
+			file: filename,
+			// A tag that names a prop has its span.
+			span: tag.span!,
+			message: `The example ${example}'s @controls names ${name.component}.${name.prop}, but ${why}, so that prop is as it is without the tag.`,
+			help: "Name a prop that every instance of its component sets to the same literal: a string, a number, a boolean or one of the prop's options.",
+		}),
+	);
+}
+
+/** What {@link exampleControls} gives. */
+export interface ExampleControls {
+	groups: Array<ExampleControlGroup>;
+	/** UF7012 at the example's `@controls`, for the tag or for a prop it names that can't apply. */
+	diagnostics: Array<Diagnostic>;
+}
+
 /**
  * The control groups of an example, in the order of each component's first instance. A component
- * with no controllable prop gets none. A controllable prop that every instance sets is named as
- * set by the example, and every other one is a live control, with a key numbered across the
- * example, group by group, in member order. Gives none for an example the preview cannot
- * instrument.
+ * with no controllable prop gets none. A prop the example's `@controls` names is a live control
+ * that starts at the value every instance sets (ADR-0186). Any other controllable prop that every
+ * instance sets is named as set by the example, and the rest are live controls. Each live control
+ * has a key numbered across the example, group by group, in member order. Gives no group for an
+ * example the preview cannot instrument.
  */
 export async function exampleControls(
 	source: string,
@@ -198,11 +303,14 @@ export async function exampleControls(
 	root: string,
 	resolver: Resolver,
 	components: ReadonlyArray<CatalogueComponent>,
-): Promise<Array<ExampleControlGroup>> {
+): Promise<ExampleControls> {
+	const filename = filenameOf(root, file);
+	const tag = readControlsTag(source, filename);
 	const analysis = await analyse(source, file, root, resolver, components);
 	if (!analysis) {
-		return [];
+		return { groups: [], diagnostics: tag.diagnostics };
 	}
+	const { starts, refused } = startingControls(analysis.instances, tag.props);
 	const order: Array<CatalogueComponent> = [];
 	for (const { component } of analysis.instances) {
 		if (!order.includes(component)) {
@@ -215,14 +323,15 @@ export async function exampleControls(
 		if (!component.controls.length) {
 			continue;
 		}
-		const instances = analysis.instances.filter((each) => each.component === component);
+		const instances = instancesOf(analysis.instances, component);
 		const controls: Array<ExampleControl> = [];
 		const setByExample: Array<string> = [];
 		for (const control of component.controls) {
-			if (instances.every((each) => each.set.has(control.name))) {
+			const start = starts.get(component)?.get(control.name);
+			if (!start && instances.every((each) => each.set.has(control.name))) {
 				setByExample.push(control.name);
 			} else {
-				controls.push({ ...control, optional: true, key: `${KEY_PREFIX}${next++}` });
+				controls.push({ ...(start ?? control), optional: true, key: `${KEY_PREFIX}${next++}` });
 			}
 		}
 		groups.push({
@@ -233,15 +342,17 @@ export async function exampleControls(
 			uncontrolled: component.uncontrolled,
 		});
 	}
-	return groups;
+	return { groups, diagnostics: [...tag.diagnostics, ...refusals(tag, filename, refused)] };
 }
 
 /**
  * The example with its controls bound, or `undefined` to serve it as written: when it has no live
  * control, or the analysis cannot place them. Each instance of a group's component takes
  * ` <prop>={<parameter>.<key>}` just after its tag name for each live control whose prop it leaves
- * unset, and the empty parameter list takes `<parameter>: { <key>?: <type>; … }`. Nothing adds a
- * line break, so each line keeps its number. The groups are those the preview started with: an
+ * unset, and the empty parameter list takes `<parameter>: { <key>?: <type>; … }`. A prop the
+ * source's `@controls` starts takes the control before the value each instance sets,
+ * `<prop>={<parameter>.<key> ?? <value>}` (ADR-0186). Nothing adds a line break, so each line keeps
+ * its number. The groups are those the preview started with: an
  * instance an edit adds gets its component's controls, and a component new to the example gets
  * none until a restart.
  */
@@ -261,6 +372,10 @@ export async function instrumentExample(
 		return undefined;
 	}
 	const parameter = freeName(source);
+	const { starts } = startingControls(
+		analysis.instances,
+		readControlsTag(source, filenameOf(root, file)).props,
+	);
 	const insertions: Array<[at: number, text: string]> = [];
 	const used = new Set<ExampleControl>();
 	for (const instance of analysis.instances) {
@@ -268,10 +383,17 @@ export async function instrumentExample(
 		let text = "";
 		for (const control of group?.controls ?? []) {
 			// A prop the child no longer declares, after an edit, would fail the compile.
-			if (instance.set.has(control.name) || !instance.declared.has(control.name)) {
+			if (!instance.declared.has(control.name)) {
 				continue;
 			}
-			text += ` ${control.name}={${parameter}.${control.key}}`;
+			const set = instance.set.get(control.name);
+			if (!set) {
+				text += ` ${control.name}={${parameter}.${control.key}}`;
+			} else if (starts.get(instance.component)?.has(control.name)) {
+				insertions.push(...fallbackBinding(set, `${parameter}.${control.key}`));
+			} else {
+				continue;
+			}
 			used.add(control);
 		}
 		if (text) {
@@ -291,6 +413,25 @@ export async function instrumentExample(
 		result = result.slice(0, at) + text + result.slice(at);
 	}
 	return result;
+}
+
+/**
+ * What makes a prop's literal the fallback of `binding`: `tone="warn"` reads
+ * `tone={<binding> ?? "warn"}`, and `size={3}` reads `size={<binding> ?? 3}`. Only text goes in, so
+ * the value stays as written, on its line.
+ */
+function fallbackBinding(
+	attribute: PropAttribute,
+	binding: string,
+): Array<[at: number, text: string]> {
+	const { start, end } = attribute.value.span;
+	// A value in braces ends before its `}`. A quoted one ends its attribute, and needs braces.
+	return attribute.span.end > end
+		? [[start, `${binding} ?? `]]
+		: [
+				[start, `{${binding} ?? `],
+				[end, "}"],
+			];
 }
 
 /** `ufPreview`, or `ufPreview<n>` with the first `n` the source does not use. */

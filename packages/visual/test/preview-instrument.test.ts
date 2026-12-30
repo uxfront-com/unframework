@@ -63,6 +63,7 @@ const ADR = fileURLToPath(
 	),
 );
 const FLAGS = join(FIXTURE, "examples/Flags.example.uf.tsx");
+const WARNINGS = join(FIXTURE, "examples/Warnings.example.uf.tsx");
 
 /**
  * The fixture's example with a component of its own, whose `Flag` is not the example's instance.
@@ -246,6 +247,109 @@ describe("exampleTransform", () => {
 			"export default function Tag({ size }: { size?: number }) {\n  return <p>{size}</p>;\n}\n",
 		);
 		expect(await transform(file, readFileSync(file, "utf8"))).toBeUndefined();
+	});
+});
+
+describe("a control @controls starts (ADR-0186)", () => {
+	const warnings = () => readFileSync(WARNINGS, "utf8");
+	const PARAMETER =
+		'export default function Warnings(ufPreview: { ufControl0?: boolean; ufControl1?: "info" | "warn" | "error"; ufControl2?: number; ufControl3?: string }) {';
+	const changed = (source: string, result: string) => {
+		const before = source.split("\n");
+		const after = result.split("\n");
+		expect(after).toHaveLength(before.length);
+		return after.flatMap((line, index) => (line === before[index] ? [] : [line.trim()]));
+	};
+
+	it("is bound on every instance, before the value each sets, on the same lines", async () => {
+		const source = warnings();
+		const { result } = await rewrite(source, FIXTURE, WARNINGS);
+		// `on`, which the tag doesn't name, reaches only the instance that leaves it unset, and
+		// `Badge`'s `tone` and each `label` are as written.
+		expect(changed(source, result!)).toEqual([
+			PARAMETER,
+			'<Flag label="first" tone={ufPreview.ufControl1 ?? "warn"} size={ufPreview.ufControl2 ?? 3} on={true} />',
+			'<Flag on={ufPreview.ufControl0} label="second" tone={ufPreview.ufControl1 ?? "warn"} size={ufPreview.ufControl2 ?? 3} />',
+			'<Badge text={ufPreview.ufControl3 ?? "note"} tone="error" />',
+		]);
+		const fixed = staticExampleTransform(
+			FIXTURE,
+			await readCatalogue(FIXTURE, join(FIXTURE, "src")),
+		)!;
+		expect(await fixed(WARNINGS, source)).toBe(result);
+	});
+
+	it(
+		"gives a source that compiles on all eight targets with no diagnostics",
+		{ timeout: 120_000 },
+		async () => {
+			const { result } = await rewrite(warnings(), FIXTURE, WARNINGS);
+			const typeOracle = createSyntacticOracle({ root: FIXTURE, readFile: read });
+			try {
+				const resolver = createFileResolver({ root: FIXTURE, readFile: read, typeOracle });
+				const compiled = await compile(result!, {
+					filename: "examples/Warnings.example.uf.tsx",
+					targets: TARGETS,
+					resolve: resolver,
+				});
+				expect(compiled.diagnostics).toEqual([]);
+				expect(Object.keys(compiled.outputs).toSorted()).toEqual(TARGETS.toSorted());
+			} finally {
+				await typeOracle.dispose();
+			}
+		},
+	);
+
+	it("keeps a value written over several lines, or in quotes of its own, where it was", async () => {
+		const source = warnings()
+			.replace('tone="warn" size={3} on', "tone='warn' size={\n\t\t\t\t(3)\n\t\t\t} on")
+			.replace('text="note"', 'text = "it\'s"');
+		const { result } = await rewrite(source, FIXTURE, WARNINGS);
+		expect(changed(source, result!)).toEqual([
+			PARAMETER,
+			"<Flag label=\"first\" tone={ufPreview.ufControl1 ?? 'warn'} size={",
+			"(ufPreview.ufControl2 ?? 3)",
+			'<Flag on={ufPreview.ufControl0} label="second" tone={ufPreview.ufControl1 ?? "warn"} size={ufPreview.ufControl2 ?? 3} />',
+			'<Badge text = {ufPreview.ufControl3 ?? "it\'s"} tone="error" />',
+		]);
+	});
+
+	it("follows an edit: the new value is the fallback, and a prop that no longer applies is as written", async () => {
+		const bound = async (edit: (source: string) => string) => {
+			const source = edit(warnings());
+			return changed(source, (await rewrite(source, FIXTURE, WARNINGS)).result!).slice(1);
+		};
+		// Both instances move to another value: each keeps its own as the fallback.
+		expect(await bound((source) => source.replaceAll("{3}", "{4}"))).toEqual([
+			'<Flag label="first" tone={ufPreview.ufControl1 ?? "warn"} size={ufPreview.ufControl2 ?? 4} on={true} />',
+			'<Flag on={ufPreview.ufControl0} label="second" tone={ufPreview.ufControl1 ?? "warn"} size={ufPreview.ufControl2 ?? 4} />',
+			'<Badge text={ufPreview.ufControl3 ?? "note"} tone="error" />',
+		]);
+		// The instances now differ in `tone`, and the tag no longer names `Badge.text`: neither is
+		// bound where it is set, so no control changes what the example shows.
+		expect(
+			await bound((source) =>
+				source.replace('tone={"warn"}', 'tone="error"').replace(" Badge.text", ""),
+			),
+		).toEqual([
+			'<Flag label="first" tone="warn" size={ufPreview.ufControl2 ?? 3} on={true} />',
+			'<Flag on={ufPreview.ufControl0} label="second" tone="error" size={ufPreview.ufControl2 ?? 3} />',
+		]);
+		// An instance drops the prop: it takes the control alone, and the other keeps its value.
+		expect(await bound((source) => source.replace(' tone={"warn"}', ""))).toEqual([
+			'<Flag label="first" tone="warn" size={ufPreview.ufControl2 ?? 3} on={true} />',
+			'<Flag on={ufPreview.ufControl0} tone={ufPreview.ufControl1} label="second" size={ufPreview.ufControl2 ?? 3} />',
+			'<Badge text={ufPreview.ufControl3 ?? "note"} tone="error" />',
+		]);
+	});
+
+	it("leaves an example with no @controls as ADR-0113 binds it, whatever its instances set", async () => {
+		// Every instance sets `tone` to one literal, as a tagged example's do: no tag, no binding.
+		const source = warnings().replace(" * @controls Flag.tone Flag.size Badge.text\n", " *\n");
+		const { result } = await rewrite(source, FIXTURE, WARNINGS);
+		expect(changed(source, result!).slice(1)).toEqual([
+			'<Flag on={ufPreview.ufControl0} label="second" tone={"warn"} size={3} />',
+		]);
 	});
 });
 

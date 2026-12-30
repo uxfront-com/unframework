@@ -307,6 +307,70 @@ type KnownTag = (typeof KNOWN_TAGS)[number];
 /** A decimal number, as `@order` takes it: no hex, no `Infinity`, nothing after it. */
 const DECIMAL = /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?$/i;
 
+/** A prop an example's `@controls` names: a component the example renders, by name, and its prop. */
+export interface NamedProp {
+	component: string;
+	prop: string;
+}
+
+/** What {@link readControlsTag} gives. */
+export interface ControlsTag {
+	/** The props the tag names, in its order, each once: none without a tag, or with a malformed one. */
+	props: Array<NamedProp>;
+	/** The tag's line, where a prop that can't start its control is reported. */
+	span?: { start: number; end: number };
+	/** UF7012 at a tag that is empty, has a word that isn't `<Component>.<prop>` or is given twice. */
+	diagnostics: Array<Diagnostic>;
+}
+
+/** A word of `@controls`: a component's name and a prop's, with one dot between them. */
+const NAMED_PROP = /^([^.]+)\.([^.]+)$/;
+
+/**
+ * Reads the `@controls` tag of the doc comment on an example's default export (ADR-0186): one or
+ * more `<Component>.<prop>` words, separated by whitespace, each a prop whose control starts at the
+ * value the example sets. A malformed tag is UF7012 (a warning) at the tag, and names nothing, so
+ * every prop keeps the control it has without it.
+ */
+export function readControlsTag(source: string, filename: string): ControlsTag {
+	const given = docComment(source, filename)?.tags.filter((tag) => tag.name === "controls") ?? [];
+	const [tag] = given;
+	if (!tag) {
+		return { props: [], diagnostics: [] };
+	}
+	const name = basename(filename).slice(0, -EXAMPLE_SUFFIX.length);
+	const malformed = (at: DocTag, message: string): ControlsTag => ({
+		props: [],
+		diagnostics: [
+			createDiagnostic("UF7012", {
+				file: filename,
+				span: at.span,
+				message: `${message}, so the preview gives its props the controls they have without the tag.`,
+				help: "Name each prop once, as <Component>.<prop>, separated by spaces: @controls Button.variant.",
+			}),
+		],
+	});
+	if (given.length > 1) {
+		return malformed(given[1]!, `The example ${name} gives @controls ${given.length} times`);
+	}
+	const words = [...new Set(tag.value.split(/\s+/).filter(Boolean))];
+	if (!words.length) {
+		return malformed(tag, `The example ${name}'s @controls is empty`);
+	}
+	const props: Array<NamedProp> = [];
+	for (const word of words) {
+		const match = NAMED_PROP.exec(word);
+		if (!match) {
+			return malformed(
+				tag,
+				`The example ${name}'s @controls has the word ${word}, which is not <Component>.<prop>`,
+			);
+		}
+		props.push({ component: match[1]!, prop: match[2]! });
+	}
+	return { props, span: tag.span, diagnostics: [] };
+}
+
 /** One example's metadata, from its source. */
 function exampleMetadata(
 	example: Example,

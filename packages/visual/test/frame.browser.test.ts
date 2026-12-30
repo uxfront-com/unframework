@@ -263,6 +263,77 @@ describe("startFrame, standalone with an embed's options", () => {
 		expect(submitted.defaultPrevented).toBe(true);
 	});
 
+	it("renders a control the example starts with the pick, and with the example's own value once reset (ADR-0186)", async () => {
+		framePage("example=examples/Buttons&controls=true");
+		const calls: Calls = { mounts: [], rerenders: [] };
+		// `variant` as the catalogue gives it where `@controls` names it: it starts at the example's
+		// `secondary`, and the example reads it before its own value, as the rewrite binds it.
+		const started: Array<ExampleControlGroup> = [
+			{
+				component: "src/Button",
+				name: "Button",
+				controls: [
+					{
+						name: "variant",
+						optional: true,
+						kind: "select",
+						options: ["primary", "secondary"],
+						initial: "secondary",
+						default: "secondary",
+						key: "ufControl0",
+					},
+				],
+				setByExample: [],
+				uncontrolled: [],
+			},
+		];
+		const render = (props: unknown) =>
+			`<button data-variant="${(props as { ufControl0?: string }).ufControl0 ?? "secondary"}">Cancel</button>`;
+		startFrame({
+			...frameOptions(calls),
+			controls: { "example:examples/Buttons": started },
+			mount: (_component, container, options) => {
+				calls.mounts.push({ theme: undefined, scheme: "", panel: true, props: options.props });
+				container.innerHTML = render(options.props);
+				return Promise.resolve({
+					rerender: (props) => {
+						calls.rerenders.push(props);
+						container.innerHTML = render(props);
+						return Promise.resolve();
+					},
+					unmount: () => Promise.resolve(),
+				});
+			},
+		});
+		await vi.waitFor(() => expect(calls.mounts).toHaveLength(1));
+		const shown = () => area().querySelector("button")!.dataset.variant;
+		const radios = [...shadow().querySelectorAll<HTMLInputElement>("input[type='radio']")];
+		const status = () => shadow().querySelector("[role='status']")!.textContent;
+
+		// It opens on the example's value, with no Unset, and nothing is sent.
+		expect(radios.map((radio) => [radio.value, radio.checked])).toEqual([
+			["primary", false],
+			["secondary", true],
+		]);
+		expect(shadow().textContent).not.toContain("Set by the example");
+		expect(calls.mounts[0]!.props).toEqual({});
+		expect(shown()).toBe("secondary");
+		expect(status()).toBe("Nothing changed");
+
+		radios[0]!.click();
+		await vi.waitFor(() => expect(calls.rerenders).toEqual([{ ufControl0: "primary" }]));
+		expect(shown()).toBe("primary");
+		expect(status()).toBe("1 changed");
+
+		[...shadow().querySelectorAll("button")]
+			.find((each) => each.textContent === "Reset all")!
+			.click();
+		await vi.waitFor(() => expect(calls.rerenders.at(-1)).toEqual({}));
+		expect(shown()).toBe("secondary");
+		expect(radios[1]!.checked).toBe(true);
+		expect(status()).toBe("Nothing changed");
+	});
+
 	it("says an example without controls has none, and renders it", async () => {
 		framePage("example=examples/Buttons&controls=true");
 		const calls: Calls = { mounts: [], rerenders: [] };
