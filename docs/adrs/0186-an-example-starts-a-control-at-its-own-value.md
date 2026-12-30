@@ -46,7 +46,8 @@ about it (ADR-0110, ADR-0114, ADR-0137).
 - **A name that can't apply is UF7012 at the tag, and its prop is as it is without the tag:** a
   component the example doesn't render, or that two of its components share the name of, a prop
   with no control, an instance that leaves the prop unset or sets a value the control can't hold,
-  or two instances with different values. The other names still apply.
+  or two instances with different values. The other names still apply. On an example the preview
+  can't instrument (ADR-0113), every name is refused, since none can apply.
 - **A malformed tag is UF7012 too, and names nothing:** an empty one, a word that isn't
   `<Component>.<prop>`, or a second `@controls`.
 - **The rewrite reads the tag from the source it's given,** and decides with the rule the

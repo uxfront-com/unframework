@@ -280,7 +280,8 @@ that can't start a control. The command prints them to stderr:
   `default` and `initial`, so the panel opens on it and sends nothing. The rewrite binds the
   control on each instance in front of the value it sets, `tone={ufPreview.ufControl1 ?? "warn"}`.
 
-  A name that can't apply is UF7012 at the tag, and its prop is as it is without the tag.
+  A name that can't apply is UF7012 at the tag, and its prop is as it is without the tag. On an
+  example the preview can't instrument, that's every name.
   `startingControls` decides it for the catalog and for the rewrite, which reads the tag from the
   source it's given.
 

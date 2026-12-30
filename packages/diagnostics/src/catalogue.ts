@@ -3186,7 +3186,9 @@ const entries: Array<CatalogueEntry> = [
 			"example renders no listed component of that name, or two of them, when the prop has no",
 			"control, or when its instances don't all set it to the same literal the control can hold. That",
 			"prop keeps the control it has without the tag. Name a prop that every instance sets to one",
-			"string, number, boolean or option: `@controls Button.variant`.",
+			"string, number, boolean or option: `@controls Button.variant`. No name can start a control on an",
+			"example the preview gives no controls: one that declares props, one that doesn't compile, or one",
+			"whose default export isn't written `function Name()`, with an empty parameter list.",
 		].join("\n"),
 	},
 	{

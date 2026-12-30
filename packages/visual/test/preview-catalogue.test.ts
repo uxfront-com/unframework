@@ -552,6 +552,83 @@ describe("an example's controls", () => {
 			]);
 		});
 
+		it("applies a pair that comes before one that can't", async () => {
+			const { groups, warnings } = await read(" * @controls Tag.tone Tag.nope");
+			expect(warnings).toEqual([
+				["@controls Tag.tone Tag.nope", pair("Tag.nope", "Tag has no control for nope")],
+			]);
+			expect(groups[0]!.controls.map((each) => [each.name, each.default])).toEqual([
+				["tone", "warn"],
+				["on", undefined],
+			]);
+		});
+
+		describe("on an example the preview gives no controls", () => {
+			const NO_CONTROLS = "the preview gives this example no controls";
+
+			/** The `Tags` example with `tag`, written so that the preview can't instrument it. */
+			async function unplaced(tag: string, parameters: string, attribute = "") {
+				const root = project({
+					"src/Tag.uf.tsx": TAG,
+					"examples/Tags.example.uf.tsx": `import Tag from "../src/Tag.uf.tsx";\n\n/** ${tag} */\nexport default function Tags(${parameters}) {\n  return <Tag label="a" tone="warn"${attribute} />;\n}\n`,
+				});
+				const source = readFileSync(join(root, "examples/Tags.example.uf.tsx"), "utf8");
+				const catalogue = await readCatalogue(root, join(root, "src"));
+				expect(catalogue.examples[0]!.controls).toEqual([]);
+				return catalogue.diagnostics.map((each) => [
+					each.code,
+					each.severity,
+					each.file,
+					source.slice(each.span.start, each.span.end),
+					each.message,
+				]);
+			}
+
+			it.each([
+				["has a comment in its parameter list", "/* none */", ""],
+				["declares props", "props: { a?: string }", ""],
+				["doesn't compile", "", " on"],
+			])("warns at the tag for each name when the example %s", async (_, parameters, attribute) => {
+				expect(await unplaced("@controls Tag.tone Tag.on", parameters, attribute)).toEqual(
+					["Tag.tone", "Tag.on"].map((name) => [
+						"UF7012",
+						"warning",
+						"examples/Tags.example.uf.tsx",
+						"@controls Tag.tone Tag.on",
+						pair(name, NO_CONTROLS),
+					]),
+				);
+			});
+
+			it("says how to get controls, and not which prop to name", async () => {
+				const root = project({
+					"src/Tag.uf.tsx": TAG,
+					"examples/Tags.example.uf.tsx":
+						'import Tag from "../src/Tag.uf.tsx";\n\n/** @controls Tag.tone */\nexport default function Tags(/* none */) {\n  return <Tag label="a" tone="warn" />;\n}\n',
+				});
+				const { diagnostics } = await readCatalogue(root, join(root, "src"));
+				expect(diagnostics.map((each) => each.help)).toEqual([
+					"The preview gives controls to an example that compiles and whose default export has an empty parameter list, like `function Tags()`.",
+				]);
+			});
+
+			it("warns at a malformed tag there too", async () => {
+				expect(await unplaced("@controls", "/* none */")).toEqual([
+					[
+						"UF7012",
+						"warning",
+						"examples/Tags.example.uf.tsx",
+						"@controls",
+						`The example Tags's @controls is empty${AS_BEFORE}`,
+					],
+				]);
+			});
+
+			it("warns about nothing with no tag", async () => {
+				expect(await unplaced("Tags.", "/* none */")).toEqual([]);
+			});
+		});
+
 		it("reads booleans and numbers, and starts a required prop as an optional control", async () => {
 			const root = project({
 				"src/Box.uf.tsx":

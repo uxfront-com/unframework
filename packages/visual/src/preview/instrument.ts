@@ -264,20 +264,34 @@ function startOf(control: PropControl, instances: ReadonlyArray<Instance>): Prop
 		: starts[0]!;
 }
 
-/** UF7012, at the tag, for each prop of `@controls` that can't start its control. */
+/** The example's name, as its file has it. */
+const exampleName = (filename: string) => posix.basename(filename).slice(0, -EXAMPLE_SUFFIX.length);
+
+/** How to repair a name that an example with controls can't start. */
+const NAME_HELP =
+	"Name a prop that every instance of its component sets to the same literal: a string, a number, a boolean or one of the prop's options.";
+
+/** Why no name applies on an example that {@link analyse} gives nothing for. */
+const NO_CONTROLS = "the preview gives this example no controls";
+
+/**
+ * UF7012, at the tag, for each prop of `@controls` that can't start its control, with `help` for
+ * how to repair it.
+ */
 function refusals(
 	tag: ControlsTag,
 	filename: string,
 	refused: ReadonlyArray<[name: NamedProp, why: string]>,
+	help: string,
 ): Array<Diagnostic> {
-	const example = posix.basename(filename).slice(0, -EXAMPLE_SUFFIX.length);
+	const example = exampleName(filename);
 	return refused.map(([name, why]) =>
 		createDiagnostic("UF7012", {
 			file: filename,
 			// A tag that names a prop has its span.
 			span: tag.span!,
 			message: `The example ${example}'s @controls names ${name.component}.${name.prop}, but ${why}, so that prop is as it is without the tag.`,
-			help: "Name a prop that every instance of its component sets to the same literal: a string, a number, a boolean or one of the prop's options.",
+			help,
 		}),
 	);
 }
@@ -295,7 +309,7 @@ export interface ExampleControls {
  * that starts at the value every instance sets (ADR-0186). Any other controllable prop that every
  * instance sets is named as set by the example, and the rest are live controls. Each live control
  * has a key numbered across the example, group by group, in member order. Gives no group for an
- * example the preview cannot instrument.
+ * example the preview cannot instrument, and refuses every prop its `@controls` names.
  */
 export async function exampleControls(
 	source: string,
@@ -308,7 +322,13 @@ export async function exampleControls(
 	const tag = readControlsTag(source, filename);
 	const analysis = await analyse(source, file, root, resolver, components);
 	if (!analysis) {
-		return { groups: [], diagnostics: tag.diagnostics };
+		// No name can apply, so each one is refused, as on an example with controls.
+		const help = `The preview gives controls to an example that compiles and whose default export has an empty parameter list, like \`function ${exampleName(filename)}()\`.`;
+		const refused = tag.props.map((name): [NamedProp, string] => [name, NO_CONTROLS]);
+		return {
+			groups: [],
+			diagnostics: [...tag.diagnostics, ...refusals(tag, filename, refused, help)],
+		};
 	}
 	const { starts, refused } = startingControls(analysis.instances, tag.props);
 	const order: Array<CatalogueComponent> = [];
@@ -342,7 +362,10 @@ export async function exampleControls(
 			uncontrolled: component.uncontrolled,
 		});
 	}
-	return { groups, diagnostics: [...tag.diagnostics, ...refusals(tag, filename, refused)] };
+	return {
+		groups,
+		diagnostics: [...tag.diagnostics, ...refusals(tag, filename, refused, NAME_HELP)],
+	};
 }
 
 /**
