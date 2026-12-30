@@ -13,6 +13,7 @@ import { originalPositionFor, TraceMap } from "@jridgewell/trace-mapping";
 import { compile, TARGET_NAMES } from "@unframework.dev/compiler";
 import type { CompileResult, OutputFile, TargetName } from "@unframework.dev/compiler";
 import type { ElementNode, RenderNode, UfModule } from "@unframework.dev/ir";
+import { cellOf } from "@unframework.dev/testing/node";
 import type { ProjectKind } from "@unframework.dev/testing/node";
 import { describe, expect, it } from "vitest";
 
@@ -22,12 +23,15 @@ import { bundleSize } from "../scripts/budgets.ts";
 import {
 	canaryRuns,
 	combineRuns,
+	judgeShard,
 	outOfTimeReport,
 	parseArguments,
 	selectCanaries,
 	shardCases,
 	shardFilters,
+	withoutNode,
 } from "../scripts/canaries.ts";
+import { canaryJobs } from "../scripts/canary-matrix.ts";
 import { corruptedTargets } from "./canaries-corpus.ts";
 import {
 	addRootAttribute,
@@ -58,9 +62,11 @@ import { LIVE_LAYERS } from "./quarantine.ts";
 import { caseResolver } from "./sources.ts";
 import { REFERENCE } from "./targets.ts";
 
+/** The canary jobs, in ci.yml and nightly.yml alike: with the container, and without (ADR-0188). */
+const CANARY_JOBS = ["canaries", "canaries-node"] as const;
+
 /** The canary jobs' run line, in ci.yml and nightly.yml alike. */
-const CANARIES_RUN =
-	"run: pnpm test:canaries ${{ matrix.canaries }}${{ matrix.shard && format(' --shard {0}', matrix.shard) || '' }} --time-limit 570\n";
+const CANARIES_RUN = "run: pnpm test:canaries ${{ matrix.args }} --time-limit 570\n";
 
 /**
  * The canary jobs' time limits, in ci.yml and nightly.yml alike: ten minutes for the `Canaries` step,
@@ -101,9 +107,13 @@ function workflowTriggers(file: string): string {
 	return workflow.slice(workflow.indexOf("\non:\n"), workflow.indexOf("\nconcurrency:"));
 }
 
-/** The lines of a job's `matrix.include`. */
-function matrixInclude(job: string): string {
-	return /^ {8}include:\n((?: {10}.*\n)+)/m.exec(job)?.[1] ?? "";
+/** A job's steps, without the one that only a run of ci.yml by hand takes, and its artifact's days. */
+function canarySteps(job: string): string {
+	return job
+		.slice(job.indexOf("    steps:\n"))
+		.replace(/(?: {6}#.*\n)* {6}- name: Set the workers\n(?: {8}.*\n)+\n/, "")
+		.replace(/^( {10}retention-days:) \d+$/m, "$1 n")
+		.replace(/\n+(?: {2}#.*\n)*$/, "\n");
 }
 
 const filename = "fixture/task-list/TaskList.uf.tsx";
@@ -346,21 +356,18 @@ describe("canaries", () => {
 	});
 
 	it("run in CI as a matrix: every canary once or in every shard, at most one browser canary per job, and shards for each whose browser or hydrate specs run", () => {
-		const job = workflowJob("ci.yml", "canaries");
-		expect(job).toContain(CANARIES_RUN);
-		expect(job).toMatch(CANARIES_JOB_LIMIT);
-		expect(job).toMatch(CANARIES_STEP_LIMIT);
-		// An `include` entry a job: its canaries, and its shard if it has one.
-		const include = matrixInclude(job);
-		const entries = [
-			...include.matchAll(/^ {10}- canaries: (\S+)\n(?: {12}shard: (\S+)\n)?/gm),
-		].map(([, names, shard]) => ({
-			name: `${names!}${shard ? ` --shard ${shard}` : ""}`,
-			canaries: selectCanaries([names!]),
-			shard: parseArguments(shard ? ["--shard", shard] : []).shard,
-		}));
-		// Every entry read: one in another shape would drop out of the checks below.
-		expect(entries.length).toBe(include.match(/^ {10}- /gm)?.length);
+		for (const id of CANARY_JOBS) {
+			const job = workflowJob("ci.yml", id);
+			expect(job, id).toContain(CANARIES_RUN);
+			expect(job, id).toMatch(CANARIES_JOB_LIMIT);
+			expect(job, id).toMatch(CANARIES_STEP_LIMIT);
+		}
+		// A job's canaries, and its shard if it has one, from the arguments it passes.
+		const { page, node } = canaryJobs("schedule", undefined);
+		const entries = [...node, ...page].map(({ args }) => {
+			const { names, shard } = parseArguments(args.split(" "));
+			return { name: args, canaries: selectCanaries(names), shard };
+		});
 		// Each canary runs once on every case, or in shards 1 to n of one count.
 		const runs = new Map<string, Array<string>>();
 		for (const { canaries, shard } of entries) {
@@ -393,9 +400,9 @@ describe("canaries", () => {
 		expect(runs.get("L9-rerender-text")).toHaveLength(3);
 		// One job of L12-unwired-listener's whole corpus took 470 to 540 s of the 600 (ADR-0115).
 		expect(runs.get("L12-unwired-listener")).toHaveLength(2);
-		// L13-console-warn's two shards took 300 to 535 s of the 600 with 389 cases, and every shard
-		// runs the ssr projects whole (ADR-0052), in a run before the browser projects' (ADR-0129),
-		// which adds about 110 s a shard: it runs in four.
+		// L13-console-warn's two shards took 300 to 535 s of the 600 with 389 cases, and a shard that
+		// runs the ssr projects runs them whole (ADR-0052), in a run before the browser projects'
+		// (ADR-0129), which adds about 110 s: it runs in four.
 		expect(runs.get("L13-console-warn")).toHaveLength(4);
 		// L6's two canaries, one after the other in one job, took up to all of the 600 s, and GitHub
 		// cancelled a job whose canaries had passed: each runs in a job of its own.
@@ -423,12 +430,24 @@ describe("canaries", () => {
 	});
 
 	it("run in CI only when the changes job says so, and that job fails loud (ADR-0073)", () => {
-		const job = workflowJob("ci.yml", "canaries");
-		expect(job).toMatch(/^ {4}needs: changes$/m);
-		// A release-only change skips them too (ADR-0134), and a failed filter still does.
-		expect(job).toMatch(
-			/^ {4}if: \$\{\{ needs\.changes\.outputs\.canaries == 'true' && needs\.changes\.outputs\.source != 'false' \}\}$/m,
-		);
+		// A release-only change skips them too (ADR-0134), a failed filter still does, and so does a
+		// matrix with no entry, which GitHub refuses (ADR-0188).
+		for (const [id, output] of [
+			["canaries", "matrix"],
+			["canaries-node", "node-matrix"],
+		] as const) {
+			const job = workflowJob("ci.yml", id);
+			expect(job, id).toMatch(/^ {4}needs: changes$/m);
+			expect(job, id).toContain(
+				`    if: \${{ needs.changes.outputs.canaries == 'true' && needs.changes.outputs.source != 'false' && needs.changes.outputs.${output} != '' }}\n`,
+			);
+			expect(job, id).toContain(
+				`      matrix: \${{ fromJSON(needs.changes.outputs.${output}) }}\n`,
+			);
+			expect(workflowJob("ci.yml", "changes")).toContain(
+				`      ${output}: \${{ steps.filter.outputs.${output} }}\n`,
+			);
+		}
 		const changes = workflowJob("ci.yml", "changes");
 		expect(changes).toContain("canaries: ${{ steps.filter.outputs.canaries }}\n");
 		// The shared action compares commits that can sit far below the head, and so does the
@@ -441,6 +460,49 @@ describe("canaries", () => {
 		);
 		expect(changes).toContain('if [ "$EVENT_NAME" = "pull_request" ]; then\n');
 		expect(changes).not.toMatch(/\|\| true|continue-on-error/);
+	});
+
+	// ADR-0188: the script samples a pull request and the merge queue by the run's number, which a
+	// run that is run again keeps, and has no rule for a push, which runs no canary.
+	it("print the canary jobs' matrices in the changes job, on every event but a push (ADR-0188)", () => {
+		const changes = workflowJob("ci.yml", "changes");
+		expect(changes).toContain("RUN_NUMBER: ${{ github.run_number }}\n");
+		expect(changes).toContain("CANARIES: ${{ inputs.canaries }}\n");
+		expect(changes).toContain(
+			[
+				'          if [ "$EVENT_NAME" != "push" ]; then',
+				'            node tests/integration/scripts/canary-matrix.ts --event "$EVENT_NAME" --turn "$RUN_NUMBER" --canaries "$CANARIES" >> "$GITHUB_OUTPUT"',
+				"          fi\n",
+			].join("\n"),
+		);
+		// The job installs nothing, so the script runs on Node alone.
+		expect(changes).not.toContain("actions/setup@");
+	});
+
+	// An empty VITEST_MAX_WORKERS counts as the caller's (`callerWorkers`), which would drop the page
+	// budget of ADR-0129 from every canary run. So a step sets it, and only when a run by hand asks.
+	it("set VITEST_MAX_WORKERS only on a run by hand that gives it (ADR-0188)", () => {
+		expect(workflowJob("ci.yml", "canaries")).toContain(
+			[
+				"      - name: Set the workers",
+				"        if: ${{ inputs.max-workers != '' }}",
+				"        env:",
+				"          MAX_WORKERS: ${{ inputs.max-workers }}",
+				'        run: echo "VITEST_MAX_WORKERS=$MAX_WORKERS" >> "$GITHUB_ENV"\n',
+			].join("\n"),
+		);
+		for (const file of ["ci.yml", "nightly.yml"]) {
+			for (const id of CANARY_JOBS) {
+				expect(workflowJob(file, id), `${file}: ${id}`).not.toContain("VITEST_MAX_WORKERS:");
+			}
+		}
+	});
+
+	it("start a container for the canaries that run in a page alone (ADR-0188)", () => {
+		for (const file of ["ci.yml", "nightly.yml"]) {
+			expect(workflowJob(file, "canaries"), file).toMatch(/^ {4}container:\n {6}image: /m);
+			expect(workflowJob(file, "canaries-node"), file).not.toContain("container:");
+		}
 	});
 
 	// ADR-0123: a merge group's base can sit several commits below its head, which the full
@@ -517,7 +579,7 @@ describe("canaries", () => {
 		expect(needs.replaceAll(/\s/g, "").split(",").filter(Boolean).toSorted()).toEqual(
 			others.toSorted(),
 		);
-		expect(others).toEqual(expect.arrayContaining(["changes", "canaries", "parity"]));
+		expect(others).toEqual(expect.arrayContaining(["changes", ...CANARY_JOBS, "parity"]));
 		expect(gate).toContain("NEEDS: ${{ toJSON(needs) }}\n");
 		expect(gate).toContain(
 			`jq -e '.changes.result == "success" and all(.[]; .result == "success" or .result == "skipped")' <<< "$NEEDS" > /dev/null\n`,
@@ -536,7 +598,9 @@ describe("canaries", () => {
 		expect(parity.split("\n").filter((line) => line.includes("event_name"))).toEqual([
 			"          UF_SCOPE: ${{ github.event_name == 'pull_request' && 'HEAD^1' || '' }}",
 		]);
-		expect(workflowJob("ci.yml", "canaries")).not.toContain("event_name");
+		for (const id of CANARY_JOBS) {
+			expect(workflowJob("ci.yml", id), id).not.toContain("event_name");
+		}
 	});
 
 	// ADR-0084, ADR-0134: a docs-only or release-only change skips the test jobs. Every job but
@@ -546,7 +610,7 @@ describe("canaries", () => {
 	it("leave out the test jobs only when the changes job says so, and run them if it fails (ADR-0084, ADR-0134)", () => {
 		const ids = workflowJobIds("ci.yml");
 		// Merge gate reports on a docs-only pull request too, or the required check stays pending.
-		const ungated = new Set(["changes", "check", "build", "canaries", "gate"]);
+		const ungated = new Set(["changes", "check", "build", ...CANARY_JOBS, "gate"]);
 		expect(ids).toEqual(expect.arrayContaining([...ungated]));
 		const gated = ids.filter((id) => !ungated.has(id));
 		expect(gated.length).toBeGreaterThan(0);
@@ -579,33 +643,51 @@ describe("canaries", () => {
 		);
 	});
 
-	it("run every night with CI's matrix and run line (ADR-0073)", () => {
-		const ci = workflowJob("ci.yml", "canaries");
-		const nightly = workflowJob("nightly.yml", "canaries");
-		expect(matrixInclude(nightly), "the matrices of ci.yml and nightly.yml").toBe(
-			matrixInclude(ci),
+	it("run every shard every night, with CI's steps and time limits (ADR-0073, ADR-0188)", () => {
+		const matrix = workflowJob("nightly.yml", "matrix");
+		expect(matrix).toContain(
+			'run: node tests/integration/scripts/canary-matrix.ts --event schedule >> "$GITHUB_OUTPUT"\n',
 		);
-		expect(matrixInclude(nightly)).not.toBe("");
-		expect(nightly).toContain(CANARIES_RUN);
-		expect(nightly).toMatch(CANARIES_JOB_LIMIT);
-		expect(nightly).toMatch(CANARIES_STEP_LIMIT);
-		expect(nightly).toMatch(/^ {6}fail-fast: false$/m);
-		// The nightly's run is Chromium's, and nothing makes it wait for a filter.
-		expect(nightly).not.toContain("UF_BROWSER");
-		expect(nightly).not.toMatch(/^ {4}(?:needs|if):/m);
+		expect(matrix).not.toContain("actions/setup@");
+		for (const [id, output] of [
+			["canaries", "matrix"],
+			["canaries-node", "node-matrix"],
+		] as const) {
+			const nightly = workflowJob("nightly.yml", id);
+			expect(matrix, id).toContain(`      ${output}: \${{ steps.matrix.outputs.${output} }}\n`);
+			expect(nightly, id).toContain(
+				`      matrix: \${{ fromJSON(needs.matrix.outputs.${output}) }}\n`,
+			);
+			expect(canarySteps(nightly), `${id}'s steps in ci.yml and nightly.yml`).toBe(
+				canarySteps(workflowJob("ci.yml", id)),
+			);
+			expect(nightly, id).toContain(CANARIES_RUN);
+			expect(nightly, id).toMatch(CANARIES_JOB_LIMIT);
+			expect(nightly, id).toMatch(CANARIES_STEP_LIMIT);
+			expect(nightly, id).toMatch(/^ {6}fail-fast: false$/m);
+			// The nightly's run is Chromium's, and it waits for its matrix alone, never for a filter.
+			expect(nightly, id).not.toContain("UF_BROWSER");
+			expect(nightly, id).toMatch(/^ {4}needs: matrix$/m);
+			expect(nightly, id).not.toMatch(/^ {4}if:/m);
+		}
+		expect(canarySteps(workflowJob("ci.yml", "canaries-node"))).toBe(
+			canarySteps(workflowJob("ci.yml", "canaries")),
+		);
 	});
 
 	it("stop themselves before their step's limit, in ci.yml and nightly.yml alike (ADR-0187)", () => {
 		for (const file of ["ci.yml", "nightly.yml"]) {
-			const job = workflowJob(file, "canaries");
-			const step =
-				/^ {6}- name: Canaries\n {8}timeout-minutes: (\d+)\n {8}run: .* --time-limit (\d+)$/m.exec(
-					job,
-				);
-			expect(step, file).not.toBeNull();
-			const [stepSeconds, ownSeconds] = [Number(step![1]) * 60, Number(step![2])];
-			expect(ownSeconds, file).toBeLessThanOrEqual(stepSeconds - CANARIES_STOP_SECONDS);
-			expect(parseArguments(["--time-limit", step![2]!]).timeLimit, file).toBe(ownSeconds);
+			for (const id of CANARY_JOBS) {
+				const step =
+					/^ {6}- name: Canaries\n {8}timeout-minutes: (\d+)\n {8}run: .* --time-limit (\d+)$/m.exec(
+						workflowJob(file, id),
+					);
+				const where = `${file}: ${id}`;
+				expect(step, where).not.toBeNull();
+				const [stepSeconds, ownSeconds] = [Number(step![1]) * 60, Number(step![2])];
+				expect(ownSeconds, where).toBeLessThanOrEqual(stepSeconds - CANARIES_STOP_SECONDS);
+				expect(parseArguments(["--time-limit", step![2]!]).timeLimit, where).toBe(ownSeconds);
+			}
 		}
 	});
 
@@ -614,6 +696,7 @@ describe("canaries", () => {
 			names: ["L8"],
 			shard: { index: 1, count: 2 },
 			timeLimit: 570,
+			skipNode: false,
 		});
 		expect(parseArguments(["--time-limit=0.5", "L5"]).timeLimit).toBe(0.5);
 		expect(parseArguments(["L5"]).timeLimit).toBeUndefined();
@@ -674,12 +757,14 @@ describe("canaries", () => {
 		expect(parseArguments(["--", "L8", "--shard", "1/2"])).toEqual({
 			names: ["L8"],
 			shard: { index: 1, count: 2 },
+			skipNode: false,
 		});
 		expect(parseArguments(["--shard=3/3", "L7", "L11"])).toEqual({
 			names: ["L7", "L11"],
 			shard: { index: 3, count: 3 },
+			skipNode: false,
 		});
-		expect(parseArguments(["L5"])).toEqual({ names: ["L5"], shard: undefined });
+		expect(parseArguments(["L5"])).toEqual({ names: ["L5"], shard: undefined, skipNode: false });
 		for (const value of ["0/2", "3/2", "1", "a/b", ""]) {
 			expect(() => parseArguments(["L8", "--shard", value]), value).toThrow(/--shard takes/);
 		}
@@ -751,6 +836,79 @@ describe("canaries", () => {
 			{ name: "browser-qwik", args: ["--project", "browser:qwik"] },
 		]);
 		expect(canaryRuns(qwikOnly, ["vue"], cases, undefined)).toEqual([]);
+	});
+
+	it("leave the node projects out with --skip-node, and refuse a canary with nothing else (ADR-0188)", () => {
+		expect(parseArguments(["L13-console-warn", "--shard", "2/4", "--skip-node"])).toEqual({
+			names: ["L13-console-warn"],
+			shard: { index: 2, count: 4 },
+			timeLimit: undefined,
+			skipNode: true,
+		});
+		const shard = { index: 2, count: 4 };
+		const cases = shardCases(listCases().map(canaryCase), shard);
+		const filters = shardFilters(cases, shard);
+		const pages = withoutNode(findCanary("L13-console-warn"));
+		expect(canaryProjects(pages)).toEqual(["browser"]);
+		expect(canaryRuns(pages, TARGET_NAMES, cases, shard)).toEqual([
+			{ name: "browser", args: ["--project", "browser:*", ...filters] },
+		]);
+		// The golden guard's browser evidence is its specs' load failures: it stays.
+		expect(canaryProjects(withoutNode(findCanary("L6-golden-guard")))).toEqual(["browser"]);
+		expect(() => withoutNode(findCanary("L5-debugger"))).toThrow(/nothing to run/);
+	});
+
+	it("judge a shard's node projects on every case, and its page projects on the shard's (ADR-0188)", () => {
+		const canary = findCanary("L13-console-warn");
+		const corpus = listCases()
+			.map(canaryCase)
+			.filter((info) => info.spec && info.hasOutput("vue") && info.runs("vue"))
+			.slice(0, 4);
+		expect(corpus).toHaveLength(4);
+		const shard = { index: 2, count: 2 };
+		const [first, second, third, fourth] = corpus.map(({ id }) => id);
+		const warning = (heading: string) =>
+			cellOf({
+				status: "fail",
+				message: `1 ${heading}:\n  console.warn: [uf canary] L13 in vue`,
+			});
+		const server = warning("console message(s) during the server render");
+		const page = warning("unexpected console message(s)");
+		const cells = (ids: ReadonlyArray<string | undefined>, cell: string) =>
+			Object.fromEntries(ids.map((id) => [id!, { vue: { L13: cell } }]));
+		const run = (
+			ssr: ReadonlyArray<string | undefined>,
+			browser: ReadonlyArray<string | undefined>,
+		) => ({
+			status: 1,
+			projects: { "ssr:vue": cells(ssr, server), "browser:vue": cells(browser, page) },
+		});
+		const every = [first, second, third, fourth];
+		expect(judgeShard(canary, run(every, [second, fourth]), ["vue"], corpus, shard)).toEqual({
+			caught: true,
+			problems: [],
+			notes: [],
+		});
+		// A server render of another shard's case is this job's to prove, since no other reads it.
+		expect(
+			judgeShard(canary, run([second, fourth], [second, fourth]), ["vue"], corpus, shard).problems,
+		).toEqual(
+			[first, third].map(
+				(id) => `vue › ${id} › L13 (ssr:vue): no result, although the canary corrupted the case`,
+			),
+		);
+		// A page's case of the shard is still a blind spot when nothing reports it.
+		expect(judgeShard(canary, run(every, [second]), ["vue"], corpus, shard).problems).toEqual([
+			`vue › ${fourth} › L13 (browser:vue): no result, although the canary corrupted the case`,
+		]);
+		// Without the node projects, the page's verdict stands alone.
+		expect(
+			judgeShard(withoutNode(canary), run([], [second, fourth]), ["vue"], corpus, shard).caught,
+		).toBe(true);
+		// What is wrong with the run as a whole is said once.
+		expect(
+			judgeShard(canary, { status: 0, projects: undefined }, ["vue"], corpus, shard).problems,
+		).toEqual(["the run passed", "the run wrote no parity matrix"]);
 	});
 
 	// Vitest 5.1 shares one page budget among a group's page projects, and the harness sizes it only

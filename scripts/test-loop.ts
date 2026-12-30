@@ -200,6 +200,7 @@ export const EXCLUDED_JOBS: Readonly<Record<string, string>> = {
 	changes: "CI's gate: test:full runs every step",
 	canaries:
 		"runs in CI (merge queue, or the PR for harness changes): `pnpm test:canaries <layers>` runs chosen layers after a harness change",
+	"canaries-node": "the canaries that run no page: as `canaries`",
 	baselines:
 		"needs Docker: `pnpm test:baselines:check` runs it, and on macOS the browser projects compare the targets live",
 	parity: "merges CI's artefacts: the corpus step's own summary judges the local run",

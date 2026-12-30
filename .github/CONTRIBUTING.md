@@ -90,8 +90,10 @@ code (plan P1). Before you open a pull request:
    - `changes`: CI's gate. `test:full` runs every step.
    - `canaries`: CI runs them in the merge queue for a change on `CANARY_PATHS`
      (`tests/integration/scripts/canary-paths.ts`), and on a pull request only when it changes the
-     harness itself (`HARNESS_PATHS`, ADR-0123). After a harness change, `pnpm test:canaries L5 L8`
-     runs the layers you choose, before review.
+     harness itself (`HARNESS_PATHS`, ADR-0123). Both run one shard of each sharded canary, and the
+     nightly runs them all (ADR-0188). After a harness change, `pnpm test:canaries L5 L8` runs the
+     layers you choose, before review.
+   - `canaries-node`: the canaries that run no page, as `canaries`.
    - `baselines`: it needs Docker. See step 4.
    - `parity`: it merges CI's artefacts. The corpus's own summary judges the local run.
    - `build`: it builds the docs site, not a test.

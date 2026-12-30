@@ -12,6 +12,9 @@
 //                                         layer or one canary)
 //   pnpm test:canaries L8 --shard 1/2     a part of the cases, as CI runs a browser canary
 //                                         (ADR-0052)
+//   pnpm test:canaries L13 --shard 2/4 --skip-node   without the node projects, which run every
+//                                         case whatever the shard, so one shard of a run is
+//                                         enough (ADR-0188)
 //   pnpm test:canaries L8 --time-limit 570   stop after that many seconds, say which specs had
 //                                         not finished, and fail without a verdict, as CI
 //                                         does just before its step's limit (ADR-0187)
@@ -88,20 +91,27 @@ export interface CanaryShard {
 }
 
 /**
- * The canaries the arguments name, the shard `--shard <index>/<count>` names, if any, and the
- * seconds `--time-limit <seconds>` gives the whole script, if any.
+ * The canaries the arguments name, the shard `--shard <index>/<count>` names, if any, the seconds
+ * `--time-limit <seconds>` gives the whole script, if any, and whether `--skip-node` leaves the
+ * node projects out.
  */
 export function parseArguments(argv: ReadonlyArray<string>): {
 	names: Array<string>;
 	shard: CanaryShard | undefined;
 	timeLimit: number | undefined;
+	skipNode: boolean;
 } {
 	const names: Array<string> = [];
 	let shard: CanaryShard | undefined;
 	let timeLimit: number | undefined;
+	let skipNode = false;
 	for (let index = 0; index < argv.length; index += 1) {
 		const argument = argv[index]!;
 		if (argument === "--") {
+			continue;
+		}
+		if (argument === "--skip-node") {
+			skipNode = true;
 			continue;
 		}
 		const option = /^--(shard|time-limit)(?:=(.*))?$/s.exec(argument);
@@ -132,7 +142,7 @@ export function parseArguments(argv: ReadonlyArray<string>): {
 		}
 		shard = { index: part, count };
 	}
-	return { names, shard, timeLimit };
+	return { names, shard, timeLimit, skipNode };
 }
 
 /**
@@ -219,6 +229,59 @@ export function combineRuns(runs: ReadonlyArray<CanaryRun>): CanaryRun {
 	};
 }
 
+/**
+ * A canary with the evidence of some kinds of project alone, so the runner runs only those and the
+ * verdict judges only those. The corruption is the same.
+ */
+export function onlyKinds(canary: Canary, keep: (kind: ProjectKind) => boolean): Canary {
+	const kept = <T extends object>(evidence: T): T =>
+		Object.fromEntries(Object.entries(evidence).filter(([kind]) => keep(kind as ProjectKind))) as T;
+	const { loadEvidence, ...rest } = canary;
+	const loads = kept(loadEvidence ?? {});
+	return {
+		...rest,
+		evidence: kept(canary.evidence),
+		...(Object.keys(loads).length ? { loadEvidence: loads } : {}),
+	};
+}
+
+/** A canary without its node projects (`--skip-node`). One with no other throws: it would run nothing. */
+export function withoutNode(canary: Canary): Canary {
+	const pages = onlyKinds(canary, isPageKind);
+	if (!canaryProjects(pages).length) {
+		throw new Error(`--skip-node leaves ${canary.id} nothing to run: it has no page project.`);
+	}
+	return pages;
+}
+
+/**
+ * Judges a canary's run, each kind of project on the cases it ran: a page project on the shard's,
+ * and a node project on the whole corpus, which it runs whatever the shard (`shardFilters`). So
+ * one shard's node projects prove them, and the others can leave them out (ADR-0188).
+ */
+export function judgeShard(
+	canary: Canary,
+	run: CanaryRun,
+	targets: ReadonlyArray<string>,
+	corpus: ReadonlyArray<CanaryCase>,
+	shard: CanaryShard | undefined,
+): CanaryVerdict {
+	const verdicts = [
+		{ part: onlyKinds(canary, (kind) => !isPageKind(kind)), cases: corpus },
+		{ part: onlyKinds(canary, isPageKind), cases: shardCases(corpus, shard) },
+	]
+		.filter(({ part }) => canaryProjects(part).length)
+		.map(({ part, cases }) => judgeCanary(part, run, targets, cases));
+	// Both verdicts report what is wrong with the run as a whole: once is enough.
+	const problems = [...new Set(verdicts.flatMap((verdict) => verdict.problems))];
+	const notes = [...new Set(verdicts.flatMap((verdict) => verdict.notes))];
+	return {
+		caught: verdicts.length > 0 && verdicts.every(({ caught }) => caught),
+		problems,
+		notes,
+	};
+}
+
 /** A canary that the time limit stopped in one of its Vitest runs: it has no verdict. */
 export interface OutOfTime {
 	/** The canary's id. */
@@ -272,9 +335,10 @@ type RunVitest = (
 async function runCanary(
 	canary: Canary,
 	targets: ReadonlyArray<string>,
-	cases: ReadonlyArray<CanaryCase>,
+	corpus: ReadonlyArray<CanaryCase>,
 	shard: CanaryShard | undefined,
 	runVitest: RunVitest,
+	print: (line: string) => void,
 ): Promise<
 	(CanaryVerdict & { log: string; seconds: number }) | { outOfTime: string; log: string }
 > {
@@ -289,10 +353,12 @@ async function runCanary(
 	// The log is written as the output comes, so a run that is stopped leaves what it printed.
 	writeFileSync(log, "");
 	const started = performance.now();
-	const vitestRuns = canaryRuns(canary, targets, cases, shard);
+	const vitestRuns = canaryRuns(canary, targets, shardCases(corpus, shard), shard);
 	const several = vitestRuns.length > 1;
 	const runs: Array<CanaryRun> = [];
 	for (const { name, args } of vitestRuns) {
+		const projects = args.filter((_, index) => args[index - 1] === "--project");
+		print(`[uf:canaries] ${canary.id} runs ${projects.join(", ")}.`);
 		if (several) {
 			appendFileSync(log, `[uf:canaries] ${name}: vitest run ${args.join(" ")}\n`);
 		}
@@ -316,21 +382,25 @@ async function runCanary(
 	}
 	const seconds = (performance.now() - started) / 1000;
 	return {
-		...judgeCanary(canary, combineRuns(runs), targets, cases),
+		...judgeShard(canary, combineRuns(runs), targets, corpus, shard),
 		log,
 		seconds,
 	};
 }
 
 async function main(): Promise<number> {
-	const { names, shard, timeLimit } = parseArguments(process.argv.slice(2));
-	const canaries = selectCanaries(names);
+	const { names, shard, timeLimit, skipNode } = parseArguments(process.argv.slice(2));
+	const canaries = selectCanaries(names).map((canary) => (skipNode ? withoutNode(canary) : canary));
 	const targets = selectTargets(process.env.UF_TARGETS);
-	// Every kind of project is judged on the shard's cases: shards 1 to n judge each case once.
-	const cases = shardCases(listCases(), shard).map(canaryCase);
+	const corpus = listCases().map(canaryCase);
 	const print = (line: string) => process.stdout.write(`${line}\n`);
 	if (shard) {
-		print(`[uf:canaries] Shard ${shard.index}/${shard.count}: ${cases.length} cases.`);
+		print(
+			`[uf:canaries] Shard ${shard.index}/${shard.count}: ${shardCases(corpus, shard).length} cases.`,
+		);
+	}
+	if (skipNode) {
+		print("[uf:canaries] --skip-node: the node projects are left out, and not judged.");
 	}
 
 	// The limit counts from here and covers every canary of the script. Its timer holds nothing
@@ -378,7 +448,7 @@ async function main(): Promise<number> {
 	const missedLine = () =>
 		`[uf:canaries] ${missed.length} of ${canaries.length} canaries were not caught: ${missed.join(", ")}. Logs and matrices: ${relative(ROOT, CANARY_DIR)}/<id>/.`;
 	for (const [position, canary] of canaries.entries()) {
-		const verdict = await runCanary(canary, targets, cases, shard, runVitest);
+		const verdict = await runCanary(canary, targets, corpus, shard, runVitest, print);
 		if ("outOfTime" in verdict) {
 			// The report first, so a slow stop cannot lose it. A canary out of time is not a missed
 			// one: only those judged earlier are.
