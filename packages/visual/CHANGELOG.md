@@ -1,5 +1,13 @@
 # @unframework.dev/visual
 
+## 0.9.2
+
+### Patch Changes
+
+- @unframework.dev/compiler@0.7.3
+  - @unframework.dev/testing@0.4.8
+  - @unframework.dev/unplugin@0.4.17
+
 ## 0.9.1
 
 ### Patch Changes

@@ -1,5 +1,18 @@
 # @unframework.dev/testing
 
+## 0.4.8
+
+### Patch Changes
+
+- Updated dependencies [62f0826]
+- Updated dependencies [dcb2fb8]
+- Updated dependencies [e7eb66f]
+  - @unframework.dev/target-qwik@0.8.4
+  - @unframework.dev/target-solid@0.7.6
+  - @unframework.dev/target-solid2@0.6.7
+  - @unframework.dev/compiler@0.7.3
+  - @unframework.dev/unplugin@0.4.17
+
 ## 0.4.7
 
 ### Patch Changes

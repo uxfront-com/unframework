@@ -1,5 +1,12 @@
 # @unframework.dev/target-qwik
 
+## 0.8.4
+
+### Patch Changes
+
+- 62f0826: Type what falls through a generic root component on Qwik by every tag that component may render. Before, a component whose root is a generic component with a `<component is={ordered ? "ol" : "ul"}>` root took the attributes and the `ref` of an `<ol>` alone, so its output failed the type check with `TS2322` where it passes them on, and a Qwik app that type-checks as it builds couldn't build. Now its props type takes what both tags take, `Omit<PropsOf<"ol"> & PropsOf<"ul">, …>`, and its `ref` a signal of either element, for an imported root component, one in the same file and a chain of them.
+- e7eb66f: Keep two outputs typed in an app that type-checks as it builds. On Qwik, a fill whose content is a condition with a slot of its own in a branch, `{{ empty: () => <>{searching ? <p>None</p> : (slots.empty?.() ?? emptyLabel)}</> }}`, lost its fragment and returned the promise the slot's call gives, so the output failed the type check with `TS2322`. Now it keeps the fragment, whichever branch holds the call. On Solid, a component in a branch read what the branch's test narrowed as if nothing had, so `{href === undefined ? <Button /> : <Link href={pageHref(href)} />}` printed `pageHref(props.href)` and failed with `TS2345`. Now a component's props, a `<component is>`'s, their listeners and what fills their slots read the narrowed value through the branch's accessor, `pageHref(narrowed().href)`, as an element's attributes already did.
+
 ## 0.8.3
 
 ### Patch Changes

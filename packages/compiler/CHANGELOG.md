@@ -1,5 +1,16 @@
 # @unframework.dev/compiler
 
+## 0.7.3
+
+### Patch Changes
+
+- Updated dependencies [62f0826]
+- Updated dependencies [dcb2fb8]
+- Updated dependencies [e7eb66f]
+  - @unframework.dev/target-qwik@0.8.4
+  - @unframework.dev/target-solid@0.7.6
+  - @unframework.dev/target-solid2@0.6.7
+
 ## 0.7.2
 
 ### Patch Changes
