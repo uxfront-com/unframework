@@ -22,6 +22,7 @@ import { bundleSize } from "../scripts/budgets.ts";
 import {
 	canaryRuns,
 	combineRuns,
+	outOfTimeReport,
 	parseArguments,
 	selectCanaries,
 	shardCases,
@@ -59,7 +60,7 @@ import { REFERENCE } from "./targets.ts";
 
 /** The canary jobs' run line, in ci.yml and nightly.yml alike. */
 const CANARIES_RUN =
-	"run: pnpm test:canaries ${{ matrix.canaries }}${{ matrix.shard && format(' --shard {0}', matrix.shard) || '' }}\n";
+	"run: pnpm test:canaries ${{ matrix.canaries }}${{ matrix.shard && format(' --shard {0}', matrix.shard) || '' }} --time-limit 570\n";
 
 /**
  * The canary jobs' time limits, in ci.yml and nightly.yml alike: ten minutes for the `Canaries` step,
@@ -67,6 +68,11 @@ const CANARIES_RUN =
  */
 const CANARIES_JOB_LIMIT = /^ {4}timeout-minutes: 20$/m;
 const CANARIES_STEP_LIMIT = /^ {6}- name: Canaries\n {8}timeout-minutes: 10$/m;
+/**
+ * The least a canary's own limit leaves of its step's, in seconds: the script starts 2 to 3 s into
+ * the step, and stopping Vitest takes up to about 4 s (ADR-0186).
+ */
+const CANARIES_STOP_SECONDS = 20;
 
 /** A job's block in a workflow, from its id's line. */
 function workflowJob(file: string, id: string): string {
@@ -587,6 +593,81 @@ describe("canaries", () => {
 		// The nightly's run is Chromium's, and nothing makes it wait for a filter.
 		expect(nightly).not.toContain("UF_BROWSER");
 		expect(nightly).not.toMatch(/^ {4}(?:needs|if):/m);
+	});
+
+	it("stop themselves before their step's limit, in ci.yml and nightly.yml alike (ADR-0186)", () => {
+		for (const file of ["ci.yml", "nightly.yml"]) {
+			const job = workflowJob(file, "canaries");
+			const step =
+				/^ {6}- name: Canaries\n {8}timeout-minutes: (\d+)\n {8}run: .* --time-limit (\d+)$/m.exec(
+					job,
+				);
+			expect(step, file).not.toBeNull();
+			const [stepSeconds, ownSeconds] = [Number(step![1]) * 60, Number(step![2])];
+			expect(ownSeconds, file).toBeLessThanOrEqual(stepSeconds - CANARIES_STOP_SECONDS);
+			expect(parseArguments(["--time-limit", step![2]!]).timeLimit, file).toBe(ownSeconds);
+		}
+	});
+
+	it("take a time limit in seconds, and none by default", () => {
+		expect(parseArguments(["L8", "--shard", "1/2", "--time-limit", "570"])).toEqual({
+			names: ["L8"],
+			shard: { index: 1, count: 2 },
+			timeLimit: 570,
+		});
+		expect(parseArguments(["--time-limit=0.5", "L5"]).timeLimit).toBe(0.5);
+		expect(parseArguments(["L5"]).timeLimit).toBeUndefined();
+		for (const value of ["0", "-5", "ten", "", "Infinity", "NaN", "570s"]) {
+			expect(() => parseArguments(["L8", "--time-limit", value]), value).toThrow(
+				/--time-limit takes/,
+			);
+		}
+		expect(() => parseArguments(["L8", "--time-limit"])).toThrow(/--time-limit takes/);
+		expect(() => parseArguments(["--time-limit", "5", "--time-limit=6"])).toThrow(/given twice/);
+	});
+
+	it("say where a canary that ran out of time stopped, and never that it was not caught", () => {
+		const report = outOfTimeReport({
+			canary: "L7-wrong-text",
+			shard: { index: 5, count: 20 },
+			run: "browser",
+			specs: {
+				finished: 13,
+				open: [
+					{
+						project: "browser:vue",
+						file: "cases/async-setup/rerun/rerun.test.ts",
+						lastTest: undefined,
+					},
+					{ project: "ssr:vue", file: "harness/ssr.0.test.ts", lastTest: "a/b > default" },
+				],
+			},
+			log: ".canary/L7-wrong-text/vitest.log",
+			notStarted: ["L7-renders-nothing", "L7-other"],
+		});
+		expect(report).toEqual([
+			"[uf:canaries] L7-wrong-text, shard 5/20: OUT OF TIME, no verdict. Its browser run had finished 13 spec(s), and these had not finished:",
+			"    browser:vue cases/async-setup/rerun/rerun.test.ts",
+			'    ssr:vue harness/ssr.0.test.ts (last test reported: "a/b > default")',
+			"    log: .canary/L7-wrong-text/vitest.log",
+			"    not started, no verdict: L7-renders-nothing, L7-other",
+		]);
+		expect(report.join("\n")).not.toContain("NOT CAUGHT");
+
+		// No shard, no open spec and no canary left: Vitest was between specs.
+		expect(
+			outOfTimeReport({
+				canary: "L6-wrong-text",
+				shard: undefined,
+				run: "ssr",
+				specs: { finished: 0, open: [] },
+				log: ".canary/L6-wrong-text/vitest.log",
+				notStarted: [],
+			}),
+		).toEqual([
+			"[uf:canaries] L6-wrong-text: OUT OF TIME, no verdict. Its ssr run had finished 0 spec(s), and none was running: Vitest was starting or closing.",
+			"    log: .canary/L6-wrong-text/vitest.log",
+		]);
 	});
 
 	it("take a shard, and run each case in exactly one of its parts", () => {

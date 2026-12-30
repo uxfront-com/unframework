@@ -14,6 +14,7 @@ pnpm test:baselines:check # compare the browser projects with them, as CI does, 
 pnpm test:canaries        # prove that every live layer catches the corruption it exists for
 pnpm test:canaries L8     # the canaries of one layer, or name canaries by id
 pnpm test:canaries L8 --shard 1/2   # a part of the cases, as CI runs a browser canary (ADR-0052)
+pnpm test:canaries L8 --time-limit 570   # stop after 570 s and say which specs had not finished, as CI does (ADR-0186)
 ```
 
 ## A case
@@ -591,7 +592,11 @@ of them (`--project`, `pnpm test:baselines:check`) is a partial run.
   browser projects in each. A canary whose specs run, in the browser or the hydrate projects,
   waits out a timeout at most of their failures, so it runs in shards (`--shard 1/2`, ADR-0052,
   ADR-0115): each holds a part of the cases, runs its specs in the browser and hydrate projects
-  and every other project whole, and is judged on its cases alone. A pull request runs the matrix only when it changes a path that can change a
+  and every other project whole, and is judged on its cases alone. Each job passes
+  `--time-limit 570`, 30 seconds under its step's ten minutes (ADR-0185). A script that reaches its limit prints `OUT OF TIME, no
+  verdict` with each project and spec that had started and not finished, stops Vitest and fails:
+  the canary is not judged, and the job's artifact holds the `vitest.log` written until then
+  (ADR-0186). A pull request runs the matrix only when it changes a path that can change a
   canary's answer: `CANARY_PATHS` in `scripts/canary-paths.ts` lists them, Markdown left out, and a
   skipped job counts as passed. A push to `main` runs none of it, `workflow_dispatch` runs all of
   it, and `nightly.yml` runs it whole every night, in Chromium (ADR-0073, ADR-0084). A change to
@@ -659,8 +664,9 @@ of them (`--project`, `pnpm test:baselines:check`) is a partial run.
   configuration flagged as Pro fails the same build.
 - `harness/no-output.ts`: the browser projects' stand-ins for the components a target has no
   output for, or cannot compile yet.
-- `harness/canaries.ts`, `canary-verdict.ts`, `load-failures.ts`: the canaries, how
-  `pnpm test:canaries` judges each run, and the specs a canary run could not load.
+- `harness/canaries.ts`, `canary-verdict.ts`, `load-failures.ts`, `running-specs.ts`: the
+  canaries, how `pnpm test:canaries` judges each run, the specs a canary run could not load, and
+  the specs it has started and not finished, which a canary that runs out of time names (ADR-0186).
   `canaries.unit.test.ts` tests each canary on components of its own, and `canaries-corpus.ts`
   on every case of the corpus, in the shard files `canaries-corpus.<k>.unit.test.ts`.
 - `harness/shards.ts`: how many shard files the slow node-side checks run as, and how each shard

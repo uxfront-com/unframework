@@ -211,9 +211,11 @@ jobs:
       - name: Setup
         uses: uxfront-com/.github/.github/actions/setup@35f7cdaf9b3c62c04b411c6c454c6f75ae43e54b # main
 
+      # The script stops itself 30 s before the step's limit, so a canary that stalls still says
+      # which specs had not finished, and its log is uploaded (ADR-0186).
       - name: Canaries
         timeout-minutes: 10
-        run: pnpm test:canaries ${{ matrix.canaries }}${{ matrix.shard && format(' --shard {0}', matrix.shard) || '' }}
+        run: pnpm test:canaries ${{ matrix.canaries }}${{ matrix.shard && format(' --shard {0}', matrix.shard) || '' }} --time-limit 570
 
       # A canary that was not caught leaves its Vitest log and matrix in .canary/<id>. The job's
       # index tells a canary's shards apart: an artefact's name takes no `/`.
