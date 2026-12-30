@@ -1,0 +1,17 @@
+{
+	"description": "A branch that reads the value its test narrowed keeps its elements, and the focus on them, when that value becomes a new object, where a condition inside tests one of its properties and reads nothing of it: in a component's prop, in a class and in the text, as written and in each row of a list.",
+	"main": "PageTrail.uf.tsx",
+	"ssr": {
+		"initial": {
+			"props": {
+				"lead": { "kind": "page", "key": "lead", "page": 9 },
+				"stops": [
+					{ "kind": "page", "key": "p1", "page": 1 },
+					{ "kind": "gap", "key": "gap" },
+					{ "kind": "page", "key": "p2", "page": 2 }
+				],
+				"current": 2
+			}
+		}
+	}
+}
