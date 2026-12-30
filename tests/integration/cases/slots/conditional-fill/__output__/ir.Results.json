@@ -1,0 +1,921 @@
+{
+  "irVersion": 1,
+  "file": "slots/conditional-fill/Results.uf.tsx",
+  "components": [
+    {
+      "name": "Results",
+      "span": {
+        "start": 375,
+        "end": 1562
+      },
+      "props": [
+        {
+          "name": "searching",
+          "optional": false,
+          "type": {
+            "code": "boolean",
+            "span": {
+              "start": 454,
+              "end": 461
+            }
+          },
+          "binding": "searching@411",
+          "span": {
+            "start": 443,
+            "end": 462
+          }
+        },
+        {
+          "name": "emptyLabel",
+          "optional": false,
+          "type": {
+            "code": "string",
+            "span": {
+              "start": 477,
+              "end": 483
+            }
+          },
+          "binding": "emptyLabel@424",
+          "span": {
+            "start": 465,
+            "end": 484
+          }
+        }
+      ],
+      "propsParameter": {
+        "form": "destructured",
+        "type": {
+          "code": "{\n  searching: boolean;\n  emptyLabel: string;\n}",
+          "span": {
+            "start": 439,
+            "end": 486
+          }
+        },
+        "span": {
+          "start": 407,
+          "end": 486
+        }
+      },
+      "types": [],
+      "slots": {
+        "binding": "slots@498",
+        "type": {
+          "code": "{ empty?(): Element }",
+          "span": {
+            "start": 518,
+            "end": 539
+          }
+        },
+        "slots": [
+          {
+            "name": "empty",
+            "optional": true,
+            "repeated": true,
+            "inFill": true,
+            "span": {
+              "start": 520,
+              "end": 537
+            }
+          }
+        ],
+        "span": {
+          "start": 492,
+          "end": 543
+        }
+      },
+      "bindings": [
+        {
+          "id": "searching@411",
+          "name": "searching",
+          "kind": "prop",
+          "span": {
+            "start": 411,
+            "end": 420
+          }
+        },
+        {
+          "id": "emptyLabel@424",
+          "name": "emptyLabel",
+          "kind": "prop",
+          "span": {
+            "start": 424,
+            "end": 434
+          }
+        },
+        {
+          "id": "slots@498",
+          "name": "slots",
+          "kind": "slots",
+          "span": {
+            "start": 498,
+            "end": 503
+          }
+        }
+      ],
+      "setup": [],
+      "render": {
+        "kind": "Element",
+        "tag": "div",
+        "attributes": [
+          {
+            "kind": "Static",
+            "name": "class",
+            "value": "results",
+            "span": {
+              "start": 564,
+              "end": 579
+            }
+          }
+        ],
+        "children": [
+          {
+            "kind": "Component",
+            "component": "Listing",
+            "attributes": [
+              {
+                "kind": "Prop",
+                "name": "label",
+                "value": {
+                  "code": "\"Else\"",
+                  "span": {
+                    "start": 602,
+                    "end": 608
+                  },
+                  "refs": []
+                },
+                "span": {
+                  "start": 596,
+                  "end": 608
+                }
+              }
+            ],
+            "fills": [
+              {
+                "slot": "empty",
+                "children": [
+                  {
+                    "kind": "If",
+                    "branches": [
+                      {
+                        "condition": {
+                          "code": "searching",
+                          "span": {
+                            "start": 637,
+                            "end": 646
+                          },
+                          "refs": [
+                            {
+                              "kind": "Binding",
+                              "binding": "searching@411",
+                              "span": {
+                                "start": 637,
+                                "end": 646
+                              }
+                            }
+                          ]
+                        },
+                        "children": [
+                          {
+                            "kind": "Element",
+                            "tag": "p",
+                            "attributes": [],
+                            "children": [
+                              {
+                                "kind": "Text",
+                                "value": "None",
+                                "span": {
+                                  "start": 652,
+                                  "end": 656
+                                }
+                              }
+                            ],
+                            "span": {
+                              "start": 649,
+                              "end": 660
+                            }
+                          }
+                        ],
+                        "span": {
+                          "start": 637,
+                          "end": 660
+                        }
+                      },
+                      {
+                        "children": [
+                          {
+                            "kind": "SlotOutlet",
+                            "slot": "empty",
+                            "fallback": [
+                              {
+                                "kind": "Interpolation",
+                                "value": {
+                                  "code": "emptyLabel",
+                                  "span": {
+                                    "start": 683,
+                                    "end": 693
+                                  },
+                                  "refs": [
+                                    {
+                                      "kind": "Binding",
+                                      "binding": "emptyLabel@424",
+                                      "span": {
+                                        "start": 683,
+                                        "end": 693
+                                      }
+                                    }
+                                  ]
+                                },
+                                "span": {
+                                  "start": 683,
+                                  "end": 693
+                                }
+                              }
+                            ],
+                            "span": {
+                              "start": 664,
+                              "end": 693
+                            }
+                          }
+                        ],
+                        "span": {
+                          "start": 664,
+                          "end": 693
+                        }
+                      }
+                    ],
+                    "span": {
+                      "start": 637,
+                      "end": 694
+                    }
+                  }
+                ],
+                "span": {
+                  "start": 621,
+                  "end": 698
+                }
+              }
+            ],
+            "span": {
+              "start": 587,
+              "end": 718
+            }
+          },
+          {
+            "kind": "Component",
+            "component": "Listing",
+            "attributes": [
+              {
+                "kind": "Prop",
+                "name": "label",
+                "value": {
+                  "code": "\"Then\"",
+                  "span": {
+                    "start": 740,
+                    "end": 746
+                  },
+                  "refs": []
+                },
+                "span": {
+                  "start": 734,
+                  "end": 746
+                }
+              }
+            ],
+            "fills": [
+              {
+                "slot": "empty",
+                "children": [
+                  {
+                    "kind": "If",
+                    "branches": [
+                      {
+                        "condition": {
+                          "code": "!searching",
+                          "span": {
+                            "start": 775,
+                            "end": 785
+                          },
+                          "refs": [
+                            {
+                              "kind": "Binding",
+                              "binding": "searching@411",
+                              "span": {
+                                "start": 776,
+                                "end": 785
+                              }
+                            }
+                          ]
+                        },
+                        "children": [
+                          {
+                            "kind": "SlotOutlet",
+                            "slot": "empty",
+                            "fallback": [
+                              {
+                                "kind": "Interpolation",
+                                "value": {
+                                  "code": "emptyLabel",
+                                  "span": {
+                                    "start": 808,
+                                    "end": 818
+                                  },
+                                  "refs": [
+                                    {
+                                      "kind": "Binding",
+                                      "binding": "emptyLabel@424",
+                                      "span": {
+                                        "start": 808,
+                                        "end": 818
+                                      }
+                                    }
+                                  ]
+                                },
+                                "span": {
+                                  "start": 808,
+                                  "end": 818
+                                }
+                              }
+                            ],
+                            "span": {
+                              "start": 789,
+                              "end": 818
+                            }
+                          }
+                        ],
+                        "span": {
+                          "start": 775,
+                          "end": 818
+                        }
+                      },
+                      {
+                        "children": [
+                          {
+                            "kind": "Element",
+                            "tag": "p",
+                            "attributes": [],
+                            "children": [
+                              {
+                                "kind": "Text",
+                                "value": "None",
+                                "span": {
+                                  "start": 825,
+                                  "end": 829
+                                }
+                              }
+                            ],
+                            "span": {
+                              "start": 822,
+                              "end": 833
+                            }
+                          }
+                        ],
+                        "span": {
+                          "start": 822,
+                          "end": 833
+                        }
+                      }
+                    ],
+                    "span": {
+                      "start": 775,
+                      "end": 833
+                    }
+                  }
+                ],
+                "span": {
+                  "start": 759,
+                  "end": 837
+                }
+              }
+            ],
+            "span": {
+              "start": 725,
+              "end": 857
+            }
+          },
+          {
+            "kind": "Component",
+            "component": "Listing",
+            "attributes": [
+              {
+                "kind": "Prop",
+                "name": "label",
+                "value": {
+                  "code": "\"And\"",
+                  "span": {
+                    "start": 879,
+                    "end": 884
+                  },
+                  "refs": []
+                },
+                "span": {
+                  "start": 873,
+                  "end": 884
+                }
+              }
+            ],
+            "fills": [
+              {
+                "slot": "empty",
+                "children": [
+                  {
+                    "kind": "If",
+                    "branches": [
+                      {
+                        "condition": {
+                          "code": "!searching",
+                          "span": {
+                            "start": 913,
+                            "end": 923
+                          },
+                          "refs": [
+                            {
+                              "kind": "Binding",
+                              "binding": "searching@411",
+                              "span": {
+                                "start": 914,
+                                "end": 923
+                              }
+                            }
+                          ]
+                        },
+                        "children": [
+                          {
+                            "kind": "SlotOutlet",
+                            "slot": "empty",
+                            "fallback": [
+                              {
+                                "kind": "Interpolation",
+                                "value": {
+                                  "code": "emptyLabel",
+                                  "span": {
+                                    "start": 947,
+                                    "end": 957
+                                  },
+                                  "refs": [
+                                    {
+                                      "kind": "Binding",
+                                      "binding": "emptyLabel@424",
+                                      "span": {
+                                        "start": 947,
+                                        "end": 957
+                                      }
+                                    }
+                                  ]
+                                },
+                                "span": {
+                                  "start": 947,
+                                  "end": 957
+                                }
+                              }
+                            ],
+                            "span": {
+                              "start": 928,
+                              "end": 957
+                            }
+                          }
+                        ],
+                        "span": {
+                          "start": 913,
+                          "end": 958
+                        }
+                      }
+                    ],
+                    "span": {
+                      "start": 913,
+                      "end": 958
+                    }
+                  }
+                ],
+                "span": {
+                  "start": 897,
+                  "end": 962
+                }
+              }
+            ],
+            "span": {
+              "start": 864,
+              "end": 982
+            }
+          },
+          {
+            "kind": "Component",
+            "component": "Listing",
+            "attributes": [
+              {
+                "kind": "Prop",
+                "name": "label",
+                "value": {
+                  "code": "\"Element\"",
+                  "span": {
+                    "start": 1004,
+                    "end": 1013
+                  },
+                  "refs": []
+                },
+                "span": {
+                  "start": 998,
+                  "end": 1013
+                }
+              }
+            ],
+            "fills": [
+              {
+                "slot": "empty",
+                "children": [
+                  {
+                    "kind": "If",
+                    "branches": [
+                      {
+                        "condition": {
+                          "code": "searching",
+                          "span": {
+                            "start": 1052,
+                            "end": 1061
+                          },
+                          "refs": [
+                            {
+                              "kind": "Binding",
+                              "binding": "searching@411",
+                              "span": {
+                                "start": 1052,
+                                "end": 1061
+                              }
+                            }
+                          ]
+                        },
+                        "children": [
+                          {
+                            "kind": "Element",
+                            "tag": "p",
+                            "attributes": [],
+                            "children": [
+                              {
+                                "kind": "Text",
+                                "value": "None",
+                                "span": {
+                                  "start": 1067,
+                                  "end": 1071
+                                }
+                              }
+                            ],
+                            "span": {
+                              "start": 1064,
+                              "end": 1075
+                            }
+                          }
+                        ],
+                        "span": {
+                          "start": 1052,
+                          "end": 1075
+                        }
+                      },
+                      {
+                        "children": [
+                          {
+                            "kind": "Element",
+                            "tag": "em",
+                            "attributes": [],
+                            "children": [
+                              {
+                                "kind": "SlotOutlet",
+                                "slot": "empty",
+                                "fallback": [
+                                  {
+                                    "kind": "Interpolation",
+                                    "value": {
+                                      "code": "emptyLabel",
+                                      "span": {
+                                        "start": 1102,
+                                        "end": 1112
+                                      },
+                                      "refs": [
+                                        {
+                                          "kind": "Binding",
+                                          "binding": "emptyLabel@424",
+                                          "span": {
+                                            "start": 1102,
+                                            "end": 1112
+                                          }
+                                        }
+                                      ]
+                                    },
+                                    "span": {
+                                      "start": 1102,
+                                      "end": 1112
+                                    }
+                                  }
+                                ],
+                                "span": {
+                                  "start": 1082,
+                                  "end": 1113
+                                }
+                              }
+                            ],
+                            "span": {
+                              "start": 1078,
+                              "end": 1118
+                            }
+                          }
+                        ],
+                        "span": {
+                          "start": 1078,
+                          "end": 1118
+                        }
+                      }
+                    ],
+                    "span": {
+                      "start": 1052,
+                      "end": 1118
+                    }
+                  }
+                ],
+                "span": {
+                  "start": 1036,
+                  "end": 1122
+                }
+              }
+            ],
+            "span": {
+              "start": 989,
+              "end": 1151
+            }
+          },
+          {
+            "kind": "Component",
+            "component": "Listing",
+            "attributes": [
+              {
+                "kind": "Prop",
+                "name": "label",
+                "value": {
+                  "code": "\"Nested\"",
+                  "span": {
+                    "start": 1173,
+                    "end": 1181
+                  },
+                  "refs": []
+                },
+                "span": {
+                  "start": 1167,
+                  "end": 1181
+                }
+              }
+            ],
+            "fills": [
+              {
+                "slot": "empty",
+                "children": [
+                  {
+                    "kind": "If",
+                    "branches": [
+                      {
+                        "condition": {
+                          "code": "!searching",
+                          "span": {
+                            "start": 1249,
+                            "end": 1259
+                          },
+                          "refs": [
+                            {
+                              "kind": "Binding",
+                              "binding": "searching@411",
+                              "span": {
+                                "start": 1250,
+                                "end": 1259
+                              }
+                            }
+                          ]
+                        },
+                        "children": [
+                          {
+                            "kind": "If",
+                            "branches": [
+                              {
+                                "condition": {
+                                  "code": "emptyLabel === \"\"",
+                                  "span": {
+                                    "start": 1280,
+                                    "end": 1297
+                                  },
+                                  "refs": [
+                                    {
+                                      "kind": "Binding",
+                                      "binding": "emptyLabel@424",
+                                      "span": {
+                                        "start": 1280,
+                                        "end": 1290
+                                      }
+                                    }
+                                  ]
+                                },
+                                "children": [
+                                  {
+                                    "kind": "Element",
+                                    "tag": "p",
+                                    "attributes": [],
+                                    "children": [
+                                      {
+                                        "kind": "Text",
+                                        "value": "Blank",
+                                        "span": {
+                                          "start": 1323,
+                                          "end": 1328
+                                        }
+                                      }
+                                    ],
+                                    "span": {
+                                      "start": 1320,
+                                      "end": 1332
+                                    }
+                                  }
+                                ],
+                                "span": {
+                                  "start": 1280,
+                                  "end": 1332
+                                }
+                              },
+                              {
+                                "children": [
+                                  {
+                                    "kind": "SlotOutlet",
+                                    "slot": "empty",
+                                    "fallback": [
+                                      {
+                                        "kind": "Interpolation",
+                                        "value": {
+                                          "code": "emptyLabel",
+                                          "span": {
+                                            "start": 1393,
+                                            "end": 1403
+                                          },
+                                          "refs": [
+                                            {
+                                              "kind": "Binding",
+                                              "binding": "emptyLabel@424",
+                                              "span": {
+                                                "start": 1393,
+                                                "end": 1403
+                                              }
+                                            }
+                                          ]
+                                        },
+                                        "span": {
+                                          "start": 1393,
+                                          "end": 1403
+                                        }
+                                      }
+                                    ],
+                                    "span": {
+                                      "start": 1374,
+                                      "end": 1403
+                                    }
+                                  }
+                                ],
+                                "span": {
+                                  "start": 1374,
+                                  "end": 1403
+                                }
+                              }
+                            ],
+                            "span": {
+                              "start": 1280,
+                              "end": 1422
+                            }
+                          }
+                        ],
+                        "span": {
+                          "start": 1249,
+                          "end": 1422
+                        }
+                      },
+                      {
+                        "children": [
+                          {
+                            "kind": "Element",
+                            "tag": "p",
+                            "attributes": [],
+                            "children": [
+                              {
+                                "kind": "Text",
+                                "value": "None",
+                                "span": {
+                                  "start": 1462,
+                                  "end": 1466
+                                }
+                              }
+                            ],
+                            "span": {
+                              "start": 1459,
+                              "end": 1470
+                            }
+                          }
+                        ],
+                        "span": {
+                          "start": 1459,
+                          "end": 1470
+                        }
+                      }
+                    ],
+                    "span": {
+                      "start": 1249,
+                      "end": 1486
+                    }
+                  }
+                ],
+                "span": {
+                  "start": 1204,
+                  "end": 1515
+                }
+              }
+            ],
+            "span": {
+              "start": 1158,
+              "end": 1544
+            }
+          }
+        ],
+        "span": {
+          "start": 559,
+          "end": 1555
+        }
+      }
+    }
+  ],
+  "exports": [
+    {
+      "kind": "default",
+      "name": "default",
+      "local": "Results",
+      "span": {
+        "start": 375,
+        "end": 1562
+      }
+    }
+  ],
+  "types": [],
+  "imports": [
+    {
+      "specifier": "./Listing.uf.tsx",
+      "file": "Listing.uf.tsx",
+      "api": {
+        "file": "Listing.uf.tsx",
+        "components": [
+          {
+            "name": "Listing",
+            "export": "default",
+            "props": [
+              {
+                "name": "label",
+                "optional": false,
+                "type": "string"
+              }
+            ],
+            "events": [],
+            "models": [],
+            "slots": [
+              {
+                "name": "empty",
+                "optional": true
+              }
+            ],
+            "exposes": [],
+            "inheritAttrs": true,
+            "root": "element",
+            "rootTag": "section",
+            "fallthroughTag": "section",
+            "fallthroughOwn": {
+              "attributes": [
+                {
+                  "name": "class",
+                  "value": "listing"
+                },
+                {
+                  "name": "aria-label"
+                }
+              ],
+              "listeners": []
+            },
+            "refTag": "section",
+            "refFallthrough": true
+          }
+        ],
+        "keys": []
+      },
+      "names": [
+        {
+          "kind": "Component",
+          "imported": "default",
+          "local": "Listing",
+          "span": {
+            "start": 113,
+            "end": 120
+          }
+        }
+      ],
+      "span": {
+        "start": 106,
+        "end": 145
+      }
+    }
+  ]
+}

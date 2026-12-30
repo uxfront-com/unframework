@@ -564,6 +564,21 @@ function optionalCall(
 }
 
 /**
+ * Whether nodes in expression position print a slot's call, not JSX: one outlet, or one
+ * conditional that has such nodes as a branch.
+ */
+function isSlotCall(nodes: ReadonlyArray<RenderNode>): boolean {
+	const [only, ...rest] = nodes;
+	if (only === undefined || rest.length) {
+		return false;
+	}
+	return (
+		only.kind === "SlotOutlet" ||
+		(only.kind === "If" && only.branches.some((branch) => isSlotCall(branch.children)))
+	);
+}
+
+/**
  * A fill of a child's render-prop slot (ADR-0054): `title$={() => <h2 />}`, a scoped one
  * `item$={({ item }) => …}`, and a forwarded one the parent's own `title$`. Qwik's optimizer
  * makes the arrow a QRL, as it makes a listener's.
@@ -580,13 +595,11 @@ export function fillAttribute(
 		return [js.jsxAttribute(name, js.jsxExpressionContainer(js.identifier(local)))];
 	}
 	locals.enter(true);
-	// A fill that is one slot's outlet calls that slot's QRL, which returns a promise, so it
-	// renders in a fragment: a render prop returns `JSXOutput`.
-	const [only, ...rest] = fill.children;
-	const body =
-		only?.kind === "SlotOutlet" && !rest.length
-			? js.jsxFragment(jsxChildren(fill.children, context))
-			: jsxBranch(fill.children, context);
+	// A fill that is one slot's outlet, or a conditional with one as a branch, calls that slot's
+	// QRL, which returns a promise, so it renders in a fragment: a render prop returns `JSXOutput`.
+	const body = isSlotCall(fill.children)
+		? js.jsxFragment(jsxChildren(fill.children, context))
+		: jsxBranch(fill.children, context);
 	const parameter = fill.parameter && (fill.parameter.name ?? fill.parameter.pattern!.code);
 	const arrow = js.arrowFunction(
 		parameter === undefined ? [] : [context.placeholders.parameter(parameter)],

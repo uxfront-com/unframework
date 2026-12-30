@@ -1,0 +1,7 @@
+- main:
+  - region "Else": Add a row
+  - region "Then": Add a row
+  - region "And": Add a row
+  - region "Element":
+    - emphasis: Add a row
+  - region "Nested": Add a row

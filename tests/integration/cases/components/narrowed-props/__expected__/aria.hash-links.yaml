@@ -1,0 +1,24 @@
+- navigation "Pages":
+  - status
+  - button "copy"
+  - button "first#1"
+  - link "last#9":
+    - /url: "#last"
+  - strong: "#tag"
+  - link "a":
+    - /url: "#a"
+  - link "b":
+    - /url: "#b"
+  - link "c":
+    - /url: "#c"
+  - link "d":
+    - /url: "#d"
+  - link "e":
+    - /url: "#e"
+  - link "f":
+    - /url: "#f"
+  - link "g":
+    - /url: "#g"
+  - link "h":
+    - /url: "#h"
+  - list

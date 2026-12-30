@@ -76,6 +76,8 @@ export default function Counter(
   narrow reads it through the accessor `<Show>`'s and `<Match>`'s callback receives
   (`src/narrowing.ts`). To TypeScript, their children are no branch of their condition, so
   `props.user.name` there would fail L4.
+  What a component in the branch takes is the branch's read too: its props and listeners, a
+  `<component is>`'s, and what fills their slots (`<Link href={pageHref(narrowed().href)} />`).
 
   A test narrows a path it reads as a truthiness test, a side of an equality, `typeof`'s operand,
   `instanceof`'s left, `in`'s right or a call's argument, and the paths that path is read through.

@@ -1,0 +1,20 @@
+- navigation "Pages":
+  - status
+  - button "a"
+  - button "b"
+  - button "c"
+  - button "d"
+  - button "e"
+  - button "f"
+  - button "g"
+  - button "h"
+  - list:
+    - listitem:
+      - button "1a"
+      - button "1b"
+      - button "1c"
+      - button "1d"
+      - button "1e"
+      - button "1f"
+      - button "1g"
+      - button "1h"

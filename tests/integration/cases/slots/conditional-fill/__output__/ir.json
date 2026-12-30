@@ -1,0 +1,339 @@
+{
+  "irVersion": 1,
+  "file": "slots/conditional-fill/Search.uf.tsx",
+  "components": [
+    {
+      "name": "Search",
+      "span": {
+        "start": 41,
+        "end": 404
+      },
+      "props": [
+        {
+          "name": "filled",
+          "optional": false,
+          "type": {
+            "code": "boolean",
+            "span": {
+              "start": 105,
+              "end": 112
+            }
+          },
+          "binding": "filled@74",
+          "span": {
+            "start": 97,
+            "end": 113
+          }
+        },
+        {
+          "name": "searching",
+          "optional": false,
+          "type": {
+            "code": "boolean",
+            "span": {
+              "start": 125,
+              "end": 132
+            }
+          },
+          "binding": "searching@82",
+          "span": {
+            "start": 114,
+            "end": 132
+          }
+        }
+      ],
+      "propsParameter": {
+        "form": "destructured",
+        "type": {
+          "code": "{ filled: boolean; searching: boolean }",
+          "span": {
+            "start": 95,
+            "end": 134
+          }
+        },
+        "span": {
+          "start": 72,
+          "end": 134
+        }
+      },
+      "types": [],
+      "bindings": [
+        {
+          "id": "filled@74",
+          "name": "filled",
+          "kind": "prop",
+          "span": {
+            "start": 74,
+            "end": 80
+          }
+        },
+        {
+          "id": "searching@82",
+          "name": "searching",
+          "kind": "prop",
+          "span": {
+            "start": 82,
+            "end": 91
+          }
+        }
+      ],
+      "setup": [],
+      "render": {
+        "kind": "Element",
+        "tag": "main",
+        "attributes": [],
+        "children": [
+          {
+            "kind": "If",
+            "branches": [
+              {
+                "condition": {
+                  "code": "filled",
+                  "span": {
+                    "start": 167,
+                    "end": 173
+                  },
+                  "refs": [
+                    {
+                      "kind": "Binding",
+                      "binding": "filled@74",
+                      "span": {
+                        "start": 167,
+                        "end": 173
+                      }
+                    }
+                  ]
+                },
+                "children": [
+                  {
+                    "kind": "Component",
+                    "component": "Results",
+                    "attributes": [
+                      {
+                        "kind": "Prop",
+                        "name": "searching",
+                        "value": {
+                          "code": "searching",
+                          "span": {
+                            "start": 206,
+                            "end": 215
+                          },
+                          "refs": [
+                            {
+                              "kind": "Binding",
+                              "binding": "searching@82",
+                              "span": {
+                                "start": 206,
+                                "end": 215
+                              }
+                            }
+                          ]
+                        },
+                        "span": {
+                          "start": 195,
+                          "end": 216
+                        }
+                      },
+                      {
+                        "kind": "Prop",
+                        "name": "emptyLabel",
+                        "value": {
+                          "code": "\"No rows\"",
+                          "span": {
+                            "start": 228,
+                            "end": 237
+                          },
+                          "refs": []
+                        },
+                        "span": {
+                          "start": 217,
+                          "end": 237
+                        }
+                      }
+                    ],
+                    "fills": [
+                      {
+                        "slot": "empty",
+                        "children": [
+                          {
+                            "kind": "Text",
+                            "value": "Add a row",
+                            "span": {
+                              "start": 267,
+                              "end": 276
+                            }
+                          }
+                        ],
+                        "span": {
+                          "start": 252,
+                          "end": 279
+                        }
+                      }
+                    ],
+                    "span": {
+                      "start": 186,
+                      "end": 301
+                    }
+                  }
+                ],
+                "span": {
+                  "start": 167,
+                  "end": 301
+                }
+              },
+              {
+                "children": [
+                  {
+                    "kind": "Component",
+                    "component": "Results",
+                    "attributes": [
+                      {
+                        "kind": "Prop",
+                        "name": "searching",
+                        "value": {
+                          "code": "searching",
+                          "span": {
+                            "start": 342,
+                            "end": 351
+                          },
+                          "refs": [
+                            {
+                              "kind": "Binding",
+                              "binding": "searching@82",
+                              "span": {
+                                "start": 342,
+                                "end": 351
+                              }
+                            }
+                          ]
+                        },
+                        "span": {
+                          "start": 331,
+                          "end": 352
+                        }
+                      },
+                      {
+                        "kind": "Prop",
+                        "name": "emptyLabel",
+                        "value": {
+                          "code": "\"No rows\"",
+                          "span": {
+                            "start": 364,
+                            "end": 373
+                          },
+                          "refs": []
+                        },
+                        "span": {
+                          "start": 353,
+                          "end": 373
+                        }
+                      }
+                    ],
+                    "fills": [],
+                    "span": {
+                      "start": 322,
+                      "end": 376
+                    }
+                  }
+                ],
+                "span": {
+                  "start": 322,
+                  "end": 376
+                }
+              }
+            ],
+            "span": {
+              "start": 167,
+              "end": 384
+            }
+          }
+        ],
+        "span": {
+          "start": 153,
+          "end": 397
+        }
+      }
+    }
+  ],
+  "exports": [
+    {
+      "kind": "default",
+      "name": "default",
+      "local": "Search",
+      "span": {
+        "start": 41,
+        "end": 404
+      }
+    }
+  ],
+  "types": [],
+  "imports": [
+    {
+      "specifier": "./Results.uf.tsx",
+      "file": "Results.uf.tsx",
+      "api": {
+        "file": "Results.uf.tsx",
+        "components": [
+          {
+            "name": "Results",
+            "export": "default",
+            "props": [
+              {
+                "name": "searching",
+                "optional": false,
+                "type": "boolean"
+              },
+              {
+                "name": "emptyLabel",
+                "optional": false,
+                "type": "string"
+              }
+            ],
+            "events": [],
+            "models": [],
+            "slots": [
+              {
+                "name": "empty",
+                "optional": true,
+                "repeated": true,
+                "inFill": true
+              }
+            ],
+            "exposes": [],
+            "inheritAttrs": true,
+            "root": "element",
+            "rootTag": "div",
+            "fallthroughTag": "div",
+            "fallthroughOwn": {
+              "attributes": [
+                {
+                  "name": "class",
+                  "value": "results"
+                }
+              ],
+              "listeners": []
+            },
+            "refTag": "div",
+            "refFallthrough": true
+          }
+        ],
+        "keys": []
+      },
+      "names": [
+        {
+          "kind": "Component",
+          "imported": "default",
+          "local": "Results",
+          "span": {
+            "start": 7,
+            "end": 14
+          }
+        }
+      ],
+      "span": {
+        "start": 0,
+        "end": 39
+      }
+    }
+  ]
+}

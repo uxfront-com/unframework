@@ -1,0 +1,241 @@
+{
+  "irVersion": 1,
+  "file": "components/narrowed-props/PageButton.uf.tsx",
+  "components": [
+    {
+      "name": "PageButton",
+      "span": {
+        "start": 119,
+        "end": 426
+      },
+      "props": [
+        {
+          "name": "label",
+          "optional": false,
+          "type": {
+            "code": "string",
+            "span": {
+              "start": 174,
+              "end": 180
+            }
+          },
+          "binding": "label@156",
+          "span": {
+            "start": 167,
+            "end": 180
+          }
+        }
+      ],
+      "propsParameter": {
+        "form": "destructured",
+        "type": {
+          "code": "{ label: string }",
+          "span": {
+            "start": 165,
+            "end": 182
+          }
+        },
+        "span": {
+          "start": 154,
+          "end": 182
+        }
+      },
+      "types": [],
+      "emits": {
+        "binding": "emit@194",
+        "type": {
+          "code": "{ pick: [] }",
+          "span": {
+            "start": 213,
+            "end": 225
+          }
+        },
+        "events": [
+          {
+            "name": "pick",
+            "parameters": [],
+            "span": {
+              "start": 215,
+              "end": 223
+            }
+          }
+        ],
+        "span": {
+          "start": 188,
+          "end": 229
+        }
+      },
+      "slots": {
+        "binding": "slots@238",
+        "type": {
+          "code": "{ default?(): Element }",
+          "span": {
+            "start": 258,
+            "end": 281
+          }
+        },
+        "slots": [
+          {
+            "name": "default",
+            "optional": true,
+            "span": {
+              "start": 260,
+              "end": 279
+            }
+          }
+        ],
+        "span": {
+          "start": 232,
+          "end": 285
+        }
+      },
+      "bindings": [
+        {
+          "id": "label@156",
+          "name": "label",
+          "kind": "prop",
+          "span": {
+            "start": 156,
+            "end": 161
+          }
+        },
+        {
+          "id": "emit@194",
+          "name": "emit",
+          "kind": "emit",
+          "span": {
+            "start": 194,
+            "end": 198
+          }
+        },
+        {
+          "id": "slots@238",
+          "name": "slots",
+          "kind": "slots",
+          "span": {
+            "start": 238,
+            "end": 243
+          }
+        }
+      ],
+      "setup": [],
+      "render": {
+        "kind": "Element",
+        "tag": "button",
+        "attributes": [
+          {
+            "kind": "Static",
+            "name": "type",
+            "value": "button",
+            "span": {
+              "start": 309,
+              "end": 322
+            }
+          },
+          {
+            "kind": "Static",
+            "name": "class",
+            "value": "page",
+            "span": {
+              "start": 323,
+              "end": 335
+            }
+          },
+          {
+            "kind": "Event",
+            "event": "click",
+            "handler": {
+              "kind": "Inline",
+              "function": {
+                "parameters": [],
+                "body": {
+                  "code": "emit(\"pick\")",
+                  "span": {
+                    "start": 351,
+                    "end": 363
+                  },
+                  "refs": [
+                    {
+                      "kind": "Emit",
+                      "binding": "emit@194",
+                      "event": "pick",
+                      "span": {
+                        "start": 351,
+                        "end": 363
+                      },
+                      "arguments": []
+                    }
+                  ]
+                },
+                "expression": true,
+                "span": {
+                  "start": 345,
+                  "end": 363
+                }
+              },
+              "span": {
+                "start": 345,
+                "end": 363
+              }
+            },
+            "span": {
+              "start": 336,
+              "end": 364
+            }
+          }
+        ],
+        "children": [
+          {
+            "kind": "Interpolation",
+            "value": {
+              "code": "label",
+              "span": {
+                "start": 373,
+                "end": 378
+              },
+              "refs": [
+                {
+                  "kind": "Binding",
+                  "binding": "label@156",
+                  "span": {
+                    "start": 373,
+                    "end": 378
+                  }
+                }
+              ]
+            },
+            "span": {
+              "start": 372,
+              "end": 379
+            }
+          },
+          {
+            "kind": "SlotOutlet",
+            "slot": "default",
+            "fallback": [],
+            "span": {
+              "start": 386,
+              "end": 405
+            }
+          }
+        ],
+        "span": {
+          "start": 301,
+          "end": 419
+        }
+      }
+    }
+  ],
+  "exports": [
+    {
+      "kind": "default",
+      "name": "default",
+      "local": "PageButton",
+      "span": {
+        "start": 119,
+        "end": 426
+      }
+    }
+  ],
+  "types": []
+}
