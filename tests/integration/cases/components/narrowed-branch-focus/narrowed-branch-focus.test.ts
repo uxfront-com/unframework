@@ -1,4 +1,4 @@
-// control-flow/narrowed-branch-focus: a branch that reads the value its test narrowed keeps its
+// components/narrowed-branch-focus: a branch that reads the value its test narrowed keeps its
 // elements when that value becomes a new object, as a parent passes after it works its list out
 // again. A condition inside the branch tests the value's page and reads nothing of it in its
 // operands, so no read needs the value narrowed further: Solid then reads it through the branch's
@@ -26,7 +26,7 @@ const controlsOf = (page: number, here: boolean): Array<string> => [
 	`${here ? "here" : "there"} at ${page}`,
 ];
 
-describeTargets("control-flow/narrowed-branch-focus", () => {
+describeTargets("components/narrowed-branch-focus", () => {
 	it("renders each page's controls, and the gap between them", async () => {
 		const view = await mountScenario(PageTrail, "initial");
 		await view.expectParity("initial");

@@ -1,6 +1,6 @@
 {
   "irVersion": 1,
-  "file": "control-flow/narrowed-branch-focus/PageTrail.uf.tsx",
+  "file": "components/narrowed-branch-focus/PageTrail.uf.tsx",
   "components": [
     {
       "name": "PageTrail",

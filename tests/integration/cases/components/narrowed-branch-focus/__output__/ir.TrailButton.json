@@ -1,6 +1,6 @@
 {
   "irVersion": 1,
-  "file": "control-flow/narrowed-branch-focus/TrailButton.uf.tsx",
+  "file": "components/narrowed-branch-focus/TrailButton.uf.tsx",
   "components": [
     {
       "name": "TrailButton",
