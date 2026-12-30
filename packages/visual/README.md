@@ -31,7 +31,8 @@ root without the suffix (`examples/Buttons`). It skips `node_modules`, `dist`, d
 the run directory.
 
 `checkExamples` compiles each one with no target and reports UF7011 at the props parameter of a
-default export that declares props. It leaves an example that doesn't compile to the run, and the
+default export that declares props. It reads the types a component imports from other files, so a
+prop such a type declares is no error. It leaves an example that doesn't compile to the run, and the
 run fails it on every target with the error. It throws for an example with no default export.
 
 Each example also has a `category` and a `title`, and `discoverExamples` derives both from its

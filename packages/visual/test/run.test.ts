@@ -85,6 +85,13 @@ describe("runVisual", () => {
 				expect(cell, cell.target).toMatchObject({ status: "failed", outcome: "test-failed" });
 				expect(cell.message, cell.target).toContain("L13");
 			}
+			// So does this one's, and nothing blames the props its component declares in another file.
+			expect(cells["examples/NoisyBadge"]).toHaveLength(2);
+			for (const cell of cells["examples/NoisyBadge"]!) {
+				expect(cell, cell.target).toMatchObject({ status: "failed", outcome: "test-failed" });
+				expect(cell.message, cell.target).toContain("L13");
+				expect(cell.message, cell.target).not.toContain("UF3035");
+			}
 			// The broken one fails on both, with the compile error.
 			for (const cell of cells["examples/Broken"]!) {
 				expect(cell, cell.target).toMatchObject({ status: "failed", outcome: "not-captured" });

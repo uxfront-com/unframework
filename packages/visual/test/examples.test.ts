@@ -4,6 +4,7 @@ import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 
+import type { Diagnostic } from "@unframework.dev/compiler";
 import { describe, expect, it } from "vitest";
 
 import {
@@ -519,6 +520,35 @@ describe("checkExamples", () => {
 			"examples/Plain.example.uf.tsx": EXAMPLE,
 		});
 		expect(await checkExamples(root, discoverExamples({ root }))).toEqual([]);
+	});
+
+	it("reads the props a component's imported type declares, and reports only the others", async () => {
+		const root = project({
+			"src/types.ts":
+				'export interface BadgeOptions { color?: "neutral" | "error"; size?: "xs" | "sm"; pill?: boolean }\nexport interface BadgeProps extends Pick<BadgeOptions, "color" | "size"> { label: string }\n',
+			"src/Badge.uf.tsx":
+				'import type { BadgeProps } from "./types.ts";\n\nexport default function Badge({ color = "neutral", size = "sm", label }: BadgeProps) {\n  return <span data-color={color} data-size={size}>{label}</span>;\n}\n',
+			"examples/Right.example.uf.tsx":
+				'import Badge from "../src/Badge.uf.tsx";\n\nexport default function Right() {\n  return <Badge color="error" size="xs" label="3" />;\n}\n',
+			"examples/Typo.example.uf.tsx":
+				'import Badge from "../src/Badge.uf.tsx";\n\nexport default function Typo() {\n  return <Badge colour="error" label="3" />;\n}\n',
+		});
+		const compileErrors = new Map<string, Array<Diagnostic>>();
+		expect(await checkExamples(root, discoverExamples({ root }), compileErrors)).toEqual([]);
+		expect([...compileErrors.keys()]).toEqual(["examples/Typo"]);
+		const errors = compileErrors.get("examples/Typo")!;
+		expect(errors.map((each) => each.code)).toEqual(["UF3035"]);
+		expect(errors[0]!.message).toContain("`colour`");
+	});
+
+	it("reads the type an example imports for its own props", async () => {
+		const root = project({
+			"examples/types.ts": "export interface ToneProps { tone?: string }\n",
+			"examples/Tone.example.uf.tsx":
+				'import type { ToneProps } from "./types.ts";\n\nexport default function Tone({ tone }: ToneProps) {\n  return <p>{tone}</p>;\n}\n',
+		});
+		const diagnostics = await checkExamples(root, discoverExamples({ root }));
+		expect(diagnostics.map((each) => each.code)).toEqual(["UF7011"]);
 	});
 
 	it("leaves an example that does not compile to the run", async () => {
