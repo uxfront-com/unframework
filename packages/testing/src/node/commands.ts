@@ -95,7 +95,7 @@ export interface FocusCommandContext {
 
 /**
  * `ufFocus`: focuses the element a locator points at, as Playwright's `locator.focus()` does
- * (`view.user.focus`), waiting for it within the action timeout. Vitest's `userEvent` has no
+ * (`view.user.focus`), within the action timeout. Vitest's `userEvent` has no
  * focus action.
  */
 export function ufFocus(
@@ -135,8 +135,7 @@ export interface InputContext {
  * the hover would wait on until it timed out (ADR-0189). The hover waits until the element is
  * stable and the one under the point, then moves the mouse to the point Playwright's click would
  * press; a move before a click then refuses a disabled element, which that click would wait on
- * until it timed out. The presses
- * and releases happen where the mouse is, as in Playwright's click. A key is Playwright's
+ * until it timed out. The presses and releases happen where the mouse is, as in Playwright's click. A key is Playwright's
  * keyboard's, and a character its US layout lacks is inserted as text with no key, as Vitest's
  * `userEvent.keyboard` does: its release does nothing.
  */

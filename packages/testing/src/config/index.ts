@@ -419,7 +419,7 @@ async function browserProject(
 			fragment.test,
 			{
 				testTimeout: TEST_TIMEOUT,
-				// A locator that never matches fails in seconds, and a test without an assertion fails L8.
+				// A wait a spec names fails in seconds, and a test without an assertion fails L8.
 				expect: { poll: { timeout: 5000 }, requireAssertions: true },
 			},
 			{

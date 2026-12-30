@@ -3,7 +3,7 @@
 // changing: Vitest's poll would retry a failing check on it for the whole poll timeout, 5 seconds
 // a failing test, and a browser canary fails nearly every test. A spec that waits on work no
 // adapter can settle, like a real timer, names its wait, and that call keeps Vitest's poll.
-import { chai, expect } from "vitest";
+import { chai, expect, onTestFinished } from "vitest";
 import { server } from "vitest/browser";
 
 type Subject = Parameters<typeof expect.element>[0];
@@ -40,9 +40,7 @@ export function installExpectElement(): void {
 /**
  * The assertion `expect.element` returns, on the element read when a matcher is called, as Vitest's
  * poll hands it over: every matcher, `.not` and the message work as they do there, and the call
- * counts as one assertion. A matcher runs when it is called, not when it is awaited, so a check a
- * test forgot to await still ran, and one that failed is an unhandled rejection: there is no
- * "was not awaited" failure, which Vitest's poll has since it runs nothing until then.
+ * counts as one assertion.
  */
 function once(subject: Subject, message: string | undefined): unknown {
 	const assertion = expect(null, message);
@@ -53,21 +51,24 @@ function once(subject: Subject, message: string | undefined): unknown {
 				// `.not` answers with a copy of the assertion that shares its flags: the proxy stands in.
 				return member instanceof chai.Assertion ? proxy : member;
 			}
-			return async (...args: Array<unknown>) => {
-				// Taken before anything is awaited, while the stack still holds the spec's line: an
-				// async matcher fails from a later task, and a browser without async stacks would
-				// name no spec.
+			return (...args: Array<unknown>) => {
+				// Taken here, while the stack still holds the spec's line: an async matcher fails from
+				// a later task, and a browser without async stacks would name no spec.
 				const called = new Error(CALLED);
-				try {
-					const negated = chai.util.flag(target, "negate") === true;
-					chai.util.flag(target, "object", read(subject, negated, key));
-					return (await member.apply(target, args)) as unknown;
-				} catch (error) {
-					if (error instanceof Error && called.stack !== undefined) {
-						error.stack = called.stack.replace(CALLED, error.message);
+				const negated = chai.util.flag(target, "negate") === true;
+				const check = async (): Promise<unknown> => {
+					try {
+						chai.util.flag(target, "object", read(subject, negated, key));
+						return (await member.apply(target, args)) as unknown;
+					} catch (error) {
+						throw error instanceof Error ? at(called, error) : error;
 					}
-					throw error;
-				}
+				};
+				return mustBeAwaited(
+					check(),
+					called,
+					`expect.element(locator).${negated ? "not." : ""}${String(key)}()`,
+				);
 			};
 		},
 	});
@@ -76,6 +77,49 @@ function once(subject: Subject, message: string | undefined): unknown {
 
 /** The message of the error whose stack a failed check takes, as Vitest's poll reports its own. */
 const CALLED = "STACK_TRACE_ERROR";
+
+/** The error, with the stack of the call that led to it, as Vitest's poll reports a failure. */
+function at(called: Error, error: Error): Error {
+	if (called.stack !== undefined) {
+		error.stack = called.stack.replace(CALLED, error.message);
+	}
+	return error;
+}
+
+/**
+ * The check's result, which fails the test when nothing awaited it, as Vitest's poll does: the test
+ * would otherwise end before an async matcher judged anything, and pass whatever it found.
+ */
+function mustBeAwaited(
+	result: Promise<unknown>,
+	called: Error,
+	assertion: string,
+): Promise<unknown> {
+	let awaited = false;
+	// A failure nobody awaited is reported below, on its test, not as the run's unhandled rejection.
+	result.catch(() => {});
+	onTestFinished(() => {
+		if (!awaited) {
+			throw at(
+				called,
+				new Error(
+					`${assertion} was not awaited. This assertion is asynchronous and must be awaited:\n\nawait ${assertion}\n`,
+				),
+			);
+		}
+	});
+	return new Proxy(result, {
+		get(target, key) {
+			// `await`, `then`, `catch` and `finally` all read a method of the promise.
+			const member: unknown = target[key as keyof typeof target];
+			if (typeof member !== "function") {
+				return member;
+			}
+			awaited = true;
+			return member.bind(target) as unknown;
+		},
+	});
+}
 
 /** The element a matcher reads, resolved as Vitest's poll resolves it, but without its retries. */
 function read(subject: Subject, negated: boolean, matcher: string | symbol): unknown {

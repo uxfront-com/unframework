@@ -208,6 +208,10 @@ merges them too, ADR-0044). The details are in `packages/testing/README.md` (Nor
      asserts first through a locator (`await expect.element(view.getBy…)`, or `expect.poll`):
      against the empty render it then fails as a query that finds nothing, the canary's evidence,
      on Astro too, where no action of another test fails first.
+   - An assertion reads the page once: the view settled after its mount and after each step, so
+     `expect.element` finds its element and runs its matcher one time, and a `view.user` action
+     fails at once on an element that is not there (ADR-0189). A spec that waits on work no adapter
+     can settle names its wait, `expect.element(locator, { timeout })` or `expect.poll`.
    - A test asserts after `expectParity`: between a step (a `view.user` action, a
      `view.rerender` or a `view.clock.tick` of a mounted view) and the `expectParity` that
      compares it, it asserts nothing (`expect`, `expect.element`, `expect.poll`), and it ends
@@ -242,7 +246,7 @@ merges them too, ADR-0044). The details are in `packages/testing/README.md` (Nor
      mounts, and moves time only with `view.clock.tick(ms)`, a step of the trace holding what
      the intervals did (`lifecycle/unmount-timers`). A real interval would fire inside a step on
      a loaded machine and after it on another. Any other timer runs in real time: a spec that
-     waits for it asserts with `expect.poll`, a fixed wait only proves that nothing more happens
+     waits for it names its wait, as above, a fixed wait only proves that nothing more happens
      (after an unmount), and no `expectParity`, step or action comes while such a timer that
      changes the DOM or emits can fire: it starts from an action after the first
      `expectParity`, and stops (or the view unmounts) before the next.

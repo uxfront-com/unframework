@@ -219,9 +219,9 @@ of its `unframework.config.ts`, built from the pieces the corpus's harness uses.
   the inputs a person gives apart in time, each dispatched alone (the `ufInput` command).
 
   `click(target, { position? })` moves the mouse onto the element, then presses and releases its
-  main button. The move is Playwright's hover, which waits until the element is visible, stable and
-  the element under the point. Then a disabled element is refused, where Playwright's click would
-  wait until its timeout.
+  main button. An element that is not visible is refused at once (ADR-0189). The move is Playwright's
+  hover, which waits until the element is stable and the element under the point. Then a disabled
+  element is refused, where Playwright's click would wait until its timeout.
 
   `dblClick` and `tripleClick` press and release the main button two and three times (the second
   release fires `dblclick`). `hover` and `unhover` move the mouse.
@@ -259,8 +259,9 @@ of its `unframework.config.ts`, built from the pieces the corpus's harness uses.
   Each action takes a locator under this view's root only. An element, the page's locator, another
   view's or the root itself is refused, since a step names its target the same way on every target.
 
-  An input waits the provider's action timeout (5 s), as an assertion waits the poll's. A key a test
-  leaves held is released when it ends. On a target that runs no client code an action throws: the
+  An action reads its target before it starts, since the page is settled: a locator that matches
+  nothing fails at once, with an error that names it (ADR-0189). The rest of an input waits at most
+  the provider's action timeout (5 s). A key a test leaves held is released when it ends. On a target that runs no client code an action throws: the
   test should declare `requires: ["interactivity"]`.
 
 - **`view.clock`**, for a view mounted with `{ clock: true }` (ADR-0050): the page's `setInterval`
@@ -429,6 +430,11 @@ ADR-0050), and `harness/cases.ts` checks the ones a spec's text shows:
   locator (`expect.element`, `expect.poll`), so a render of nothing fails it as a query that finds
   nothing.
 
+- An assertion reads the page once. The view settled after its mount and after each step, so
+  `expect.element` finds its element and runs its matcher one time (ADR-0189). A spec that waits on
+  work the framework doesn't know of names its wait: `expect.element(locator, { timeout: 5000 })`,
+  or `expect.poll`.
+
 - A test asserts after `expectParity`. Between a step (a `view.user` action, a `rerender` or a
   `clock.tick` of a mounted view) and the `expectParity` that compares it, it asserts nothing. It
   ends with no step uncompared.
@@ -447,8 +453,8 @@ handler is missing fails L9 before a later action or assertion can abort the tes
   bypass the adapter, the settling and the trace.
 - A test whose component starts an interval mounts with `{ clock: true }` and moves time only with
   `view.clock.tick(ms)`. Each tick's work is then a step of its own on every target, however loaded
-  the machine. Any other timer runs in real time. A spec that waits for it asserts with
-  `expect.poll`, and a fixed wait only proves that nothing more happens (after an unmount).
+  the machine. Any other timer runs in real time. A spec that waits for it names its wait, with
+  `expect.element(locator, { timeout })` or `expect.poll`, and a fixed wait only proves that nothing more happens (after an unmount).
 
   No `expectParity`, step or action comes while such a timer that changes the DOM or emits can fire.
   The timer starts from an action after the first `expectParity`, and stops (or the view unmounts)
@@ -484,9 +490,9 @@ handler is missing fails L9 before a later action or assertion can abort the tes
   judged after the unmount's scheduled work has run. A message after a file's last test fails the
   file.
 
-  It gives every `expect.element` without a timeout the project's `expect.poll.timeout`, and the
-  project must set it. Otherwise Vitest 5 would wait for the whole test's timeout. After L13 it
-  records **L8**, the spec's own behavior. L8 fails with the test's own errors (its
+  It makes every `expect.element` that names no wait read the page once (ADR-0189). One that names
+  only an `interval` waits the project's `expect.poll.timeout`, and the project must set it.
+  Otherwise Vitest 5 would wait for the whole test's timeout. After L13 it records **L8**, the spec's own behavior. L8 fails with the test's own errors (its
   assertions, its hooks, Vitest's "no assertion" error, a failed unmount), but not with a `LayerFailure`.
 
   Then it fails the test with one error holding every other failed layer (L8's errors Vitest reports
