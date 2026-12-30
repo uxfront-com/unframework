@@ -1,5 +1,11 @@
 # @unframework.dev/unplugin
 
+## 0.4.19
+
+### Patch Changes
+
+- @unframework.dev/compiler@0.7.5
+
 ## 0.4.18
 
 ### Patch Changes
