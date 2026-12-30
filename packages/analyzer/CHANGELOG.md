@@ -1,5 +1,12 @@
 # @unframework.dev/analyzer
 
+## 0.10.3
+
+### Patch Changes
+
+- Updated dependencies [e8e4411]
+  - @unframework.dev/diagnostics@0.9.1
+
 ## 0.10.2
 
 ### Patch Changes

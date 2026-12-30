@@ -1,5 +1,11 @@
 # @unframework.dev/target-qwik
 
+## 0.8.5
+
+### Patch Changes
+
+- @unframework.dev/codegen@0.11.1
+
 ## 0.8.4
 
 ### Patch Changes

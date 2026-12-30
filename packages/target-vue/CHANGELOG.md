@@ -1,5 +1,11 @@
 # @unframework.dev/target-vue
 
+## 0.6.3
+
+### Patch Changes
+
+- @unframework.dev/codegen@0.11.1
+
 ## 0.6.2
 
 ### Patch Changes

@@ -1,5 +1,11 @@
 # @unframework.dev/target-svelte
 
+## 0.8.3
+
+### Patch Changes
+
+- @unframework.dev/codegen@0.11.1
+
 ## 0.8.2
 
 ### Patch Changes

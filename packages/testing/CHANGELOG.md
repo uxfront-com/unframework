@@ -1,5 +1,21 @@
 # @unframework.dev/testing
 
+## 0.4.9
+
+### Patch Changes
+
+- @unframework.dev/codegen@0.11.1
+  - @unframework.dev/compiler@0.7.4
+  - @unframework.dev/unplugin@0.4.18
+  - @unframework.dev/target-angular@0.8.5
+  - @unframework.dev/target-astro@0.8.2
+  - @unframework.dev/target-qwik@0.8.5
+  - @unframework.dev/target-react@0.8.6
+  - @unframework.dev/target-solid@0.7.7
+  - @unframework.dev/target-solid2@0.6.8
+  - @unframework.dev/target-svelte@0.8.3
+  - @unframework.dev/target-vue@0.6.3
+
 ## 0.4.8
 
 ### Patch Changes
