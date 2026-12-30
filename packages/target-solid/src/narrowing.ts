@@ -29,10 +29,12 @@ import {
 import type { ImportSet, JsxContext } from "@unframework.dev/codegen";
 import { reservedPropName } from "@unframework.dev/ir";
 import type {
+	Attribute,
 	BindingId,
 	BindingKind,
 	Code,
 	CodeReference,
+	ComponentAttribute,
 	Expression,
 	FunctionCode,
 	RenderNode,
@@ -169,50 +171,54 @@ function readsOf(expression: Expression | Code): Array<Read> {
  */
 function expressionsIn(nodes: ReadonlyArray<RenderNode>): Array<Expression | Code> {
 	const found: Array<Expression | Code> = [];
+	const read = (attribute: Attribute | ComponentAttribute): void => {
+		switch (attribute.kind) {
+			case "Static":
+				break;
+			case "Bound":
+			case "Spread":
+			case "RawHtml":
+			case "Directive":
+			case "Prop":
+				found.push(attribute.value);
+				break;
+			case "Class":
+				for (const item of attribute.items) {
+					if (item.kind === "Toggle") {
+						found.push(item.condition);
+					} else if (item.kind === "Dynamic") {
+						found.push(item.value);
+					}
+				}
+				break;
+			case "Style":
+				for (const declaration of attribute.declarations) {
+					if (declaration.kind !== "Static") {
+						found.push(declaration.value);
+					}
+				}
+				break;
+			case "Event":
+			case "Listener":
+				if (attribute.handler.kind === "Inline" && attribute.handler.function.expression) {
+					found.push(attribute.handler.function.body);
+				}
+				break;
+			case "Ref":
+			case "Rest":
+				break;
+			// A model's value is written too, so it is read as everywhere else.
+			case "Model":
+			case "ModelBinding":
+				break;
+			default:
+				attribute satisfies never;
+		}
+	};
 	const visit = (node: RenderNode): void => {
 		switch (node.kind) {
 			case "Element":
-				for (const attribute of node.attributes) {
-					switch (attribute.kind) {
-						case "Static":
-							break;
-						case "Bound":
-						case "Spread":
-						case "RawHtml":
-						case "Directive":
-							found.push(attribute.value);
-							break;
-						case "Class":
-							for (const item of attribute.items) {
-								if (item.kind === "Toggle") {
-									found.push(item.condition);
-								} else if (item.kind === "Dynamic") {
-									found.push(item.value);
-								}
-							}
-							break;
-						case "Style":
-							for (const declaration of attribute.declarations) {
-								if (declaration.kind !== "Static") {
-									found.push(declaration.value);
-								}
-							}
-							break;
-						case "Event":
-							if (attribute.handler.kind === "Inline" && attribute.handler.function.expression) {
-								found.push(attribute.handler.function.body);
-							}
-							break;
-						case "Ref":
-						case "Rest":
-							break;
-						// Composition (ADR-0055) is not emitted yet: `emit` reports UF1002 before this runs.
-						case "Model":
-							break;
-						default:
-							attribute satisfies never;
-					}
-				}
+				node.attributes.forEach(read);
 				node.children.forEach(visit);
 				return;
 			case "Text":
@@ -236,8 +242,15 @@ function expressionsIn(nodes: ReadonlyArray<RenderNode>): Array<Expression | Cod
 			case "SlotOutlet":
 				node.fallback.forEach(visit);
 				return;
+			// A component's props are read in the branch, and its fills render while the branch does.
 			case "Component":
+				node.attributes.forEach(read);
+				node.fills.forEach((fill) => fill.children.forEach(visit));
+				return;
 			case "Dynamic":
+				node.attributes.forEach(read);
+				node.children.forEach(visit);
+				node.fills?.forEach((fill) => fill.children.forEach(visit));
 				return;
 			case "Teleport":
 			case "Transition":

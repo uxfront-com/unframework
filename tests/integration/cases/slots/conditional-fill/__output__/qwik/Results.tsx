@@ -21,21 +21,34 @@ export default component$<
 >(({ searching, emptyLabel, empty$, class: className, style, ...attributes }) => {
   return (
     <div class={["results", className]} style={style} {...attributes}>
-      <Listing label="Else" empty$={() => (searching ? <p>None</p> : (empty$?.() ?? emptyLabel))} />
+      <Listing
+        label="Else"
+        empty$={() => <>{searching ? <p>None</p> : (empty$?.() ?? emptyLabel)}</>}
+      />
       <Listing
         label="Then"
-        empty$={() => (!searching ? (empty$?.() ?? emptyLabel) : <p>None</p>)}
+        empty$={() => <>{!searching ? (empty$?.() ?? emptyLabel) : <p>None</p>}</>}
       />
-      <Listing label="And" empty$={() => (!searching ? (empty$?.() ?? emptyLabel) : null)} />
+      <Listing label="And" empty$={() => <>{!searching ? (empty$?.() ?? emptyLabel) : null}</>} />
       <Listing
         label="Element"
         empty$={() => (searching ? <p>None</p> : <em>{empty$?.() ?? emptyLabel}</em>)}
       />
       <Listing
         label="Nested"
-        empty$={() =>
-          !searching ? emptyLabel === "" ? <p>Blank</p> : (empty$?.() ?? emptyLabel) : <p>None</p>
-        }
+        empty$={() => (
+          <>
+            {!searching ? (
+              emptyLabel === "" ? (
+                <p>Blank</p>
+              ) : (
+                (empty$?.() ?? emptyLabel)
+              )
+            ) : (
+              <p>None</p>
+            )}
+          </>
+        )}
       />
     </div>
   );

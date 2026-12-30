@@ -4,7 +4,7 @@ import QuietLink from "./QuietLink";
 import { KeyedFor } from "./_unframework/KeyedFor";
 import { createState } from "./_unframework/createState";
 import { type ComponentProps, Dynamic, type JSX } from "@solidjs/web";
-import { Show, omit } from "solid-js";
+import { Match, Show, Switch, omit } from "solid-js";
 
 const pageHref = (href: string, page: string): string => href.replace("{page}", page);
 
@@ -25,174 +25,233 @@ export default function Pager(
   return (
     <nav aria-label="Pages" {...others}>
       <output>{copied()}</output>
-      <Show when={props.href !== undefined}>
-        <PageButton label="copy" onPick={() => copy(props.href)} />
+      <Show when={props.href !== undefined ? { href: props.href } : undefined}>
+        {(narrowed) => <PageButton label="copy" onPick={() => copy(narrowed().href)} />}
       </Show>
-      <Show when={props.href !== undefined}>
-        <PageButton label="first">
-          <small>{pageHref(props.href, "1")}</small>
-        </PageButton>
+      <Show when={props.href !== undefined ? { href: props.href } : undefined}>
+        {(narrowed) => (
+          <PageButton label="first">
+            <small>{pageHref(narrowed().href, "1")}</small>
+          </PageButton>
+        )}
       </Show>
-      <Show when={props.href !== undefined}>
-        <Dynamic component={props.quiet ? QuietLink : PageLink} label="last" href="#last">
-          <small>{pageHref(props.href, "9")}</small>
-        </Dynamic>
+      <Show when={props.href !== undefined ? { href: props.href } : undefined}>
+        {(narrowed) => (
+          <Dynamic component={props.quiet ? QuietLink : PageLink} label="last" href="#last">
+            <small>{pageHref(narrowed().href, "9")}</small>
+          </Dynamic>
+        )}
       </Show>
-      <Show when={props.href !== undefined}>
-        <Dynamic component={props.quiet ? "em" : "strong"}>{pageHref(props.href, "tag")}</Dynamic>
+      <Show when={props.href !== undefined ? { href: props.href } : undefined}>
+        {(narrowed) => (
+          <Dynamic component={props.quiet ? "em" : "strong"}>
+            {pageHref(narrowed().href, "tag")}
+          </Dynamic>
+        )}
       </Show>
+      <Switch>
+        <Match when={props.href === undefined}>
+          <PageButton label="a" />
+        </Match>
+        <Match when={props.href === undefined ? undefined : { href: props.href }}>
+          {(narrowed) => <PageLink label="a" href={pageHref(narrowed().href, "a")} />}
+        </Match>
+      </Switch>
       <Show
-        when={props.href === undefined}
-        fallback={<PageLink label="a" href={pageHref(props.href, "a")} />}
+        when={props.href !== undefined ? { href: props.href } : undefined}
+        fallback={<PageButton label="b" />}
       >
-        <PageButton label="a" />
+        {(narrowed) => <PageLink label="b" href={pageHref(narrowed().href, "b")} />}
       </Show>
-      <Show when={props.href !== undefined} fallback={<PageButton label="b" />}>
-        <PageLink label="b" href={pageHref(props.href, "b")} />
-      </Show>
+      <Switch>
+        <Match when={props.href === undefined}>
+          <PageButton label="c" />
+        </Match>
+        <Match when={props.href === undefined ? undefined : { href: props.href }}>
+          {(narrowed) => (
+            <span>
+              <PageLink label="c" href={pageHref(narrowed().href, "c")} />
+            </span>
+          )}
+        </Match>
+      </Switch>
       <Show
-        when={props.href === undefined}
-        fallback={
+        when={props.href !== undefined ? { href: props.href } : undefined}
+        fallback={<PageButton label="d" />}
+      >
+        {(narrowed) => (
           <span>
-            <PageLink label="c" href={pageHref(props.href, "c")} />
+            <PageLink label="d" href={pageHref(narrowed().href, "d")} />
           </span>
-        }
-      >
-        <PageButton label="c" />
+        )}
       </Show>
-      <Show when={props.href !== undefined} fallback={<PageButton label="d" />}>
-        <span>
-          <PageLink label="d" href={pageHref(props.href, "d")} />
-        </span>
-      </Show>
+      <Switch>
+        <Match when={props.href === undefined}>
+          <PageButton label="e" />
+        </Match>
+        <Match when={props.href === undefined ? undefined : { href: props.href }}>
+          {(narrowed) => (
+            <Dynamic
+              component={props.quiet ? QuietLink : PageLink}
+              label="e"
+              href={pageHref(narrowed().href, "e")}
+            />
+          )}
+        </Match>
+      </Switch>
       <Show
-        when={props.href === undefined}
-        fallback={
+        when={props.href !== undefined ? { href: props.href } : undefined}
+        fallback={<PageButton label="f" />}
+      >
+        {(narrowed) => (
           <Dynamic
             component={props.quiet ? QuietLink : PageLink}
-            label="e"
-            href={pageHref(props.href, "e")}
+            label="f"
+            href={pageHref(narrowed().href, "f")}
           />
-        }
-      >
-        <PageButton label="e" />
+        )}
       </Show>
-      <Show when={props.href !== undefined} fallback={<PageButton label="f" />}>
-        <Dynamic
-          component={props.quiet ? QuietLink : PageLink}
-          label="f"
-          href={pageHref(props.href, "f")}
-        />
-      </Show>
+      <Switch>
+        <Match when={props.href === undefined}>
+          <PageButton label="g" />
+        </Match>
+        <Match when={props.href === undefined ? undefined : { href: props.href }}>
+          {(narrowed) => (
+            <span>
+              <Dynamic
+                component={props.quiet ? QuietLink : PageLink}
+                label="g"
+                href={pageHref(narrowed().href, "g")}
+              />
+            </span>
+          )}
+        </Match>
+      </Switch>
       <Show
-        when={props.href === undefined}
-        fallback={
+        when={props.href !== undefined ? { href: props.href } : undefined}
+        fallback={<PageButton label="h" />}
+      >
+        {(narrowed) => (
           <span>
             <Dynamic
               component={props.quiet ? QuietLink : PageLink}
-              label="g"
-              href={pageHref(props.href, "g")}
+              label="h"
+              href={pageHref(narrowed().href, "h")}
             />
           </span>
-        }
-      >
-        <PageButton label="g" />
-      </Show>
-      <Show when={props.href !== undefined} fallback={<PageButton label="h" />}>
-        <span>
-          <Dynamic
-            component={props.quiet ? QuietLink : PageLink}
-            label="h"
-            href={pageHref(props.href, "h")}
-          />
-        </span>
+        )}
       </Show>
       <ul>
         <KeyedFor each={props.rows} by={(row) => row}>
           {(row) => (
             <li>
+              <Switch>
+                <Match when={props.href === undefined}>
+                  <PageButton label={`${row.value}a`} />
+                </Match>
+                <Match when={props.href === undefined ? undefined : { href: props.href }}>
+                  {(narrowed) => (
+                    <PageLink
+                      label={`${row.value}a`}
+                      href={pageHref(narrowed().href, `${row.value}a`)}
+                    />
+                  )}
+                </Match>
+              </Switch>
               <Show
-                when={props.href === undefined}
-                fallback={
-                  <PageLink label={`${row.value}a`} href={pageHref(props.href, `${row.value}a`)} />
-                }
-              >
-                <PageButton label={`${row.value}a`} />
-              </Show>
-              <Show
-                when={props.href !== undefined}
+                when={props.href !== undefined ? { href: props.href } : undefined}
                 fallback={<PageButton label={`${row.value}b`} />}
               >
-                <PageLink label={`${row.value}b`} href={pageHref(props.href, `${row.value}b`)} />
+                {(narrowed) => (
+                  <PageLink
+                    label={`${row.value}b`}
+                    href={pageHref(narrowed().href, `${row.value}b`)}
+                  />
+                )}
               </Show>
+              <Switch>
+                <Match when={props.href === undefined}>
+                  <PageButton label={`${row.value}c`} />
+                </Match>
+                <Match when={props.href === undefined ? undefined : { href: props.href }}>
+                  {(narrowed) => (
+                    <span>
+                      <PageLink
+                        label={`${row.value}c`}
+                        href={pageHref(narrowed().href, `${row.value}c`)}
+                      />
+                    </span>
+                  )}
+                </Match>
+              </Switch>
               <Show
-                when={props.href === undefined}
-                fallback={
-                  <span>
-                    <PageLink
-                      label={`${row.value}c`}
-                      href={pageHref(props.href, `${row.value}c`)}
-                    />
-                  </span>
-                }
-              >
-                <PageButton label={`${row.value}c`} />
-              </Show>
-              <Show
-                when={props.href !== undefined}
+                when={props.href !== undefined ? { href: props.href } : undefined}
                 fallback={<PageButton label={`${row.value}d`} />}
               >
-                <span>
-                  <PageLink label={`${row.value}d`} href={pageHref(props.href, `${row.value}d`)} />
-                </span>
+                {(narrowed) => (
+                  <span>
+                    <PageLink
+                      label={`${row.value}d`}
+                      href={pageHref(narrowed().href, `${row.value}d`)}
+                    />
+                  </span>
+                )}
               </Show>
+              <Switch>
+                <Match when={props.href === undefined}>
+                  <PageButton label={`${row.value}e`} />
+                </Match>
+                <Match when={props.href === undefined ? undefined : { href: props.href }}>
+                  {(narrowed) => (
+                    <Dynamic
+                      component={props.quiet ? QuietLink : PageLink}
+                      label={`${row.value}e`}
+                      href={pageHref(narrowed().href, `${row.value}e`)}
+                    />
+                  )}
+                </Match>
+              </Switch>
               <Show
-                when={props.href === undefined}
-                fallback={
-                  <Dynamic
-                    component={props.quiet ? QuietLink : PageLink}
-                    label={`${row.value}e`}
-                    href={pageHref(props.href, `${row.value}e`)}
-                  />
-                }
-              >
-                <PageButton label={`${row.value}e`} />
-              </Show>
-              <Show
-                when={props.href !== undefined}
+                when={props.href !== undefined ? { href: props.href } : undefined}
                 fallback={<PageButton label={`${row.value}f`} />}
               >
-                <Dynamic
-                  component={props.quiet ? QuietLink : PageLink}
-                  label={`${row.value}f`}
-                  href={pageHref(props.href, `${row.value}f`)}
-                />
+                {(narrowed) => (
+                  <Dynamic
+                    component={props.quiet ? QuietLink : PageLink}
+                    label={`${row.value}f`}
+                    href={pageHref(narrowed().href, `${row.value}f`)}
+                  />
+                )}
               </Show>
+              <Switch>
+                <Match when={props.href === undefined}>
+                  <PageButton label={`${row.value}g`} />
+                </Match>
+                <Match when={props.href === undefined ? undefined : { href: props.href }}>
+                  {(narrowed) => (
+                    <span>
+                      <Dynamic
+                        component={props.quiet ? QuietLink : PageLink}
+                        label={`${row.value}g`}
+                        href={pageHref(narrowed().href, `${row.value}g`)}
+                      />
+                    </span>
+                  )}
+                </Match>
+              </Switch>
               <Show
-                when={props.href === undefined}
-                fallback={
+                when={props.href !== undefined ? { href: props.href } : undefined}
+                fallback={<PageButton label={`${row.value}h`} />}
+              >
+                {(narrowed) => (
                   <span>
                     <Dynamic
                       component={props.quiet ? QuietLink : PageLink}
-                      label={`${row.value}g`}
-                      href={pageHref(props.href, `${row.value}g`)}
+                      label={`${row.value}h`}
+                      href={pageHref(narrowed().href, `${row.value}h`)}
                     />
                   </span>
-                }
-              >
-                <PageButton label={`${row.value}g`} />
-              </Show>
-              <Show
-                when={props.href !== undefined}
-                fallback={<PageButton label={`${row.value}h`} />}
-              >
-                <span>
-                  <Dynamic
-                    component={props.quiet ? QuietLink : PageLink}
-                    label={`${row.value}h`}
-                    href={pageHref(props.href, `${row.value}h`)}
-                  />
-                </span>
+                )}
               </Show>
             </li>
           )}
