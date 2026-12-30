@@ -1,5 +1,11 @@
 # @unframework.dev/target-solid
 
+## 0.7.7
+
+### Patch Changes
+
+- @unframework.dev/codegen@0.11.1
+
 ## 0.7.6
 
 ### Patch Changes

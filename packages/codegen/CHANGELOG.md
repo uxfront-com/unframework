@@ -1,5 +1,12 @@
 # @unframework.dev/codegen
 
+## 0.11.1
+
+### Patch Changes
+
+- Updated dependencies [e8e4411]
+  - @unframework.dev/diagnostics@0.9.1
+
 ## 0.11.0
 
 ### Minor Changes
