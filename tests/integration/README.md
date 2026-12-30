@@ -667,6 +667,8 @@ of them (`--project`, `pnpm test:baselines:check`) is a partial run.
 - `harness/canaries.ts`, `canary-verdict.ts`, `load-failures.ts`, `running-specs.ts`: the
   canaries, how `pnpm test:canaries` judges each run, the specs a canary run could not load, and
   the specs it has started and not finished, which a canary that runs out of time names (ADR-0186).
+  `canaries-script.unit.test.ts` runs the script on a real canary, and stops it: by its time limit,
+  without `ps`, and by an interrupt.
   `canaries.unit.test.ts` tests each canary on components of its own, and `canaries-corpus.ts`
   on every case of the corpus, in the shard files `canaries-corpus.<k>.unit.test.ts`.
 - `harness/shards.ts`: how many shard files the slow node-side checks run as, and how each shard
