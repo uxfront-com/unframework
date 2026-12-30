@@ -28,9 +28,12 @@ export default function PageTrail(
         <Match when={props.lead.kind === "gap"}>
           <span>…</span>
         </Match>
-        <Match keyed when={props.lead.kind === "gap" ? undefined : { lead: props.lead }}>
-          {({ lead }) => (
-            <TrailButton page={lead.page} active={lead.page === props.current ? "true" : "false"} />
+        <Match when={props.lead.kind === "gap" ? undefined : { lead: props.lead }}>
+          {(narrowed) => (
+            <TrailButton
+              page={narrowed().lead.page}
+              active={narrowed().lead.page === props.current ? "true" : "false"}
+            />
           )}
         </Match>
       </Switch>
@@ -38,12 +41,12 @@ export default function PageTrail(
         <Match when={props.lead.kind === "gap"}>
           <span>…</span>
         </Match>
-        <Match keyed when={props.lead.kind === "gap" ? undefined : { lead: props.lead }}>
-          {({ lead }) => (
+        <Match when={props.lead.kind === "gap" ? undefined : { lead: props.lead }}>
+          {(narrowed) => (
             <button
               type="button"
-              class={lead.page === props.current ? "on" : "off"}
-            >{`Go to ${lead.page}`}</button>
+              class={narrowed().lead.page === props.current ? "on" : "off"}
+            >{`Go to ${narrowed().lead.page}`}</button>
           )}
         </Match>
       </Switch>
@@ -51,11 +54,11 @@ export default function PageTrail(
         <Match when={props.lead.kind === "gap"}>
           <span>…</span>
         </Match>
-        <Match keyed when={props.lead.kind === "gap" ? undefined : { lead: props.lead }}>
-          {({ lead }) => (
+        <Match when={props.lead.kind === "gap" ? undefined : { lead: props.lead }}>
+          {(narrowed) => (
             <button type="button">
-              <b>{lead.page === props.current ? "here" : "there"}</b>
-              {` at ${lead.page}`}
+              <b>{narrowed().lead.page === props.current ? "here" : "there"}</b>
+              {` at ${narrowed().lead.page}`}
             </button>
           )}
         </Match>
@@ -68,11 +71,11 @@ export default function PageTrail(
                 <Match when={stop.value.kind === "gap"}>
                   <span>…</span>
                 </Match>
-                <Match keyed when={stop.value.kind === "gap" ? undefined : { stop_1: stop.value }}>
-                  {({ stop_1 }) => (
+                <Match when={stop.value.kind === "gap" ? undefined : { stop: stop.value }}>
+                  {(narrowed) => (
                     <TrailButton
-                      page={stop_1.page}
-                      active={stop_1.page === props.current ? "true" : "false"}
+                      page={narrowed().stop.page}
+                      active={narrowed().stop.page === props.current ? "true" : "false"}
                     />
                   )}
                 </Match>
@@ -81,12 +84,12 @@ export default function PageTrail(
                 <Match when={stop.value.kind === "gap"}>
                   <span>…</span>
                 </Match>
-                <Match keyed when={stop.value.kind === "gap" ? undefined : { stop_2: stop.value }}>
-                  {({ stop_2 }) => (
+                <Match when={stop.value.kind === "gap" ? undefined : { stop: stop.value }}>
+                  {(narrowed) => (
                     <button
                       type="button"
-                      class={stop_2.page === props.current ? "on" : "off"}
-                    >{`Go to ${stop_2.page}`}</button>
+                      class={narrowed().stop.page === props.current ? "on" : "off"}
+                    >{`Go to ${narrowed().stop.page}`}</button>
                   )}
                 </Match>
               </Switch>
@@ -94,11 +97,11 @@ export default function PageTrail(
                 <Match when={stop.value.kind === "gap"}>
                   <span>…</span>
                 </Match>
-                <Match keyed when={stop.value.kind === "gap" ? undefined : { stop_3: stop.value }}>
-                  {({ stop_3 }) => (
+                <Match when={stop.value.kind === "gap" ? undefined : { stop: stop.value }}>
+                  {(narrowed) => (
                     <button type="button">
-                      <b>{stop_3.page === props.current ? "here" : "there"}</b>
-                      {` at ${stop_3.page}`}
+                      <b>{narrowed().stop.page === props.current ? "here" : "there"}</b>
+                      {` at ${narrowed().stop.page}`}
                     </button>
                   )}
                 </Match>

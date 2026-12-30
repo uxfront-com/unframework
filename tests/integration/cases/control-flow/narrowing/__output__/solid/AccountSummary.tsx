@@ -64,8 +64,8 @@ export default function AccountSummary(
         </Match>
       </Switch>
       <Show when={props.member}>{(member) => <p>Signed in as {member().email}</p>}</Show>
-      <Show keyed when={props.member} fallback={<p>Role: guest</p>}>
-        {(member) => <p>Role: {member.admin ? "administrator" : "member"}</p>}
+      <Show when={props.member} fallback={<p>Role: guest</p>}>
+        {(member) => <p>Role: {member().admin ? "administrator" : "member"}</p>}
       </Show>
       <Show when={props.member} fallback={<p>No profile</p>}>
         {(member) => <p>Profile of {member().name}</p>}

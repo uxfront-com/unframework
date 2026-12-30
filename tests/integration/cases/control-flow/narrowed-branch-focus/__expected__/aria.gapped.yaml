@@ -1,0 +1,9 @@
+- navigation "Pages":
+  - text: ………
+  - list:
+    - listitem:
+      - button "Page 1"
+      - button "Go to 1"
+      - button "there at 1"
+    - listitem: ………
+    - listitem: ………

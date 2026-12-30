@@ -720,23 +720,19 @@ export function declaresFalsyLiteral(types: ReadonlyArray<string>): boolean {
 
 /**
  * Whether a branch's expressions narrow a path it receives further: a conditional or a logical
- * operator whose test reads past it (`user.nick ? user.nick.trim() : "none"`, with `user`
- * received, or `plan.kind === "paid" && plan.renews`). TypeScript narrows a read of a value, never
- * of a call, so such a branch needs the values themselves: a keyed callback.
+ * operator whose test reads past it, and whose operands the test guards read it too
+ * (`user.nick ? user.nick.trim() : "none"`, with `user` received, or
+ * `plan.kind === "paid" && plan.renews`). TypeScript narrows a read of a value, never of a call,
+ * so such a branch needs the values themselves: a keyed callback. A test whose operands read
+ * nothing of the path (`entry.page === current ? "true" : "false"`) narrows no read, so the
+ * branch stays unkeyed and keeps its DOM for a new value (ADR-0046).
  */
 export function narrowsFurther(
 	children: ReadonlyArray<RenderNode>,
 	paths: ReadonlyArray<ReferencePath>,
 ): boolean {
-	const further = (part: Expression) =>
-		readsOf(part).some(({ path: read }) =>
-			paths.some(
-				(path) =>
-					path.binding === read.binding &&
-					read.keys.length > path.keys.length &&
-					path.keys.every((key, index) => read.keys[index] === key),
-			),
-		);
+	const reads = (part: Parsed, expression: Expression | Code) =>
+		readsOf(slice(expression, part)).map((read) => read.path);
 	return expressionsIn(children).some((expression) => {
 		let found = false;
 		const visit = (node: unknown): void => {
@@ -755,15 +751,23 @@ export function narrowsFurther(
 			// The walk reads parsed nodes, as `readsOf` does.
 			const parsed = node as Parsed;
 			// `??` narrows nothing its right operand reads.
-			const test =
+			const [test, ...guarded] =
 				parsed.type === "ConditionalExpression"
-					? parsed.test
+					? [parsed.test, parsed.consequent, parsed.alternate]
 					: parsed.type === "LogicalExpression" && parsed.operator !== "??"
-						? parsed.left
-						: undefined;
-			if (test && further(slice(expression, test))) {
-				found = true;
-				return;
+						? [parsed.left, parsed.right]
+						: [];
+			if (test) {
+				const tested = reads(test, expression);
+				const read = guarded.flatMap((part) => reads(part, expression));
+				found = paths.some(
+					(path) =>
+						tested.some((entry) => entry.keys.length > path.keys.length && isPrefix(path, entry)) &&
+						read.some((entry) => isPrefix(path, entry)),
+				);
+				if (found) {
+					return;
+				}
 			}
 			for (const [key, value] of Object.entries(node)) {
 				if (key !== "type" && typeof value === "object") {

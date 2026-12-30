@@ -827,6 +827,31 @@ ${USER}export default function Probe({ user }: { user?: User }) {
 		}
 	});
 
+	it("leaves a branch unkeyed where a test inside guards no read of its value, in a list too", async () => {
+		const output = await emitSource(
+			probe(
+				"user?: User;\n  owner?: User;\n  rows: (User | null)[];\n  limit: number;",
+				"{ user, owner, rows, limit }",
+				'<div>{user && <p title={user.age === limit ? "at" : "off"} class={user.nick || "plain"}>{user.age === limit ? "at" : "off"}{user.name}</p>}{user && owner && <i>{user.nick ? owner.name : "-"}</i>}<ul>{rows.map((row, index) => <li key={index}>{row && <b title={row.age === limit ? "at" : "off"}>{row.name}</b>}</li>)}</ul></div>',
+				USER,
+			),
+		);
+		for (const form of [
+			// The operands read nothing of the user, so no read needs `user.age` narrowed.
+			"<Show when={props.user}>",
+			'title={user().age === props.limit ? "at" : "off"}',
+			'class={cx(user().nick || "plain")}',
+			'{user().age === props.limit ? "at" : "off"}',
+			// A test of one value narrows no read of another.
+			'<i>{narrowed().user.nick ? narrowed().owner.name : "-"}</i>',
+			"<Show when={row.value}>",
+			'<b title={row_1().age === props.limit ? "at" : "off"}>{row_1().name}</b>',
+		]) {
+			expect(component(output), form).toContain(form);
+		}
+		expect(output).not.toContain("keyed");
+	});
+
 	it("takes only what its tests read where it renders, the rest of the read as written", async () => {
 		// The else may render where `box.inner` is absent: the `when` cannot read `box.inner.title`
 		// there, so it takes `box.inner`, and the branch reads through `?.` as the source does.

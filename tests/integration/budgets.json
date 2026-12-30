@@ -2101,6 +2101,43 @@
         }
       }
     },
+    "control-flow/narrowed-branch-focus": {
+      "time": 10.18,
+      "sizes": {
+        "react": {
+          "raw": 2872,
+          "gzip": 1373
+        },
+        "vue": {
+          "raw": 1833,
+          "gzip": 870
+        },
+        "svelte": {
+          "raw": 3118,
+          "gzip": 1290
+        },
+        "solid": {
+          "raw": 3427,
+          "gzip": 1170
+        },
+        "solid2": {
+          "raw": 3455,
+          "gzip": 1180
+        },
+        "angular": {
+          "raw": 7768,
+          "gzip": 2629
+        },
+        "qwik": {
+          "raw": 2735,
+          "gzip": 1305
+        },
+        "astro": {
+          "raw": 1858,
+          "gzip": 907
+        }
+      }
+    },
     "control-flow/narrowed-items": {
       "time": 5.35,
       "sizes": {

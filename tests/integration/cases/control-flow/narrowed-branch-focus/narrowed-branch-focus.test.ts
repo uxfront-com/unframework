@@ -72,6 +72,25 @@ describeTargets("control-flow/narrowed-branch-focus", () => {
 			expectSameElements(view.getByRole("button").elements(), before);
 		},
 	);
+
+	// The branch's reads go through its accessor, which has no value once the test fails: the
+	// branch has to go before any of them runs again (L13 fails a read that throws or warns).
+	it("renders a gap in a page's place, and the page again, as its stop changes kind", async () => {
+		const view = await mount(PageTrail, { props: propsFor(2) });
+		const { stops } = propsFor(2);
+		await view.rerender({
+			lead: { kind: "gap", key: "lead" },
+			stops: [...stops.slice(0, 2), { kind: "gap", key: "p2" }],
+			current: 2,
+		});
+		await view.expectParity("gapped");
+		await expect.element(view.getByRole("button", { name: "Page 1", exact: true })).toBeVisible();
+		expect(view.getByRole("button").elements()).toHaveLength(3);
+		await view.rerender(propsFor(1));
+		await view.expectParity("paged");
+		await expect.element(view.getByRole("button", { name: "Page 9", exact: true })).toBeVisible();
+		expect(view.getByRole("button").elements()).toHaveLength(9);
+	});
 });
 
 /** Each control is the element it was, by identity: nine, three for each page. */

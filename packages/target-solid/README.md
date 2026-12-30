@@ -138,7 +138,8 @@ export default function Counter(
   TypeScript narrows no call. So a branch whose expressions narrow
   a received path further (`user.nick ? user.nick.trim() : "none"`) is keyed instead, with the
   values themselves (`<Show keyed when={props.user}>{(user) => …}`), and re-creates its DOM when
-  they change.
+  they change. A test whose operands read nothing of the path
+  (`entry.page === current ? "true" : "false"`) narrows no read, so its branch isn't keyed.
 
   Solid calls the callback untracked, so a branch that is one interpolation is a fragment
   (`{(user) => <>{user().name + props.label}</>}`). Solid compiles that to a memo. The rules are
