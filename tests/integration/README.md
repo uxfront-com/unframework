@@ -471,7 +471,7 @@ Each test records its layers in its task meta: `expectParity` records L7, L9, L1
 without throwing, so the assertions after it always run, and the setup's `afterEach` records L8
 from the test's own errors (and L9 for a step no `expectParity` compared), then fails the test
 with every failed layer. A test skipped by capability records the skip on every browser layer
-before it is skipped; the matrix (version 5) also keeps each test's scenarios and capability
+before it is skipped; the matrix (version 6) also keeps each test's scenarios and capability
 skip by the test's name, which the summary compares and lists. The parity reporter writes
 `.reports/parity-matrix.<run>.json`; `pnpm --filter @unframework.dev/integration summary` merges them
 into `parity-matrix.json` and `parity-matrix.md` (CI's job summary). `UF_BROWSER=firefox` or
@@ -480,13 +480,14 @@ reference's capture from the same run, nothing is written, and the matrices go t
 into `parity-matrix.<engine>.json` and `.md`. In those engines each browser project runs alone,
 the reference first, then the targets a case names as its reference, then each other target in
 order, and each runs one spec file at a time (ADR-0081): parallel tester pages in one engine take
-the focus from each other, and five followers at once ran WebKit out of memory. Firefox's DOM
-writes `-webkit-box-orient` as `-moz-box-orient`, which the normaliser renames for Firefox alone.
+the focus from each other, and five followers at once ran WebKit out of memory. The normalizer gives
+the few styles an engine spells its own way Chromium's spelling, for that engine alone.
 The nightly workflow runs both engines. WebKit runs in three Vitest runs, each with the
 reference, because Vitest kept every project's browser alive until its run ended (they stay until
 a nightly measures WebKit with ADR-0135's patch, which closes a finished project's browser), and
 `summary -- --browser-only` merges them, expecting only the browser projects and their layers
-(ADR-0081). A difference there is an issue, never a quarantine entry. A cell is `pass`, `fail`,
+(ADR-0081). Firefox runs once, then the same summary. A difference there is an issue to fix. Only what
+the engine itself can't do becomes a quarantine entry, which names that `browser` (ADR-0191). A cell is `pass`, `fail`,
 `skip(reason)` or `quarantined(issue)`; a skip on a live layer names a capability the target
 lacks (`requires interactivity: …`) or a mechanical cause (no output, no spec, the live
 reference, a component that did not render, no scripted interaction). A follower's L10 is
@@ -638,7 +639,9 @@ of them (`--project`, `pnpm test:baselines:check`) is a partial run.
   failures, each with a reason and an issue, so each target's work edits its own file
   (ADR-0057); `harness/quarantine.ts` joins them, refuses an entry filed under another target,
   and holds `LIVE_LAYERS` and the entries' validation. A quarantined cell still runs and must
-  still fail; once it passes, the entry is stale and fails the run until it is removed.
+  still fail; once it passes, the entry is stale and fails the run until it is removed. An entry
+  with `browser: "firefox"` or `"webkit"` holds in that engine's nightly alone, for what the engine
+  can't do (ADR-0191).
 - **The coverage gate.** Every kind of the IR's coverage records (render nodes, attributes,
   bindings, setup items, handlers, watch sources and the references of setup code), every
   capability a target supports and every catalogued diagnostic code needs a case

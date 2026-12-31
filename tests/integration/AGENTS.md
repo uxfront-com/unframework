@@ -72,6 +72,8 @@ through `createSyntacticOracle`, so it works for a case with several sources too
 - A known failure goes in its target's `harness/quarantine/<target>.ts`, with a reason and an issue.
   A quarantined cell still runs and must still fail. An entry that starts to pass fails the run, so
   the list only shrinks.
+- An entry with `browser: "firefox"` or `"webkit"` is for what that nightly engine can't do, and its
+  reason names the limit (ADR-0191). A difference the harness or a target causes gets fixed.
 - `harness/coverage-exemptions.ts` follows the same rule. Every IR kind, capability and diagnostic
   code needs a case, or an exemption with a reason.
 
