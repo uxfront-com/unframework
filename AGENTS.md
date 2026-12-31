@@ -172,9 +172,11 @@ corpus's and the e2e apps' own are in their `AGENTS.md`.
 - A target's main entry imports only `@unframework.dev/ir` and `@unframework.dev/codegen`. Its `toolchain/`
   entries are for tests and tooling. Targets never import each other. Toolchain code that two
   targets share goes in `@unframework.dev/codegen/toolchain-node`.
-- The repo runs TypeScript 7 (tsgo). Only `type-oracle-tsgo` and the test toolchains may
-  load TypeScript's API. The Svelte and Astro checkers run on it too, as `@typescript/native`
-  7.1.2 with `@sveltejs/ts-content-mapper` and `@astrojs/ts-content-mapper` (ADR-0173), so there
+- The repo type-checks itself with `tsrs --fast`, the Rust port of TypeScript 7, and oxlint's
+  type-aware rules run on its `tsrs-lint` (ADR-0190). The tsgo oracle and the test toolchains stay
+  on TypeScript 7 itself (tsgo), and only they may load TypeScript's API. The Svelte and Astro
+  checkers run on it too, as `@typescript/native` 7.1.2 with `@sveltejs/ts-content-mapper` and
+  `@astrojs/ts-content-mapper` (ADR-0173), so there
   TypeScript 6 is for lint and for the `*-agrees` tests, which run `svelte-check` and
   `astro check`. TypeScript 6 (`@typescript/typescript6`) lives only in
   `tests/toolchains/{vue,svelte,astro,angular}` and in `tests/toolchains/qwik-eslint`, the lint

@@ -123,7 +123,7 @@
 	},
 	"scripts": {
 		"build": "tsdown",
-		"check-types": "tsc --noEmit",
+		"check-types": "tsrs --noEmit --fast",
 		"test": "vitest run && vitest run --config test/parity/vitest.config.ts"
 	},
 	"dependencies": {

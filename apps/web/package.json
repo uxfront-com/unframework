@@ -4,7 +4,7 @@
 	"type": "module",
 	"scripts": {
 		"build": "nuxt generate",
-		"check-types": "tsc -b --pretty false 2>&1 | awk '/^[^ ]/ { own = !/node_modules\\/(docus|@uxfront\\/layer-docs)\\// } own { print; failed = 1 } END { exit failed }'",
+		"check-types": "tsrs -b --fast --pretty false 2>&1 | awk '/^[^ ]/ { own = !/node_modules\\/(docus|@uxfront\\/layer-docs)\\// } own { print; failed = 1 } END { exit failed }'",
 		"dev": "nuxt dev",
 		"generate": "nuxt generate",
 		"preview": "nuxt preview",

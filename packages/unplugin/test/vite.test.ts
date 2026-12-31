@@ -562,7 +562,12 @@ describe("load", () => {
 
 	it("caches a compile until the source changes", async () => {
 		let compiles = 0;
-		const counter: CompilerPlugin = { name: "counter", ir: () => void compiles++ };
+		const counter: CompilerPlugin = {
+			name: "counter",
+			ir: () => {
+				compiles++;
+			},
+		};
 		const counted = project.write("Counted.uf.tsx", HELLO);
 		await withServer(unframework({ target: "svelte", plugins: [counter] }), async ({ client }) => {
 			const id = `${counted}.svelte`;

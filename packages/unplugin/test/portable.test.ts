@@ -361,7 +361,12 @@ describe("watchChange", () => {
 	const loaded = async (name: string) => {
 		const path = project.write(`${name}.uf.tsx`, HELLO);
 		const compiles = { count: 0 };
-		const counter: CompilerPlugin = { name: "counter", ir: () => void compiles.count++ };
+		const counter: CompilerPlugin = {
+			name: "counter",
+			ir: () => {
+				compiles.count++;
+			},
+		};
 		const [pre] = rawPlugins({ target: "vue", plugins: [counter] });
 		const id = `${path}.vue`;
 		const context = createContext();
@@ -426,7 +431,12 @@ describe("watchChange", () => {
 	it("runs on Vite too, in every environment's container", async () => {
 		const path = project.write("Vited.uf.tsx", HELLO);
 		let compiles = 0;
-		const counter: CompilerPlugin = { name: "counter", ir: () => void compiles++ };
+		const counter: CompilerPlugin = {
+			name: "counter",
+			ir: () => {
+				compiles++;
+			},
+		};
 		const server = await startServer(
 			project.root,
 			unframework({ target: "vue", plugins: [counter] }),
