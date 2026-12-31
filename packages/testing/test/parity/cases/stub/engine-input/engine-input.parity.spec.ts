@@ -6,6 +6,7 @@ import { expect, inject, it as vitestIt } from "vitest";
 import "../../../../../src/setup.ts";
 import { captureVisual, settlePaint } from "../../../../../src/browser/visual.ts";
 import { describeTargets, it, mount } from "../../../../../src/index.ts";
+import type { CaptureRequest } from "../../../../../src/visual-types.ts";
 import type { StubComponent } from "../../../dom-target.ts";
 import "../../../dom-target.ts";
 
@@ -86,12 +87,48 @@ vitestIt("holds the page at its origin, though it scrolls again a frame later", 
 			}
 		};
 		window.addEventListener("scroll", back);
-		await settlePaint();
+		const style = document.documentElement.getAttribute("style");
+		const pointer = await settlePaint();
 		window.removeEventListener("scroll", back);
 		expect(scrolls).toBe(1);
 		expect(window.scrollX).toBe(0);
+		expect(pointer).toMatch(
+			/^The pointer was at \d+, \d+, over <body> .*, and the page hovered <body> /,
+		);
+		expect(document.documentElement.getAttribute("style")).toBe(style);
 	});
 });
+
+vitestIt(
+	"repaints the whole page, and waits while the page hovers what the mouse left",
+	async () => {
+		const root = document.documentElement;
+		const before = root.getAttribute("style");
+		const styles: Array<string | null> = [];
+		const observer = new MutationObserver(() => styles.push(root.getAttribute("style")));
+		observer.observe(root, { attributeFilter: ["style"] });
+		// Something else lies under the pointer for the first looks, as when an element has moved from
+		// under it and the engine hasn't looked again.
+		const elementFromPoint = document.elementFromPoint.bind(document);
+		const elsewhere = document.createElement("i");
+		const staleLooks = 8;
+		let looks = 0;
+		document.elementFromPoint = (x, y) => {
+			looks += 1;
+			return looks <= staleLooks ? elsewhere : elementFromPoint(x, y);
+		};
+		try {
+			const pointer = await settlePaint();
+			expect(looks).toBeGreaterThan(staleLooks);
+			expect(pointer).toContain("over <body>");
+		} finally {
+			Reflect.deleteProperty(document, "elementFromPoint");
+			observer.disconnect();
+		}
+		expect(styles.at(0)).toContain("opacity: 0.999 !important");
+		expect(root.getAttribute("style")).toBe(before);
+	},
+);
 
 vitestIt(
 	"captures at the origin outside Chromium alone, and puts the scroll back",
@@ -101,6 +138,7 @@ vitestIt(
 			const container = document.createElement("div");
 			document.body.append(container);
 			let at: number | undefined;
+			let request: CaptureRequest | undefined;
 			await captureVisual(
 				task,
 				{
@@ -109,8 +147,9 @@ vitestIt(
 					container,
 					locator: { serialize: () => ({ selector: "div", locator: "div" }) } as never,
 				},
-				async () => {
+				async (sent) => {
 					at = window.scrollX;
+					request = sent;
 					return {
 						pass: true,
 						outcome: "matched",
@@ -123,6 +162,7 @@ vitestIt(
 			);
 			container.remove();
 			expect(at).toBe(chromium ? 400 : 0);
+			expect(request?.pointer === undefined).toBe(chromium);
 			expect(window.scrollX).toBe(400);
 		});
 	},

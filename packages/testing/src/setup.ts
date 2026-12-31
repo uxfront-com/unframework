@@ -17,7 +17,8 @@
 // - cleanup: whatever a test mounted is unmounted inside the capture window, so unmount warnings
 //   count too; then a view's clock gives the page its real intervals back, and the mouse, the
 //   keys and the focus are reset for the next test;
-// - input: a fill's composition events are hidden, once per page (ADR-0191);
+// - input: a fill's composition events are hidden, once per page, and the pointer is followed for
+//   the captures outside Chromium (ADR-0191);
 // - traces: a step of a view's trace that no `expectParity` compared fails L9;
 // - behaviour: the test's own errors (its assertions, its hooks, a test without assertions, a
 //   failed unmount) recorded as L8, then one error with every failed layer (ADR-0043);
@@ -57,6 +58,7 @@ import { noteTestStart } from "./browser/time-budget.ts";
 import { closeTraces } from "./browser/trace.ts";
 import { installPasteGuard, releaseKeys } from "./browser/user.ts";
 import { cleanup } from "./browser/view.ts";
+import { watchPointer } from "./browser/visual.ts";
 import { caseOfFile } from "./harness.ts";
 import type { ColorScheme } from "./harness.ts";
 import { BROWSER_LAYERS, recordEveryLayerAs, recordLayer, recordStandIn } from "./layers.ts";
@@ -75,6 +77,7 @@ installExpectElement();
 installMatchers();
 installNavigationGuard();
 installPasteGuard();
+watchPointer();
 
 // Around the whole file, so it reports the file after every afterAll hook, even one that threw:
 // Vitest records an afterAll error on the file and resolves `runSuite`. The command resolves

@@ -380,6 +380,7 @@ export async function captureAt(
 			message: [
 				...formatGeometryDiff(geometryDiff, geometryAgainst),
 				`The capture is ${actual.width}×${actual.height}px; ${against} is ${expected.width}×${expected.height}px.`,
+				...(request.pointer === undefined ? [] : [request.pointer]),
 			].join("\n"),
 			attachments,
 			deltas: geometryDiff,
@@ -403,6 +404,7 @@ export async function captureAt(
 			message: [
 				...formatGeometryDiff(geometryDiff, geometryAgainst),
 				`${diffPixels} pixel(s) differ from ${against} (allowed: ${allowed}${request.tolerance ? `, because ${request.tolerance.reason}` : ""}).`,
+				...(request.pointer === undefined ? [] : [request.pointer]),
 			].join("\n"),
 			attachments,
 			deltas: geometryDiff,

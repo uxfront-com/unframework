@@ -74,6 +74,11 @@ export interface CaptureRequest {
 	/** The marker attribute value on the container, which the font audit queries. */
 	marker: string;
 	/**
+	 * Outside Chromium: what lay under the pointer and what the page hovered, which the message of
+	 * a capture that differs adds, since a control's paint follows them (ADR-0191).
+	 */
+	pointer?: string;
+	/**
 	 * How long the capture may take, in milliseconds: every measurement and screenshot of it
 	 * together. {@link TIME_BUDGET_MS} by default.
 	 */
