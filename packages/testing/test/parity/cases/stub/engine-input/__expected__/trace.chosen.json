@@ -1,0 +1,83 @@
+{
+  "version": 1,
+  "steps": [
+    {
+      "action": "click getByRole('option', { name: 'a' })",
+      "dom": [
+        "<label>",
+        "  \"Size \"",
+        "  <select multiple=\"\" size=\"3\" style=\"border: 3px solid; padding: 5px;\" uf:focused=\"\">",
+        "    <option uf:selected=\"true\">",
+        "      \"a\"",
+        "    </option>",
+        "    <option disabled=\"\" uf:selected=\"false\">",
+        "      \"b\"",
+        "    </option>",
+        "    <option uf:selected=\"false\">",
+        "      \"c\"",
+        "    </option>",
+        "    <option uf:selected=\"false\">",
+        "      \"d\"",
+        "    </option>",
+        "    <option uf:selected=\"false\">",
+        "      \"e\"",
+        "    </option>",
+        "    <option uf:selected=\"false\">",
+        "      \"f\"",
+        "    </option>",
+        "  </select>",
+        "</label>"
+      ],
+      "aria": [
+        "- text: Size",
+        "- listbox \"Size\":",
+        "  - option \"a\" [selected]",
+        "  - option \"b\" [disabled]",
+        "  - option \"c\"",
+        "  - option \"d\"",
+        "  - option \"e\"",
+        "  - option \"f\""
+      ],
+      "events": {}
+    },
+    {
+      "action": "click getByRole('option', { name: 'f' })",
+      "dom": [
+        "<label>",
+        "  \"Size \"",
+        "  <select multiple=\"\" size=\"3\" style=\"border: 3px solid; padding: 5px;\" uf:focused=\"\">",
+        "    <option uf:selected=\"false\">",
+        "      \"a\"",
+        "    </option>",
+        "    <option disabled=\"\" uf:selected=\"false\">",
+        "      \"b\"",
+        "    </option>",
+        "    <option uf:selected=\"false\">",
+        "      \"c\"",
+        "    </option>",
+        "    <option uf:selected=\"false\">",
+        "      \"d\"",
+        "    </option>",
+        "    <option uf:selected=\"false\">",
+        "      \"e\"",
+        "    </option>",
+        "    <option uf:selected=\"true\">",
+        "      \"f\"",
+        "    </option>",
+        "  </select>",
+        "</label>"
+      ],
+      "aria": [
+        "- text: Size",
+        "- listbox \"Size\":",
+        "  - option \"a\"",
+        "  - option \"b\" [disabled]",
+        "  - option \"c\"",
+        "  - option \"d\"",
+        "  - option \"e\"",
+        "  - option \"f\" [selected]"
+      ],
+      "events": {}
+    }
+  ]
+}

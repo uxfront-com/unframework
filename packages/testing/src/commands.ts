@@ -59,6 +59,11 @@ export type InputRequest =
 			locator: SerializedLocatorLike;
 			/** The point to move to, from the element's top left corner; its centre by default. */
 			position?: { x: number; y: number };
+			/**
+			 * The element to move over in the target's place, and the point of it, where the engine
+			 * gives the target no box: an `<option>`'s `<select>`, in WebKit.
+			 */
+			over?: { locator: SerializedLocatorLike; position: { x: number; y: number } };
 			/** Whether a click follows, which refuses a disabled element, or only the move. */
 			check: "click" | "hover";
 	  }

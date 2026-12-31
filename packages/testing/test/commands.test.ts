@@ -294,6 +294,26 @@ describe("ufInput", () => {
 		]);
 	});
 
+	it("moves over the element a target without a box lies in, and still judges the target", async () => {
+		const { calls, context } = recording();
+		const option = { selector: "option[disabled]", locator: "getByRole('option')" };
+		const over = {
+			locator: { selector: "select", locator: "getByRole('option')" },
+			position: { x: 9, y: 20 },
+		};
+		await ufInput(context, { kind: "move", locator: option, over, check: "hover" });
+		await expect(
+			ufInput(context, { kind: "move", locator: option, over, check: "click" }),
+		).rejects.toThrow("getByRole('option') is disabled");
+		expect(calls).toEqual([
+			"visible select",
+			'hover select {"position":{"x":9,"y":20}}',
+			"visible select",
+			'hover select {"position":{"x":9,"y":20}}',
+			"enabled option[disabled]",
+		]);
+	});
+
 	it("refuses a disabled element before a click, as Playwright's click would", async () => {
 		const { calls, context } = recording();
 		const disabled = { selector: "internal:role=button[disabled]", locator: "getByRole('button')" };

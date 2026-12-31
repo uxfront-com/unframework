@@ -44,4 +44,19 @@ describeTargets("stub/engine-input", () => {
 		await view.expectParity("typed");
 		expect(seen).toEqual(compositions);
 	});
+
+	it("moves onto an option of a list, scrolled out of view too, and refuses a disabled one", async () => {
+		const view = await mount({
+			html: `<label>Size <select multiple size="3" style="padding: 5px; border: 3px solid">${["a", "b", "c", "d", "e", "f"].map((name) => `<option${name === "b" ? " disabled" : ""}>${name}</option>`).join("")}</select></label>`,
+		});
+		const list = view.getByRole("listbox").element() as HTMLSelectElement;
+		await view.user.click(view.getByRole("option", { name: "a" }));
+		expect(list.value).toBe("a");
+		await view.user.click(view.getByRole("option", { name: "f" }));
+		expect([...list.selectedOptions].map((option) => option.value)).toEqual(["f"]);
+		await view.expectParity("chosen");
+		await expect(view.user.click(view.getByRole("option", { name: "b" }))).rejects.toThrow(
+			"is disabled",
+		);
+	});
 });
