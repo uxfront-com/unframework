@@ -53,8 +53,12 @@ function scan(text: string, onChar: (char: string, depth: number, out: string) =
 	return out;
 }
 
-/** Splits at top-level `separator`s, at most `limit` parts. */
-function split(text: string, separator: string, limit: number): Array<string> {
+/** Splits at top-level `separator`s (outside strings and parentheses), at most `limit` parts. */
+export function split(
+	text: string,
+	separator: string,
+	limit: number = Number.POSITIVE_INFINITY,
+): Array<string> {
 	const parts: Array<string> = [];
 	const last = scan(text, (char, depth, out) => {
 		if (char === separator && depth === 0 && parts.length < limit - 1) {
@@ -79,7 +83,7 @@ const IMPORTANT = /\s*!\s*important$/i;
 /** Parses a declaration list (the value of a `style` attribute). */
 export function parseStyle(text: string): Array<Declaration> {
 	const declarations: Array<Declaration> = [];
-	for (const chunk of split(text, ";", Number.POSITIVE_INFINITY)) {
+	for (const chunk of split(text, ";")) {
 		if (collapse(chunk) === "") {
 			continue;
 		}

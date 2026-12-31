@@ -584,6 +584,55 @@ describe("rule 3b: renameEngineAliases", () => {
 		);
 	});
 
+	it.each([
+		// Each engine's own text for the style Chromium writes as the last one.
+		[
+			"firefox",
+			"font-family: UF Test Sans, sans-serif;",
+			'font-family: "UF Test Sans", sans-serif;',
+		],
+		["webkit", "font-family: UF Test Sans, serif;", 'font-family: "UF Test Sans", serif;'],
+		["firefox", "outline: solid 1px;", "outline: 1px solid;"],
+		["firefox", "outline: rgb(1, 2, 3) dotted 2px;", "outline: 2px dotted rgb(1, 2, 3);"],
+		["firefox", "outline: red auto !important;", "outline: auto red !important;"],
+		[
+			"webkit",
+			"-webkit-text-stroke-width: 1px; -webkit-text-stroke-color: red;",
+			"-webkit-text-stroke: 1px red;",
+		],
+		[
+			"webkit",
+			"-webkit-text-stroke-color: red; color: blue; -webkit-text-stroke-width: 1px;",
+			"-webkit-text-stroke: 1px red; color: blue;",
+		],
+		["webkit", "line-clamp: 2 -webkit-legacy;", "-webkit-line-clamp: 2;"],
+	] as const)("spells %s's %s as Chromium does", (engine, read, spelled) => {
+		const style = (text: string) => `<p style="${text.replaceAll('"', "&quot;")}"></p>`;
+		expect(normalizeHtml(style(read), { engine })).toBe(normalizeHtml(style(spelled)));
+		// Chromium's own text is never rewritten.
+		expect(normalizeHtml(style(read), { engine: "chromium" })).toBe(normalizeHtml(style(read)));
+	});
+
+	it.each([
+		["firefox", "font-family: UF Test Serif, serif;", 'font-family: "UF Test Sans", serif;'],
+		["firefox", "outline: solid 2px;", "outline: 1px solid;"],
+		["webkit", "line-clamp: 3 -webkit-legacy;", "-webkit-line-clamp: 2;"],
+		["webkit", "line-clamp: 2;", "-webkit-line-clamp: 2;"],
+		[
+			"webkit",
+			"-webkit-text-stroke-width: 1px; -webkit-text-stroke-color: red !important;",
+			"-webkit-text-stroke: 1px red;",
+		],
+	] as const)("keeps a difference in %s's %s", (engine, read, spelled) => {
+		const style = (text: string) => `<p style="${text.replaceAll('"', "&quot;")}"></p>`;
+		expect(normalizeHtml(style(read), { engine })).not.toBe(normalizeHtml(style(spelled)));
+	});
+
+	it("keeps a family that is quoted, one word or a function as it is", () => {
+		const style = "font-family: &quot;A, B&quot;, Arial, var(--a, b c), &quot;1st Font&quot;;";
+		expect(apply(`<p style="${style}"></p>`, firefox)).toBe(apply(`<p style="${style}"></p>`));
+	});
+
 	it("renames nothing in Chromium, in WebKit, or without an engine", () => {
 		const html = `<p style="${clamp}"></p>`;
 		const kept = apply(html);
