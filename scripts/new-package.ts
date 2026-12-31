@@ -44,7 +44,7 @@ export function packageTemplate(options: PackageTemplateOptions): Record<string,
 			},
 			access: "public",
 		},
-		scripts: { build: "tsdown", "check-types": "tsc --noEmit", test: "vitest run" },
+		scripts: { build: "tsdown", "check-types": "tsrs --noEmit --fast", test: "vitest run" },
 		devDependencies: {
 			"@types/node": "catalog:",
 			"@uxfront/typescript-config": "catalog:",

@@ -1758,7 +1758,10 @@ describe("checkInvariants on props, bindings, expressions and types", () => {
 		],
 		[
 			"a prop binding of no prop",
-			() => changed((module) => void delete component(module).props[0]!.binding),
+			() =>
+				changed((module) => {
+					delete component(module).props[0]!.binding;
+				}),
 			"/bindings/0",
 			'must be the binding of one prop, and "label@10" is of 0',
 		],
@@ -2698,13 +2701,19 @@ describe("checkInvariants on the setup, events and template refs", () => {
 		],
 		[
 			"an assignment without a value",
-			() => counterChanged((counter) => void delete resetWrite(counter).value),
+			() =>
+				counterChanged((counter) => {
+					delete resetWrite(counter).value;
+				}),
 			"/render/children/3/attributes/1/handler/function/body/refs/0/value",
 			'must be present for "="',
 		],
 		[
 			"an arrow's whole-body write without its flag",
-			() => counterChanged((counter) => void delete resetWrite(counter).arrowBody),
+			() =>
+				counterChanged((counter) => {
+					delete resetWrite(counter).arrowBody;
+				}),
 			"/render/children/3/attributes/1/handler/function/body/refs/0/arrowBody",
 			"must be set: the write is the arrow's whole body",
 		],
@@ -3066,7 +3075,10 @@ describe("checkInvariants on the setup, events and template refs", () => {
 		],
 		[
 			"an expression body without its flag",
-			() => counterChanged((counter) => void delete fnAt(counter, 13).expression),
+			() =>
+				counterChanged((counter) => {
+					delete fnAt(counter, 13).expression;
+				}),
 			"/components/1/setup/13/callback/expression",
 			"must be set: the body is an expression",
 		],
@@ -3290,7 +3302,10 @@ describe("checkInvariants on the setup, events and template refs", () => {
 		],
 		[
 			"two listeners of one event with one option set",
-			() => counterChanged((counter) => void delete listenerAt(childAt(counter, 2), 2).capture),
+			() =>
+				counterChanged((counter) => {
+					delete listenerAt(childAt(counter, 2), 2).capture;
+				}),
 			"/render/children/2/attributes/2",
 			'must listen to "click" once with its options on an element',
 		],

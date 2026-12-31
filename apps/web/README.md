@@ -83,7 +83,7 @@ How it shares the app with the homepage:
 - `server/middleware/raw-markdown.ts` serves `/raw/<path>.md` from the page's source file, for a changelog entry too, and `server/routes/llms-full.txt.ts` builds `llms-full.txt` from the same files (`server/utils/raw-markdown.ts`). Nuxt Content rebuilds both from the parsed pages instead, and writes tables as unescaped HTML and link attributes as `{rel="&#x22;nofollow&#x22;"}`, which agents, and Docus's "Copy page", then read. nuxt-llms registers its own `llms-full.txt` route, which a `nitro:config` hook in `nuxt.config.ts` removes.
 - `pnpm-workspace.yaml` pins `mdast-util-to-markdown` to 2.1.2: 2.1.3 sends `remark-mdc` into endless recursion on any **bold** text, and `llms-full.txt` fails to prerender.
 
-Docus and `@uxfront/layer-docs` ship their sources uncompiled, and they don't type-check against this app's dependencies. `pnpm check-types` runs `tsc` and fails on any error outside them.
+Docus and `@uxfront/layer-docs` ship their sources uncompiled, and they don't type-check against this app's dependencies. `pnpm check-types` runs `tsrs --fast` and fails on any error outside them.
 
 ### Examples per framework
 

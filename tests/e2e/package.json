@@ -5,7 +5,7 @@
 	"description": "The end-to-end suite: real apps that install the workspace's packed tarballs outside the repository, driven by Playwright.",
 	"type": "module",
 	"scripts": {
-		"check-types": "tsc --noEmit",
+		"check-types": "tsrs --noEmit --fast",
 		"design-system": "node scripts/design-system.ts",
 		"e2e": "node scripts/e2e.ts",
 		"prepare-apps": "node scripts/prepare-apps.ts",

@@ -68,7 +68,7 @@
 	},
 	"scripts": {
 		"build": "tsdown",
-		"check-types": "tsc --noEmit && tsc --noEmit -p probes/tsconfig.json",
+		"check-types": "tsrs --noEmit --fast && tsrs --noEmit --fast -p probes/tsconfig.json",
 		"probes": "node scripts/run-probes.ts",
 		"test": "vitest run",
 		"vendor:jsx": "node scripts/vendor-jsx.ts"

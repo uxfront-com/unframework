@@ -48,7 +48,7 @@ git config blame.ignoreRevsFile .git-blame-ignore-revs
 | ------------------------------ | ------------------------------------------------------------------------------------------------------------------ |
 | `pnpm build`                   | Builds every workspace (`turbo run build`)                                                                         |
 | `pnpm dev`                     | Runs every workspace's `dev` task                                                                                  |
-| `pnpm check-types`             | Type-checks every workspace with TypeScript 7 (tsgo)                                                               |
+| `pnpm check-types`             | Type-checks every workspace with `tsrs --fast`, the Rust port of TypeScript 7                                      |
 | `pnpm test`                    | Runs every workspace's tests, the integration corpus on all seven targets included                                 |
 | `pnpm test:quick`              | Checks format, lint and types, then runs the tests, for what the branch changed                                    |
 | `pnpm test:full`               | Runs what CI's test jobs run, before a pull request                                                                |
@@ -57,7 +57,7 @@ git config blame.ignoreRevsFile .git-blame-ignore-revs
 | `pnpm test:baselines:download` | Copies in the Linux screenshot baselines that CI generated for the branch                                          |
 | `pnpm test:canaries`           | Checks that every live test layer catches the corruption it exists for                                             |
 | `pnpm test:budgets:update`     | Rewrites the budgets, or only new cases' with `-- --missing` or named cases' with `-- --case <id>` (refused in CI) |
-| `pnpm lint`                    | Lints the repo with oxlint (type-aware)                                                                            |
+| `pnpm lint`                    | Lints the repo with oxlint, its type-aware rules on `tsrs-lint`                                                    |
 | `pnpm format`                  | Formats the repo with oxfmt                                                                                        |
 | `pnpm new:package`             | Creates a package from the package template                                                                        |
 | `pnpm changeset`               | Records a change to a published package                                                                            |

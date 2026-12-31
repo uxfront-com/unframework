@@ -575,7 +575,9 @@ better. No other package changes.
 
 **The repo's own toolchain:**
 
-- TypeScript 7.1.2 (tsgo) for `check-types`.
+- `tsrs --fast`, the Rust port of TypeScript 7.1.2, for `check-types`, and its `tsrs-lint` for
+  oxlint's type-aware rules (ADR-0190). The oracle and the test toolchains stay on TypeScript 7.1.2
+  (tsgo).
 - tsdown with oxc isolated declarations for `.d.ts` files.
 - `isolatedDeclarations`, `erasableSyntaxOnly` and `verbatimModuleSyntax` are on.
 - Scripts run directly under Node 24's type stripping.
@@ -1733,45 +1735,46 @@ Both v1 and Unframework are TSX, so moving from one to the other is a mechanical
 These are npm `latest` versions on 2026-10-01. Each target pins its tested range in
 `framework.range`.
 
-| Package                                   | Version           | Notes                                                                            |
-| ----------------------------------------- | ----------------- | -------------------------------------------------------------------------------- |
-| typescript                                | 7.1.2             | the first stable 7.1, with the API and content mappers                           |
-| @typescript/native                        | 7.1.2             | `npm:typescript@7.1.2`, beside a toolchain's TypeScript 6; they move together    |
-| @vue/content-mapper                       | 4.0.0-alpha.16    | L4 for Vue on TypeScript 7 (ADR-0174); an alpha, so pinned exactly               |
-| @sveltejs/ts-content-mapper               | 0.2.2             | L4 for Svelte on TypeScript 7 (ADR-0173)                                         |
-| @astrojs/ts-content-mapper                | 0.2.1             | L4 for Astro on TypeScript 7 (ADR-0173)                                          |
-| @typescript/typescript6                   | 6.0.2             | for Angular, lint, and the vue-tsc, svelte-check and `astro check` tests         |
-| react / react-dom                         | 19.3.0            | React Compiler 1.0                                                               |
-| vue / @vue/runtime-dom                    | 3.5.43            | 3.6.0-rc.10 has Vapor; the JSX types are vendored from runtime-dom               |
-| svelte                                    | 5.57.1            | async is still experimental, so output never uses it                             |
-| solid-js                                  | 1.9.15            | Solid 1, the `solid` target, from the flat `catalog:`                            |
-| solid-js (`catalog:solid2`)               | 2.0.0             | Solid 2, the `solid2` target (`solid@2`, ADR-0102), in `tests/toolchains/solid2` |
-| @solidjs/web (`catalog:solid2`)           | 2.0.0             | Solid 2's DOM renderer and JSX types                                             |
-| @solidjs/compiler (`catalog:solid2`)      | 2.0.0             | Solid 2's native JSX compiler, which `@solidjs/vite-plugin` runs (L3)            |
-| @solidjs/vite-plugin (`catalog:solid2`)   | 3.0.0             | Solid 2's Vite plugin                                                            |
-| @angular/core                             | 22.2.1            | zoneless and OnPush by default; compiler-cli peers TypeScript `>=6.0 <6.1`       |
-| @qwik.dev/core                            | 2.0.0-rc.5        | with `@qwik.dev/optimizer` 2.1.0-rc.11, experimental (ADR-0094)                  |
-| astro                                     | 7.3.5             | a Rust compiler; the Container API serves SSR tests                              |
-| vite / rolldown                           | 8.3.1 / 1.2.12    |                                                                                  |
-| vitest / @vitest/browser-playwright       | 5.0.3             | Browser Mode is stable; `toMatchScreenshot`                                      |
-| playwright                                | 1.63.0            |                                                                                  |
-| unplugin                                  | 3.4.0             | ten bundler factories                                                            |
-| oxc-parser / oxc-transform / oxc-codegen  | 0.152.0           | TS-ESTree; isolated declarations; printing                                       |
-| oxc-resolver                              | 11.24.2           |                                                                                  |
-| lightningcss                              | 1.33.0            | CSS parsing and selector scoping                                                 |
-| @typescript-eslint/scope-manager          | 8.71.0            | the analyzer's scope analysis (ADR-0035); exact, because it shapes the IR        |
-| oxfmt                                     | 0.71.0            | programmatic `format()`                                                          |
-| magic-string                              | 1.4.2             |                                                                                  |
-| tsdown                                    | 0.23.0            |                                                                                  |
-| axe-core                                  | 4.13.0            |                                                                                  |
-| oxlint / oxlint-tsgolint                  | 1.86.0 / 7.0.2003 | the repo's linter, and L5's baseline on every target (ADR-0042)                  |
-| eslint                                    | 10.11.0           | L5 for Vue, Svelte, Astro, Angular and Qwik's typed rules, on TypeScript 6       |
-| typescript-eslint                         | 8.71.0            | peers TypeScript `<6.1`, so only the TypeScript 6 toolchains load it             |
-| eslint-plugin-vue / vue-eslint-parser     | 10.11.1 / 10.4.1  | L5 for Vue                                                                       |
-| eslint-plugin-svelte                      | 3.23.0            | L5 for Svelte                                                                    |
-| eslint-plugin-astro / astro-eslint-parser | 3.2.1 / 3.2.0     | L5 for Astro                                                                     |
-| @angular-eslint/eslint-plugin             | 22.5.0            | with `eslint-plugin-template` and `template-parser`: L5 for Angular              |
-| eslint-plugin-solid                       | 0.18.0            | L5 for Solid, as an oxlint JS plugin                                             |
-| eslint-plugin-solid (`catalog:solid2`)    | 0.19.0            | L5 for Solid 2, its `v2-strict` rules                                            |
-| eslint-plugin-qwik                        | 2.0.0-rc.5        | the `rc` tag (`latest` is Qwik 1's); typed rules in ESLint (ADR-0045)            |
-| vue-jsx-vapor                             | 3.2.25            | prior art: Vue directives and macros in JSX                                      |
+| Package                                   | Version          | Notes                                                                            |
+| ----------------------------------------- | ---------------- | -------------------------------------------------------------------------------- |
+| typescript                                | 7.1.2            | the first stable 7.1, with the API and content mappers                           |
+| @typescript/native                        | 7.1.2            | `npm:typescript@7.1.2`, beside a toolchain's TypeScript 6; they move together    |
+| @vue/content-mapper                       | 4.0.0-alpha.16   | L4 for Vue on TypeScript 7 (ADR-0174); an alpha, so pinned exactly               |
+| @sveltejs/ts-content-mapper               | 0.2.2            | L4 for Svelte on TypeScript 7 (ADR-0173)                                         |
+| @astrojs/ts-content-mapper                | 0.2.1            | L4 for Astro on TypeScript 7 (ADR-0173)                                          |
+| @typescript/typescript6                   | 6.0.2            | for Angular, lint, and the vue-tsc, svelte-check and `astro check` tests         |
+| react / react-dom                         | 19.3.0           | React Compiler 1.0                                                               |
+| vue / @vue/runtime-dom                    | 3.5.43           | 3.6.0-rc.10 has Vapor; the JSX types are vendored from runtime-dom               |
+| svelte                                    | 5.57.1           | async is still experimental, so output never uses it                             |
+| solid-js                                  | 1.9.15           | Solid 1, the `solid` target, from the flat `catalog:`                            |
+| solid-js (`catalog:solid2`)               | 2.0.0            | Solid 2, the `solid2` target (`solid@2`, ADR-0102), in `tests/toolchains/solid2` |
+| @solidjs/web (`catalog:solid2`)           | 2.0.0            | Solid 2's DOM renderer and JSX types                                             |
+| @solidjs/compiler (`catalog:solid2`)      | 2.0.0            | Solid 2's native JSX compiler, which `@solidjs/vite-plugin` runs (L3)            |
+| @solidjs/vite-plugin (`catalog:solid2`)   | 3.0.0            | Solid 2's Vite plugin                                                            |
+| @angular/core                             | 22.2.1           | zoneless and OnPush by default; compiler-cli peers TypeScript `>=6.0 <6.1`       |
+| @qwik.dev/core                            | 2.0.0-rc.5       | with `@qwik.dev/optimizer` 2.1.0-rc.11, experimental (ADR-0094)                  |
+| astro                                     | 7.3.5            | a Rust compiler; the Container API serves SSR tests                              |
+| vite / rolldown                           | 8.3.1 / 1.2.12   |                                                                                  |
+| vitest / @vitest/browser-playwright       | 5.0.3            | Browser Mode is stable; `toMatchScreenshot`                                      |
+| playwright                                | 1.63.0           |                                                                                  |
+| unplugin                                  | 3.4.0            | ten bundler factories                                                            |
+| oxc-parser / oxc-transform / oxc-codegen  | 0.152.0          | TS-ESTree; isolated declarations; printing                                       |
+| oxc-resolver                              | 11.24.2          |                                                                                  |
+| lightningcss                              | 1.33.0           | CSS parsing and selector scoping                                                 |
+| @typescript-eslint/scope-manager          | 8.71.0           | the analyzer's scope analysis (ADR-0035); exact, because it shapes the IR        |
+| oxfmt                                     | 0.71.0           | programmatic `format()`                                                          |
+| magic-string                              | 1.4.2            |                                                                                  |
+| tsdown                                    | 0.23.0           |                                                                                  |
+| axe-core                                  | 4.13.0           |                                                                                  |
+| oxlint                                    | 1.86.0           | the repo's linter, and L5's baseline on every target (ADR-0042)                  |
+| tsrs                                      | 7.1.0            | the repo's own type check and type-aware lint (ADR-0190)                         |
+| eslint                                    | 10.11.0          | L5 for Vue, Svelte, Astro, Angular and Qwik's typed rules, on TypeScript 6       |
+| typescript-eslint                         | 8.71.0           | peers TypeScript `<6.1`, so only the TypeScript 6 toolchains load it             |
+| eslint-plugin-vue / vue-eslint-parser     | 10.11.1 / 10.4.1 | L5 for Vue                                                                       |
+| eslint-plugin-svelte                      | 3.23.0           | L5 for Svelte                                                                    |
+| eslint-plugin-astro / astro-eslint-parser | 3.2.1 / 3.2.0    | L5 for Astro                                                                     |
+| @angular-eslint/eslint-plugin             | 22.5.0           | with `eslint-plugin-template` and `template-parser`: L5 for Angular              |
+| eslint-plugin-solid                       | 0.18.0           | L5 for Solid, as an oxlint JS plugin                                             |
+| eslint-plugin-solid (`catalog:solid2`)    | 0.19.0           | L5 for Solid 2, its `v2-strict` rules                                            |
+| eslint-plugin-qwik                        | 2.0.0-rc.5       | the `rc` tag (`latest` is Qwik 1's); typed rules in ESLint (ADR-0045)            |
+| vue-jsx-vapor                             | 3.2.25           | prior art: Vue directives and macros in JSX                                      |

@@ -276,6 +276,8 @@ export default defineConfig({
 			// purpose. Their types are the framework's, which these rules can't resolve from here.
 			files: ["packages/*/test/fixtures/**", "tests/toolchains/*/consumers/**"],
 			rules: {
+				// `void count;` marks an argument as used on purpose.
+				"typescript/no-meaningless-void-operator": "off",
 				// The values are typed by frameworks the root project doesn't resolve.
 				"typescript/no-unsafe-argument": "off",
 				// The values are typed by frameworks the root project doesn't resolve.
