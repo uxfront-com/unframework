@@ -1,5 +1,14 @@
 # @uxfront/unframework
 
+## 0.12.5
+
+### Patch Changes
+
+- Updated dependencies [b200f86]
+- Updated dependencies [408be02]
+  - @unframework.dev/testing@0.5.0
+  - @unframework.dev/visual@0.10.2
+
 ## 0.12.4
 
 ### Patch Changes
