@@ -109,7 +109,10 @@ export function createUser(host: UserHost): ViewUser {
 			]),
 		unhover: (target) => act("unhover", target, [], () => [() => userEvent.unhover(target)]),
 		fill: (target, text) =>
-			act("fill", target, [text], () => [focus(target), () => userEvent.fill(target, text)]),
+			act("fill", target, [text], () => [
+				focus(target),
+				() => asPaste(() => userEvent.fill(target, text)),
+			]),
 		type: (target, text) =>
 			act("type", target, [text], () => {
 				const keys = parseKeys(text, "view.user.type", held);
@@ -123,7 +126,7 @@ export function createUser(host: UserHost): ViewUser {
 				})();
 			}),
 		clear: (target) =>
-			act("clear", target, [], () => [focus(target), () => userEvent.clear(target)]),
+			act("clear", target, [], () => [focus(target), () => asPaste(() => userEvent.clear(target))]),
 		keyboard: (text) =>
 			act("keyboard", undefined, [text], () => {
 				const keys = parseKeys(text, "view.user.keyboard", held);
@@ -179,6 +182,48 @@ function send(request: InputRequest): Input {
 			await realFrames();
 		}
 	};
+}
+
+/** The events of an IME's composition. */
+const COMPOSITION_EVENTS = ["compositionstart", "compositionupdate", "compositionend"] as const;
+
+/** Whether a fill is running, whose composition events the page never sees. */
+let pasting = false;
+
+let hidesCompositions = false;
+
+/**
+ * Hides the composition events a fill fires. Playwright's Firefox inserts a fill's text as an IME
+ * would, between a `compositionstart` and a `compositionend`, where Chromium and WebKit fire
+ * none, so a `v-model` handled the text twice (ADR-0191). The setup file installs it once per
+ * page, before anything mounts, so no listener of the page's runs first.
+ */
+export function installPasteGuard(): void {
+	if (hidesCompositions) {
+		return;
+	}
+	hidesCompositions = true;
+	for (const type of COMPOSITION_EVENTS) {
+		window.addEventListener(
+			type,
+			(event) => {
+				if (pasting) {
+					event.stopImmediatePropagation();
+				}
+			},
+			true,
+		);
+	}
+}
+
+/** Runs a fill as a paste, with no composition. Outside one, the page sees every composition. */
+async function asPaste(fill: () => Promise<void>): Promise<void> {
+	pasting = true;
+	try {
+		await fill();
+	} finally {
+		pasting = false;
+	}
 }
 
 /** The focus moved to the element, as Playwright's `locator.focus()` does. */
