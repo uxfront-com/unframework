@@ -12,6 +12,7 @@ import type {
 	HarnessContext,
 	PixelMode,
 } from "../harness.ts";
+import { BROWSER_LAYERS } from "../layers.ts";
 import type { QuarantineEntry } from "../layers.ts";
 
 /**
@@ -321,7 +322,11 @@ const RUN = Symbol.for("unframework.harness.run");
 export function createHarnessRun(options: HarnessRunOptions): HarnessContext {
 	const store = globalThis as { [RUN]?: HarnessContext };
 	const existing = store[RUN];
-	const quarantine = applicableQuarantine(options.quarantine, options.mode.pixels);
+	const quarantine = applicableQuarantine(
+		options.quarantine,
+		options.mode.pixels,
+		options.mode.browser ?? "chromium",
+	);
 	if (existing && existing.casesDir === options.casesDir) {
 		// A re-evaluated config (watch mode) may have new cases or quarantine entries.
 		existing.cases = options.cases;
@@ -372,15 +377,30 @@ export function createHarnessRun(options: HarnessRunOptions): HarnessContext {
 	return run;
 }
 
+/** The engines a quarantine entry may name: Chromium's failures are every pull request's. */
+const NIGHTLY_BROWSERS: ReadonlySet<string> = new Set(
+	BROWSER_ENGINES.filter((engine) => engine !== "chromium"),
+);
+
 /**
- * The entries a run in this pixel mode applies: every entry, but an L10 entry that names the
- * other mode. Throws on an entry that names a pixel mode for a layer that has none.
+ * The entries a run in this pixel mode and engine applies: every entry, but an L10 entry that
+ * names the other mode, and one that names another engine. Throws on an entry that names a pixel
+ * mode, or an engine, for a layer that doesn't depend on it.
  */
 function applicableQuarantine(
 	entries: ReadonlyArray<QuarantineEntry>,
 	pixels: PixelMode,
+	browser: BrowserEngine,
 ): Array<QuarantineEntry> {
 	for (const entry of entries) {
+		if (
+			entry.browser !== undefined &&
+			!(NIGHTLY_BROWSERS.has(entry.browser) && BROWSER_LAYERS.includes(entry.layer))
+		) {
+			throw new Error(
+				`[uf] The quarantine entry ${entry.case} › ${entry.target} › ${entry.layer} names browser: ${JSON.stringify(entry.browser)}: only ${BROWSER_LAYERS.join(", ")} depend on the browser, which is "firefox" or "webkit".`,
+			);
+		}
 		if (entry.pixels === undefined) {
 			continue;
 		}
@@ -390,7 +410,11 @@ function applicableQuarantine(
 			);
 		}
 	}
-	return entries.filter((entry) => entry.pixels === undefined || entry.pixels === pixels);
+	return entries.filter(
+		(entry) =>
+			(entry.pixels === undefined || entry.pixels === pixels) &&
+			(entry.browser === undefined || entry.browser === browser),
+	);
 }
 
 /** Removes the run directories under `directory` whose process has ended (`<time>-<pid>`). */

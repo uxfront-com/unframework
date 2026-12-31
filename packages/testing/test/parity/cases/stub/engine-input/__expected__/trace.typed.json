@@ -1,0 +1,47 @@
+{
+  "version": 1,
+  "steps": [
+    {
+      "action": "fill getByRole('textbox') \"Ada\"",
+      "dom": [
+        "<label>",
+        "  \"Name \"",
+        "  <input type=\"text\" uf:focused=\"\" uf:value=\"Ada\">",
+        "</label>"
+      ],
+      "aria": [
+        "- text: Name",
+        "- textbox \"Name\": Ada"
+      ],
+      "events": {}
+    },
+    {
+      "action": "clear getByRole('textbox')",
+      "dom": [
+        "<label>",
+        "  \"Name \"",
+        "  <input type=\"text\" uf:focused=\"\" uf:value=\"\">",
+        "</label>"
+      ],
+      "aria": [
+        "- text: Name",
+        "- textbox \"Name\""
+      ],
+      "events": {}
+    },
+    {
+      "action": "type getByRole('textbox') \"b\"",
+      "dom": [
+        "<label>",
+        "  \"Name \"",
+        "  <input type=\"text\" uf:focused=\"\" uf:value=\"b\">",
+        "</label>"
+      ],
+      "aria": [
+        "- text: Name",
+        "- textbox \"Name\": b"
+      ],
+      "events": {}
+    }
+  ]
+}

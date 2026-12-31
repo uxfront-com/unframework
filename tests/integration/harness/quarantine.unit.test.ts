@@ -66,6 +66,23 @@ describe("the quarantine", () => {
 		]);
 	});
 
+	it("takes one entry per browser for a cell, or one for every browser, never both (ADR-0191)", () => {
+		const firefox: QuarantineEntry = { ...entry, browser: "firefox" };
+		const webkit: QuarantineEntry = { ...entry, browser: "webkit" };
+		expect(validateQuarantine([firefox, webkit], known)).toEqual([]);
+		expect(validateQuarantine([firefox, firefox], known)).toEqual([
+			"basics/hello › react › L7 in firefox: listed twice.",
+		]);
+		for (const both of [
+			[entry, firefox],
+			[firefox, entry],
+		]) {
+			expect(validateQuarantine(both, known)).toEqual([
+				"basics/hello › react › L7 in firefox: another entry of the cell applies in every engine. Keep one of them.",
+			]);
+		}
+	});
+
 	it("keeps a quarantined failure from failing, and fails once it passes (the stale-entry rule)", () => {
 		expect(settleOutcome({ status: "fail", message: "dom differs" }, entry)).toEqual({
 			status: "quarantined",

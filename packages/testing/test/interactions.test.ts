@@ -1,6 +1,6 @@
 // Interactions, traces and capability skips end to end (ADR-0050): the interaction stubs run in
 // Chromium, through Vitest's runner and its task updates to the parity reporter, which must
-// record each test by its name, its scenarios and its capability skip in the matrix (version 5),
+// record each test by its name, its scenarios and its capability skip in the matrix,
 // and L9 as it was judged; the summary then accepts every skip they recorded.
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";

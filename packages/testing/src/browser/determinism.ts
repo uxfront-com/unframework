@@ -15,7 +15,7 @@ import regular from "@fontsource/inter/files/inter-latin-400-normal.woff2?url";
 import bold from "@fontsource/inter/files/inter-latin-700-normal.woff2?url";
 
 import type { ColorScheme } from "../harness.ts";
-import { nextFrames } from "./frames.ts";
+import { browserFrame, nextFrames } from "./frames.ts";
 
 /** The only family allowed to render text in a capture. No system has a font by this name. */
 export const FONT_FAMILY = "UF Test Sans";
@@ -149,6 +149,10 @@ export const ANIMATION_WAIT_MS = 2000;
  * a capture waits for one only where a spec gives a `<Transition>`'s classes a duration of its
  * own, and never samples it mid-way. One still running after `ANIMATION_WAIT_MS` fails the
  * settle, as a page that never quiets does: never a retry.
+ *
+ * Firefox and WebKit report an animation with no duration as finished and still pending until
+ * their next frame. Its `finished` promise has resolved by then, so waiting on it alone would
+ * go round in microtasks and never let that frame run: such an animation waits for the frame.
  */
 export async function settleAnimations(): Promise<void> {
 	const deadline = performance.now() + ANIMATION_WAIT_MS;
@@ -166,7 +170,11 @@ export async function settleAnimations(): Promise<void> {
 			);
 		}
 		await Promise.race([
-			Promise.allSettled(running.map((animation) => animation.finished)),
+			Promise.allSettled(
+				running.map((animation) =>
+					animation.playState === "finished" ? browserFrame() : animation.finished,
+				),
+			),
 			new Promise((resolve) => {
 				setTimeout(resolve, left);
 			}),

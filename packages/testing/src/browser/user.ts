@@ -8,11 +8,13 @@
 // one task of such a framework, and a watcher would be called back once for both, or not at
 // all, by chance. A spec acts only through it: `userEvent` or a locator's own actions would skip
 // all of this.
+import { inject } from "vitest";
 import { commands, userEvent } from "vitest/browser";
 import type { Locator, UserEventWheelOptions } from "vitest/browser";
 
 import "../commands.ts";
-import type { InputRequest } from "../commands.ts";
+import type { InputRequest, SerializedLocatorLike } from "../commands.ts";
+import type { HarnessContext } from "../harness.ts";
 import { assertInteractive } from "./capabilities.ts";
 import { realFrames } from "./frames.ts";
 import { isCharacter, parseKeys } from "./keys.ts";
@@ -103,13 +105,13 @@ export function createUser(host: UserHost): ViewUser {
 			act("click", target, [nonEmpty(options)], () => clicks(target, 1, options?.position)),
 		dblClick: (target) => act("dblClick", target, [], () => clicks(target, 2)),
 		tripleClick: (target) => act("tripleClick", target, [], () => clicks(target, 3)),
-		hover: (target) =>
-			act("hover", target, [], () => [
-				send({ kind: "move", locator: target.serialize(), check: "hover" }),
-			]),
+		hover: (target) => act("hover", target, [], () => [moveOnto(target, "hover")]),
 		unhover: (target) => act("unhover", target, [], () => [() => userEvent.unhover(target)]),
 		fill: (target, text) =>
-			act("fill", target, [text], () => [focus(target), () => userEvent.fill(target, text)]),
+			act("fill", target, [text], () => [
+				focus(target),
+				() => asPaste(() => userEvent.fill(target, text)),
+			]),
 		type: (target, text) =>
 			act("type", target, [text], () => {
 				const keys = parseKeys(text, "view.user.type", held);
@@ -123,7 +125,7 @@ export function createUser(host: UserHost): ViewUser {
 				})();
 			}),
 		clear: (target) =>
-			act("clear", target, [], () => [focus(target), () => userEvent.clear(target)]),
+			act("clear", target, [], () => [focus(target), () => asPaste(() => userEvent.clear(target))]),
 		keyboard: (text) =>
 			act("keyboard", undefined, [text], () => {
 				const keys = parseKeys(text, "view.user.keyboard", held);
@@ -159,7 +161,7 @@ export function createUser(host: UserHost): ViewUser {
 			act("wheel", target, [options], () => {
 				const { deltaX, deltaY, times } = wheelSteps(options);
 				return (function* () {
-					yield send({ kind: "move", locator: target.serialize(), check: "hover" });
+					yield moveOnto(target, "hover");
 					for (let step = 0; step < times; step += 1) {
 						yield send({ kind: "wheel", deltaX, deltaY });
 					}
@@ -181,6 +183,102 @@ function send(request: InputRequest): Input {
 	};
 }
 
+/** The events of an IME's composition. */
+const COMPOSITION_EVENTS = ["compositionstart", "compositionupdate", "compositionend"] as const;
+
+/** Whether a fill is running, whose composition events the page never sees. */
+let pasting = false;
+
+let hidesCompositions = false;
+
+/**
+ * Hides the composition events a fill fires. Playwright's Firefox inserts a fill's text as an IME
+ * would, between a `compositionstart` and a `compositionend`, where Chromium and WebKit fire
+ * none, so a `v-model` handled the text twice (ADR-0191). The setup file installs it once per
+ * page, before anything mounts, so no listener of the page's runs first.
+ */
+export function installPasteGuard(): void {
+	if (hidesCompositions) {
+		return;
+	}
+	hidesCompositions = true;
+	for (const type of COMPOSITION_EVENTS) {
+		window.addEventListener(
+			type,
+			(event) => {
+				if (pasting) {
+					event.stopImmediatePropagation();
+				}
+			},
+			true,
+		);
+	}
+}
+
+/** Runs a fill as a paste, with no composition. Outside one, the page sees every composition. */
+async function asPaste(fill: () => Promise<void>): Promise<void> {
+	pasting = true;
+	try {
+		await fill();
+	} finally {
+		pasting = false;
+	}
+}
+
+/** The mouse moved onto the element, or onto a point of it. */
+function moveOnto(
+	target: Locator,
+	check: "click" | "hover",
+	position?: { x: number; y: number },
+): Input {
+	return async () => {
+		const over = optionPoint(target, position);
+		await commands.ufInput({
+			kind: "move",
+			locator: target.serialize(),
+			...(position ? { position } : {}),
+			...(over ? { over } : {}),
+			check,
+		});
+	};
+}
+
+/**
+ * Where to move the mouse for an `<option>` in WebKit, as a point of its `<select>`: Playwright's
+ * WebKit gives an option no box, so its hover waits until it times out, though the page lays the
+ * option out (ADR-0191). None for another element or engine, nor for an option the page gives no
+ * box, as in a closed `<select>`: the move then refuses it as it does anywhere.
+ */
+function optionPoint(
+	target: Locator,
+	position: { x: number; y: number } | undefined,
+): { locator: SerializedLocatorLike; position: { x: number; y: number } } | undefined {
+	const option = target.element();
+	if (
+		(inject("ufHarness") as HarnessContext | undefined)?.browser !== "webkit" ||
+		!(option instanceof HTMLOptionElement)
+	) {
+		return undefined;
+	}
+	const select = option.closest("select");
+	// As Playwright scrolls an element into view before it moves.
+	option.scrollIntoView({ block: "nearest" });
+	const box = option.getBoundingClientRect();
+	if (!select || !box.width || !box.height) {
+		return undefined;
+	}
+	const from = select.getBoundingClientRect();
+	const { selector, locator } = target.serialize();
+	return {
+		locator: { selector: `${selector} >> xpath=ancestor::select`, locator },
+		// Playwright measures a position from the padding box.
+		position: {
+			x: box.x - from.x - select.clientLeft + (position?.x ?? box.width / 2),
+			y: box.y - from.y - select.clientTop + (position?.y ?? box.height / 2),
+		},
+	};
+}
+
 /** The focus moved to the element, as Playwright's `locator.focus()` does. */
 function focus(target: Locator): Input {
 	return async () => {
@@ -190,14 +288,7 @@ function focus(target: Locator): Input {
 
 /** The mouse moved onto the element, then its main button pressed and released `count` times. */
 function clicks(target: Locator, count: number, position?: { x: number; y: number }): Array<Input> {
-	const inputs = [
-		send({
-			kind: "move",
-			locator: target.serialize(),
-			...(position ? { position } : {}),
-			check: "click",
-		}),
-	];
+	const inputs = [moveOnto(target, "click", position)];
 	for (let clickCount = 1; clickCount <= count; clickCount += 1) {
 		inputs.push(send({ kind: "press", clickCount }), send({ kind: "release", clickCount }));
 	}
@@ -240,6 +331,27 @@ function release(key: string): Input {
 export async function releaseKeys(): Promise<void> {
 	for (const key of [...held].toReversed()) {
 		await release(key)();
+	}
+}
+
+/**
+ * Moves the focus once with a real Tab key, between two scratch buttons. Once the mouse has
+ * clicked in a page, Firefox draws no focus ring for a focus a script sets, until a key moves the
+ * focus. Spec files share a page (ADR-0092), so without this a click in one test took the ring
+ * from a later one (ADR-0191).
+ */
+export async function moveFocusByKey(): Promise<void> {
+	const scratch = document.createElement("div");
+	const [first, second] = [document.createElement("button"), document.createElement("button")];
+	scratch.append(first, second);
+	document.body.append(scratch);
+	try {
+		window.focus();
+		first.focus();
+		await commands.ufInput({ kind: "keydown", key: "Tab", text: false });
+		await commands.ufInput({ kind: "keyup", key: "Tab", text: false });
+	} finally {
+		scratch.remove();
 	}
 }
 

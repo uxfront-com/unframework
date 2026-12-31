@@ -214,6 +214,17 @@ describe("ufVisualCapture with live pixels", () => {
 		});
 	});
 
+	it("says what was under the pointer when a capture outside Chromium differs", async () => {
+		const pointer = "The pointer was at 1, 2, over <ul>, and the page hovered <button>.";
+		await ufVisualCapture(context("vue", { shots: [png(20, 10)], fonts: inter }), request());
+		const result = await ufVisualCapture(
+			context("react", { shots: [png(20, 10, 0)], fonts: inter }),
+			{ ...request(), pointer },
+		);
+		expect(result.outcome).toBe("pixel-mismatch");
+		expect(result.message).toContain(pointer);
+	});
+
 	it("fails a follower whose geometry differs, first, with the deltas and the images", async () => {
 		await ufVisualCapture(context("vue", { shots: [png(20, 10)], fonts: inter }), request());
 		const result = await ufVisualCapture(

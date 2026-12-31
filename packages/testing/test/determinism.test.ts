@@ -4,6 +4,7 @@ import {
 	COLOR_SCHEME_WAIT_MS,
 	checkEnvironment,
 	prepareSpecFile,
+	settleAnimations,
 } from "../src/browser/determinism.ts";
 
 /**
@@ -133,5 +134,24 @@ describe("prepareSpecFile", () => {
 		await vi.advanceTimersByTimeAsync(COLOR_SCHEME_WAIT_MS + 100);
 		await failure;
 		expect(appended).toHaveLength(1);
+	});
+});
+
+// Firefox and WebKit: an animation with no duration is finished, and pending until a frame runs.
+describe("settleAnimations", () => {
+	afterEach(() => {
+		vi.unstubAllGlobals();
+	});
+
+	it("gives the page a frame when an animation is finished but still pending", async () => {
+		const animation = { playState: "finished", pending: true, finished: Promise.resolve() };
+		vi.stubGlobal("document", { getAnimations: () => [animation] });
+		vi.stubGlobal("requestAnimationFrame", (callback: () => void) =>
+			setTimeout(() => {
+				animation.pending = false;
+				callback();
+			}, 16),
+		);
+		await expect(settleAnimations()).resolves.toBeUndefined();
 	});
 });

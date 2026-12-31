@@ -36,14 +36,26 @@ export function throwSite(sources: ReadonlyArray<string>): ThrowSite {
 	return found[0]!;
 }
 
-/** One line of a V8 stack: where it ran, with or without the function's name around it. */
-const FRAME = /^\s*at (?:.*\()?(.+?):(\d+):(\d+)\)?\s*$/;
+/**
+ * One line of a stack, in each engine's format: V8's `at name (url:line:column)`, with or without
+ * the name, and Firefox's and WebKit's `name@url:line:column`, whose name may be empty.
+ */
+const FRAME =
+	/^\s*(?:at (?:.*\()?(?<v8>.+?)|[^@]*@(?<other>[a-z][a-z\d+.-]*:\/\/.+?)):(?<line>\d+):(?<column>\d+)\)?\s*$/;
 
 /** A stack's frames, top first, as written. */
 export function stackFrames(stack: string): Array<{ url: string; line: number; column: number }> {
 	return stack.split("\n").flatMap((text) => {
-		const match = FRAME.exec(text);
-		return match ? [{ url: match[1]!, line: Number(match[2]), column: Number(match[3]) }] : [];
+		const frame = FRAME.exec(text)?.groups;
+		return frame
+			? [
+					{
+						url: (frame.v8 ?? frame.other)!,
+						line: Number(frame.line),
+						column: Number(frame.column),
+					},
+				]
+			: [];
 	});
 }
 

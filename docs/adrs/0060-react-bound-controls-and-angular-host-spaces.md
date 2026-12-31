@@ -1,6 +1,6 @@
 # ADR-0060: React's bound controls and Angular's host spaces
 
-- **Status:** Proposed
+- **Status:** Proposed, amended by ADR-0191
 - **Date:** 2026-10-19
 - **Plan:** §6 (React, Angular), §7.2 (L7, L9, L10), §7.5, §9 M3; P1, P4, P6; ADR-0010, ADR-0031,
   ADR-0033, ADR-0054, ADR-0056, ADR-0058; amends ADR-0010, and settles the open items of ADR-0056

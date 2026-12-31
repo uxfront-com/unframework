@@ -51,7 +51,8 @@ export function expectLayerFailure(layer: LayerName, pattern: RegExp): string {
  * count threw, but not a `LayerFailure` (a layer's own record), plus a failed unmount.
  *
  * - When L8 is quarantined, the test's own errors are removed from its result, which passes if
- *   no other layer failed (Vitest recorded them before the afterEach hooks ran).
+ *   no other layer failed (Vitest recorded them before the afterEach hooks ran). The record
+ *   says the test stopped there, so the summary excuses the scenarios it never reached.
  * - Then it throws one `LayerFailure` with every failed layer but L8, whose errors Vitest
  *   reports already (a failed unmount, which it never saw, is added).
  *
@@ -89,6 +90,9 @@ export function judgeTest(
 			? [`${layer}: ${outcome.message}`]
 			: [];
 	});
+	if (recorded.status === "quarantined" && own.length && task.meta.uf) {
+		task.meta.uf.stopped = recorded.issue;
+	}
 	if (recorded.status === "quarantined" && task.result) {
 		const kept = errors.filter((error) => !own.includes(error));
 		task.result.errors = kept.length ? kept : undefined;

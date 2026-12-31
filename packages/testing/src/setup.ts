@@ -17,6 +17,8 @@
 // - cleanup: whatever a test mounted is unmounted inside the capture window, so unmount warnings
 //   count too; then a view's clock gives the page its real intervals back, and the mouse, the
 //   keys and the focus are reset for the next test;
+// - input: a fill's composition events are hidden, once per page, and the pointer is followed for
+//   the captures outside Chromium (ADR-0191);
 // - traces: a step of a view's trace that no `expectParity` compared fails L9;
 // - behaviour: the test's own errors (its assertions, its hooks, a test without assertions, a
 //   failed unmount) recorded as L8, then one error with every failed layer (ADR-0043);
@@ -54,8 +56,9 @@ import { currentTarget } from "./browser/target.ts";
 import { leftInBody, startTeleports } from "./browser/teleports.ts";
 import { noteTestStart } from "./browser/time-budget.ts";
 import { closeTraces } from "./browser/trace.ts";
-import { releaseKeys } from "./browser/user.ts";
+import { installPasteGuard, moveFocusByKey, releaseKeys } from "./browser/user.ts";
 import { cleanup } from "./browser/view.ts";
+import { watchPointer } from "./browser/visual.ts";
 import { caseOfFile } from "./harness.ts";
 import type { ColorScheme } from "./harness.ts";
 import { BROWSER_LAYERS, recordEveryLayerAs, recordLayer, recordStandIn } from "./layers.ts";
@@ -73,6 +76,8 @@ beginSpecFileConsole();
 installExpectElement();
 installMatchers();
 installNavigationGuard();
+installPasteGuard();
+watchPointer();
 
 // Around the whole file, so it reports the file after every afterAll hook, even one that threw:
 // Vitest records an afterAll error on the file and resolves `runSuite`. The command resolves
@@ -223,11 +228,15 @@ function subjectOf(task: RunnerTestCase): LayerSubject {
  * Leaves the page as the next test expects it, since every test of a file shares it: the mouse
  * in the frame's corner, off every root (a hover changes pixels and `:hover` geometry), no key
  * held, and the focus nowhere, with the frame focused again (a blur leaves the sequential focus
- * where it was, so a later Tab would start there, or leave the frame).
+ * where it was, so a later Tab would start there, or leave the frame). In Firefox the focus also
+ * moves once by key, so the ring a script's focus gets doesn't depend on an earlier click.
  */
 async function resetInput(): Promise<void> {
 	await commands.ufResetInput();
 	await releaseKeys();
+	if (inject("ufHarness").browser === "firefox") {
+		await moveFocusByKey();
+	}
 	await userEvent.cleanup();
 	const active = document.activeElement;
 	if (active instanceof HTMLElement || active instanceof SVGElement) {

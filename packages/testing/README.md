@@ -231,7 +231,9 @@ of its `unframework.config.ts`, built from the pieces the corpus's harness uses.
   keys where the focus is (the frame, when nothing has it).
 
   `tab` presses and releases Tab, with Shift held for `{ shift: true }`, after focusing the frame.
-  `fill` and `clear` focus the field, then fill or clear it as Playwright does, in one input.
+  `fill` and `clear` focus the field, then fill or clear it as Playwright does, in one input. The
+  page sees no composition event during one, though Playwright's Firefox inserts the text as an IME
+  would (ADR-0191).
   `focus` (the `ufFocus` command) and `selectOptions` are one input each. `wheel` moves the mouse
   onto the element, then turns the wheel `times` steps (a `direction` is 100 pixels a step, as
   Vitest's).
@@ -360,6 +362,10 @@ of its `unframework.config.ts`, built from the pieces the corpus's harness uses.
   The parity projects launch Chromium with `--disable-partial-raster`. It rasterizes every repainted
   tile whole, so a capture is a function of the DOM. Firefox and WebKit have no such switch, and
   compare live within their engine (ADR-0066).
+
+  So outside Chromium, `captureVisual` first moves the page to its origin until it stays there, waits
+  until the page hovers what lies under the pointer, and repaints the whole page. It puts the scroll
+  back after. The message of a capture that differs says what was under the pointer (ADR-0191).
 
 - **L10 waits for a slow page.** One time budget covers all of a capture's measurements and
   screenshots: 30 seconds, or half of the time its test has left, whichever is less. So a busy
@@ -539,7 +545,9 @@ handler is missing fails L9 before a later action or assertion can abort the tes
 
   `createHarnessRun` creates the context provided to every project as `ufHarness`. Each run's
   scratch output is its own directory, so concurrent runs never clear each other's. An L10
-  quarantine entry that names `pixels` applies only in runs of that pixel mode.
+  quarantine entry that names `pixels` applies only in runs of that pixel mode. A browser layer's
+  entry that names a `browser`, `firefox` or `webkit`, applies only in runs of that engine
+  (ADR-0191).
 
   In Firefox and WebKit, with live pixels, `groupOrder` gives each browser project a group of its
   own: the reference at 1, then `caseReferences`, then each other target in the order of the target
@@ -567,10 +575,11 @@ handler is missing fails L9 before a later action or assertion can abort the tes
   check skips only by returning `{ skip: reason }` with a reason. A failure the quarantine covers is
   recorded as quarantined. A pass under an entry is recorded as a pass, since a quarantine entry is
   judged per (case, target, layer) cell, over every test that records it.
-- **The parity matrix:** `ParityReporter` writes `parity-matrix.<run>.json` (version 5). It holds
+- **The parity matrix:** `ParityReporter` writes `parity-matrix.<run>.json` (version 6). It holds
   each project's cells and parity scenarios, and each test's, by its name without the target
   (`testKey`): the scenarios it checked, or why it was skipped by capability or ran against a
-  stand-in (`tests`). It also holds what a test file recorded after its last test, the run's mode,
+  stand-in (`tests`). A test that stopped at a quarantined assertion names its issue (`stopped`), and
+  the summary excuses its scenarios. It also holds what a test file recorded after its last test, the run's mode,
   its reference target and when it ended.
 
   It fails the run when a selected project collected no tests, when a test was skipped without
@@ -618,10 +627,17 @@ flow-relative longhand and a physical one), since frameworks disagree on these e
 Class tokens keep their duplicates. A doubled class means a broken merge. A boolean attribute's
 `="true"` is written empty on Qwik only. Qwik's client writes an attribute that is on that way.
 
-With `engine: "firefox"`, a `-moz-box-orient` declaration takes the name Chromium serializes,
-`-webkit-box-orient` (rule 3b). Firefox writes the property it parsed under its own alias, and its
-value still compares. No other engine, `-moz-*` property or value is touched (ADR-0081). The browser
-API passes the run's engine, and without one nothing is renamed.
+With `engine: "firefox"` or `"webkit"`, a declaration that engine spells its own way takes Chromium's
+spelling (rule 3b, ADR-0081, ADR-0191). The browser API passes the run's engine. Without one, and in
+Chromium, nothing is rewritten, and a value that differs still differs:
+
+| Engine          | It writes                                                        | Chromium writes                   |
+| --------------- | ---------------------------------------------------------------- | --------------------------------- |
+| Firefox         | `-moz-box-orient: vertical`                                      | `-webkit-box-orient: vertical`    |
+| Firefox         | `outline: red solid 1px`                                         | `outline: 1px solid red`          |
+| Firefox, WebKit | `font-family: Open Sans, serif`                                  | `font-family: "Open Sans", serif` |
+| WebKit          | `-webkit-text-stroke-width: 1px; -webkit-text-stroke-color: red` | `-webkit-text-stroke: 1px red`    |
+| WebKit          | `line-clamp: 2 -webkit-legacy`                                   | `-webkit-line-clamp: 2`           |
 
 Only the named target's framework noise is removed. Angular's hosts go only from Angular's output.
 Qwik's `preventdefault:`, `stoppropagation:` and `capture:` dispatch attributes go only from Qwik's
@@ -648,7 +664,8 @@ state still compares.
 
 On Angular only, the view takes the ARIA snapshot with each host set to `display: inline`, so the
 host adds no space. Then it puts the hosts' `style` back. A host among flex or grid items stays as
-it is (`inlineHosts`, ADR-0060).
+it is (`inlineHosts`, ADR-0060). So does a host that holds a list box, in Firefox, which would draw
+the active option's ring on another option from then on (ADR-0191).
 
 Generated ids are the compiler's `uf-id-…` ids, by provenance (the analyzer rejects an authored id
 or reference with the prefix). Each one, a `uf-id-` and the characters the frameworks' ids use, is
@@ -693,6 +710,9 @@ A stub with `setup` has behavior: listeners that change its DOM and emit its dec
 navigation guard, L9's pass and skip and a step left at the end of a test. It proves the settling
 after each input too, against a stub whose render comes in a later task, as Angular's. A stub's
 `settle` waits for its scheduled work.
+
+`stub/engine-input` proves what the harness evens out between the engines' input and captures. It
+runs in Chromium, so each test stages what the other engine does (ADR-0191).
 
 `stub/trace-mismatch` proves an L9 diff and a stale trace. `stub/requires` proves a capability skip
 (the stub lacks a list box), and `test/interactions.test.ts` reads it in the matrix. The DOM tests

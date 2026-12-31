@@ -1,0 +1,8 @@
+- text: Size
+- listbox "Size":
+  - option "a"
+  - option "b" [disabled]
+  - option "c"
+  - option "d"
+  - option "e"
+  - option "f" [selected]

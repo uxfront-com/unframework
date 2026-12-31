@@ -45,4 +45,15 @@ describe("stackFrames", () => {
 			{ url: "http://h/a.js", line: 1, column: 2 },
 		]);
 	});
+
+	it("reads Firefox's and WebKit's frames, and no line that only holds an @", () => {
+		expect(
+			stackFrames(
+				"total@http://h/@fs/src/Total.uf.tsx?t=1:2:9\n@http://h/a.js:1:2\nmap@[native code]\nmail ada@example.com:1:2",
+			),
+		).toEqual([
+			{ url: "http://h/@fs/src/Total.uf.tsx?t=1", line: 2, column: 9 },
+			{ url: "http://h/a.js", line: 1, column: 2 },
+		]);
+	});
 });

@@ -60,6 +60,17 @@ it("records L8 in the parity matrix, and fails a stale L8 quarantine entry", asy
 		/^fail: VitestBrowserElementError: Cannot find element with locator: getByTestId\('uf-root-(\d+)'\)\.getByText\('Goodbye'\)\.or\(getByTestId\('uf-root-\1-teleported'\)\.getByText\('Goodbye'\)\)\.or\(getByText\('Goodbye'\)\.and\(getByTestId\('uf-root-\1-teleported'\)\)\)\n\nARIA tree:\n- paragraph: Hello\nVitestBrowserElementError: Cannot find element with locator: getByTestId\('uf-root-(\d+)'\)\.getByRole\('button', \{ name: 'Goodbye' \}\)\.or\(getByTestId\('uf-root-\2-teleported'\)[^\n]*\n\nARIA tree:\n- paragraph: Hello\nThe test asserted nothing: [^\n]*\nUnmounting failed: \[fixture\] unmount\nError: \[fixture\] the spec's afterEach$/,
 	);
 	expect(cells?.["stub/behaviour-known"]?.dom?.L8, output).toBe("quarantined(#L8)");
+	// Each test that stopped at the quarantined assertion says so, and no other.
+	expect(reporter.matrix?.tests["stub/behaviour-known"]?.dom, output).toEqual({
+		"stub/behaviour-known > passes when its assertion fails, as L8 is quarantined": {
+			scenarios: [],
+			stopped: "#L8",
+		},
+		"stub/behaviour-known > still fails when another layer fails too": {
+			scenarios: [],
+			stopped: "#L8",
+		},
+	});
 	expect(cells?.["stub/behaviour-stale"]?.dom, output).toEqual({
 		L8: "fail: stale quarantine entry: remove it. stub/behaviour-stale › dom › L8 passes (quarantined for #stale: fixture).",
 		L13: "pass",

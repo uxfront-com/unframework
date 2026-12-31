@@ -49,6 +49,21 @@ describe("the nightly's browser job", () => {
 		expect(WORKFLOW).toContain("browser: [firefox, webkit]");
 	});
 
+	it("runs Firefox's projects, then the browser-only summary, which finds a stale entry (ADR-0191)", () => {
+		const step = /if: \$\{\{ !matrix\.batches \}\}\n([\s\S]*?)\n\n/.exec(WORKFLOW)?.[1];
+		expect(
+			step
+				?.split("run: |\n")[1]
+				?.split("\n")
+				.map((line) => line.trim()),
+		).toEqual([
+			"status=0",
+			"GITHUB_STEP_SUMMARY='' pnpm --filter @unframework.dev/integration test -- --project 'browser:*' || status=1",
+			"pnpm --filter @unframework.dev/integration summary -- --browser-only || status=1",
+			'exit "$status"',
+		]);
+	});
+
 	it("runs every batch, then the browser-only summary, and fails if any of them failed", () => {
 		expect(WORKFLOW).toMatch(
 			/for targets in \$BATCHES; do\n.*\n.*UF_TARGETS="\$targets".*\|\| status=1/,
