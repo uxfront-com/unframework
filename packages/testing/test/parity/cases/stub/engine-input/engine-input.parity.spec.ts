@@ -1,9 +1,10 @@
 // What the harness evens out between the engines' input and captures (ADR-0191), on the stub
 // target, whose suite runs in Chromium alone: each test stages what the other engine does, and the
 // nightly proves the fix in that engine.
-import { expect } from "vitest";
+import { expect, inject, it as vitestIt } from "vitest";
 
 import "../../../../../src/setup.ts";
+import { captureVisual, settlePaint } from "../../../../../src/browser/visual.ts";
 import { describeTargets, it, mount } from "../../../../../src/index.ts";
 import type { StubComponent } from "../../../dom-target.ts";
 import "../../../dom-target.ts";
@@ -60,3 +61,69 @@ describeTargets("stub/engine-input", () => {
 		);
 	});
 });
+
+/** A page wider than its frame, which something scrolls back a frame after the harness does. */
+async function onWidePage(run: () => Promise<void>): Promise<void> {
+	const wide = document.createElement("div");
+	wide.style.cssText = "width: 3000px; height: 10px";
+	document.body.append(wide);
+	window.scrollTo(400, 0);
+	try {
+		await run();
+	} finally {
+		wide.remove();
+		window.scrollTo(0, 0);
+	}
+}
+
+vitestIt("holds the page at its origin, though it scrolls again a frame later", async () => {
+	await onWidePage(async () => {
+		let scrolls = 0;
+		const back = () => {
+			if (window.scrollX === 0 && scrolls === 0) {
+				scrolls += 1;
+				requestAnimationFrame(() => window.scrollTo(400, 0));
+			}
+		};
+		window.addEventListener("scroll", back);
+		await settlePaint();
+		window.removeEventListener("scroll", back);
+		expect(scrolls).toBe(1);
+		expect(window.scrollX).toBe(0);
+	});
+});
+
+vitestIt(
+	"captures at the origin outside Chromium alone, and puts the scroll back",
+	async ({ task }) => {
+		const chromium = inject("ufHarness").browser === "chromium";
+		await onWidePage(async () => {
+			const container = document.createElement("div");
+			document.body.append(container);
+			let at: number | undefined;
+			await captureVisual(
+				task,
+				{
+					case: "stub/engine-input",
+					name: "wide",
+					container,
+					locator: { serialize: () => ({ selector: "div", locator: "div" }) } as never,
+				},
+				async () => {
+					at = window.scrollX;
+					return {
+						pass: true,
+						outcome: "matched",
+						message: "",
+						attachments: [],
+						mode: "",
+						role: "follower",
+					};
+				},
+			);
+			container.remove();
+			expect(at).toBe(chromium ? 400 : 0);
+			expect(window.scrollX).toBe(400);
+		});
+	},
+);
