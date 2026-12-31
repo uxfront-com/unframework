@@ -1,3 +1,4 @@
+import type { BrowserEngine } from "../../harness.ts";
 import type { NormalizeTarget } from "../targets.ts";
 
 /** The `display` values whose children are flex or grid items, which CSS makes boxes. */
@@ -18,8 +19,16 @@ const ITEM_LAYOUTS = new Set(["flex", "inline-flex", "grid", "inline-grid"]);
  * A host whose box parent lays its children out as flex or grid items stays as it is: set inline,
  * CSS would make the host itself a box, and its children inline. Its element children are items,
  * and so boxes, on every target, so the snapshot spaces them anyway.
+ *
+ * In Firefox, a host that holds a list box stays as it is too (ADR-0191): Firefox rebuilds the
+ * list as the host's `display` changes, and draws its active option's ring on another option from
+ * then on, which the next capture (L10) would show.
  */
-export function inlineHosts(root: Element, target?: NormalizeTarget): () => void {
+export function inlineHosts(
+	root: Element,
+	target?: NormalizeTarget,
+	engine?: BrowserEngine,
+): () => void {
 	if (target !== "angular") {
 		return () => {};
 	}
@@ -28,7 +37,8 @@ export function inlineHosts(root: Element, target?: NormalizeTarget): () => void
 			element instanceof HTMLElement &&
 			element.localName.startsWith("uf-") &&
 			getComputedStyle(element).display === "contents" &&
-			!ITEM_LAYOUTS.has(getComputedStyle(boxParent(element)).display),
+			!ITEM_LAYOUTS.has(getComputedStyle(boxParent(element)).display) &&
+			!(engine === "firefox" && holdsListBox(element)),
 	);
 	const styles = hosts.map((host) => host.getAttribute("style"));
 	// The attribute itself, not `host.style`: Chrome writes a CSSOM change back to the attribute
@@ -47,6 +57,13 @@ export function inlineHosts(root: Element, target?: NormalizeTarget): () => void
 			}
 		});
 	};
+}
+
+/** Whether `element` holds a `<select>` shown as a list, not as a menu. */
+function holdsListBox(element: Element): boolean {
+	return [...element.querySelectorAll("select")].some(
+		(select) => select.multiple || select.size > 1,
+	);
 }
 
 /** The element whose box holds `element`'s: its nearest parent that isn't `display: contents`. */

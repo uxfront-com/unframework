@@ -94,6 +94,19 @@ describe("the ARIA snapshot rule: inlineHosts", () => {
 		expect(root.innerHTML).toBe(html);
 	});
 
+	it("leaves a host that holds a list box, in Firefox alone (ADR-0191)", () => {
+		const html = `<uf-list ${HOST}><select multiple><option>a</option></select></uf-list><uf-rows ${HOST}><select size="2"><option>a</option></select></uf-rows><uf-menu ${HOST}><select><option>a</option></select></uf-menu>`;
+		const inlined = (engine?: "chromium" | "firefox" | "webkit") => {
+			const root = render(html);
+			inlineHosts(root, "angular", engine);
+			return [...root.querySelectorAll("[style*='inline']")].map((host) => host.localName);
+		};
+		expect(inlined("firefox")).toEqual(["uf-menu"]);
+		for (const engine of [undefined, "chromium", "webkit"] as const) {
+			expect(inlined(engine)).toEqual(["uf-list", "uf-rows", "uf-menu"]);
+		}
+	});
+
 	it("leaves a host whose box parent lays out flex or grid items, which CSS would make a box", () => {
 		const html = `<div style="display: flex"><uf-x ${HOST}><span>a</span></uf-x><div><uf-y ${HOST}><uf-z ${HOST}>b</uf-z></uf-y></div></div><div style="display: grid"><uf-w ${HOST}><uf-v ${HOST}>c</uf-v></uf-w></div>`;
 		const root = render(html);

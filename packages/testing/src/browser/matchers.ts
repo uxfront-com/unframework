@@ -6,13 +6,14 @@
 // Vitest's own `toMatchAriaSnapshot()` and `toMatchAriaInlineSnapshot()` snapshot each target's raw
 // tree, one per project, so neither can say "the same tree on every target". These names leave
 // them as they are.
-import { expect, TestRunner } from "vitest";
+import { expect, inject, TestRunner } from "vitest";
 import type { RunnerTestCase } from "vitest";
 import { commands, page } from "vitest/browser";
 
 import "../commands.ts";
 import { diffLines } from "../diff.ts";
 import { normalizeDomWithIds } from "../dom/serialize.ts";
+import type { HarnessContext } from "../harness.ts";
 import { inlineHosts } from "../normalize/rules/aria-hosts.ts";
 import { renameGeneratedIds } from "../normalize/rules/generated-ids.ts";
 import { isNormalizeTarget } from "../normalize/targets.ts";
@@ -119,7 +120,11 @@ function elementOf(received: unknown, matcher: string): Element {
 async function ariaTree(element: Element, target: string): Promise<string> {
 	const normalizeTarget = isNormalizeTarget(target) ? target : undefined;
 	const { ids } = normalizeDomWithIds(element, normalizeTarget ? { target: normalizeTarget } : {});
-	const restore = inlineHosts(element, normalizeTarget);
+	const restore = inlineHosts(
+		element,
+		normalizeTarget,
+		(inject("ufHarness") as HarnessContext | undefined)?.browser,
+	);
 	try {
 		const snapshot = await commands.ufAriaSnapshot(
 			page.elementLocator(element).serialize(),

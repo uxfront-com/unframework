@@ -351,7 +351,7 @@ async function mountWith(
 		// Angular's hosts are inline for the snapshot alone, so they add no space (ADR-0060).
 		const hostTarget = isNormalizeTarget(target) ? target : undefined;
 		const roots = [{ element: container, locator: containerLocator }, ...teleportedLocators()];
-		const restores = roots.map(({ element }) => inlineHosts(element, hostTarget));
+		const restores = roots.map(({ element }) => inlineHosts(element, hostTarget, engine));
 		try {
 			const snapshots: Array<string> = [];
 			for (const root of roots) {
