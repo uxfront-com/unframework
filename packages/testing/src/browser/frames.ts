@@ -183,6 +183,13 @@ export async function realFrames(): Promise<void> {
 	}
 }
 
+/** One of the browser's own frames, whether or not the clock runs the page's. */
+export async function browserFrame(): Promise<void> {
+	await new Promise<void>((resolve) => {
+		(realFrame ?? requestAnimationFrame)(() => resolve());
+	});
+}
+
 async function twoFrames(frame: (callback: FrameRequestCallback) => number): Promise<void> {
 	await new Promise<void>((resolve) => {
 		frame(() => frame(() => resolve()));
