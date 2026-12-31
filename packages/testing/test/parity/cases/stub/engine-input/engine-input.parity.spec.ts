@@ -2,8 +2,10 @@
 // target, whose suite runs in Chromium alone: each test stages what the other engine does, and the
 // nightly proves the fix in that engine.
 import { expect, inject, it as vitestIt } from "vitest";
+import { commands } from "vitest/browser";
 
 import "../../../../../src/setup.ts";
+import { moveFocusByKey } from "../../../../../src/browser/user.ts";
 import { captureVisual, settlePaint } from "../../../../../src/browser/visual.ts";
 import { describeTargets, it, mount } from "../../../../../src/index.ts";
 import type { CaptureRequest } from "../../../../../src/visual-types.ts";
@@ -61,6 +63,47 @@ describeTargets("stub/engine-input", () => {
 			"is disabled",
 		);
 	});
+});
+
+vitestIt("moves the focus by a real Tab key, and leaves nothing behind", async () => {
+	const before = document.body.childElementCount;
+	const keys: Array<string> = [];
+	const focused: Array<string> = [];
+	const controller = new AbortController();
+	const { signal } = controller;
+	document.addEventListener("keydown", (event) => keys.push(`${event.key} ${event.isTrusted}`), {
+		signal,
+	});
+	document.addEventListener(
+		"focusin",
+		(event) => focused.push((event.target as Element).localName),
+		{ signal },
+	);
+	await moveFocusByKey();
+	controller.abort();
+	expect(keys).toEqual(["Tab true"]);
+	expect(focused).toEqual(["button", "button"]);
+	expect(document.body.childElementCount).toBe(before);
+});
+
+vitestIt("gives a focus a script sets its ring, whatever an earlier test clicked", async () => {
+	const button = document.createElement("button");
+	button.textContent = "Clicked";
+	const range = document.createElement("input");
+	range.type = "range";
+	document.body.append(button, range);
+	const press = { kind: "press", clickCount: 1 } as const;
+	const locator = { selector: "button", locator: "button" };
+	await commands.ufInput({ kind: "move", locator, check: "click" });
+	await commands.ufInput(press);
+	await commands.ufInput({ ...press, kind: "release" });
+	button.blur();
+	await moveFocusByKey();
+	range.focus();
+	const ringed = range.matches(":focus-visible");
+	button.remove();
+	range.remove();
+	expect(ringed).toBe(true);
 });
 
 /** A page wider than its frame, which something scrolls back a frame after the harness does. */

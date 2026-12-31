@@ -56,7 +56,7 @@ import { currentTarget } from "./browser/target.ts";
 import { leftInBody, startTeleports } from "./browser/teleports.ts";
 import { noteTestStart } from "./browser/time-budget.ts";
 import { closeTraces } from "./browser/trace.ts";
-import { installPasteGuard, releaseKeys } from "./browser/user.ts";
+import { installPasteGuard, moveFocusByKey, releaseKeys } from "./browser/user.ts";
 import { cleanup } from "./browser/view.ts";
 import { watchPointer } from "./browser/visual.ts";
 import { caseOfFile } from "./harness.ts";
@@ -228,11 +228,15 @@ function subjectOf(task: RunnerTestCase): LayerSubject {
  * Leaves the page as the next test expects it, since every test of a file shares it: the mouse
  * in the frame's corner, off every root (a hover changes pixels and `:hover` geometry), no key
  * held, and the focus nowhere, with the frame focused again (a blur leaves the sequential focus
- * where it was, so a later Tab would start there, or leave the frame).
+ * where it was, so a later Tab would start there, or leave the frame). In Firefox the focus also
+ * moves once by key, so the ring a script's focus gets doesn't depend on an earlier click.
  */
 async function resetInput(): Promise<void> {
 	await commands.ufResetInput();
 	await releaseKeys();
+	if (inject("ufHarness").browser === "firefox") {
+		await moveFocusByKey();
+	}
 	await userEvent.cleanup();
 	const active = document.activeElement;
 	if (active instanceof HTMLElement || active instanceof SVGElement) {

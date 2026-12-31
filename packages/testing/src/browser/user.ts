@@ -334,6 +334,27 @@ export async function releaseKeys(): Promise<void> {
 	}
 }
 
+/**
+ * Moves the focus once with a real Tab key, between two scratch buttons. Once the mouse has
+ * clicked in a page, Firefox draws no focus ring for a focus a script sets, until a key moves the
+ * focus. Spec files share a page (ADR-0092), so without this a click in one test took the ring
+ * from a later one (ADR-0191).
+ */
+export async function moveFocusByKey(): Promise<void> {
+	const scratch = document.createElement("div");
+	const [first, second] = [document.createElement("button"), document.createElement("button")];
+	scratch.append(first, second);
+	document.body.append(scratch);
+	try {
+		window.focus();
+		first.focus();
+		await commands.ufInput({ kind: "keydown", key: "Tab", text: false });
+		await commands.ufInput({ kind: "keyup", key: "Tab", text: false });
+	} finally {
+		scratch.remove();
+	}
+}
+
 /** The wheel's steps, as Vitest's `wheel` reads its options: a direction is 100 pixels. */
 function wheelSteps(options: UserEventWheelOptions): {
 	deltaX: number;
