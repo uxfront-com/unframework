@@ -14,6 +14,37 @@ const AXE_OPTIONS = {
 	rules: { region: { enabled: false } },
 } satisfies axe.RunOptions;
 
+/**
+ * The Firefox that crashes the page when a script reads an element's reflected ARIA references
+ * (`ariaLabelledByElements`) once Playwright's ARIA snapshot has: axe does, for a dialog's name.
+ * Firefox 155 and 162 don't crash, so the next Playwright leaves this guard unused (ADR-0191).
+ */
+const CRASHING_FIREFOX = /\bFirefox\/159\./;
+
+/** `ariaLabelledByElements`, `ariaActiveDescendantElement` and the like. */
+const REFLECTED_REFERENCE = /^aria.+Elements?$/;
+
+/**
+ * Runs `run` with the reflected ARIA references hidden from the page's scripts in the Firefox
+ * they crash, so axe reads the ids in the `aria-*` attributes instead, and every rule still runs.
+ */
+async function withoutReflectedReferences<T>(run: () => Promise<T>): Promise<T> {
+	if (!CRASHING_FIREFOX.test(navigator.userAgent)) {
+		return run();
+	}
+	const hidden = Object.entries(Object.getOwnPropertyDescriptors(Element.prototype)).filter(
+		([name]) => REFLECTED_REFERENCE.test(name),
+	);
+	for (const [name] of hidden) {
+		Reflect.deleteProperty(Element.prototype, name);
+	}
+	try {
+		return await run();
+	} finally {
+		Object.defineProperties(Element.prototype, Object.fromEntries(hidden));
+	}
+}
+
 /** How an element's axe violations compare with the rules it is expected to break. */
 export interface AxeComparison {
 	/** The reported rules are exactly the expected ones. */
@@ -37,9 +68,8 @@ export async function compareAxe(
 	teleported: ReadonlyArray<Element> = [],
 ): Promise<AxeComparison> {
 	// What the view teleported is checked with it (ADR-0098).
-	const results = await axe.run(
-		teleported.length ? { include: [element, ...teleported] } : element,
-		AXE_OPTIONS,
+	const results = await withoutReflectedReferences(() =>
+		axe.run(teleported.length ? { include: [element, ...teleported] } : element, AXE_OPTIONS),
 	);
 	const actual = [...new Set(results.violations.map((violation) => violation.id))].toSorted();
 	const wanted = [...new Set(expected)].toSorted();
