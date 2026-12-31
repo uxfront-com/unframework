@@ -2,7 +2,7 @@
 // layer, in `task.meta.uf`. The parity reporter turns those records into the parity matrix.
 // Isomorphic: the browser API, the setup file and the Node drivers all record through here.
 import { formatError } from "./errors.ts";
-import type { PixelMode } from "./harness.ts";
+import type { BrowserEngine, PixelMode } from "./harness.ts";
 import { REFERENCE_NOT_RUN_SKIP } from "./visual-types.ts";
 
 /** The verification layers of plan §7.2. */
@@ -82,6 +82,12 @@ export interface UfLayerMeta {
 	 * scenarios on that target alone.
 	 */
 	standIn?: string;
+	/**
+	 * The issue of the quarantine entry that let the test's own errors pass (L8): the test stopped
+	 * at the assertion that failed, so it checked none of the scenarios after it, and the summary
+	 * excuses its scenarios (ADR-0191).
+	 */
+	stopped?: string;
 }
 
 /** The layers a browser test records, which a test skipped by capability records as skipped. */
@@ -187,7 +193,17 @@ export interface QuarantineEntry {
 	 * does not apply the entry, so it neither quarantines the cell nor goes stale there.
 	 */
 	pixels?: PixelMode;
+	/**
+	 * A browser layer only (`BROWSER_LAYERS`): the one engine of the nightly whose runs apply the
+	 * entry, for what that browser, or Playwright's build of it, can't do (ADR-0191). A run in
+	 * another engine neither quarantines the cell nor calls the entry stale. Without it, an entry
+	 * applies in every engine.
+	 */
+	browser?: NightlyBrowser;
 }
+
+/** An engine only the nightly runs, which a quarantine entry may name. */
+export type NightlyBrowser = Exclude<BrowserEngine, "chromium">;
 
 /** Which case and target a test verifies, and the quarantine that applies to it. */
 export interface LayerSubject {

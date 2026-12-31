@@ -79,7 +79,8 @@ export const LIVE_LAYERS: ReadonlyArray<LayerName> = [
 /**
  * Checks quarantine entries against the corpus and returns every problem: an unknown case,
  * target or layer would quarantine nothing and could never go stale, and an entry without a
- * reason or an issue cannot be followed up.
+ * reason or an issue cannot be followed up. A cell has one entry, or one for each engine that
+ * fails it (ADR-0191).
  */
 export function validateQuarantine(
 	entries: ReadonlyArray<QuarantineEntry>,
@@ -87,8 +88,11 @@ export function validateQuarantine(
 ): Array<string> {
 	const problems: Array<string> = [];
 	const seen = new Set<string>();
+	const cellOf = (entry: QuarantineEntry) => `${entry.case} › ${entry.target} › ${entry.layer}`;
+	const inEveryEngine = new Set(entries.filter((entry) => entry.browser === undefined).map(cellOf));
 	for (const entry of entries) {
-		const key = `${entry.case} › ${entry.target} › ${entry.layer}`;
+		const cell = cellOf(entry);
+		const key = entry.browser === undefined ? cell : `${cell} in ${entry.browser}`;
 		if (!known.cases.includes(entry.case)) {
 			problems.push(`${key}: no case "${entry.case}".`);
 		}
@@ -110,6 +114,9 @@ export function validateQuarantine(
 			problems.push(`${key}: listed twice.`);
 		}
 		seen.add(key);
+		if (entry.browser !== undefined && inEveryEngine.has(cell)) {
+			problems.push(`${key}: another entry of the cell applies in every engine. Keep one of them.`);
+		}
 	}
 	return problems;
 }

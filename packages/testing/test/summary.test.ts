@@ -523,6 +523,17 @@ describe("summarise", () => {
 		expect(result.markdown).toContain("| react | quarantined | **missing** |");
 		expect(result.markdown).toContain("| vue | pass | skip |");
 		expect(result.markdown).toContain("- quarantined: #12: L1 on react.");
+		// An entry for one browser says so.
+		const firefox = [{ ...entry, browser: "firefox" as const }];
+		expect(
+			summarise(
+				[
+					{ ...compile, quarantine: firefox },
+					{ ...skipped, quarantine: firefox },
+				],
+				{ ...expected, targets: ["react", "vue"] },
+			).markdown,
+		).toContain("- quarantined in firefox alone: #12: L1 on react.");
 		expect(result.markdown).toContain("- skipped: no output: L7 on vue.");
 	});
 
@@ -732,7 +743,11 @@ describe("summarise: parity scenarios", () => {
 	};
 
 	/** What one target's test checked: its scenarios, or the reason it was skipped. */
-	type Checked = Array<string> | { skipped: string } | { standIn: string };
+	type Checked =
+		| Array<string>
+		| { skipped: string }
+		| { standIn: string }
+		| { stopped: string; scenarios: Array<string> };
 
 	/**
 	 * A run of every project in which each target's browser tests checked these scenarios, by
@@ -760,15 +775,17 @@ describe("summarise: parity scenarios", () => {
 						record: {
 							...(Array.isArray(checked)
 								? { ...hello({ L7: { status: "pass" } }, target), scenarios: checked }
-								: "standIn" in checked
-									? {
-											...hello({ L7: { status: "fail", message: checked.standIn } }, target),
-											standIn: checked.standIn,
-										}
-									: {
-											...hello({ L7: { status: "skip", reason: checked.skipped } }, target),
-											skipped: checked.skipped,
-										}),
+								: "stopped" in checked
+									? { ...hello({ L7: { status: "pass" } }, target), ...checked }
+									: "standIn" in checked
+										? {
+												...hello({ L7: { status: "fail", message: checked.standIn } }, target),
+												standIn: checked.standIn,
+											}
+										: {
+												...hello({ L7: { status: "skip", reason: checked.skipped } }, target),
+												skipped: checked.skipped,
+											}),
 							test: `basics/hello > ${name}`,
 						},
 					})),
@@ -787,7 +804,7 @@ describe("summarise: parity scenarios", () => {
 
 	const SKIPPED = { skipped: "requires interactivity: react runs nothing (fixture)" };
 	const SUFFIX =
-		"Every target runs the same spec, so every target checks the same scenarios, unless it skips a test by capability, has no output for the case, or cannot compile it yet.";
+		"Every target runs the same spec, so every target checks the same scenarios, unless it skips a test by capability, has no output for the case, cannot compile it yet, or stops at a quarantined assertion.";
 
 	it("passes when every target's tests check the reference's scenarios, in any order", () => {
 		const result = summarise(
@@ -951,6 +968,30 @@ describe("summarise: parity scenarios", () => {
 			"basics/hello > renders": { scenarios: [], standIn: STAND_IN.standIn },
 			"basics/hello > updates": { scenarios: [], standIn: STAND_IN.standIn },
 		});
+	});
+
+	it("excuses a test that stopped at a quarantined assertion, on either side, and only that test", () => {
+		const STOPPED = { stopped: "#8", scenarios: ["initial"] };
+		const all = ["initial", "after-click"];
+		const problems = (byTarget: Record<string, Record<string, Checked>>) =>
+			summarise([scenarios(byTarget)], twoTargets).problems;
+		expect(problems({ vue: { updates: all }, react: { updates: STOPPED } })).toEqual([]);
+		expect(problems({ vue: { updates: STOPPED }, react: { updates: all } })).toEqual([]);
+		expect(
+			problems({
+				vue: { renders: ["initial"], updates: STOPPED },
+				react: { renders: [], updates: all },
+			}),
+		).toEqual([
+			`basics/hello › react: its parity scenarios differ from vue's: "basics/hello > renders" never checks initial. ${SUFFIX}`,
+		]);
+		const { markdown } = summarise(
+			[scenarios({ vue: { updates: STOPPED }, react: { updates: all } })],
+			twoTargets,
+		);
+		expect(markdown).toContain(
+			'- stopped at a quarantined assertion on vue: "basics/hello > updates" (#8).',
+		);
 	});
 
 	it("excuses every test of a case a target has no output for, on that target alone", () => {

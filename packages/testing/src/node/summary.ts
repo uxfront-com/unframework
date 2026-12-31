@@ -19,9 +19,10 @@ import {
 	NO_SPEC_SKIP,
 	NOT_IN_THIS_RUN_SKIP,
 	NOT_RENDERED_SKIP,
+	quarantineFor,
 	REQUIRES_SKIP,
 } from "../layers.ts";
-import type { LayerName } from "../layers.ts";
+import type { LayerName, QuarantineEntry } from "../layers.ts";
 import { FONT_AUDIT_SKIP, LIVE_REFERENCE_SKIP, REFERENCE_NOT_RUN_SKIP } from "../visual-types.ts";
 import {
 	cellHeadline,
@@ -297,7 +298,7 @@ export function summarise(
 			...coverage,
 			problems,
 			requireComplete: Boolean(judgement.requireComplete),
-			quarantined: quarantine.length,
+			quarantine,
 			browser: judgement.browser,
 		}),
 		problems,
@@ -402,7 +403,9 @@ function ranInFull(merged: MergedMatrix, project: string): boolean {
  * leaves out (a spec that branches on the target, a test that stops early) shows in no cell.
  * A test a target skipped (by capability, or because the target has no output for the case), or
  * ran against a stand-in for a component it cannot compile yet (ADR-0068), is excused on that
- * target, and only that test: its scenarios are the ones it would have checked (ADR-0050). Judged like the missing cells, once every project ran all its tests: a filtered
+ * target, and only that test: its scenarios are the ones it would have checked (ADR-0050). So is
+ * a test that stopped at a quarantined assertion, on the target or on the reference, whose list
+ * then ends early (ADR-0191). Judged like the missing cells, once every project ran all its tests: a filtered
  * run checks only some scenarios.
  */
 function scenarioProblems(
@@ -425,7 +428,12 @@ function scenarioProblems(
 		for (const name of [...new Set([...Object.keys(expected), ...Object.keys(actual)])].sort()) {
 			const theirs = expected[name];
 			const ours = actual[name];
-			if (ours?.skipped !== undefined || ours?.standIn !== undefined) {
+			if (
+				ours?.skipped !== undefined ||
+				ours?.standIn !== undefined ||
+				ours?.stopped !== undefined ||
+				theirs?.stopped !== undefined
+			) {
 				continue;
 			}
 			const wanted = theirs?.skipped === undefined ? (theirs?.scenarios ?? []) : [];
@@ -447,7 +455,7 @@ function scenarioProblems(
 			continue;
 		}
 		problems.push(
-			`${caseId} › ${target}: its parity scenarios differ from ${reference}'s: ${differences.join("; ")}. Every target runs the same spec, so every target checks the same scenarios, unless it skips a test by capability, has no output for the case, or cannot compile it yet.`,
+			`${caseId} › ${target}: its parity scenarios differ from ${reference}'s: ${differences.join("; ")}. Every target runs the same spec, so every target checks the same scenarios, unless it skips a test by capability, has no output for the case, cannot compile it yet, or stops at a quarantined assertion.`,
 		);
 	}
 	return problems;
@@ -556,8 +564,8 @@ export function renderMarkdown(
 	status: Coverage & {
 		problems: ReadonlyArray<string>;
 		requireComplete: boolean;
-		/** How many quarantine entries the newest run applied, which judged every record. */
-		quarantined: number;
+		/** The quarantine entries the newest run applied, which judged every record. */
+		quarantine: ReadonlyArray<QuarantineEntry>;
 		/** The engine the browser projects ran in, when it is not Chromium. */
 		browser?: BrowserEngine | undefined;
 	},
@@ -625,9 +633,11 @@ export function renderMarkdown(
 			"",
 		);
 	}
-	if (status.quarantined) {
-		const one = status.quarantined === 1;
-		const entries = one ? "The quarantine entry" : `The ${status.quarantined} quarantine entries`;
+	if (status.quarantine.length) {
+		const one = status.quarantine.length === 1;
+		const entries = one
+			? "The quarantine entry"
+			: `The ${status.quarantine.length} quarantine entries`;
 		const unchecked = `, but ${one ? "is" : "are"} not checked for staleness: not every project ran all its tests`;
 		lines.push(
 			`${entries} of the newest run ${one ? "judges" : "judge"} every record${gaps.length ? unchecked : ""}.`,
@@ -652,10 +662,12 @@ export function renderMarkdown(
 				if (outcome?.status !== "skip" && outcome?.status !== "quarantined") {
 					continue;
 				}
+				// The engine an entry names, so nobody reads it as a failure in Chromium (ADR-0191).
+				const only = quarantineFor(status.quarantine, { case: caseId, target }, layer)?.browser;
 				const note =
 					outcome.status === "skip"
 						? `skipped: ${outcome.reason}`
-						: `quarantined: ${outcome.issue}`;
+						: `quarantined${only ? ` in ${only} alone` : ""}: ${outcome.issue}`;
 				const entry = notes.get(note) ?? { layers: new Set<string>(), targets: new Set<string>() };
 				entry.layers.add(layer);
 				entry.targets.add(target);
@@ -670,8 +682,8 @@ export function renderMarkdown(
 					: [...where.targets].join(", ");
 			lines.push(`- ${escapeCell(note)}: ${[...where.layers].join(", ")} on ${on}.`);
 		}
-		// The tests skipped by capability or for want of output, or run against a stand-in for a
-		// component the target cannot compile yet (ADR-0068), which a cell that another test of the
+		// The tests skipped by capability or for want of output, run against a stand-in for a
+		// component the target cannot compile yet (ADR-0068), or stopped at a quarantined assertion, which a cell that another test of the
 		// case passes hides.
 		const skipped = expected.targets.flatMap((target) =>
 			Object.entries(matrix.tests[caseId]?.[target] ?? {}).flatMap(([name, test]) =>
@@ -683,7 +695,11 @@ export function renderMarkdown(
 						? [
 								`- run against a stand-in on ${target}: "${escapeCell(name)}" (${escapeCell(test.standIn)}).`,
 							]
-						: [],
+						: test.stopped !== undefined
+							? [
+									`- stopped at a quarantined assertion on ${target}: "${escapeCell(name)}" (${escapeCell(test.stopped)}).`,
+								]
+							: [],
 			),
 		);
 		lines.push(...skipped);

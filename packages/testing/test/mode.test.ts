@@ -5,6 +5,7 @@ import { join } from "node:path";
 
 import { describe, expect, it } from "vitest";
 
+import type { BrowserEngine } from "../src/harness.ts";
 import type { QuarantineEntry } from "../src/layers.ts";
 import {
 	BASELINE_ENVIRONMENT,
@@ -528,5 +529,42 @@ describe("createHarnessRun", () => {
 		expect(() => run("live", [{ ...l10("live"), layer: "L7" }])).toThrow(
 			/names pixels: "live": only L10 depends on the pixel mode/,
 		);
+	});
+
+	it("applies an entry that names a browser in that browser alone (ADR-0191)", () => {
+		const root = mkdtempSync(join(tmpdir(), "uf-run-"));
+		let runs = 0;
+		const run = (quarantine: Array<QuarantineEntry>, browser?: BrowserEngine) =>
+			createHarnessRun({
+				root,
+				casesDir: join(root, `browser-${(runs += 1)}`),
+				reference: "vue",
+				mode: {
+					update: false,
+					pixels: "live",
+					canary: null,
+					ci: false,
+					...(browser && { browser }),
+				},
+				quarantine,
+				cases: {},
+			}).quarantine;
+		const firefox: QuarantineEntry = { ...l10(), layer: "L8", browser: "firefox" };
+		const entries = [l10(), firefox];
+		expect(run(entries, "firefox")).toEqual(entries);
+		for (const other of [undefined, "chromium", "webkit"] as const) {
+			expect(run(entries, other)).toEqual([l10()]);
+		}
+		// Refused in every engine, so a pull request's run finds it.
+		for (const wrong of [
+			{ ...firefox, layer: "L3" },
+			{ ...firefox, layer: "L12" },
+			{ ...firefox, browser: "chromium" },
+			{ ...firefox, browser: "gecko" },
+		]) {
+			expect(() => run([wrong as QuarantineEntry])).toThrow(
+				/names browser: "\w+": only L7, L8, L9, L10, L11, L13, L14 depend on the browser/,
+			);
+		}
 	});
 });

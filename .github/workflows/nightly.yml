@@ -4,7 +4,8 @@ name: Nightly
 # each target with the reference's capture from the same run, in the same engine: the committed
 # baselines are Chromium's, and Chromium stays the only engine that gates a pull request
 # (ci.yml). Each engine's parity matrix goes to the job summary and to an artefact. A difference
-# fails its engine's job, and becomes an issue, never a quarantine entry.
+# fails its engine's job, and becomes an issue. Only what the engine itself can't do becomes a
+# quarantine entry, which names the engine (ADR-0191).
 #
 # Every shard of every canary too (ADR-0073), in Chromium. The merge queue runs the canaries only
 # when a group changes a path that can change a canary's answer, and a pull request only when it
@@ -57,15 +58,20 @@ jobs:
       - name: Setup
         uses: uxfront-com/.github/.github/actions/setup@35f7cdaf9b3c62c04b411c6c454c6f75ae43e54b # main
 
-      # scripts/run.ts runs the projects, then the summary, which appends the engine's matrix to
-      # the job summary whatever the result. Firefox refuses a $HOME that belongs to another
-      # user, which the container's is.
+      # scripts/run.ts runs the projects, and its own summary judges a partial run, since the run
+      # names its projects. So it writes nothing to the job summary, and the browser-only summary
+      # after it, whatever the result, judges every cell and every stale quarantine entry
+      # (ADR-0191). Firefox refuses a $HOME that belongs to another user, which the container's is.
       - name: Browser projects
         if: ${{ !matrix.batches }}
         env:
           UF_BROWSER: ${{ matrix.browser }}
           HOME: /root
-        run: pnpm --filter @unframework.dev/integration test -- --project 'browser:*'
+        run: |
+          status=0
+          GITHUB_STEP_SUMMARY='' pnpm --filter @unframework.dev/integration test -- --project 'browser:*' || status=1
+          pnpm --filter @unframework.dev/integration summary -- --browser-only || status=1
+          exit "$status"
 
       # Each batch is one run of scripts/run.ts, whose own summary judges that batch alone, so it
       # writes nothing to the job summary. Every batch runs, then the summary merges them,

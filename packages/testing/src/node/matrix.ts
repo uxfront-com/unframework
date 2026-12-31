@@ -14,8 +14,8 @@ export type MatrixCells = Record<string, Record<string, Partial<Record<LayerName
 export type MatrixScenarios = Record<string, Record<string, Array<string>>>;
 
 /**
- * What the matrix keeps of one test: the scenarios it checked, or why it was skipped or ran
- * against a stand-in.
+ * What the matrix keeps of one test: the scenarios it checked, or why it was skipped, ran
+ * against a stand-in or stopped early.
  */
 export interface MatrixTest {
 	/** The parity scenarios the test checked, sorted. */
@@ -27,6 +27,8 @@ export interface MatrixTest {
 	skipped?: string;
 	/** Why the test ran against a stand-in on this target: it cannot compile the case yet. */
 	standIn?: string;
+	/** The issue whose L8 quarantine entry the test stopped at, before its last scenarios. */
+	stopped?: string;
 }
 
 /**
@@ -37,7 +39,7 @@ export interface MatrixTest {
 export type MatrixTests = Record<string, Record<string, Record<string, MatrixTest>>>;
 
 /** The version of the matrix files; a file of another version is never merged. */
-export const MATRIX_VERSION = 5;
+export const MATRIX_VERSION = 6;
 
 /** One run's (or a merged) parity matrix. */
 export interface ParityMatrix {
@@ -276,16 +278,19 @@ export function mergeScenarios(sets: ReadonlyArray<MatrixScenarios>): MatrixScen
 }
 
 /**
- * The tests of test records: each named test's sorted scenarios, capability skip and stand-in.
- * Records without a test name (a file's own) and tests that checked nothing and were neither
- * skipped nor run against a stand-in are left out: they have nothing to compare.
+ * The tests of test records: each named test's sorted scenarios, capability skip, stand-in and
+ * early stop. Records without a test name (a file's own) and tests that checked nothing for none
+ * of those reasons are left out: they have nothing to compare.
  */
 export function buildTests(records: ReadonlyArray<UfLayerMeta>): MatrixTests {
 	return mergeTests(
 		records.flatMap((record) => {
 			if (
 				record.test === undefined ||
-				(!record.scenarios?.length && record.skipped === undefined && record.standIn === undefined)
+				(!record.scenarios?.length &&
+					record.skipped === undefined &&
+					record.standIn === undefined &&
+					record.stopped === undefined)
 			) {
 				return [];
 			}
@@ -293,6 +298,7 @@ export function buildTests(records: ReadonlyArray<UfLayerMeta>): MatrixTests {
 				scenarios: [...new Set(record.scenarios ?? [])].sort(),
 				...(record.skipped === undefined ? {} : { skipped: record.skipped }),
 				...(record.standIn === undefined ? {} : { standIn: record.standIn }),
+				...(record.stopped === undefined ? {} : { stopped: record.stopped }),
 			};
 			return [{ [record.case]: { [record.target]: { [record.test]: test } } }];
 		}),

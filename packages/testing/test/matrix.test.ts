@@ -138,6 +138,10 @@ describe("buildTests", () => {
 	});
 
 	it("lets a later set's record of a test replace an earlier one's, and sorts everything", () => {
+		// A test that stopped before its first scenario is kept, since the summary excuses it.
+		expect(buildTests([{ ...checked("vue", []), test: "t", stopped: "#8" }])).toEqual({
+			"basics/hello": { vue: { t: { scenarios: [], stopped: "#8" } } },
+		});
 		const older = buildTests([{ ...checked("vue", ["a"]), test: "t" }]);
 		const newer = buildTests([
 			{ ...checked("vue", ["b"]), test: "t" },
