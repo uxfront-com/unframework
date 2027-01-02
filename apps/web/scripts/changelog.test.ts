@@ -3,6 +3,8 @@ import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
 
+import { changelogLinks } from "../app/data/changelog.ts";
+
 // The entries in content/changelog/, one per release of @uxfront/unframework
 // (`changelog` in content.config.ts, and "The changelog" in the README).
 const DIR = join(import.meta.dirname, "..", "content", "changelog");
@@ -154,4 +156,18 @@ await test("two entries for one version fail", () => {
 
 await test("an empty changelog fails", () => {
 	assert.deepEqual(checkChangelog([]), ["content/changelog/ has no entries"]);
+});
+
+await test("an entry links to where to read more, then to its release, named by its version", () => {
+	const release = {
+		label: "Read the 0.5.0 release on GitHub",
+		to: valid.release,
+		icon: "i-simple-icons-github",
+	};
+	const link = { label: "Read the page", to: "/docs/components/props" };
+	assert.deepEqual(changelogLinks({ ...valid, link }), [
+		{ ...link, icon: "i-lucide-book-open" },
+		release,
+	]);
+	assert.deepEqual(changelogLinks(valid), [release]);
 });
