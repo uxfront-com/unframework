@@ -54,6 +54,10 @@ request rule needs no approval, and the queue builds two pull requests at once.
 
 **Negative:**
 
+- With runners free, a run takes longer than before, since checks that ran side by side now queue in
+  a job. By the time of `Changes`, the longest job and `Merge gate`, a usual run went from 7.5 to 8.2
+  minutes (runs 53205130499 and 53319026062), and one with canaries from 8.7 to 14.9 (runs
+  52969943448 and 53312161876). The gain is in the wait for runners.
 - Running one failed check again runs its job's others too.
 - A lane, a canary or a suite shares its checkout with the ones before it. Each lane starts by
   deleting the last one's reports.
