@@ -1,5 +1,12 @@
 # @unframework.dev/visual
 
+## 0.10.3
+
+### Patch Changes
+
+- Updated dependencies [782e5e3]
+  - @unframework.dev/testing@0.5.1
+
 ## 0.10.2
 
 ### Patch Changes

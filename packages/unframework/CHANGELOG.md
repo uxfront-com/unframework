@@ -1,5 +1,17 @@
 # @uxfront/unframework
 
+## 0.13.0
+
+### Minor Changes
+
+- Packages changed in this release: `@unframework.dev/testing`.
+
+### Patch Changes
+
+- Updated dependencies [782e5e3]
+  - @unframework.dev/testing@0.5.1
+  - @unframework.dev/visual@0.10.3
+
 ## 0.12.5
 
 ### Patch Changes
