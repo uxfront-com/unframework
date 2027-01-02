@@ -17,7 +17,7 @@
 		"@amplitude/session-replay-browser": "^1.53.0",
 		"@nuxt/content": "^3.17.0",
 		"@nuxtjs/partytown": "^2.0.0",
-		"@uxfront/layer-docs": "^0.13.0",
+		"@uxfront/layer-docs": "^0.15.0",
 		"@uxfront/layer-ui": "^0.2.3",
 		"@uxfront/scene": "^0.8.1",
 		"@uxfront/ui": "^0.10.4",

@@ -1,8 +1,11 @@
 <script setup lang="ts">
+import { CHANGELOG_LOCALE, changelogLinks } from "~/data/changelog";
+import { CHANGELOG_URL } from "~/data/site";
+
 // One entry, from content/changelog/<slug>.md. /changelog links to each one, and
 // the prerender crawler follows those links.
 const route = useRoute();
-const path = `/changelog/${route.params.slug}`;
+const path = `${CHANGELOG_URL}/${route.params.slug}`;
 
 const { data: entry } = await useAsyncData(path, () =>
 	queryCollection("changelog").path(path).first(),
@@ -25,21 +28,12 @@ defineOgImage("Docs.takumi", {
 </script>
 
 <template>
-	<UContainer v-if="entry" class="py-12 lg:py-16">
-		<div class="mx-auto max-w-2xl">
-			<NuxtLink
-				to="/changelog"
-				class="mb-6 inline-flex items-center gap-1 text-sm text-muted hover:text-default"
-			>
-				<UIcon name="i-lucide-arrow-left" class="size-4" />
-				Back to the changelog
-			</NuxtLink>
-
-			<ChangelogEntry :entry="entry">
-				<template #title>
-					<h1 class="mt-4 text-3xl font-bold text-highlighted sm:text-4xl">{{ entry.title }}</h1>
-				</template>
-			</ChangelogEntry>
-		</div>
-	</UContainer>
+	<ChangelogPage v-if="entry" :back="{ label: 'Back to the changelog', to: CHANGELOG_URL }">
+		<ChangelogEntry
+			:entry="entry"
+			:badge="entry.version"
+			:locale="CHANGELOG_LOCALE"
+			:links="changelogLinks(entry)"
+		/>
+	</ChangelogPage>
 </template>
