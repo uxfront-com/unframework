@@ -217,7 +217,7 @@ export function resolveOutputs(event: string, files: ReadonlyArray<string>): Out
 		case "merge_group":
 			return outputsFor(runsCanaries(files), files);
 		case "pull_request":
-			return outputsFor(false, files);
+			return outputsFor(runsHarnessCanaries(files), files);
 		case "push":
 			return outputsFor(false, files);
 		case "workflow_dispatch":
