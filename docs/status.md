@@ -85,7 +85,7 @@ Update this page in the pull request that finishes a milestone.
   (ADR-0087). `unframework preview` shows every example and component on every target side by
   side, with a Vite server for each (ADR-0088). `test`, `visual` and `preview` come from the
   umbrella's `unframework` bin, which takes both packages as optional peer dependencies, since
-  `cli` sits below them in `LAYERS`. CI's `Design system` job runs the sample design system's
+  `cli` sits below them in `LAYERS`. CI's `Packages` job runs the sample design system's
   tests and visual suite from packed tarballs on all seven targets (ADR-0089). Both packages
   are public from the first release, and property-based fuzzing is left for later. Documented on unframework.dev (`4.tooling/5.testing.md`, `6.visual.md`,
   `7.preview.md`).

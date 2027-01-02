@@ -1,6 +1,6 @@
 # ADR-0134: Release-only and docs-only changes skip the build and test jobs
 
-- **Status:** Accepted
+- **Status:** Accepted, amended by ADR-0192
 - **Date:** 2026-12-02
 - **Plan:** §7.7, §7.9; P2; ADR-0073, ADR-0084, ADR-0123; amends ADR-0084 and ADR-0123
 

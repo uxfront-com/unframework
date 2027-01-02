@@ -1340,7 +1340,7 @@ a report that gates no pull request.
 
 - `@unframework.dev/testing` and `@unframework.dev/visual` keep `"private": true`. Publishing them,
   with the private packages they depend on, is a release decision for the owner. "Published-shape"
-  means packed tarballs installed outside the repository, as CI's `Design system` job does
+  means packed tarballs installed outside the repository, as CI's `Packages` job does
   (ADR-0089).
 - The public test unit is the corpus's own case: one test file, its `.uf.tsx`, an optional
   `case.json` and the generated `__expected__/`. So `mountScenario` and `case.json` are public

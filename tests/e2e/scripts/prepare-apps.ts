@@ -3,10 +3,9 @@
 // its published `exports` name `dist`.
 //
 // `--pack` stops once the tarballs are packed, and `--reuse-tarballs` skips straight to the
-// copies, installing what an earlier run packed. CI's Pack job runs the first and uploads
-// `.tarballs`, and the E2E and Design system jobs download it and run the second, so the packages
-// are built once. `--only apps` or `--only design-system` installs one kind of copy, as each of
-// those jobs needs.
+// copies, installing what an earlier run packed. CI's Packages job runs the first,
+// then the second before each of its two suites, so the packages are built once. `--only apps` or
+// `--only design-system` installs one kind of copy, as each of those suites needs.
 import { execFileSync } from "node:child_process";
 import { cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { basename, join } from "node:path";
@@ -69,7 +68,7 @@ function buildAndPack(): Packed {
 		"--ui=stream",
 		...CONSUMED.map((name) => `--filter=${name}`),
 	);
-	// `pack:dist`, never `build`: the required `Build` check runs every member's `build`.
+	// `pack:dist`, never `build`: CI's `Build` step runs every member's `build`.
 	run(designSystemDir, "run", "--if-present", "pack:dist");
 
 	const packageDirs = workspacePackages();

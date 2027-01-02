@@ -1,6 +1,6 @@
 # ADR-0188: The gate runs a sample of the canaries, and the nightly runs them all
 
-- **Status:** Accepted
+- **Status:** Accepted, amended by ADR-0192
 - **Date:** 2026-12-30
 - **Plan:** §7.7, §7.9; P2; ADR-0052, ADR-0073, ADR-0115, ADR-0123, ADR-0129, ADR-0185; amends
   ADR-0052 (which cases a shard judges, and where the matrix is listed), ADR-0073 (the nightly's

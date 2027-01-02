@@ -24,6 +24,7 @@ import { REPO_ROOT, ROOT } from "./paths.ts";
 /** A file for each entry of the list. */
 const ON_THE_LIST: ReadonlyArray<readonly [string, string]> = [
 	[".github/workflows/ci.yml", ".github/workflows/ci.yml"],
+	[".github/actions/**", ".github/actions/lane/action.yml"],
 	["tests/integration/harness/**", "tests/integration/harness/guard.ts"],
 	["tests/integration/harness/**", "tests/integration/harness/quarantine/vue.ts"],
 	["tests/integration/scripts/**", "tests/integration/scripts/canary-paths.ts"],
@@ -490,6 +491,7 @@ describe("the canaries' rule for each event (ADR-0123)", () => {
 		["a target's toolchain", ["packages/target-vue/src/toolchain/index.ts"], true, false],
 		["a harness file", ["tests/integration/harness/cases.ts"], true, true],
 		["the workflow", [".github/workflows/ci.yml"], true, true],
+		["the action its lanes run", [".github/actions/lane/action.yml"], true, true],
 		["the test kit", ["packages/testing/src/index.ts"], true, true],
 		["a README", ["README.md"], false, false],
 		["Markdown under the harness", ["tests/integration/harness/NOTES.md"], false, false],

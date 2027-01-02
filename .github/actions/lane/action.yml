@@ -1,0 +1,73 @@
+name: Lane
+description: Runs one target's projects on the cases in scope, and uploads its parity results.
+
+# One lane of the corpus (ADR-0168), for the jobs of ci.yml that hold lanes (ADR-0192): L3, L4 and
+# L5 (the framework's compiler, type checker and lint rules over every case), L6 (its server renderer
+# against the shared SSR expectations), L7, L8, L9, L10, L11 and L13 in Chromium, then L12 (every spec
+# again, each mount the server's HTML of its case, hydrated, ADR-0095), in one Vitest process, as a
+# local lane runs them (ADR-0160). A job's lanes run one after another, each with a scope, a process
+# and artefacts of its own. Each caller gives the step ten minutes.
+# The caller checks out with `fetch-depth: 2`, installs, and runs in the Playwright image that
+# generates the Linux baselines (`pnpm test:baselines`), so fonts and rendering libraries are the same.
+# Not sharded while every lane fits its step's ten minutes. To shard (plan §7.9), add a `shard` input,
+# pass `--shard ${{ inputs.shard }}/<n>` and put the shard in the artefact's name. A shard splits the
+# lane's toolchain and SSR projects too. The reporter names each shard's matrix apart, and the parity
+# matrix counts a project as run in full once shards 1 to n all reported (harness/summary.unit.test.ts).
+inputs:
+  target:
+    description: The target whose lane runs.
+    required: true
+
+runs:
+  using: composite
+  steps:
+    # On a pull request the lane runs the cases its files can affect (ADR-0178). The checkout
+    # belongs to the runner's user, not the container's, so git needs it named as safe. The merge
+    # queue, a push and a run by hand name no ref, so every case runs.
+    - name: Scope
+      id: scope
+      shell: bash
+      env:
+        UF_SCOPE: ${{ github.event_name == 'pull_request' && 'HEAD^1' || '' }}
+        TARGET: ${{ inputs.target }}
+      run: |
+        git config --global --add safe.directory "$GITHUB_WORKSPACE"
+        node tests/integration/scripts/scope.ts --lane "$TARGET" >> "$GITHUB_OUTPUT"
+
+    # The job's earlier lane left its reports, which belong to its own artefacts.
+    - name: Lane projects
+      id: projects
+      if: ${{ steps.scope.outputs.run != 'false' }}
+      shell: bash
+      env:
+        UF_LANE_FILTERS: ${{ steps.scope.outputs.filters }}
+        TARGET: ${{ inputs.target }}
+      run: |
+        rm -rf tests/integration/.reports tests/integration/.vitest
+        # shellcheck disable=SC2086 # Each filter is one word: a case's id is kebab-case (ADR-0178).
+        pnpm --filter @unframework.dev/integration exec vitest run --project "toolchain:$TARGET" --project "ssr:$TARGET" --project "browser:$TARGET" --project "hydrate:$TARGET" $UF_LANE_FILTERS
+
+    - name: Upload the parity results
+      if: ${{ !cancelled() && steps.scope.outcome == 'success' && steps.scope.outputs.run != 'false' }}
+      uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+      with:
+        name: parity-lane-${{ inputs.target }}
+        path: tests/integration/.reports
+        include-hidden-files: true
+        if-no-files-found: error
+        overwrite: true
+        retention-days: 7
+
+    - name: Upload visual diffs
+      if: ${{ !cancelled() && steps.projects.outcome == 'failure' }}
+      uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+      with:
+        name: visual-diffs-${{ inputs.target }}
+        path: |
+          tests/integration/.reports/diffs
+          tests/integration/.reports/failures
+          tests/integration/.vitest
+        include-hidden-files: true
+        if-no-files-found: ignore
+        overwrite: true
+        retention-days: 7

@@ -1,6 +1,6 @@
 # ADR-0089: The sample design system's tests run from tarballs, outside the workspace
 
-- **Status:** Accepted
+- **Status:** Accepted, amended by ADR-0192
 - **Date:** 2026-11-12
 - **Plan:** §7.9, §8.5, §8.6, §9 M7; R8, R12; amends ADR-0079, whose TypeScript 6 exception it
   widens; ADR-0084, ADR-0086, ADR-0087
