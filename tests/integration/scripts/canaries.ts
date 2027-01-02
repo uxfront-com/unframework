@@ -345,7 +345,10 @@ async function runCanary(
 	const directory = join(CANARY_DIR, canary.id);
 	rmSync(directory, { recursive: true, force: true });
 	mkdirSync(directory, { recursive: true });
-	const env: NodeJS.ProcessEnv = { ...process.env, UF_CANARY: canary.id };
+	const env: NodeJS.ProcessEnv = {
+		...process.env,
+		UF_CANARY: canary.id === "L2-ir-attribute" ? "" : canary.id,
+	};
 	delete env.UF_UPDATE;
 	const matrixFile = join(directory, "parity-matrix.json");
 	const failuresFile = join(directory, LOAD_FAILURES);

@@ -118,7 +118,7 @@ jobs:
         run: node scripts/turbo-summary.ts
 
       - name: Save turbo's cache
-        if: ${{ !cancelled() && github.event_name == 'push' && github.ref == 'refs/heads/main' && (steps.build.outcome == 'success' || steps.build.outcome == 'failure') }}
+        if: ${{ !cancelled() && github.event_name == 'pull_request' && (steps.build.outcome == 'success' || steps.build.outcome == 'failure') }}
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: .turbo/cache
@@ -292,7 +292,7 @@ jobs:
         run: node scripts/turbo-summary.ts
 
       - name: Save turbo's cache
-        if: ${{ !cancelled() && github.event_name == 'push' && github.ref == 'refs/heads/main' && (steps.pack.outcome == 'success' || steps.pack.outcome == 'failure') }}
+        if: ${{ !cancelled() && github.event_name == 'pull_request' && (steps.pack.outcome == 'success' || steps.pack.outcome == 'failure') }}
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: .turbo/cache
