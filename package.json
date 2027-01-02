@@ -20,12 +20,10 @@
 		"test:baselines:check": "pnpm --filter @unframework.dev/integration test:baselines:check",
 		"test:baselines:download": "pnpm --filter @unframework.dev/integration test:baselines:download",
 		"new:package": "node scripts/new-package.ts",
-		"changeset": "changeset",
-		"version-packages": "node scripts/umbrella-changeset.ts && changeset version"
+		"changeset": "changeset"
 	},
 	"devDependencies": {
 		"@changesets/cli": "^3.0.3",
-		"@changesets/read": "^1.0.1",
 		"@uxfront/oxfmt-config": "^0.2.1",
 		"@uxfront/oxlint-config": "^0.2.0",
 		"@uxfront/typescript-config": "catalog:",

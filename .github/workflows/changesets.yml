@@ -32,8 +32,9 @@ jobs:
       contents: write
       pull-requests: write
       id-token: write
-    uses: uxfront-com/.github/.github/workflows/release.yml@18a1d7cb1576c8053a80f3d166cfefecd470f5b3 # main
+    uses: uxfront-com/.github/.github/workflows/release.yml@ff3bd2f231d8820274c49479b119c0a43dc476c8 # main
     with:
       build: pnpm turbo run build --filter='./packages/*'
-      # Not a shell line: the action splits it into a command and its arguments.
-      version-script: pnpm run version-packages
+      main-package: "@uxfront/unframework"
+      # Keeps a major in another package from releasing 1.0.0.
+      main-package-zero-major-as-minor: true
