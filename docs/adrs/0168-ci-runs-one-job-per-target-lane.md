@@ -1,6 +1,6 @@
 # ADR-0168: CI runs one job per target lane
 
-- **Status:** Accepted, amended by ADR-0178
+- **Status:** Accepted, amended by ADR-0178, ADR-0192
 - **Date:** 2026-12-19
 - **Plan:** §7.3, §7.9; ADR-0062, ADR-0162, ADR-0167; amends ADR-0084 (one `Integration: toolchain`
   job), ADR-0095 (a hydrate job per target) and ADR-0160 (CI's jobs keep ADR-0018's single run)

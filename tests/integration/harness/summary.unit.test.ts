@@ -74,13 +74,39 @@ function partial(
 	);
 }
 
-/** One Vitest run of a CI job (a matrix job runs once per target). */
+/** One Vitest run of a CI job (a job of lanes has one for each). */
 interface JobRun {
 	job: string;
 	name: string;
 	projects: Array<string>;
-	/** Whether the job uploads its partial matrix for the parity job (`parity-*`). */
+	/** Whether the run uploads its partial matrix for Merge gate (`parity-*`). */
 	uploads: boolean;
+}
+
+/** The action that runs one lane, which ci.yml's jobs call with a target (ADR-0192). */
+const LANE_ACTION = readFileSync(
+	join(REPO_ROOT, ".github", "actions", "lane", "action.yml"),
+	"utf8",
+);
+
+/** The `--project` patterns of a text's `vitest run`, or none. */
+function vitestPatterns(text: string): Array<string> {
+	const command = /vitest run((?: --project (?:"[^"]*"|\S+))+)/.exec(text)?.[1] ?? "";
+	return [...command.matchAll(/--project (?:"([^"]*)"|(\S+))/g)].map(
+		([, quoted, bare]) => (quoted ?? bare)!,
+	);
+}
+
+/** The targets whose lanes a job runs: each call of the lane action, in each job of its matrix. */
+function laneTargets(block: string): Array<string> {
+	const calls = [
+		...block.matchAll(/^ {8}uses: \.\/\.github\/actions\/lane\n {8}with:\n {10}target: (.+)$/gm),
+	].map(([, target]) => target!);
+	const rows = [...block.matchAll(/^ {10}- \[([^\]]*)\]$/gm)].map(([, row]) => row!.split(/,\s*/));
+	return calls.flatMap((call) => {
+		const index = /^\$\{\{ matrix\.lanes\[(\d)\] \}\}$/.exec(call)?.[1];
+		return index === undefined ? [call] : rows.map((row) => row[Number(index)]!);
+	});
 }
 
 /** Each job's block in ci.yml, from its id's line. */
@@ -92,41 +118,39 @@ function jobBlocks(): Array<string> {
 		.slice(1);
 }
 
-/** The CI jobs that run harness projects, and the jobs the parity job waits for, from ci.yml. */
-function ciJobs(): { runs: Array<JobRun>; parityNeeds: Array<string> } {
+/** The CI jobs that run harness projects, and the jobs Merge gate waits for, from ci.yml. */
+function ciJobs(): { runs: Array<JobRun>; gateNeeds: Array<string> } {
 	const runs: Array<JobRun> = [];
-	let parityNeeds: Array<string> = [];
+	let gateNeeds: Array<string> = [];
+	const select = (patterns: ReadonlyArray<string>) =>
+		PARITY.filter((project) => isSelected(project, patterns));
 	for (const block of jobBlocks()) {
 		const job = block.slice(0, block.indexOf(":"));
-		if (job === "parity") {
-			parityNeeds = /^ {4}needs:\s*\[([^\]]*)\]/m
+		if (job === "gate") {
+			gateNeeds = /^ {4}needs:\s*\[([^\]]*)\]/m
 				.exec(block)![1]!
 				.split(",")
-				.map((job) => job.trim())
+				.map((need) => need.trim())
 				.filter(Boolean);
 			continue;
 		}
-		const command = /vitest run((?: --project (?:"[^"]*"|\S+))+)/.exec(block);
-		if (!command) {
-			continue;
+		const patterns = vitestPatterns(block);
+		if (patterns.length) {
+			const uploads = /^ {10}name: parity-/m.test(block);
+			runs.push({ job, name: job, projects: select(patterns), uploads });
 		}
-		const patterns = [...command[1]!.matchAll(/--project (?:"([^"]*)"|(\S+))/g)].map(
-			([, quoted, bare]) => (quoted ?? bare)!,
-		);
-		const matrix = /^ {8}target: \[([^\]]*)\]/m.exec(block)?.[1]?.split(/,\s*/);
-		for (const target of matrix ?? [undefined]) {
-			const selected = patterns.map((pattern) =>
-				target ? pattern.replaceAll("${{ matrix.target }}", target) : pattern,
-			);
+		for (const target of laneTargets(block)) {
 			runs.push({
 				job,
-				name: target ? `${job} (${target})` : job,
-				projects: PARITY.filter((project) => isSelected(project, selected)),
-				uploads: /^ {10}name: parity-/m.test(block),
+				name: `${job} (${target})`,
+				projects: select(
+					vitestPatterns(LANE_ACTION).map((pattern) => pattern.replaceAll("$TARGET", target)),
+				),
+				uploads: LANE_ACTION.includes("        name: parity-lane-${{ inputs.target }}\n"),
 			});
 		}
 	}
-	return { runs, parityNeeds };
+	return { runs, gateNeeds };
 }
 
 let reportsDir: string;
@@ -145,58 +169,86 @@ afterEach(() => {
 	rmSync(reportsDir, { recursive: true, force: true });
 });
 
-describe("CI's parity job", () => {
-	const { runs, parityNeeds } = ciJobs();
+describe("CI's parity matrix", () => {
+	const { runs, gateNeeds } = ciJobs();
 	const ci = { CI: "true" };
 
-	it("waits for every job that runs harness projects, which together run each project once", () => {
-		expect(runs.map((run) => run.name)).toEqual([
-			"integration-compile",
-			...TARGETS.map((target) => `integration-lane (${target})`),
-			"bench",
-		]);
+	it("waits in Merge gate for every job that runs harness projects, which together run each project once", () => {
+		expect(runs.map((run) => run.name).toSorted()).toEqual(
+			[
+				"check",
+				...["angular", "qwik", "react", "vue", "solid", "svelte"].map(
+					(target) => `lanes (${target})`,
+				),
+				"packages (solid2)",
+				"packages (astro)",
+				"bench",
+			].toSorted(),
+		);
 		expect(runs.flatMap((run) => run.projects).toSorted()).toEqual(PARITY.toSorted());
 		expect(runs.filter((run) => !run.uploads)).toEqual([]);
-		// It also waits for `changes`, which skips it with the jobs it waits for on a docs-only
-		// pull request (ADR-0084).
-		expect(parityNeeds).toContain("changes");
-		expect(parityNeeds.filter((job) => job !== "changes").toSorted()).toEqual(
-			[...new Set(runs.map((run) => run.job))].toSorted(),
+		// It also waits for `changes`, which says whether the tests ran (ADR-0084).
+		expect(gateNeeds).toEqual(
+			expect.arrayContaining(["changes", ...new Set(runs.map((run) => run.job))]),
 		);
 	});
 
-	it("names the scope's ref on a pull request alone, in each job that reads it (ADR-0178)", () => {
-		for (const id of ["integration-lane", "parity"]) {
+	it("gives each lane of a job its own ten minutes, whatever the lane before it returned (ADR-0192)", () => {
+		for (const id of ["lanes", "packages"]) {
 			const block = jobBlocks().find((each) => each.startsWith(`${id}:\n`))!;
+			expect(block, id).toMatch(/^ {4}timeout-minutes: 20$/m);
+			const lanes = block
+				.split(/^ {6}- (?=name: )/m)
+				.filter((step) => step.includes("uses: ./.github/actions/lane\n"));
+			expect(lanes, id).toHaveLength(2);
+			for (const lane of lanes) {
+				expect(lane, id).toContain("        timeout-minutes: 10\n");
+			}
+			expect(lanes[1], id).toContain(
+				"        if: ${{ !cancelled() && steps.install.conclusion == 'success' }}\n",
+			);
+		}
+		// Each artefact holds its own lane's reports alone.
+		expect(LANE_ACTION).toMatch(
+			/^ {8}rm -rf tests\/integration\/\.reports tests\/integration\/\.vitest\n(?: {8}#.*\n)* {8}pnpm .*vitest run/m,
+		);
+	});
+
+	it("names the scope's ref on a pull request alone, wherever it is read (ADR-0178)", () => {
+		const block = (id: string) => jobBlocks().find((each) => each.startsWith(`${id}:\n`))!;
+		for (const id of ["lanes", "packages", "gate"]) {
 			// The merge commit's first parent is the base: the checkout needs both.
-			expect(block, id).toContain("          fetch-depth: 2\n");
-			expect(block, id).toContain(
+			expect(block(id), id).toContain("          fetch-depth: 2\n");
+		}
+		for (const text of [LANE_ACTION, block("gate")]) {
+			expect(text).toContain(
 				"UF_SCOPE: ${{ github.event_name == 'pull_request' && 'HEAD^1' || '' }}\n",
 			);
 		}
 		// A case's name comes from a pull request's files: it reaches the shell as a variable's
 		// value, never as text of the script.
-		const lane = jobBlocks().find((each) => each.startsWith("integration-lane:\n"))!;
-		expect(lane).toContain("          UF_LANE_FILTERS: ${{ steps.scope.outputs.filters }}\n");
-		expect(lane).toMatch(/vitest run(?: --project "[^"]*")+ \$UF_LANE_FILTERS\n/);
-		expect(lane).not.toMatch(/^ {8}run:.*steps\.scope/m);
+		expect(LANE_ACTION).toContain("        UF_LANE_FILTERS: ${{ steps.scope.outputs.filters }}\n");
+		expect(LANE_ACTION).toMatch(/vitest run(?: --project "[^"]*")+ \$UF_LANE_FILTERS\n/);
+		for (const script of LANE_ACTION.matchAll(/^ {6}run: \|\n((?: {8}.*\n)+)/gm)) {
+			expect(script[1]).not.toContain("${{");
+		}
 	});
 
 	it("runs a lane's tests and uploads their results only where its scope has a case (ADR-0178)", () => {
-		const lane = jobBlocks().find((each) => each.startsWith("integration-lane:\n"))!;
 		const step = (name: string) =>
-			lane.split(/^ {6}- (?=name: )/m).find((each) => each.startsWith(`name: ${name}\n`))!;
+			LANE_ACTION.split(/^ {4}- (?=name: )/m).find((each) => each.startsWith(`name: ${name}\n`))!;
 		// The step's outputs are the lines `scripts/scope.ts --lane` prints.
-		expect(step("Scope")).toContain("        id: scope\n");
+		expect(step("Scope")).toContain("      id: scope\n");
+		expect(step("Scope")).toContain("        TARGET: ${{ inputs.target }}\n");
 		expect(step("Scope")).toContain(
-			'node tests/integration/scripts/scope.ts --lane "${{ matrix.target }}" >> "$GITHUB_OUTPUT"\n',
+			'node tests/integration/scripts/scope.ts --lane "$TARGET" >> "$GITHUB_OUTPUT"\n',
 		);
 		expect(step("Lane projects")).toContain(
-			"        if: ${{ steps.scope.outputs.run != 'false' }}\n",
+			"      if: ${{ steps.scope.outputs.run != 'false' }}\n",
 		);
 		// A lane that ran no test wrote no report, and the upload fails on none.
 		expect(step("Upload the parity results")).toContain(
-			"        if: ${{ !cancelled() && steps.scope.outputs.run != 'false' }}\n",
+			"      if: ${{ !cancelled() && steps.scope.outcome == 'success' && steps.scope.outputs.run != 'false' }}\n",
 		);
 	});
 
@@ -276,7 +328,7 @@ describe("CI's parity job", () => {
 		}
 		expect(baselines).toContain("run: bash tests/integration/scripts/baselines.sh ci\n");
 		expect(baselines).not.toMatch(/^ {10}name: parity-/m);
-		expect(parityNeeds).not.toContain("baselines");
+		expect(runs.map((run) => run.job)).not.toContain("baselines");
 	});
 
 	it("is green with every job's matrix", () => {
@@ -310,7 +362,7 @@ describe("CI's parity job", () => {
 		const count = 2;
 		for (const run of runs) {
 			const name = runName(run.projects, ALL);
-			if (run.job !== "integration-lane") {
+			if (!/\(.+\)$/.test(run.name)) {
 				writeFileSync(
 					join(reportsDir, `parity-matrix.${name}.json`),
 					partial(run.projects, new Date().toISOString()),
@@ -331,7 +383,7 @@ describe("CI's parity job", () => {
 		expect(runSummary(ci, { ...parityJob(ci), reportsDir })).toBe(0);
 		expect(problems).toBe("");
 
-		const vue = runs.find((run) => run.name === "integration-lane (vue)")!;
+		const vue = runs.find((run) => run.name === "lanes (vue)")!;
 		unlinkSync(join(reportsDir, `parity-matrix.${runName(vue.projects, ALL)}+shard-2-of-2.json`));
 		expect(runSummary(ci, { ...parityJob(ci), reportsDir })).toBe(1);
 		expect(problems).toContain(

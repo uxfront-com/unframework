@@ -44,9 +44,10 @@ describe("the integration test task", () => {
 	const tasks = dryRun();
 	const test = tasks.find((task) => task.taskId === "@unframework.dev/integration#test")!;
 
-	it("hashes CI's workflow and the nightly's, which the harness's own tests read", () => {
+	it("hashes CI's workflow, its lane action and the nightly's workflow, which the harness's own tests read", () => {
 		expect(Object.keys(test.inputs)).toContain("../../.github/workflows/ci.yml");
 		expect(Object.keys(test.inputs)).toContain("../../.github/workflows/nightly.yml");
+		expect(Object.keys(test.inputs)).toContain("../../.github/actions/lane/action.yml");
 	});
 
 	it("hashes every toolchain's tsconfig and lint configurations through its transit node", () => {

@@ -126,7 +126,7 @@ export interface Packed {
 	tarballs: Record<string, string>;
 }
 
-/** Records what was packed, by file name, so the directory can move: CI's E2E jobs download it. */
+/** Records what was packed, by file name, so the directory can move. */
 export function writePacked(packed: Packed, directory: string = tarballsDir): void {
 	const tarballs = Object.fromEntries(
 		Object.entries(packed.tarballs).map(([name, path]) => [name, basename(path)]),

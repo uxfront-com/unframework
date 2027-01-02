@@ -442,7 +442,7 @@ the cases of every kept lane, and the node job always runs. The run prints its s
 <reason>` and each one it narrowed as `run on <n> case(s) only (<cases>): <lane> (<projects>),
 every other: <reason>`, in its output and in `parity-matrix.md`. An update run, a run that names its projects
 or sets `UF_TARGETS`, and `UF_SCOPE=all` run every lane. CI names the ref itself, on a pull request
-alone: each `Integration: lane` job runs `scripts/scope.ts --lane <target>` and takes its path
+alone: each lane (`.github/actions/lane`) runs `scripts/scope.ts --lane <target>` and takes its path
 filters, or runs no test, and the merge queue, a push to `main` and a run by hand run every lane on
 every case (ADR-0178).
 
@@ -503,8 +503,8 @@ compile project records its browser layers `skip(no spec: …)`, and its server 
 output. A project that collects no tests fails, and when every
 project ran, a missing cell fails. A project ran when an unfiltered run, or every shard of one
 (`--shard 1/n` to `n/n`, of the same projects and nothing else filtered), ran it; a file or
-test-name filter, or a missing shard, makes a partial run. In CI the summary is the parity job,
-which requires every job's matrix, but on a scoped pull request, where it requires the projects that
+test-name filter, or a missing shard, makes a partial run. In CI the summary is the `Parity matrix` step of `Merge gate`,
+which requires every lane's matrix and the other projects', but on a scoped pull request, where it requires the projects that
 ran and lists the rest as not run (ADR-0178); `pnpm test` summarises the projects it ran, so a run of some
 of them (`--project`, `pnpm test:baselines:check`) is a partial run.
 
@@ -594,18 +594,18 @@ of them (`--project`, `pnpm test:baselines:check`) is a partial run.
   cases whose tests act) is not judged, and the run says so. A canary changes only what every render shows
   and keeps the IR valid; the harness's unit tests run each one on every case of the corpus it
   applies to. CI runs the
-  canaries as a matrix, a layer or a canary per job, with at most one canary that runs the
+  canaries as a matrix, a layer or a canary per step, with at most one canary that runs the
   browser projects in each. A canary whose specs run, in the browser or the hydrate projects,
   waits out a timeout at most of their failures, so it runs in shards (`--shard 1/2`, ADR-0052,
   ADR-0115): each holds a part of the cases, runs its specs in the browser and hydrate projects
   and every other project whole. Its page projects are judged on its cases, and its node projects
   on every case, so one shard of a run is enough for them, and the others pass `--skip-node`
-  (ADR-0188). `scripts/canary-matrix.ts` lists the jobs. A pull request and the merge queue run a
+  (ADR-0188). `scripts/canary-matrix.ts` lists the jobs, with the seconds each canary takes. A pull request and the merge queue run a
   sample: one shard of each sharded canary, shard `run_number mod n + 1`, and every other canary
-  whole. `nightly.yml` and a run by hand run every shard, so a miss in a shard the gate left out can
+  whole, packed into eight jobs by those seconds, each canary a step of its own (ADR-0192). `nightly.yml` and a run by hand run every shard, one to a job, so a miss in a shard the gate left out can
   stay on `main` until someone reads the next nightly. The canaries that run no page have a job with
-  no container, `canaries-node`. Each job passes
-  `--time-limit 570`, 30 seconds under its step's ten minutes (ADR-0185). A script that reaches its limit prints `OUT OF TIME, no
+  no container, `canaries-node`. Each step passes
+  `--time-limit 570`, 30 seconds under its ten minutes (ADR-0185). A script that reaches its limit prints `OUT OF TIME, no
   verdict` with each project and spec that had started and not finished, stops Vitest and fails:
   the canary is not judged, and the job's artifact holds the `vitest.log` written until then
   (ADR-0187). A pull request runs the matrix only when it changes a path that can change a
@@ -613,9 +613,9 @@ of them (`--project`, `pnpm test:baselines:check`) is a partial run.
   skipped job counts as passed. A push to `main` runs none of it, `workflow_dispatch` runs all of
   it, or the canaries its `canaries` input names, and `nightly.yml` runs it whole every night, in Chromium (ADR-0073, ADR-0084). A change to
   documentation alone skips the test jobs too, on a pull request, in the merge queue and on a push
-  to `main`, unless it changes a doc a test reads (`TESTED_DOCS` in the same script). `Build` still
-  runs for a page of the docs site. A release-only change, like the Version Packages pull request
-  and the push that merges it, skips the canaries, the test jobs and `Build` (ADR-0134).
+  to `main`, unless it changes a doc a test reads (`TESTED_DOCS` in the same script). The `Checks` job still
+  builds the docs site for one of its pages. A release-only change, like the Version Packages pull request
+  and the push that merges it, skips the canaries, the test jobs and the build (ADR-0134).
 - **Qwik's listeners run as they do once each has run, and none is ordered by the harness.** A
   Qwik handler, task or local function runs once its QRL has resolved, and a QRL resolves on its
   first run, through the `import()` of its segment, which the browser answers in a later task,

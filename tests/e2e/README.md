@@ -46,7 +46,7 @@ pnpm --filter @unframework.dev/e2e design-system
 
 The script runs `unframework test` and then `unframework visual`. Both always run, and it fails
 when either does. It prints the visual run directory, `<work>/design-system/.unframework/visual`,
-which holds `report.html`, `report.json` and the images. CI's `Design system` job runs it and
+which holds `report.html`, `report.json` and the images. CI's `Packages` job runs it and
 uploads that directory, even on failure.
 
 The copy holds the design system's `src`, `examples` and `test`, and its own
@@ -78,7 +78,7 @@ Step 2 also writes `.tarballs/packed.json`, which names each package's tarball. 
 - `prepare-apps --reuse-tarballs` starts at step 3, with the tarballs that `packed.json` names. It fails if the record or a tarball is missing, and it never checks that they match your checkout, so pack again after you change a package.
 - `--only apps` or `--only design-system` installs one kind of copy. Either goes with `--reuse-tarballs` or with no flag.
 
-CI's `Pack` job runs the first and uploads `.tarballs`. The `E2E` job downloads it, runs the second with `--only apps`, then runs every project of every app in the Playwright image. The `Design system` job runs it with `--only design-system`, then the `design-system` script, in the same image.
+CI's `Packages` job runs the first, then the second with `--only apps` and with `--only design-system`, and each suite after its copies, in the Playwright image.
 
 `<work>` must be outside the repository: a copy inside it would resolve upward into the workspace's `node_modules`, so a dependency a tarball forgot would still pass. `prepare-apps` refuses such a directory. It also refuses to replace a directory it didn't make, which it recognises by the `.unframework-e2e-copy` file in each copy.
 

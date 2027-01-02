@@ -148,7 +148,7 @@ Both addresses are redirects, so a released compiler's links keep opening if the
 
 ## The SEO check
 
-`pnpm check:seo` reads `dist` after a build and fails, naming the rule and the page or file, unless the site keeps the rules below. CI runs it in the `Build` job, after the build. It prints a line per rule, with its problems under it, and a summary.
+`pnpm check:seo` reads `dist` after a build and fails, naming the rule and the page or file, unless the site keeps the rules below. CI runs it in the `Checks` job, after the build. It prints a line per rule, with its problems under it, and a summary.
 
 The check is `site-checks seo` from [`@uxfront/site-checks`](https://github.com/uxfront-com/uxfront/tree/main/packages/site-checks), the package the UXFront sites share. `scripts/site-checks.config.ts` turns on this site's rules and sets their options, and its parsing profile reads each page as the site's own checker did before. The package's README lists every rule and its options.
 

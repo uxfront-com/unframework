@@ -43,12 +43,14 @@
 		// The harness exercises its workspace dependencies (compiler, targets, unplugin, testing),
 		// which `transit` hashes, and the checkers installed in tests/toolchains, which are no
 		// dependency of it: their transit nodes carry their tsconfigs and locked versions. Its own
-		// tests also read CI's workflow (the baseline image, the jobs the parity job merges) and the
+		// tests also read CI's workflow and its lane action (the baseline image, the runs the parity matrix
+		// merges) and the
 		// nightly's (the canary matrix), so a change there alone must not replay a cached pass. The
 		// parity matrices are outputs, so a cached run still leaves them for the summary.
 		"@unframework.dev/integration#test": {
 			"inputs": [
 				"$TURBO_DEFAULT$",
+				"$TURBO_ROOT$/.github/actions/**",
 				"$TURBO_ROOT$/.github/workflows/ci.yml",
 				"$TURBO_ROOT$/.github/workflows/nightly.yml"
 			],

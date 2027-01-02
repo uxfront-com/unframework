@@ -28,10 +28,28 @@ permissions:
   contents: read
 
 jobs:
+  # The checks that need no browser, each a step of its own (ADR-0192): format, lint, types, the
+  # corpus's `compile` and `harness` projects, and the build with its SEO check. Each one reports
+  # even when an earlier one failed. Format, lint and types run on every change: oxfmt checks every
+  # Markdown file and package.json, which are what a release-only or docs-only change touches. The
+  # others skip one as the jobs below do (ADR-0084, ADR-0134), and a failed `changes` skips nothing.
+  #
+  # Turbo's cache holds builds alone. A package's `build` hashes everything it reads. Its `test` and
+  # `check-types` don't: the analyzer's tests read the corpus, and codegen's type check reads the
+  # compiler's source, which neither hashes, so a restored pass could hide a failure. So `--force`
+  # type-checks every package on each run, and the unit jobs restore nothing. The key holds what
+  # turbo leaves out of a hash: the runner's platform, Node's version, and this file, which names
+  # the image. Only a push to main saves, so a pull request never writes what another run reads.
   check:
-    name: Format, lint & types
+    name: Checks
+    needs: changes
+    if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
+    env:
+      # A run's summary, which scripts/turbo-summary.ts reads, and a bound on what each push saves.
+      TURBO_RUN_SUMMARY: "true"
+      TURBO_CACHE_MAX_SIZE: 200MB
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -47,28 +65,78 @@ jobs:
       - name: Format
         run: pnpm format:check
 
-      # The checks are independent, so each one reports even when an earlier
-      # one failed.
       - name: Lint
         if: ${{ !cancelled() && steps.install.conclusion == 'success' }}
         run: pnpm lint --format=github
 
       - name: Type-check
         if: ${{ !cancelled() && steps.install.conclusion == 'success' }}
-        run: pnpm check-types
+        run: pnpm check-types --force
+
+      # L1 and L2: every case compiled to all eight targets, against the golden outputs; and the
+      # harness's own unit tests, the canaries' corruptions of every case among them.
+      - name: Compile and harness projects
+        id: compile
+        if: ${{ !cancelled() && steps.install.conclusion == 'success' && needs.changes.outputs.source != 'false' && needs.changes.outputs.tests != 'false' }}
+        run: pnpm --filter @unframework.dev/integration exec vitest run --project compile --project harness
+
+      - name: Upload the parity results
+        if: ${{ !cancelled() && (steps.compile.outcome == 'success' || steps.compile.outcome == 'failure') }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: parity-compile
+          path: tests/integration/.reports
+          include-hidden-files: true
+          if-no-files-found: error
+          overwrite: true
+          retention-days: 7
+
+      - name: Restore turbo's cache
+        id: turbo-cache
+        if: ${{ !cancelled() && steps.install.conclusion == 'success' && needs.changes.outputs.source != 'false' && needs.changes.outputs.build != 'false' }}
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .turbo/cache
+          key: turbo-${{ github.job }}-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('.node-version', '.github/workflows/ci.yml') }}-${{ github.sha }}
+          restore-keys: turbo-${{ github.job }}-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('.node-version', '.github/workflows/ci.yml') }}-
+
+      # Every package and the docs site. It runs unless the change is release-only, or documentation
+      # that neither a test nor the docs site reads (ADR-0134).
+      - name: Build
+        id: build
+        if: ${{ !cancelled() && steps.install.conclusion == 'success' && needs.changes.outputs.source != 'false' && needs.changes.outputs.build != 'false' }}
+        run: pnpm build
+
+      # The search and AI search rules every page of the built site keeps (apps/web/README.md,
+      # "The SEO check"). It reads apps/web/dist, which the build writes or turbo restores.
+      - name: Check SEO
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        run: pnpm --filter web check:seo
+
+      - name: List what turbo restored
+        if: ${{ !cancelled() && (steps.build.outcome == 'success' || steps.build.outcome == 'failure') }}
+        run: node scripts/turbo-summary.ts
+
+      - name: Save turbo's cache
+        if: ${{ !cancelled() && github.event_name == 'push' && github.ref == 'refs/heads/main' && (steps.build.outcome == 'success' || steps.build.outcome == 'failure') }}
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .turbo/cache
+          key: ${{ steps.turbo-cache.outputs.cache-primary-key }}
 
   # Every package's own tests, and the repo invariants (layering, the package template): what
-  # `pnpm test` runs through turbo, except the integration corpus, which runs in the jobs below,
-  # split the way plan §7.9 describes. The suites of testing, codegen and the react, vue,
-  # svelte, solid, solid2 and qwik targets have browser projects in Chromium, so the job runs in the
-  # Playwright image, whose git turbo hashes with. There is no cache to restore, so turbo runs
-  # every package, two at a time: on the runner's four vCPUs, more at once starve the browser
-  # and compiler-heavy suites (Angular's ngtsc, unframework's build and type probes) past
-  # Vitest's timeouts. --continue reports every package that fails, not only the first.
-  # One job ran past its ten minutes as the suites grew, so the packages are split into groups that
-  # each keep well under them. Every group but `core` names its packages. `core` is every package
-  # but the integration corpus and the ones the other groups name, so a new package lands there, a
-  # new target included. Together they run every package once, which
+  # `pnpm test` runs through turbo, except the integration corpus, which runs in the jobs below.
+  # The suites of testing, codegen and the react, vue, svelte, solid, solid2 and qwik targets have
+  # browser projects in Chromium, so the job runs in the Playwright image, whose git turbo hashes
+  # with. It restores no cache, as `check` says, so turbo runs every package, two at a time: on the
+  # runner's four vCPUs, more at once starve the browser and compiler-heavy suites (Angular's ngtsc,
+  # unframework's build and type probes) past Vitest's timeouts. --continue reports every package
+  # that fails, not only the first.
+  # The packages are split into three groups of about 300 s each, by the seconds their suites take
+  # two at a time (ADR-0192). The step has ten minutes, and the job's fifteen leave room for a slow
+  # container start. Every group but `core` names its packages. `core` is every package but the
+  # integration corpus and the ones the other groups name, so a new package lands there, a new
+  # target included. Together they run every package once, which
   # tests/repo/test/ci-unit-groups.test.ts checks: a package named in a group is excluded from
   # `core` too.
   unit:
@@ -76,36 +144,28 @@ jobs:
     needs: changes
     if: ${{ !cancelled() && needs.changes.outputs.source != 'false' && needs.changes.outputs.tests != 'false' }}
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     strategy:
       fail-fast: false
       matrix:
         include:
+          # Angular's and Svelte's targets among them.
           - group: core
             filter: >-
               --filter='!@unframework.dev/integration'
-              --filter='!@unframework.dev/cli'
               --filter='!@unframework.dev/visual'
-              --filter='!@unframework.dev/target-react'
-              --filter='!@unframework.dev/target-solid'
-              --filter='!@unframework.dev/target-angular'
-              --filter='!@unframework.dev/target-vue'
-              --filter='!@unframework.dev/target-qwik'
-              --filter='!@unframework.dev/target-svelte'
+              --filter='!@unframework.dev/cli'
               --filter='!@unframework.dev/target-astro'
               --filter='!@unframework.dev/target-solid2'
-          # The two longest suites outside the targets, side by side.
-          - group: cli, visual
-            filter: --filter=@unframework.dev/cli --filter=@unframework.dev/visual
-          - group: react, solid, angular
-            filter: --filter=@unframework.dev/target-react --filter=@unframework.dev/target-solid --filter=@unframework.dev/target-angular
-          - group: vue, qwik
-            filter: --filter=@unframework.dev/target-vue --filter=@unframework.dev/target-qwik
-          - group: svelte, astro
-            filter: --filter=@unframework.dev/target-svelte --filter=@unframework.dev/target-astro
-          # Solid 2 has a group of its own, so the react, solid and angular group keeps its length.
-          - group: solid2
-            filter: --filter=@unframework.dev/target-solid2
+              --filter='!@unframework.dev/target-qwik'
+              --filter='!@unframework.dev/target-vue'
+              --filter='!@unframework.dev/target-react'
+              --filter='!@unframework.dev/target-solid'
+          # The longest suite, beside three that together take as long.
+          - group: visual, cli, astro, solid2
+            filter: --filter=@unframework.dev/visual --filter=@unframework.dev/cli --filter=@unframework.dev/target-astro --filter=@unframework.dev/target-solid2
+          - group: qwik, vue, react, solid
+            filter: --filter=@unframework.dev/target-qwik --filter=@unframework.dev/target-vue --filter=@unframework.dev/target-react --filter=@unframework.dev/target-solid
     container:
       image: mcr.microsoft.com/playwright:v1.65.1-noble
     steps:
@@ -118,63 +178,29 @@ jobs:
         uses: uxfront-com/.github/.github/actions/setup@35f7cdaf9b3c62c04b411c6c454c6f75ae43e54b # main
 
       - name: Test
+        timeout-minutes: 10
         run: pnpm exec turbo run test ${{ matrix.filter }} --continue --concurrency=2
 
-  # L1 and L2: every case compiled to all eight targets, against the golden outputs; and the
-  # harness's own unit tests, the canaries' corruptions of every case among them.
-  integration-compile:
-    name: "Integration: compile"
+  # The corpus's lanes, one per target (ADR-0168), two to a job (ADR-0192): `packages` below has the
+  # other two. .github/actions/lane runs one, with a scope, a Vitest process and artefacts of its own,
+  # and its pixels compare with the committed baselines, so it needs no reference lane. The pairs
+  # balance the lanes' measured seconds, whole: each job has about 380. A lane's step has the ten
+  # minutes a lane's job had, and runs whatever the job's other lane returned.
+  lanes:
+    name: "Lanes (${{ join(matrix.lanes, ', ') }})"
     needs: changes
     if: ${{ !cancelled() && needs.changes.outputs.source != 'false' && needs.changes.outputs.tests != 'false' }}
     runs-on: ubuntu-latest
-    timeout-minutes: 10
-    steps:
-      - name: Checkout
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-
-      - name: Setup
-        uses: uxfront-com/.github/.github/actions/setup@35f7cdaf9b3c62c04b411c6c454c6f75ae43e54b # main
-
-      - name: Compile and harness projects
-        run: pnpm --filter @unframework.dev/integration exec vitest run --project compile --project harness
-
-      - name: Upload the parity results
-        if: ${{ !cancelled() }}
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: parity-compile
-          path: tests/integration/.reports
-          include-hidden-files: true
-          if-no-files-found: error
-          overwrite: true
-          retention-days: 7
-
-  # One job per target lane (ADR-0168): L3, L4 and L5 (the framework's compiler, type checker and
-  # lint rules over every case), L6 (its server renderer against the shared SSR expectations), L7,
-  # L8, L9, L10, L11 and L13 in Chromium, then L12 (every spec again, each mount the server's HTML
-  # of its case, hydrated, ADR-0095), in one Vitest process, as a local lane runs them (ADR-0160).
-  # The job runs in the Playwright image that generates the Linux baselines (`pnpm
-  # test:baselines`), so fonts and rendering libraries are the same, and its pixels compare with
-  # the committed baselines, so it needs no reference lane.
-  # Not sharded while every lane fits the job's ten minutes. To shard (plan §7.9), add a `shard`
-  # dimension to the matrix, pass `--shard ${{ matrix.shard }}/<n>` and put the shard in the
-  # artefact's name. A shard splits the lane's toolchain and SSR projects too. The reporter names
-  # each shard's matrix apart, and the parity job counts a project as run in full once shards 1 to
-  # n all reported (harness/summary.unit.test.ts).
-  integration-lane:
-    name: "Integration: lane (${{ matrix.target }})"
-    needs: changes
-    if: ${{ !cancelled() && needs.changes.outputs.source != 'false' && needs.changes.outputs.tests != 'false' }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 20
     container:
       image: mcr.microsoft.com/playwright:v1.65.1-noble
     strategy:
       fail-fast: false
       matrix:
-        target: [react, vue, svelte, solid, solid2, angular, qwik, astro]
+        lanes:
+          - [angular, qwik]
+          - [react, vue]
+          - [solid, svelte]
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -184,49 +210,140 @@ jobs:
           fetch-depth: 2
 
       - name: Setup
+        id: install
         uses: uxfront-com/.github/.github/actions/setup@35f7cdaf9b3c62c04b411c6c454c6f75ae43e54b # main
 
-      # On a pull request the lane runs the cases its files can affect (ADR-0178). The checkout
-      # belongs to the runner's user, not the container's, so git needs it named as safe. The merge
-      # queue, a push and a run by hand name no ref, so every case runs.
-      - name: Scope
-        id: scope
-        env:
-          UF_SCOPE: ${{ github.event_name == 'pull_request' && 'HEAD^1' || '' }}
-        run: |
-          git config --global --add safe.directory "$GITHUB_WORKSPACE"
-          node tests/integration/scripts/scope.ts --lane "${{ matrix.target }}" >> "$GITHUB_OUTPUT"
+      - name: Lane (${{ matrix.lanes[0] }})
+        timeout-minutes: 10
+        uses: ./.github/actions/lane
+        with:
+          target: ${{ matrix.lanes[0] }}
 
-      - name: Lane projects
-        if: ${{ steps.scope.outputs.run != 'false' }}
-        env:
-          UF_LANE_FILTERS: ${{ steps.scope.outputs.filters }}
-        run: |
-          # shellcheck disable=SC2086 # Each filter is one word: a case's id is kebab-case (ADR-0178).
-          pnpm --filter @unframework.dev/integration exec vitest run --project "toolchain:${{ matrix.target }}" --project "ssr:${{ matrix.target }}" --project "browser:${{ matrix.target }}" --project "hydrate:${{ matrix.target }}" $UF_LANE_FILTERS
+      - name: Lane (${{ matrix.lanes[1] }})
+        if: ${{ !cancelled() && steps.install.conclusion == 'success' }}
+        timeout-minutes: 10
+        uses: ./.github/actions/lane
+        with:
+          target: ${{ matrix.lanes[1] }}
 
-      - name: Upload the parity results
-        if: ${{ !cancelled() && steps.scope.outputs.run != 'false' }}
+  # The packed packages, and the two lanes that leave this job room for them (ADR-0192).
+  # The lanes go first, on a checkout with nothing built, as in `lanes`. Then `prepare-apps` builds
+  # and packs the packages once, and both suites install their copies from those tarballs, outside the
+  # checkout as it requires:
+  # - The e2e suite (plan §7.9, ADR-0079): every project of every app (`<app>:<mode>`) one at a time,
+  #   with no retries: a flaky spec is a bug.
+  # - The sample design system as a project of its own (ADR-0089), with the packages the testing docs
+  #   list: `unframework test`, then `unframework visual`, on all seven targets. The visual report
+  #   uploads even on failure, since it shows what differed.
+  # Each suite reports even when a lane or the other suite failed.
+  packages:
+    name: Packages, and lanes (solid2, astro)
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.source != 'false' && needs.changes.outputs.tests != 'false' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    container:
+      image: mcr.microsoft.com/playwright:v1.65.1-noble
+    env:
+      # A run's summary, which scripts/turbo-summary.ts reads, and a bound on what each push saves.
+      TURBO_RUN_SUMMARY: "true"
+      TURBO_CACHE_MAX_SIZE: 200MB
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          # The scope reads the pull request's files from its merge commit and that commit's base.
+          fetch-depth: 2
+
+      - name: Setup
+        id: install
+        uses: uxfront-com/.github/.github/actions/setup@35f7cdaf9b3c62c04b411c6c454c6f75ae43e54b # main
+
+      - name: Lane (solid2)
+        timeout-minutes: 10
+        uses: ./.github/actions/lane
+        with:
+          target: solid2
+
+      - name: Lane (astro)
+        if: ${{ !cancelled() && steps.install.conclusion == 'success' }}
+        timeout-minutes: 10
+        uses: ./.github/actions/lane
+        with:
+          target: astro
+
+      - name: Restore turbo's cache
+        id: turbo-cache
+        if: ${{ !cancelled() && steps.install.conclusion == 'success' }}
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .turbo/cache
+          key: turbo-${{ github.job }}-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('.node-version', '.github/workflows/ci.yml') }}-${{ github.sha }}
+          restore-keys: turbo-${{ github.job }}-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('.node-version', '.github/workflows/ci.yml') }}-
+
+      - name: Build and pack
+        id: pack
+        if: ${{ !cancelled() && steps.install.conclusion == 'success' }}
+        run: pnpm --filter @unframework.dev/e2e prepare-apps --pack
+
+      - name: List what turbo restored
+        if: ${{ !cancelled() && (steps.pack.outcome == 'success' || steps.pack.outcome == 'failure') }}
+        run: node scripts/turbo-summary.ts
+
+      - name: Save turbo's cache
+        if: ${{ !cancelled() && github.event_name == 'push' && github.ref == 'refs/heads/main' && (steps.pack.outcome == 'success' || steps.pack.outcome == 'failure') }}
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .turbo/cache
+          key: ${{ steps.turbo-cache.outputs.cache-primary-key }}
+
+      - name: Install the apps' copies
+        id: apps
+        if: ${{ !cancelled() && steps.pack.outcome == 'success' }}
+        env:
+          UF_E2E_WORK_DIR: /tmp/unframework-e2e
+        run: pnpm --filter @unframework.dev/e2e prepare-apps --reuse-tarballs --only apps
+
+      - name: E2E projects
+        id: e2e
+        if: ${{ !cancelled() && steps.apps.outcome == 'success' }}
+        env:
+          UF_E2E_WORK_DIR: /tmp/unframework-e2e
+        run: pnpm --filter @unframework.dev/e2e e2e
+
+      - name: Upload the test results
+        if: ${{ !cancelled() && steps.e2e.outcome == 'failure' }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: parity-lane-${{ matrix.target }}
-          path: tests/integration/.reports
+          name: e2e-results
+          path: /tmp/unframework-e2e/.results
           include-hidden-files: true
-          if-no-files-found: error
+          if-no-files-found: ignore
           overwrite: true
           retention-days: 7
 
-      - name: Upload visual diffs
-        if: ${{ failure() }}
+      - name: Install the design system's copy
+        id: design-system
+        if: ${{ !cancelled() && steps.pack.outcome == 'success' }}
+        env:
+          UF_E2E_WORK_DIR: /tmp/unframework-e2e
+        run: pnpm --filter @unframework.dev/e2e prepare-apps --reuse-tarballs --only design-system
+
+      - name: Design system's test and visual suites
+        if: ${{ !cancelled() && steps.design-system.outcome == 'success' }}
+        env:
+          UF_E2E_WORK_DIR: /tmp/unframework-e2e
+        run: pnpm --filter @unframework.dev/e2e design-system
+
+      - name: Upload the visual report
+        if: ${{ !cancelled() && steps.design-system.outcome == 'success' }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: visual-diffs-${{ matrix.target }}
-          path: |
-            tests/integration/.reports/diffs
-            tests/integration/.reports/failures
-            tests/integration/.vitest
+          name: design-system-visual
+          path: /tmp/unframework-e2e/design-system/.unframework/visual
           include-hidden-files: true
-          if-no-files-found: ignore
+          if-no-files-found: error
           overwrite: true
           retention-days: 7
 
@@ -236,7 +353,7 @@ jobs:
   # downloads baselines from (ADR-0123). The baselines that changed or are new go up as the
   # `baselines` artefact, which `pnpm test:baselines:download` copies into the cases; with none,
   # nothing is uploaded. CI never commits, and a baseline that differs fails no PR here:
-  # `Integration: lane` does. The job fails only where the update run fails, a DOM, ARIA, trace
+  # the lanes do. The job fails only where the update run fails, a DOM, ARIA, trace
   # or server HTML expectation among them that reads otherwise on Linux. The script installs into
   # its own copy of the checkout, as the container does, so the job sets up neither pnpm nor Node.
   # The artefact's directory is under the checkout's .reports, which that copy leaves out.
@@ -271,7 +388,7 @@ jobs:
           retention-days: 7
 
   # Decides whether the canaries run (ADR-0073, ADR-0123), whether the test jobs run (ADR-0084)
-  # and whether Build runs (ADR-0134). Two steps decide, and a job runs only when both allow it:
+  # and whether `check` builds (ADR-0134). Two steps decide, and a job or step runs only when both allow it:
   # - The shared `changes` action sets `source` to 'false' for a release-only change: the Version
   #   Packages pull request, by its branch, or a diff of only .changeset/, CHANGELOG.md files and
   #   `version` lines in package.json files. It fails open, and needs the full history it compares
@@ -285,7 +402,7 @@ jobs:
   #   a list still counts. The merge queue runs the canaries on any path on CANARY_PATHS, a pull
   #   request only on the harness's own (HARNESS_PATHS), and a push to main none. Documentation
   #   that no test reads skips the test jobs on every event but workflow_dispatch, which runs them
-  #   all, and Build runs too for the docs site's sources.
+  #   all, and the build runs too for the docs site's sources.
   # Then canary-matrix.ts prints the matrices of the two canary jobs (ADR-0188). It has no rule for
   # a push to main, which runs no canary.
   # `shell: bash` sets errexit and pipefail, which a step with no `shell` lacks: a failed diff or
@@ -293,8 +410,8 @@ jobs:
   # (P2), and Merge gate fails on it. `source` is empty unless Filter succeeded. Each gated job
   # needs this one and runs unless `source`, `tests` or `build` is 'false', so a failed filter,
   # whose outputs are empty, still runs them (fail-open). A skipped job counts as passed, a
-  # required check included. Format, lint & types never waits for it: oxfmt checks every Markdown
-  # file and package.json, which are what a release-only or docs-only change touches.
+  # required check included. `check` needs this job too, and always runs: only its corpus and build
+  # steps read these outputs.
   # harness/canaries.unit.test.ts holds every new job to the same gate.
   changes:
     name: Changes
@@ -350,17 +467,19 @@ jobs:
 
   # Each live layer has a canary: a corruption that layer must catch. A job fails if any of its
   # canaries passes (plan §7.7). The jobs are listed in tests/integration/scripts/canary-matrix.ts,
-  # and the `changes` job prints this run's: a layer's canaries, or one canary where a layer has two
-  # that run the browser projects or that outgrow the step's ten minutes (L6). A canary whose specs
+  # and the `changes` job prints this run's. An entry there is a layer's canaries, or one canary where a
+  # layer has two that run the browser projects or that outgrow the step's ten minutes (L6). A canary whose specs
   # run, in the browser or the hydrate projects, waits out a timeout at most of their failures, on
   # every target, so it runs in shards, each on a part of the cases (ADR-0052, ADR-0115).
   # harness/canaries.unit.test.ts holds the list to every canary, once or in every shard, at
-  # most one browser canary per job, and shards for each whose browser or hydrate specs run.
+  # most one browser canary per step, and shards for each whose browser or hydrate specs run.
   # A pull request and the merge queue run a sample (ADR-0188): one shard of each sharded canary,
   # shard `run_number mod n + 1`, and every other canary whole. So a green gate proves that each
   # layer still catches its canary on that part of the cases, on every target. nightly.yml proves
   # the other shards, so a miss there can stay on main until someone reads the next nightly. A run
   # that is run again keeps its number, and its shards. workflow_dispatch runs every shard.
+  # A sample is packed into eight jobs by the canaries' measured seconds (ADR-0192): six here and two
+  # in `canaries-node`, each canary a step of its own. A full run gives each canary a job.
   # The merge queue runs them when its group changes a path that can change a canary's answer: the
   # list is CANARY_PATHS in tests/integration/scripts/canary-paths.ts, Markdown left out. A pull
   # request runs them only when it changes the harness itself (HARNESS_PATHS), where a canary is
@@ -374,8 +493,8 @@ jobs:
   # such as L13-qwik-handler-throws. The harness's unit tests, which run on every change that isn't
   # documentation alone, and nightly.yml, which runs every canary, are the backstop. A merge that
   # bypasses the queue runs no canary before main, and the nightly is its backstop too.
-  # The `Canaries` step has the ten minutes, so a slow container start takes none of them. The
-  # job's twenty only stop what surrounds that step. When a shard nears the step's ten, its count
+  # Each canary's step has ten minutes, so a slow container start takes none of them. The
+  # job's twenty bound its canaries together. When a shard nears the step's ten, its count
   # goes up, and neither limit does (ADR-0185).
   # This job has the canaries that run in a page. `canaries-node` below has the others.
   canaries:
@@ -396,6 +515,7 @@ jobs:
           persist-credentials: false
 
       - name: Setup
+        id: install
         uses: uxfront-com/.github/.github/actions/setup@35f7cdaf9b3c62c04b411c6c454c6f75ae43e54b # main
 
       # Only a run by hand gives it. An empty VITEST_MAX_WORKERS would still count as the caller's,
@@ -406,19 +526,29 @@ jobs:
           MAX_WORKERS: ${{ inputs.max-workers }}
         run: echo "VITEST_MAX_WORKERS=$MAX_WORKERS" >> "$GITHUB_ENV"
 
-      # The script stops itself 30 s before the step's limit, so a canary that stalls still says
-      # which specs had not finished, and its log is uploaded (ADR-0187).
-      - name: Canaries
+      # Each canary of the job is a step with its own ten minutes, and runs whatever the others
+      # returned. The script stops itself 30 s before the step's limit, so a canary that stalls still
+      # says which specs had not finished, and its log is uploaded (ADR-0187).
+      - name: Canary ${{ matrix.canaries[0].name || '(none)' }}
         timeout-minutes: 10
-        run: pnpm test:canaries ${{ matrix.args }} --time-limit 570
+        run: pnpm test:canaries ${{ matrix.canaries[0].args }} --time-limit 570
 
-      # A canary that was not caught leaves its Vitest log and matrix in .canary/<id>. The job's
-      # index tells a canary's shards apart: an artefact's name takes no `/`.
+      - name: Canary ${{ matrix.canaries[1].name || '(none)' }}
+        if: ${{ !cancelled() && steps.install.conclusion == 'success' && matrix.canaries[1] }}
+        timeout-minutes: 10
+        run: pnpm test:canaries ${{ matrix.canaries[1].args }} --time-limit 570
+
+      - name: Canary ${{ matrix.canaries[2].name || '(none)' }}
+        if: ${{ !cancelled() && steps.install.conclusion == 'success' && matrix.canaries[2] }}
+        timeout-minutes: 10
+        run: pnpm test:canaries ${{ matrix.canaries[2].args }} --time-limit 570
+
+      # A canary that was not caught leaves its Vitest log and matrix in .canary/<id>.
       - name: Upload the canary runs
         if: ${{ failure() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: canaries-${{ matrix.canaries }}-${{ strategy.job-index }}
+          name: ${{ github.job }}-${{ strategy.job-index }}
           path: tests/integration/.canary
           include-hidden-files: true
           if-no-files-found: ignore
@@ -444,21 +574,42 @@ jobs:
           persist-credentials: false
 
       - name: Setup
+        id: install
         uses: uxfront-com/.github/.github/actions/setup@35f7cdaf9b3c62c04b411c6c454c6f75ae43e54b # main
 
-      # The script stops itself 30 s before the step's limit, so a canary that stalls still says
-      # which specs had not finished, and its log is uploaded (ADR-0187).
-      - name: Canaries
+      # Each canary of the job is a step with its own ten minutes, and runs whatever the others
+      # returned. The script stops itself 30 s before the step's limit, so a canary that stalls still
+      # says which specs had not finished, and its log is uploaded (ADR-0187).
+      - name: Canary ${{ matrix.canaries[0].name || '(none)' }}
         timeout-minutes: 10
-        run: pnpm test:canaries ${{ matrix.args }} --time-limit 570
+        run: pnpm test:canaries ${{ matrix.canaries[0].args }} --time-limit 570
 
-      # A canary that was not caught leaves its Vitest log and matrix in .canary/<id>. The job's
-      # index tells a canary's shards apart: an artefact's name takes no `/`.
+      - name: Canary ${{ matrix.canaries[1].name || '(none)' }}
+        if: ${{ !cancelled() && steps.install.conclusion == 'success' && matrix.canaries[1] }}
+        timeout-minutes: 10
+        run: pnpm test:canaries ${{ matrix.canaries[1].args }} --time-limit 570
+
+      - name: Canary ${{ matrix.canaries[2].name || '(none)' }}
+        if: ${{ !cancelled() && steps.install.conclusion == 'success' && matrix.canaries[2] }}
+        timeout-minutes: 10
+        run: pnpm test:canaries ${{ matrix.canaries[2].args }} --time-limit 570
+
+      - name: Canary ${{ matrix.canaries[3].name || '(none)' }}
+        if: ${{ !cancelled() && steps.install.conclusion == 'success' && matrix.canaries[3] }}
+        timeout-minutes: 10
+        run: pnpm test:canaries ${{ matrix.canaries[3].args }} --time-limit 570
+
+      - name: Canary ${{ matrix.canaries[4].name || '(none)' }}
+        if: ${{ !cancelled() && steps.install.conclusion == 'success' && matrix.canaries[4] }}
+        timeout-minutes: 10
+        run: pnpm test:canaries ${{ matrix.canaries[4].args }} --time-limit 570
+
+      # A canary that was not caught leaves its Vitest log and matrix in .canary/<id>.
       - name: Upload the canary runs
         if: ${{ failure() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: canaries-${{ matrix.canaries }}-${{ strategy.job-index }}
+          name: ${{ github.job }}-${{ strategy.job-index }}
           path: tests/integration/.canary
           include-hidden-files: true
           if-no-files-found: ignore
@@ -496,17 +647,28 @@ jobs:
           overwrite: true
           retention-days: 7
 
-  # Merges the partial parity matrices, writes the CI summary, and fails when any job's matrix,
-  # or any (case, target, live layer) cell, is missing or failing. It waits for every job that
-  # runs harness projects; harness/summary.unit.test.ts reads them from this file.
-  parity:
-    name: Parity matrix
-    needs: [changes, integration-compile, integration-lane, bench]
-    if: ${{ !cancelled() && needs.changes.outputs.source != 'false' && needs.changes.outputs.tests != 'false' }}
+  # The one check the merge queue requires (ADR-0123): a matrix job can't be required by name, so
+  # this job carries every other job's result into the merge rule, the canaries among them.
+  # First the parity matrix, which every run of the tests ends with: it merges the partial matrices,
+  # writes the CI summary, the lanes and cases the scope left out among it, and fails when any run's
+  # matrix, or any (case, target, live layer) cell, is missing or failing. It's in this job because
+  # both wait for every job that runs harness projects (ADR-0192), and harness/summary.unit.test.ts
+  # reads those from this file.
+  # Then the results: the last step fails unless `changes` succeeded and every other job succeeded or
+  # was skipped, as ADR-0073, ADR-0084 and ADR-0134 skip a job, so a failed, cancelled or timed-out
+  # job, or a failed filter whose skipped canaries would read as passed, blocks the merge.
+  # harness/canaries.unit.test.ts holds it to every other job of this file.
+  gate:
+    name: Merge gate
+    needs: [changes, check, unit, lanes, packages, baselines, bench, canaries, canaries-node]
+    if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    env:
+      TESTS: ${{ needs.changes.outputs.source != 'false' && needs.changes.outputs.tests != 'false' }}
     steps:
       - name: Checkout
+        if: ${{ env.TESTS == 'true' }}
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
@@ -514,22 +676,26 @@ jobs:
           fetch-depth: 2
 
       - name: Setup
+        if: ${{ env.TESTS == 'true' }}
         uses: uxfront-com/.github/.github/actions/setup@35f7cdaf9b3c62c04b411c6c454c6f75ae43e54b # main
 
       - name: Download the parity results
+        if: ${{ env.TESTS == 'true' }}
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           pattern: parity-*
           path: tests/integration/.reports
           merge-multiple: true
 
-      - name: Summarise
+      - name: Parity matrix
+        id: parity
+        if: ${{ env.TESTS == 'true' }}
         env:
           UF_SCOPE: ${{ github.event_name == 'pull_request' && 'HEAD^1' || '' }}
         run: pnpm --filter @unframework.dev/integration summary
 
       - name: Upload the parity matrix
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && (steps.parity.outcome == 'success' || steps.parity.outcome == 'failure') }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: parity-matrix
@@ -541,186 +707,8 @@ jobs:
           overwrite: true
           retention-days: 30
 
-  # The e2e suite (plan §7.9, ADR-0079): real apps that install the packed tarballs outside the
-  # repository. This job builds and packs once, and the E2E job installs its copies from the
-  # tarballs it uploads, so the seven apps run on the same packages. Not a required check.
-  pack:
-    name: Pack
-    needs: changes
-    if: ${{ !cancelled() && needs.changes.outputs.source != 'false' && needs.changes.outputs.tests != 'false' }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    steps:
-      - name: Checkout
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-
-      - name: Setup
-        uses: uxfront-com/.github/.github/actions/setup@35f7cdaf9b3c62c04b411c6c454c6f75ae43e54b # main
-
-      - name: Build and pack
-        run: pnpm --filter @unframework.dev/e2e prepare-apps --pack
-
-      - name: Upload the tarballs
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: e2e-tarballs
-          path: tests/e2e/.tarballs
-          include-hidden-files: true
-          if-no-files-found: error
-          overwrite: true
-          retention-days: 1
-
-  # One job, in the Playwright image, running every project of every app (`<app>:<mode>`) one at a
-  # time, with no retries: a flaky spec is a bug. Each app's specs take seconds, and a job per app
-  # spent most of its time on setup (ADR-0084). `prepare-apps` installs every app's copy, outside
-  # the checkout as it requires, from the Pack job's tarballs. Not a required check.
-  e2e:
-    name: E2E
-    needs: [changes, pack]
-    if: ${{ !cancelled() && needs.pack.result == 'success' && needs.changes.outputs.source != 'false' && needs.changes.outputs.tests != 'false' }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    container:
-      image: mcr.microsoft.com/playwright:v1.65.1-noble
-    env:
-      UF_E2E_WORK_DIR: /tmp/unframework-e2e
-    steps:
-      - name: Checkout
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-
-      - name: Setup
-        uses: uxfront-com/.github/.github/actions/setup@35f7cdaf9b3c62c04b411c6c454c6f75ae43e54b # main
-
-      - name: Download the tarballs
-        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          name: e2e-tarballs
-          path: tests/e2e/.tarballs
-
-      - name: Install the copies
-        run: pnpm --filter @unframework.dev/e2e prepare-apps --reuse-tarballs --only apps
-
-      - name: E2E projects
-        run: pnpm --filter @unframework.dev/e2e e2e
-
-      - name: Upload the test results
-        if: ${{ failure() }}
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: e2e-results
-          path: /tmp/unframework-e2e/.results
-          include-hidden-files: true
-          if-no-files-found: ignore
-          overwrite: true
-          retention-days: 7
-
-  # The sample design system as a project of its own, outside the checkout, installed from the
-  # Pack job's tarballs and the packages the testing docs list, runs `unframework test` and then
-  # `unframework visual` on all seven targets (ADR-0089). One job, not a matrix: the run takes
-  # minutes. The visual report uploads even on failure, since it shows what differed. Not a
-  # required check.
-  design-system:
-    name: Design system
-    needs: [changes, pack]
-    if: ${{ !cancelled() && needs.pack.result == 'success' && needs.changes.outputs.source != 'false' && needs.changes.outputs.tests != 'false' }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
-    container:
-      image: mcr.microsoft.com/playwright:v1.65.1-noble
-    env:
-      UF_E2E_WORK_DIR: /tmp/unframework-e2e
-    steps:
-      - name: Checkout
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-
-      - name: Setup
-        uses: uxfront-com/.github/.github/actions/setup@35f7cdaf9b3c62c04b411c6c454c6f75ae43e54b # main
-
-      - name: Download the tarballs
-        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          name: e2e-tarballs
-          path: tests/e2e/.tarballs
-
-      - name: Install the copy
-        run: pnpm --filter @unframework.dev/e2e prepare-apps --reuse-tarballs --only design-system
-
-      - name: Test and visual suites
-        run: pnpm --filter @unframework.dev/e2e design-system
-
-      - name: Upload the visual report
-        if: ${{ !cancelled() }}
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: design-system-visual
-          path: /tmp/unframework-e2e/design-system/.unframework/visual
-          include-hidden-files: true
-          if-no-files-found: error
-          overwrite: true
-          retention-days: 7
-
-  # Builds every package and the docs site. It runs unless the change is release-only, or
-  # documentation that neither a test nor the docs site reads (ADR-0134): its skip counts as passed
-  # for the required check, and a failed filter runs it.
-  build:
-    name: Build
-    needs: changes
-    if: ${{ !cancelled() && needs.changes.outputs.source != 'false' && needs.changes.outputs.build != 'false' }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    steps:
-      - name: Checkout
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-
-      - name: Setup
-        uses: uxfront-com/.github/.github/actions/setup@35f7cdaf9b3c62c04b411c6c454c6f75ae43e54b # main
-
-      - name: Build
-        run: pnpm build
-
-      # The search and AI search rules every page of the built site keeps (apps/web/README.md,
-      # "The SEO check"). It reads apps/web/dist, so it runs here rather than in a job of its own.
-      - name: Check SEO
-        run: pnpm --filter web check:seo
-
-  # The one check the merge queue requires (ADR-0123): a matrix job can't be required by name, so
-  # this job carries every other job's result into the merge rule, the canaries and the parity
-  # matrix among them. It fails unless `changes` succeeded and every other job succeeded or was
-  # skipped, as ADR-0073, ADR-0084 and ADR-0134 skip a job, so a failed, cancelled or timed-out
-  # job, or a failed filter whose skipped canaries would read as passed, blocks the merge.
-  # harness/canaries.unit.test.ts holds it to every other job of this file.
-  gate:
-    name: Merge gate
-    needs:
-      [
-        check,
-        unit,
-        integration-compile,
-        integration-lane,
-        baselines,
-        changes,
-        canaries,
-        canaries-node,
-        bench,
-        parity,
-        pack,
-        e2e,
-        design-system,
-        build,
-      ]
-    if: ${{ !cancelled() }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    steps:
       - name: Check every job's result
+        if: ${{ !cancelled() }}
         shell: bash
         env:
           NEEDS: ${{ toJSON(needs) }}

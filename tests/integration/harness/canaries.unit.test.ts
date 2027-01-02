@@ -31,7 +31,7 @@ import {
 	shardFilters,
 	withoutNode,
 } from "../scripts/canaries.ts";
-import { canaryJobs } from "../scripts/canary-matrix.ts";
+import { canarySteps, SAMPLE_JOBS } from "../scripts/canary-matrix.ts";
 import { corruptedTargets } from "./canaries-corpus.ts";
 import {
 	addRootAttribute,
@@ -65,15 +65,36 @@ import { REFERENCE } from "./targets.ts";
 /** The canary jobs, in ci.yml and nightly.yml alike: with the container, and without (ADR-0188). */
 const CANARY_JOBS = ["canaries", "canaries-node"] as const;
 
-/** The canary jobs' run line, in ci.yml and nightly.yml alike. */
-const CANARIES_RUN = "run: pnpm test:canaries ${{ matrix.args }} --time-limit 570\n";
+/**
+ * How many canaries a canary job of each workflow has steps for (ADR-0192): the gate's sample is
+ * packed, and the nightly runs one canary in each job.
+ */
+const CANARY_STEPS: Readonly<
+	Record<string, Readonly<Record<(typeof CANARY_JOBS)[number], number>>>
+> = {
+	"ci.yml": { canaries: SAMPLE_JOBS.page.steps, "canaries-node": SAMPLE_JOBS.node.steps },
+	"nightly.yml": { canaries: 1, "canaries-node": 1 },
+};
 
 /**
- * The canary jobs' time limits, in ci.yml and nightly.yml alike: ten minutes for the `Canaries` step,
- * and twenty for the job, so a slow container start takes none of the canary's (ADR-0185).
+ * The step of a job's canary at <index>: ten minutes for each, whatever the others take (ADR-0185).
+ * Every one but the first runs whatever the ones before it returned, and only where there is one.
  */
+function canaryStep(index: number): string {
+	return [
+		`      - name: Canary \${{ matrix.canaries[${index}].name || '(none)' }}`,
+		...(index
+			? [
+					`        if: \${{ !cancelled() && steps.install.conclusion == 'success' && matrix.canaries[${index}] }}`,
+				]
+			: []),
+		"        timeout-minutes: 10",
+		`        run: pnpm test:canaries \${{ matrix.canaries[${index}].args }} --time-limit 570\n`,
+	].join("\n");
+}
+
+/** The canary jobs' own limit, in ci.yml and nightly.yml alike (ADR-0185). */
 const CANARIES_JOB_LIMIT = /^ {4}timeout-minutes: 20$/m;
-const CANARIES_STEP_LIMIT = /^ {6}- name: Canaries\n {8}timeout-minutes: 10$/m;
 /**
  * The least a canary's own limit leaves of its step's, in seconds: the script starts 2 to 3 s into
  * the step, and stopping Vitest takes up to about 4 s (ADR-0187).
@@ -107,11 +128,15 @@ function workflowTriggers(file: string): string {
 	return workflow.slice(workflow.indexOf("\non:\n"), workflow.indexOf("\nconcurrency:"));
 }
 
-/** A job's steps, without the one that only a run of ci.yml by hand takes, and its artifact's days. */
-function canarySteps(job: string): string {
+/**
+ * A job's steps, without the one that only a run of ci.yml by hand takes, the steps of a packed
+ * job's other canaries, and its artifact's days.
+ */
+function stepsOfCanaryJob(job: string): string {
 	return job
 		.slice(job.indexOf("    steps:\n"))
 		.replace(/(?: {6}#.*\n)* {6}- name: Set the workers\n(?: {8}.*\n)+\n/, "")
+		.replaceAll(/ {6}- name: Canary \$\{\{ matrix\.canaries\[[1-9]\](?:.*\n)(?: {8}.*\n)+\n/g, "")
 		.replace(/^( {10}retention-days:) \d+$/m, "$1 n")
 		.replace(/\n+(?: {2}#.*\n)*$/, "\n");
 }
@@ -355,15 +380,19 @@ describe("canaries", () => {
 		expect(guardsGoldens("L6-golden-guard")).toBe(true);
 	});
 
-	it("run in CI as a matrix: every canary once or in every shard, at most one browser canary per job, and shards for each whose browser or hydrate specs run", () => {
-		for (const id of CANARY_JOBS) {
-			const job = workflowJob("ci.yml", id);
-			expect(job, id).toContain(CANARIES_RUN);
-			expect(job, id).toMatch(CANARIES_JOB_LIMIT);
-			expect(job, id).toMatch(CANARIES_STEP_LIMIT);
+	it("run in CI as a matrix: every canary once or in every shard, at most one browser canary per step, and shards for each whose browser or hydrate specs run", () => {
+		for (const [file, counts] of Object.entries(CANARY_STEPS)) {
+			for (const id of CANARY_JOBS) {
+				const job = workflowJob(file, id);
+				// Each canary the matrix can give a job has its step, in order, and no step is more.
+				const steps = Array.from({ length: counts[id] }, (_, index) => canaryStep(index));
+				expect(job, `${file}: ${id}`).toContain(steps.join("\n"));
+				expect(job.match(/pnpm test:canaries/g), `${file}: ${id}`).toHaveLength(steps.length);
+				expect(job, `${file}: ${id}`).toMatch(CANARIES_JOB_LIMIT);
+			}
 		}
-		// A job's canaries, and its shard if it has one, from the arguments it passes.
-		const { page, node } = canaryJobs("schedule", undefined);
+		// A step's canaries, and its shard if it has one, from the arguments it passes.
+		const { page, node } = canarySteps("schedule", undefined);
 		const entries = [...node, ...page].map(({ args }) => {
 			const { names, shard } = parseArguments(args.split(" "));
 			return { name: args, canaries: selectCanaries(names), shard };
@@ -405,7 +434,7 @@ describe("canaries", () => {
 		// (ADR-0129), which adds about 110 s: it runs in four.
 		expect(runs.get("L13-console-warn")).toHaveLength(4);
 		// L6's two canaries, one after the other in one job, took up to all of the 600 s, and GitHub
-		// cancelled a job whose canaries had passed: each runs in a job of its own.
+		// cancelled a job whose canaries had passed: each runs in a step of its own.
 		const l6 = entries.filter(({ canaries }) => canaries.some(({ layer }) => layer === "L6"));
 		expect(l6.map(({ name }) => name)).toEqual(["L6-wrong-text", "L6-golden-guard"]);
 		// A canary whose specs run, in the browser or the hydrate projects, waits out a timeout at
@@ -579,7 +608,7 @@ describe("canaries", () => {
 		expect(needs.replaceAll(/\s/g, "").split(",").filter(Boolean).toSorted()).toEqual(
 			others.toSorted(),
 		);
-		expect(others).toEqual(expect.arrayContaining(["changes", ...CANARY_JOBS, "parity"]));
+		expect(others).toEqual(expect.arrayContaining(["changes", ...CANARY_JOBS]));
 		expect(gate).toContain("NEEDS: ${{ toJSON(needs) }}\n");
 		expect(gate).toContain(
 			`jq -e '.changes.result == "success" and all(.[]; .result == "success" or .result == "skipped")' <<< "$NEEDS" > /dev/null\n`,
@@ -588,29 +617,42 @@ describe("canaries", () => {
 		expect(gate).not.toMatch(/\|\| true|continue-on-error/);
 	});
 
-	it("run the parity matrix in the merge queue, where Merge gate waits for it (ADR-0123)", () => {
+	it("run the parity matrix in the merge queue, in Merge gate itself (ADR-0123, ADR-0192)", () => {
 		// No condition of the job or of a step reads the event. Its scope does, for the ref a pull
 		// request's lanes ran by (ADR-0178), and the merge queue names none.
-		const parity = workflowJob("ci.yml", "parity");
-		const conditions = parity.split("\n").filter((line) => /^\s+if:/.test(line));
-		expect(conditions.length).toBeGreaterThan(0);
-		expect(conditions.join("\n")).not.toContain("event_name");
-		expect(parity.split("\n").filter((line) => line.includes("event_name"))).toEqual([
+		const gate = workflowJob("ci.yml", "gate");
+		expect(gate.split("\n").filter((line) => line.includes("event_name"))).toEqual([
 			"          UF_SCOPE: ${{ github.event_name == 'pull_request' && 'HEAD^1' || '' }}",
 		]);
+		// It is skipped only where the tests are, and the results are read whatever it returned.
+		expect(gate).toContain(
+			"      TESTS: ${{ needs.changes.outputs.source != 'false' && needs.changes.outputs.tests != 'false' }}\n",
+		);
+		expect(gate).toContain(
+			[
+				"      - name: Parity matrix",
+				"        id: parity",
+				"        if: ${{ env.TESTS == 'true' }}",
+				"        env:\n",
+			].join("\n"),
+		);
+		expect(gate).toContain("        run: pnpm --filter @unframework.dev/integration summary\n");
+		expect(gate).toContain(
+			"      - name: Check every job's result\n        if: ${{ !cancelled() }}\n",
+		);
 		for (const id of CANARY_JOBS) {
 			expect(workflowJob("ci.yml", id), id).not.toContain("event_name");
 		}
 	});
 
 	// ADR-0084, ADR-0134: a docs-only or release-only change skips the test jobs. Every job but
-	// Format, lint & types, Build, the filter itself and the canaries, which keep ADR-0073's gate,
+	// Checks, the filter itself and the canaries, which keep ADR-0073's gate,
 	// needs `changes` and runs unless it says `source=false` or `tests=false`, so a failed filter,
 	// whose outputs are empty, still runs them. A new job that doesn't opt out fails here.
 	it("leave out the test jobs only when the changes job says so, and run them if it fails (ADR-0084, ADR-0134)", () => {
 		const ids = workflowJobIds("ci.yml");
 		// Merge gate reports on a docs-only pull request too, or the required check stays pending.
-		const ungated = new Set(["changes", "check", "build", ...CANARY_JOBS, "gate"]);
+		const ungated = new Set(["changes", "check", ...CANARY_JOBS, "gate"]);
 		expect(ids).toEqual(expect.arrayContaining([...ungated]));
 		const gated = ids.filter((id) => !ungated.has(id));
 		expect(gated.length).toBeGreaterThan(0);
@@ -624,22 +666,30 @@ describe("canaries", () => {
 				"needs.changes.outputs.source != 'false' && needs.changes.outputs.tests != 'false'",
 			);
 		}
-		// oxfmt checks every Markdown file and package.json, which are what a skipped change
-		// touches, so the required Format, lint & types always runs (ADR-0134).
-		const check = workflowJob("ci.yml", "check");
-		expect(check).not.toContain("needs.changes");
-		expect(check).not.toMatch(/^ {4}(?:needs|if):/m);
 	});
 
-	// ADR-0134: Build, a required check, runs unless the change is release-only or documentation
-	// that neither a test nor the docs site reads. A skip counts as passed, and a failed filter,
-	// whose outputs are empty, runs it.
-	it("build unless the changes job says neither the source nor the docs site changed (ADR-0134)", () => {
-		const build = workflowJob("ci.yml", "build");
-		expect(build).toMatch(/^ {4}name: Build$/m);
-		expect(build).toMatch(/^ {4}needs: changes$/m);
-		expect(build).toMatch(
-			/^ {4}if: \$\{\{ !cancelled\(\) && needs\.changes\.outputs\.source != 'false' && needs\.changes\.outputs\.build != 'false' \}\}$/m,
+	// ADR-0134, ADR-0192: Checks runs on every change, since oxfmt checks every Markdown file and
+	// package.json, which are what a skipped change touches. Its corpus and its build are skipped as
+	// a job of their own would be, and a failed filter, whose outputs are empty, runs them.
+	it("always run Checks, and leave out its corpus and its build only when the changes job says so (ADR-0134)", () => {
+		const check = workflowJob("ci.yml", "check");
+		expect(check).toMatch(/^ {4}needs: changes\n {4}if: \$\{\{ !cancelled\(\) \}\}$/m);
+		const condition = (run: string) => {
+			const step = check.split(/^ {6}- (?=name: )/m).find((each) => each.includes(`run: ${run}`));
+			expect(step, run).toBeDefined();
+			return /^ {8}if: \$\{\{ (.*) \}\}$/m.exec(step!)?.[1];
+		};
+		const installed = "!cancelled() && steps.install.conclusion == 'success'";
+		expect(condition("pnpm format:check")).toBeUndefined();
+		expect(condition("pnpm lint")).toBe(installed);
+		expect(condition("pnpm check-types")).toBe(installed);
+		const source = `${installed} && needs.changes.outputs.source != 'false'`;
+		expect(condition("pnpm --filter @unframework.dev/integration exec vitest run")).toBe(
+			`${source} && needs.changes.outputs.tests != 'false'`,
+		);
+		expect(condition("pnpm build")).toBe(`${source} && needs.changes.outputs.build != 'false'`);
+		expect(condition("pnpm --filter web check:seo")).toBe(
+			"!cancelled() && steps.build.outcome == 'success'",
 		);
 	});
 
@@ -658,35 +708,35 @@ describe("canaries", () => {
 			expect(nightly, id).toContain(
 				`      matrix: \${{ fromJSON(needs.matrix.outputs.${output}) }}\n`,
 			);
-			expect(canarySteps(nightly), `${id}'s steps in ci.yml and nightly.yml`).toBe(
-				canarySteps(workflowJob("ci.yml", id)),
+			expect(stepsOfCanaryJob(nightly), `${id}'s steps in ci.yml and nightly.yml`).toBe(
+				stepsOfCanaryJob(workflowJob("ci.yml", id)),
 			);
-			expect(nightly, id).toContain(CANARIES_RUN);
-			expect(nightly, id).toMatch(CANARIES_JOB_LIMIT);
-			expect(nightly, id).toMatch(CANARIES_STEP_LIMIT);
 			expect(nightly, id).toMatch(/^ {6}fail-fast: false$/m);
 			// The nightly's run is Chromium's, and it waits for its matrix alone, never for a filter.
 			expect(nightly, id).not.toContain("UF_BROWSER");
 			expect(nightly, id).toMatch(/^ {4}needs: matrix$/m);
 			expect(nightly, id).not.toMatch(/^ {4}if:/m);
 		}
-		expect(canarySteps(workflowJob("ci.yml", "canaries-node"))).toBe(
-			canarySteps(workflowJob("ci.yml", "canaries")),
+		expect(stepsOfCanaryJob(workflowJob("ci.yml", "canaries-node"))).toBe(
+			stepsOfCanaryJob(workflowJob("ci.yml", "canaries")),
 		);
 	});
 
 	it("stop themselves before their step's limit, in ci.yml and nightly.yml alike (ADR-0187)", () => {
 		for (const file of ["ci.yml", "nightly.yml"]) {
 			for (const id of CANARY_JOBS) {
-				const step =
-					/^ {6}- name: Canaries\n {8}timeout-minutes: (\d+)\n {8}run: .* --time-limit (\d+)$/m.exec(
-						workflowJob(file, id),
-					);
 				const where = `${file}: ${id}`;
-				expect(step, where).not.toBeNull();
-				const [stepSeconds, ownSeconds] = [Number(step![1]) * 60, Number(step![2])];
-				expect(ownSeconds, where).toBeLessThanOrEqual(stepSeconds - CANARIES_STOP_SECONDS);
-				expect(parseArguments(["--time-limit", step![2]!]).timeLimit, where).toBe(ownSeconds);
+				const steps = [
+					...workflowJob(file, id).matchAll(
+						/^ {8}timeout-minutes: (\d+)\n {8}run: pnpm test:canaries .* --time-limit (\d+)$/gm,
+					),
+				];
+				expect(steps, where).toHaveLength(CANARY_STEPS[file]![id]);
+				for (const [, minutes, limit] of steps) {
+					const [stepSeconds, ownSeconds] = [Number(minutes) * 60, Number(limit)];
+					expect(ownSeconds, where).toBeLessThanOrEqual(stepSeconds - CANARIES_STOP_SECONDS);
+					expect(parseArguments(["--time-limit", limit!]).timeLimit, where).toBe(ownSeconds);
+				}
 			}
 		}
 	});

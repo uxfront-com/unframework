@@ -39,15 +39,15 @@ compiler's source keeps a lane only through a case's files, so one that moves no
 A change to the harness, a toolchain or a dependency runs every lane. So does a change to the
 compiler code a page project runs outside `compile()`: `packages/compiler/src/project.ts`,
 `packages/codegen/src/sourcemap.ts` and the `css.ts`, `tables.ts` and `html.ts` of `ir`. CI scopes a
-pull request's lane jobs by the same rule, and runs every lane on every case in the merge queue, on
+pull request's lanes by the same rule, and runs every lane on every case in the merge queue, on
 a push to `main` and by hand (ADR-0167, ADR-0177, ADR-0178). A run that names a project, applies a filter or sets `UF_TARGETS` is a partial run. Its summary
 judges only what ran. `UF_TARGETS` still runs a case on the target the case names as its own
-reference (ADR-0057). CI's parity job requires every (case, target, layer) cell, but on a scoped pull request, where it
+reference (ADR-0057). CI's parity matrix requires every (case, target, layer) cell, but on a scoped pull request, where it
 requires the projects that ran and lists the rest as not run.
 
 The matrix is in
 `tests/integration/.reports/parity-matrix.md`, visual diffs in `.reports/diffs` and failure
-screenshots in `.reports/failures`, which CI's `Integration: lane (<target>)` uploads as
+screenshots in `.reports/failures`, which CI's `Lane (<target>)` step uploads as
 `visual-diffs-<target>` when it fails. A path filter drops the `compile`, `ssr` and `toolchain`
 projects, whose test files sit in `harness/`, not in a case's folder, so use `-t` for those.
 

@@ -83,10 +83,14 @@ code (plan P1). Before you open a pull request:
    with nothing else busy on the machine. The corpus step is scoped by what changed since
    `origin/main`: a lane runs when a file of one of its cases changed, its browser tests on those
    cases alone, and the summary lists what did not run. `UF_SCOPE=all pnpm test:full` runs every
-   lane on every case. CI scopes a pull request's lane jobs the same way, and the merge queue runs
+   lane on every case. CI scopes a pull request's lanes the same way, and the merge queue runs
    every lane on every case (ADR-0167, ADR-0177, ADR-0178).
    The jobs it leaves out:
-   - `check`: format, lint and types, which step 1 runs.
+   - `check: Format`, `check: Lint` and `check: Type-check`: step 1 runs them.
+   - `check: Build`: it builds the packages and the docs site, not a test.
+   - `check: Check SEO`: it reads the built docs site.
+   - `check: List what turbo restored` and `packages: List what turbo restored`: they report CI's
+     cache.
    - `changes`: CI's gate. `test:full` runs every step.
    - `canaries`: CI runs them in the merge queue for a change on `CANARY_PATHS`
      (`tests/integration/scripts/canary-paths.ts`), and on a pull request only when it changes the
@@ -95,9 +99,8 @@ code (plan P1). Before you open a pull request:
      layers you choose, before review.
    - `canaries-node`: the canaries that run no page, as `canaries`.
    - `baselines`: it needs Docker. See step 4.
-   - `parity`: it merges CI's artefacts. The corpus's own summary judges the local run.
-   - `build`: it builds the docs site, not a test.
-   - `gate`: `Merge gate` reads the other jobs' results. It isn't a test.
+   - `gate`: `Merge gate` merges CI's parity results, where the corpus's own summary judges the
+     local run, and reads the other jobs' results.
 3. When a change is meant to change the output, run `pnpm test:update` and review every changed
    file under `tests/integration/cases`: the golden outputs and expectations are reviewed like
    code.
@@ -106,11 +109,11 @@ code (plan P1). Before you open a pull request:
    `pnpm test:baselines` (Docker) rewrites them locally. On macOS, the browser tests compare the targets with each other live, so a
    visual difference between targets fails locally without a baseline.
 
-A new job in `.github/workflows/ci.yml` needs a step in `scripts/test-loop.ts`, or an entry with
-its reason in that script's list of jobs left out, which this page names too. `tests/repo` fails
+A new job in `.github/workflows/ci.yml`, or a new check in `check` or `packages`, needs a step in `scripts/test-loop.ts`, or an entry with
+its reason in that script's list of what it leaves out, which this page names too. `tests/repo` fails
 otherwise.
 
-Once CI's `Design system` job uploads the visual report for a pull request,
+Once CI's `Packages` job uploads the visual report for a pull request,
 `.github/workflows/visual-report-comment.yml` posts a summary of it as one comment on the pull
 request, with a link to the `design-system-visual` artefact, and updates that comment on each
 push. The workflow runs from `main` only, so a change to it shows on the first pull request after

@@ -69,3 +69,41 @@ describe("CI's dependency setup", () => {
 		]);
 	});
 });
+
+describe("turbo's cache in ci.yml (ADR-0192)", () => {
+	const steps = workflow("ci.yml")
+		.split(/^ {6}- (?=name: )/m)
+		.slice(1);
+	const using = (action: string) => steps.filter((step) => step.includes(`uses: ${action}@`));
+
+	it("is saved by a push to main alone, so a pull request writes nothing another run reads", () => {
+		expect(using("actions/cache/save").length).toBeGreaterThan(0);
+		for (const step of using("actions/cache/save")) {
+			expect(/^ {8}if: \$\{\{ (.*) \}\}$/m.exec(step)?.[1]).toMatch(
+				/^!cancelled\(\) && github\.event_name == 'push' && github\.ref == 'refs\/heads\/main' && /,
+			);
+		}
+	});
+
+	// Turbo hashes neither the platform, nor Node's version, nor the image a job runs in.
+	it("is keyed by what turbo leaves out of a task's hash", () => {
+		const key =
+			"turbo-${{ github.job }}-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('.node-version', '.github/workflows/ci.yml') }}-";
+		expect(using("actions/cache/restore")).toHaveLength(using("actions/cache/save").length);
+		for (const step of using("actions/cache/restore")) {
+			expect(step).toContain(`          key: ${key}\${{ github.sha }}\n`);
+			expect(step).toContain(`          restore-keys: ${key}\n`);
+		}
+	});
+
+	// A package's tests and type check read files of packages it doesn't depend on, which its hash
+	// leaves out, so a restored pass could hide a failure. A build's hash holds all it reads.
+	it("replays builds alone, never a test or a type check", () => {
+		const types = [...workflow("ci.yml").matchAll(/^ {8}run: (.*\bcheck-types\b.*)$/gm)];
+		expect(types.map(([, command]) => command)).toEqual(["pnpm check-types --force"]);
+		const jobs = workflow("ci.yml").split(/^ {2}(?=[a-z0-9-]+:\n)/m);
+		for (const job of jobs.filter((each) => each.includes("actions/cache/restore@"))) {
+			expect(job).not.toMatch(/turbo run test|run: pnpm test\b/);
+		}
+	});
+});

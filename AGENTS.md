@@ -76,12 +76,12 @@ file of one of its cases changed, its browser tests on those cases alone, and th
 did not run. A change to the compiler's source that moves no case's file runs no lane, but for the few files a
 page project runs outside `compile()`, which run every lane.
 `UF_SCOPE=all` runs every lane on every case, and `UF_SCOPE=<ref>` compares with another ref. CI
-scopes a pull request's lane jobs the same way, and its `Parity matrix` then judges what ran. The
+scopes a pull request's lanes the same way, and `Merge gate`'s parity matrix then judges what ran. The
 merge queue runs every lane on every case, so `main` is proven on every cell (ADR-0167, ADR-0177,
 ADR-0178).
 These stay with CI: `Baselines` (Docker: `pnpm test:baselines:check` runs it, and on macOS the browser
-projects compare the targets live), `Parity matrix` (it merges CI's artifacts, and the corpus step's
-own summary judges a local run), `Changes` and `Merge gate` (they read other jobs), Lighthouse
+projects compare the targets live), `Merge gate` (it merges CI's parity artifacts, where the corpus
+step's own summary judges a local run, and reads the other jobs), `Changes`, Lighthouse
 (nightly, and on a pull request only when `lighthouse.yml` changes) and the Workers Builds preview.
 The canaries stay with CI too: it runs them on a pull request only when it changes the harness
 (`HARNESS_PATHS`), and in the merge queue for a change on `CANARY_PATHS`

@@ -37,7 +37,10 @@ export interface Step {
 	name: string;
 	/** Run one after another; the step stops at the first that fails. */
 	commands: Array<Command>;
-	/** The CI jobs in `.github/workflows/ci.yml` it stands for. */
+	/**
+	 * What it stands for in `.github/workflows/ci.yml`: a job, as `unit`, or one step of a job that
+	 * holds several checks, as `check: Lint`.
+	 */
 	jobs: Array<string>;
 	/** Why the step doesn't run, decided when the steps are built. */
 	skip?: string;
@@ -164,7 +167,7 @@ export const FULL_STEPS: ReadonlyArray<Step> = [
 				],
 			},
 		],
-		// Its four shards together are every package but the integration corpus.
+		// Its groups together are every package but the integration corpus.
 		jobs: ["unit"],
 	},
 	{
@@ -173,7 +176,12 @@ export const FULL_STEPS: ReadonlyArray<Step> = [
 		commands: [
 			{ command: "pnpm", args: ["exec", "turbo", "run", "test", `--filter=${INTEGRATION}`] },
 		],
-		jobs: ["integration-compile", "integration-lane"],
+		jobs: [
+			"check: Compile and harness projects",
+			"lanes",
+			"packages: Lane (solid2)",
+			"packages: Lane (astro)",
+		],
 	},
 	{
 		name: "bench",
@@ -189,23 +197,32 @@ export const FULL_STEPS: ReadonlyArray<Step> = [
 			{ command: "pnpm", args: ["--filter", "@unframework.dev/e2e", "e2e"] },
 			{ command: "pnpm", args: ["--filter", "@unframework.dev/e2e", "design-system"] },
 		],
-		jobs: ["pack", "e2e", "design-system"],
+		jobs: [
+			"packages: Build and pack",
+			"packages: Install the apps' copies",
+			"packages: E2E projects",
+			"packages: Install the design system's copy",
+			"packages: Design system's test and visual suites",
+		],
 	},
 ];
 
-/** The CI jobs `test:full` leaves out, each with its reason. `.github/CONTRIBUTING.md` names them too. */
+/** The CI jobs, and steps of one, `test:full` leaves out, each with its reason. `.github/CONTRIBUTING.md` names them too. */
 export const EXCLUDED_JOBS: Readonly<Record<string, string>> = {
-	check:
-		"format, lint and types, not tests: run `pnpm format:check && pnpm lint && pnpm check-types` first",
+	"check: Format": "not a test: run `pnpm format:check` first",
+	"check: Lint": "not a test: run `pnpm lint` first",
+	"check: Type-check": "not a test: run `pnpm check-types` first",
+	"check: Build": "builds the packages and the docs site, not a test: `pnpm build`",
+	"check: Check SEO": "reads the built docs site: `pnpm --filter web check:seo` after `pnpm build`",
+	"check: List what turbo restored": "reports CI's cache",
+	"packages: List what turbo restored": "reports CI's cache",
 	changes: "CI's gate: test:full runs every step",
 	canaries:
 		"runs in CI (merge queue, or the PR for harness changes): `pnpm test:canaries <layers>` runs chosen layers after a harness change",
 	"canaries-node": "the canaries that run no page: as `canaries`",
 	baselines:
 		"needs Docker: `pnpm test:baselines:check` runs it, and on macOS the browser projects compare the targets live",
-	parity: "merges CI's artefacts: the corpus step's own summary judges the local run",
-	build: "builds the docs site, not a test: `pnpm --filter web build`",
-	gate: "Merge gate reads the other jobs' results, not a test: each step here reports its own",
+	gate: "Merge gate merges CI's parity results and reads the other jobs' results: the corpus step's own summary judges the local run, and each step here reports its own",
 };
 
 /** 0 when every step passed or was skipped, 1 otherwise. */

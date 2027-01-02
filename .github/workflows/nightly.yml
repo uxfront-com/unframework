@@ -161,21 +161,22 @@ jobs:
           persist-credentials: false
 
       - name: Setup
+        id: install
         uses: uxfront-com/.github/.github/actions/setup@35f7cdaf9b3c62c04b411c6c454c6f75ae43e54b # main
 
-      # The script stops itself 30 s before the step's limit, so a canary that stalls still says
-      # which specs had not finished, and its log is uploaded (ADR-0187).
-      - name: Canaries
+      # Each canary of the job is a step with its own ten minutes, and runs whatever the others
+      # returned. The script stops itself 30 s before the step's limit, so a canary that stalls still
+      # says which specs had not finished, and its log is uploaded (ADR-0187).
+      - name: Canary ${{ matrix.canaries[0].name || '(none)' }}
         timeout-minutes: 10
-        run: pnpm test:canaries ${{ matrix.args }} --time-limit 570
+        run: pnpm test:canaries ${{ matrix.canaries[0].args }} --time-limit 570
 
-      # A canary that was not caught leaves its Vitest log and matrix in .canary/<id>. The job's
-      # index tells a canary's shards apart: an artefact's name takes no `/`.
+      # A canary that was not caught leaves its Vitest log and matrix in .canary/<id>.
       - name: Upload the canary runs
         if: ${{ failure() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: canaries-${{ matrix.canaries }}-${{ strategy.job-index }}
+          name: ${{ github.job }}-${{ strategy.job-index }}
           path: tests/integration/.canary
           include-hidden-files: true
           if-no-files-found: ignore
@@ -198,21 +199,22 @@ jobs:
           persist-credentials: false
 
       - name: Setup
+        id: install
         uses: uxfront-com/.github/.github/actions/setup@35f7cdaf9b3c62c04b411c6c454c6f75ae43e54b # main
 
-      # The script stops itself 30 s before the step's limit, so a canary that stalls still says
-      # which specs had not finished, and its log is uploaded (ADR-0187).
-      - name: Canaries
+      # Each canary of the job is a step with its own ten minutes, and runs whatever the others
+      # returned. The script stops itself 30 s before the step's limit, so a canary that stalls still
+      # says which specs had not finished, and its log is uploaded (ADR-0187).
+      - name: Canary ${{ matrix.canaries[0].name || '(none)' }}
         timeout-minutes: 10
-        run: pnpm test:canaries ${{ matrix.args }} --time-limit 570
+        run: pnpm test:canaries ${{ matrix.canaries[0].args }} --time-limit 570
 
-      # A canary that was not caught leaves its Vitest log and matrix in .canary/<id>. The job's
-      # index tells a canary's shards apart: an artefact's name takes no `/`.
+      # A canary that was not caught leaves its Vitest log and matrix in .canary/<id>.
       - name: Upload the canary runs
         if: ${{ failure() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: canaries-${{ matrix.canaries }}-${{ strategy.job-index }}
+          name: ${{ github.job }}-${{ strategy.job-index }}
           path: tests/integration/.canary
           include-hidden-files: true
           if-no-files-found: ignore

@@ -56,16 +56,29 @@ function workflowJobIds(workflow: string): Array<string> {
 	return ids;
 }
 
+/** The steps of a job's block that check something: each that runs a command or a local action. */
+function checkSteps(workflow: string, job: string): Array<string> {
+	const block = workflow
+		.slice(workflow.indexOf("\njobs:\n"))
+		.split(/^ {2}(?=[\w-]+:\n)/m)
+		.find((each) => each.startsWith(`${job}:\n`));
+	return (block ?? "")
+		.split(/^ {6}- /m)
+		.slice(1)
+		.filter((step) => /^(?: {8})?(?:run:|uses: \.\/)/m.test(step))
+		.map((step) => /^(?: {8})?name: (.+)$/m.exec(step)?.[1] ?? `<unnamed: ${step.trim()}>`);
+}
+
 /** The job ids of CI's workflow. */
 function ciJobs(): Array<string> {
 	return workflowJobIds(readFileSync(join(root, ".github", "workflows", "ci.yml"), "utf8"));
 }
 
-/** The job ids the left-out list in `.github/CONTRIBUTING.md` names, from lines like ``- `check`: …``. */
+/** What the left-out list in `.github/CONTRIBUTING.md` names, from lines like ``- `baselines`: …``. */
 function contributingExcludedJobs(contributing: string): Array<string> {
 	const section = contributing.slice(contributing.indexOf("## Verifying a change"));
-	return [...section.matchAll(/^[ \t]*- ((?:`[\w-]+`(?:, | and )?)+):/gm)].flatMap((match) =>
-		[...(match[1] ?? "").matchAll(/`([\w-]+)`/g)].map((id) => id[1] ?? ""),
+	return [...section.matchAll(/^[ \t]*- ((?:`[^`]+`(?:,\s+| and\s+)?)+):/gm)].flatMap((match) =>
+		[...(match[1] ?? "").matchAll(/`([^`]+)`/g)].map((id) => id[1] ?? ""),
 	);
 }
 
@@ -189,23 +202,21 @@ describe("changedFiles", () => {
 });
 
 describe("test:full", () => {
-	it("covers every job of ci.yml once, or names it as left out with a reason", () => {
+	it("covers every job of ci.yml once, or each check of one that mixes them, or names it as left out with a reason", () => {
+		const workflow = readFileSync(join(root, ".github", "workflows", "ci.yml"), "utf8");
 		const jobs = ciJobs();
 		expect(jobs.length).toBeGreaterThan(0);
-		const covered = FULL_STEPS.flatMap((step) => step.jobs);
-		const excluded = Object.keys(EXCLUDED_JOBS);
-		for (const job of jobs) {
-			const count = covered.filter((id) => id === job).length + (excluded.includes(job) ? 1 : 0);
-			expect(
-				count,
-				`ci.yml's job \`${job}\`: add it to a step of FULL_STEPS in scripts/test-loop.ts, or to EXCLUDED_JOBS with a reason`,
-			).toBe(1);
-		}
-		for (const job of [...covered, ...excluded]) {
-			expect(jobs, `scripts/test-loop.ts names \`${job}\`, which ci.yml has no job for`).toContain(
-				job,
-			);
-		}
+		const named = [...FULL_STEPS.flatMap((step) => step.jobs), ...Object.keys(EXCLUDED_JOBS)];
+		// A job is named whole, or by every one of its checks.
+		const expected = jobs.flatMap((job) =>
+			named.some((name) => name.startsWith(`${job}: `))
+				? checkSteps(workflow, job).map((step) => `${job}: ${step}`)
+				: [job],
+		);
+		expect(
+			named.toSorted(),
+			"add a new job or check to a step of FULL_STEPS in scripts/test-loop.ts, or to EXCLUDED_JOBS with a reason",
+		).toEqual(expected.toSorted());
 		for (const [job, reason] of Object.entries(EXCLUDED_JOBS)) {
 			expect(reason, job).not.toBe("");
 		}
@@ -224,6 +235,34 @@ describe("test:full", () => {
 		expect(contributingExcludedJobs(contributing).toSorted()).toEqual(
 			Object.keys(EXCLUDED_JOBS).toSorted(),
 		);
+	});
+});
+
+describe("checkSteps", () => {
+	it("reads the steps that run a command or a local action, and no other", () => {
+		const workflow = [
+			"on: push",
+			"jobs:",
+			"  one:",
+			"    steps:",
+			"      - name: Checkout",
+			"        uses: actions/checkout@0 # v1",
+			"      - name: Lint",
+			"        run: pnpm lint",
+			"      - name: Lane (vue)",
+			"        uses: ./.github/actions/lane",
+			"      - run: pnpm test",
+			"  two:",
+			"    steps:",
+			"      - name: Other",
+			"        run: echo",
+			"",
+		].join("\n");
+		expect(checkSteps(workflow, "one")).toEqual([
+			"Lint",
+			"Lane (vue)",
+			"<unnamed: run: pnpm test>",
+		]);
 	});
 });
 
