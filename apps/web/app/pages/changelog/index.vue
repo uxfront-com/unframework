@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { CHANGELOG_LOCALE, changelogLinks } from "~/data/changelog";
+
 // Every entry, newest first, with its notes in full. The page is prerendered, so
 // search engines, in-page search and readers without JavaScript all see them.
 const { data: entries } = await useAsyncData("changelog", () =>
@@ -14,20 +16,15 @@ defineOgImage("Docs.takumi", { headline: "Unframework", title, description });
 </script>
 
 <template>
-	<UContainer class="py-12 lg:py-16">
-		<div class="mx-auto max-w-2xl">
-			<h1 class="text-3xl font-bold text-highlighted sm:text-4xl">{{ title }}</h1>
-			<p class="mt-3 mb-8 text-muted">{{ description }}</p>
-
-			<article v-for="entry in entries" :key="entry.path" class="border-t border-default py-12">
-				<ChangelogEntry :entry="entry" listed>
-					<template #title>
-						<h2 class="mt-4 text-2xl font-semibold text-highlighted">
-							<NuxtLink :to="entry.path" class="hover:text-primary">{{ entry.title }}</NuxtLink>
-						</h2>
-					</template>
-				</ChangelogEntry>
-			</article>
-		</div>
-	</UContainer>
+	<ChangelogPage :title="title" :description="description">
+		<ChangelogEntry
+			v-for="entry in entries"
+			:key="entry.path"
+			:entry="entry"
+			:badge="entry.version"
+			:locale="CHANGELOG_LOCALE"
+			:links="changelogLinks(entry)"
+			listed
+		/>
+	</ChangelogPage>
 </template>
