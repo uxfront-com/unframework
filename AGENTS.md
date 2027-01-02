@@ -251,6 +251,12 @@ A merge to `main` deploys unframework.dev through Cloudflare Workers Builds (`ap
 Packages release from `.github/workflows/changesets.yml`: a merge with a changeset opens or updates
 the "Version Packages" pull request, and merging that one publishes (`.changeset/README.md`).
 
+Every release gives `@uxfront/unframework` at least a minor, so its version names the release. When a
+pending changeset bumps a public package, the shared release workflow adds one for
+`@uxfront/unframework` (`main-package` in `changesets.yml`), so don't write one for that reason
+alone. At 0.x a major elsewhere still gives it a minor, and from 1.0.0 on, a major. Only a changeset
+that gives `@uxfront/unframework` itself a major takes it to 1.0.0.
+
 A change to a published package needs `pnpm changeset`, and a new package starts private at `0.0.0`.
 Never rename `changesets.yml`, which npm's trusted publishing is bound to. Once a release of
 `@uxfront/unframework` is out, its changelog entry follows in a pull request of its own

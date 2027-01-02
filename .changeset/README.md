@@ -23,7 +23,8 @@ Releases run on `main` through `.github/workflows/changesets.yml`.
 1. Your PR merges with a changeset in `.changeset/`. The workflow opens or
    updates a **"Version Packages"** PR that consumes every pending changeset,
    bumps the versions and writes the changelogs. It publishes nothing while a
-   changeset is pending.
+   changeset is pending. It also gives `@uxfront/unframework` at least a minor
+   whenever a changeset bumps a public package, so you don't add one for that.
 2. Merging the "Version Packages" PR empties `.changeset/`. The workflow runs
    again and **publishes** each package whose version is not on the registry.
    It then pushes one git tag per package (`<package>@1.2.3`) and
