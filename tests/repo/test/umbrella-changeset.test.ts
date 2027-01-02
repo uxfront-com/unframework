@@ -46,8 +46,8 @@ function version(directory: string): unknown {
 	return (JSON.parse(manifest) as Record<string, unknown>).version;
 }
 
-function changelog(): string {
-	return readFileSync(join(root, "packages/unframework/CHANGELOG.md"), "utf8");
+function changelog(directory: string): string {
+	return readFileSync(join(root, `packages/${directory}/CHANGELOG.md`), "utf8");
 }
 
 beforeEach(() => {
@@ -134,8 +134,10 @@ describe("changeset version, after the script", () => {
 		expect(version("unframework")).toBe("0.13.0");
 		expect(version("cli")).toBe("1.0.0");
 		expect(version("testing")).toBe("0.5.0");
-		expect(changelog()).toContain("Change one.");
-		expect(changelog()).toContain(`Packages changed in this release: \`${CLI}\`, \`${UMBRELLA}\`.`);
+		expect(changelog("unframework")).toContain("Change one.");
+		expect(changelog("unframework")).toContain(
+			`Packages changed in this release: \`${CLI}\`, \`${UMBRELLA}\`.`,
+		);
 	});
 
 	it("gives the same result when the script runs twice", async () => {
@@ -144,7 +146,7 @@ describe("changeset version, after the script", () => {
 		await writeUmbrellaChangeset(root);
 		changesetVersion();
 		expect(version("unframework")).toBe("0.13.0");
-		expect(changelog()).toContain(`Packages changed in this release: \`${TESTING}\`.`);
+		expect(changelog("unframework")).toContain(`Packages changed in this release: \`${TESTING}\`.`);
 	});
 });
 
